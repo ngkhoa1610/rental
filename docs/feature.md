@@ -1,5 +1,9 @@
 # Feature — website làm được gì và dữ liệu đi đâu
 
+## Phản hồi chuyển động trên cửa hàng
+
+**Quy tắc.** Dùng chuyển động ngắn để nhấn bố cục và phản hồi thao tác trên khu khách. Nội dung, thao tác chính và trạng thái vẫn dùng được khi bật giảm chuyển động. UAT: ở 390 px, 768 px và 1440 px, kiểm tra thẻ, nút và khung tra lịch bằng chuột, bàn phím hoặc chạm. Bật giảm chuyển động để xác nhận hiệu ứng ngừng và đối chiếu luồng thuê hiện có.
+
 ## Nâng cấp giao diện hành trình thuê
 
 - **Quy tắc.** Làm rõ thứ tự xem trang phục, tra lịch và gửi yêu cầu bằng bố cục, phân cấp chữ, màu và khoảng cách của ELMEE. Giữ điểm vào, thao tác hiện có, bộ lọc cục bộ, điều kiện ngày và số lượng, báo giá, trạng thái đơn và giới hạn nghiệp vụ.

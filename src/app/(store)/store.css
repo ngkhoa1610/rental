@@ -143,10 +143,6 @@
 }
 .store-card-media img {
   object-fit: cover;
-  transition: transform 0.3s ease;
-}
-.store-card-media > a:hover img {
-  transform: scale(1.025);
 }
 .store-card-media > .store-save-button {
   position: absolute;
@@ -882,7 +878,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .store-card-media img,
   .store-confirm-sheet {
     transition: none !important;
     animation: none !important;
@@ -1219,8 +1214,30 @@
   background: transparent;
   overflow: visible;
 }
+.store-product-card:focus-within {
+  border-bottom-color: var(--primary);
+}
 .store-card-media {
-  border-radius: 0;
+  border-radius: 0.75rem;
+}
+.store-card-media > img {
+  border-radius: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .store-product-card:has(.store-card-media > a:hover) {
+    border-bottom-color: var(--primary);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .store-product-card:has(.store-card-media > a) {
+    transition: border-bottom-color 260ms ease-out;
+  }
+  .store-card-media > a img {
+    transition: transform 260ms ease-out;
+  }
+  .store-card-media > a:hover img {
+    transform: scale(1.025);
+  }
 }
 .store-card-meta {
   display: grid;

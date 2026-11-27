@@ -238,6 +238,8 @@ Trong `/products`, thử tra lịch rồi lọc danh mục bằng từ khóa đ�
 
 Ở 390 px, 768 px và 1440 px, kiểm nền giấy sáng `#FDFAF6`, điểm nhấn `#660000`, độ gọn của thanh tìm kiếm khi bộ lọc đóng và thao tác bộ lọc bằng bàn phím.
 
+Tải lại trang chủ để kiểm tra chuyển động nhẹ của ảnh. Trên thiết bị có chuột, rê lên ảnh thẻ. Trên `/products`, dùng Enter để kiểm tra mũi tên và phần thân khung lịch khi mở. Lặp lại với `prefers-reduced-motion: reduce` để xác nhận hiệu ứng ngừng, khung vẫn mở và viền focus vẫn rõ.
+
 Ở 390 px, 768 px và 1440 px, kiểm tra form mô phỏng đứng trước danh mục, ảnh và giá trên thẻ, và bảng đơn mẫu sau khi đăng nhập Admin. Mở “Xem email và mật khẩu mẫu” để nhập từng cặp bằng tay. Trên DB phát triển, thử thứ tự nhập bộ lọc rồi áp dụng và thứ tự chọn ngày trước tư vấn size trên trang sản phẩm.
 
 Mở `/layout-preview` ở 1440 px và 390 px để kiểm màu nhấn `#660000`, nền giấy kem tạm thời, chữ tiếng Việt, độ tương phản và ô ngày. Mở ảnh lớn để kiểm token trong sheet. Trên môi trường phát triển đã cấu hình, thử menu mobile, drawer thuê, liên hệ và xác nhận xóa giỏ. Đối chiếu bảng Admin trong preview và trang Admin với màu gốc.

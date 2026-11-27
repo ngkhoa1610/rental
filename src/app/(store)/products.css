@@ -303,10 +303,19 @@
   gap: 0.625rem;
   min-height: 2.75rem;
   padding: 0.625rem var(--store-cat-inset);
+  border-radius: calc(var(--pdp-radius) - 1px);
   color: var(--primary);
   font-weight: 650;
   cursor: pointer;
   list-style: none;
+}
+.store-cat-dates > summary:focus-visible {
+  background: var(--secondary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .store-cat-dates > summary:hover {
+    background: var(--secondary);
+  }
 }
 .store-cat-dates > summary::-webkit-details-marker {
   display: none;
@@ -331,6 +340,23 @@
 }
 .store-cat-dates-body {
   padding: 0 var(--store-cat-inset) var(--store-cat-inset);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .store-cat-dates > summary::after {
+    transition: transform 160ms ease-out;
+  }
+  .store-cat-dates[open] > .store-cat-dates-body {
+    animation: store-cat-dates-enter 180ms ease-out;
+  }
+  .store-cat-dates .home-cta:active:not(:disabled, [aria-disabled="true"]) {
+    transform: translateY(1px);
+  }
+}
+@keyframes store-cat-dates-enter {
+  from {
+    opacity: 0.95;
+    transform: translateY(4px);
+  }
 }
 .store-cat-dates-body > .store-quick-booking {
   padding: 0.75rem 0 0;
