@@ -83,11 +83,11 @@ Tổng quan và Đơn thuê cùng dùng dữ liệu `admin.orders.list`. Đườ
 
 Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang `/layout-preview` khi `DATABASE_URL` trống. Điều kiện được kiểm tra trước lệnh đọc danh mục `storeProducts()`.
 
-Trang chủ đặt thao tác xem danh mục và tra lịch cạnh nhau. `product-card.tsx` dùng chung phần ảnh, tên và giá giữa cửa hàng và preview. `booking.css` trình bày lịch và drawer. `admin.css` quy định cách hiển thị bảng và điều hướng quản trị.
+`home.css` đặt ảnh và hai thao tác chính trong cùng khung trên trang chủ. Ở màn hình hẹp, nội dung và thao tác đứng trước ảnh. `product-card.tsx` dùng chung phần ảnh, tên và giá giữa cửa hàng và preview. `booking.css` trình bày lịch và drawer. `admin.css` quy định cách hiển thị bảng và điều hướng quản trị.
 
 `catalog.tsx` giữ bộ lọc cục bộ và dùng thanh tìm gọn trong `store.css`. Nền giấy `#FDFAF6` trong `theme.css` dùng chung cho trang khách và preview.
 
-`/products` ghép mục tra lịch `quick-booking.tsx` và danh mục `catalog.tsx` thành hai vùng độc lập. Tra lịch kiểm tra từng sản phẩm qua báo giá hiện có và hiển thị kết quả trong mục tra ngày. Danh mục dùng từ khóa, bộ lọc và sắp xếp cục bộ.
+`/products` ghép mục tra lịch `quick-booking.tsx` và danh mục `catalog.tsx` thành hai vùng độc lập. `products.css` đặt khung tra lịch ngang toàn vùng nội dung và áp dụng bố cục thanh lọc riêng cho danh mục. Tra lịch kiểm tra từng sản phẩm qua báo giá hiện có và hiển thị kết quả trong mục tra ngày. Danh mục dùng từ khóa, bộ lọc và sắp xếp cục bộ.
 
 `src/app/(store)/products/[slug]/page.tsx` nhận slug và đọc sản phẩm công khai qua `storefront.ts`. Hai tuyến danh mục và chi tiết cùng nhập `src/app/(store)/products.css` từ độ sâu tương ứng.
 

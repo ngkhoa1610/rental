@@ -1,5 +1,10 @@
 # Feature — website làm được gì và dữ liệu đi đâu
 
+## Nâng cấp giao diện hành trình thuê
+
+- **Quy tắc.** Làm rõ thứ tự xem trang phục, tra lịch và gửi yêu cầu bằng bố cục, phân cấp chữ, màu và khoảng cách của ELMEE. Giữ điểm vào, thao tác hiện có, bộ lọc cục bộ, điều kiện ngày và số lượng, báo giá, trạng thái đơn và giới hạn nghiệp vụ.
+- **UAT.** Ở 390 px, 768 px và 1440 px, kiểm tra bố cục trang chủ và danh mục, chiều rộng vùng tra lịch, khoảng cách điều khiển, chữ tiếng Việt và tiêu điểm bàn phím. Thử lọc danh mục, tra lịch cùng ngày với dữ liệu mẫu, mở chi tiết và tiếp tục theo luồng yêu cầu hiện có. Kiểm tra trạng thái trống/lỗi và chế độ giảm chuyển động.
+
 ## Tích hợp ECC vào workflow Codex
 
 - **Quy tắc:** Main Codex tiếp tục phân công theo sáu vai trò hiện có. ECC bổ trợ theo nhu cầu của từng nhiệm vụ. Đặc tả thiết kế được main duyệt trở thành tiêu chí nghiệm thu cho triển khai và kiểm tra độc lập. Phạm vi thay đổi là hướng dẫn và cấu hình agent của project.

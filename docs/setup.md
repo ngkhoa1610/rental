@@ -232,7 +232,9 @@ Trên DB phát triển, mở `/admin/products`, `/admin/customers`, `/admin/revi
 
 ## Kiểm tra giao diện ELMEE
 
-Mở `/products` khi DB phát triển có sản phẩm công khai. Kiểm tra mục “Tra lịch thuê” và vùng “Danh mục trang phục” ở 390 px, 768 px và 1440 px. Thử tra lịch rồi lọc danh mục bằng từ khóa để kiểm tra hai kết quả độc lập. Thử cùng ngày nhận và trả, trạng thái đang kiểm tra và thông báo lỗi ngay bên dưới biểu mẫu.
+Với dữ liệu mẫu trên DB cô lập, mở `/` và `/products` ở 390 px, 768 px và 1440 px. Kiểm tra hai thao tác đầu trang chủ, khung tra lịch đủ rộng để đọc nút và chọn danh mục, rồi thu gọn và mở lại khung bằng Enter. Tìm trang phục trong vùng “Tất cả trang phục” và áp dụng bộ lọc tại chỗ. Tra lịch cùng ngày, kiểm tra kết quả và mở chi tiết để đối chiếu luồng yêu cầu hiện có. Bật giảm chuyển động và kiểm tra tiêu điểm bàn phím.
+
+Trong `/products`, thử tra lịch rồi lọc danh mục bằng từ khóa để kiểm tra hai kết quả độc lập. Kiểm tra trạng thái đang xử lý và thông báo lỗi ngay bên dưới biểu mẫu “Xem lịch trống”.
 
 Ở 390 px, 768 px và 1440 px, kiểm nền giấy sáng `#FDFAF6`, điểm nhấn `#660000`, độ gọn của thanh tìm kiếm khi bộ lọc đóng và thao tác bộ lọc bằng bàn phím.
 

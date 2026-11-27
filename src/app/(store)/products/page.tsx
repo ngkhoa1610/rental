@@ -12,12 +12,10 @@ export const metadata: Metadata = { title: "Explore Looks — Rental Store" };
 export default function ProductsPage() {
   return (
     <div className="store-cat">
-      {/* Heading on the left, the one filter that matters (dates) on the right */}
       <div className="store-cat-top">
         <PageHeading
           title="A look for every plan."
           description="Explore the wardrobe. Save a favourite, or start a rental bag."
-          eyebrow="Explore looks"
         />
         <details className="store-cat-dates" open>
           <summary>
@@ -31,8 +29,7 @@ export default function ProductsPage() {
       </div>
 
       <section aria-labelledby="store-catalog-heading">
-        {/* Kept for screen readers; the page title already says it visually */}
-        <h2 id="store-catalog-heading" className="store-cat-sr">
+        <h2 id="store-catalog-heading" className="store-catalog-heading">
           <T>{"All looks"}</T>
         </h2>
         <Catalog />
