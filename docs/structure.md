@@ -1,5 +1,7 @@
 # Structure — bản đồ dự án Rental Store
 
+Trang chủ `/` tổ chức khung giới thiệu, tra lịch, danh mục, quy trình Elmee, câu hỏi thường gặp và ưu đãi. Các phần chính sách hiển thị bằng văn bản ở trang chủ, kể cả khi danh mục trống. Dữ liệu trang phục và thao tác thuê tiếp tục đi qua các thành phần cửa hàng hiện có.
+
 Cập nhật 04/10/2026. Đây là website thuê quần áo/phụ kiện gồm khu khách và khu quản trị. Hãy bắt đầu ở `src/app` để tìm trang, `src/components` để tìm giao diện, `src/lib` để tìm quy tắc dùng chung, `src/server` để tìm xử lý có database, rồi `prisma` để xem dữ liệu được lưu ra sao. Nếu chỉ sửa chữ/hình trên trang, thường không cần sửa database.
 
 ## Một yêu cầu đi qua đâu?
@@ -83,7 +85,7 @@ Tổng quan và Đơn thuê cùng dùng dữ liệu `admin.orders.list`. Đườ
 
 Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang `/layout-preview` khi `DATABASE_URL` trống. Điều kiện được kiểm tra trước lệnh đọc danh mục `storeProducts()`.
 
-`home.css` đặt ảnh và hai thao tác chính trong cùng khung trên trang chủ. Ở màn hình hẹp, nội dung và thao tác đứng trước ảnh. `product-card.tsx` dùng chung phần ảnh, tên và giá giữa cửa hàng và preview. `booking.css` trình bày lịch và drawer. `admin.css` quy định cách hiển thị bảng và điều hướng quản trị.
+`landing.css` định kiểu riêng cho khung giới thiệu, quy trình và ưu đãi trên trang chủ. Ở màn hình hẹp, nội dung và thao tác đứng trước ảnh. `home.css` tiếp tục chứa kiểu dùng chung. `product-card.tsx` dùng chung phần ảnh, tên và giá giữa cửa hàng và preview. `booking.css` trình bày lịch và drawer. `admin.css` quy định cách hiển thị bảng và điều hướng quản trị.
 
 `catalog.tsx` giữ bộ lọc cục bộ và dùng thanh tìm gọn trong `store.css`. Nền giấy `#FDFAF6` trong `theme.css` dùng chung cho trang khách và preview.
 

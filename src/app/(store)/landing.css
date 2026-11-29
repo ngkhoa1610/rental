@@ -1,0 +1,203 @@
+.store-landing-hero {
+  display: grid;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.store-landing-copy {
+  align-self: center;
+  padding: clamp(1.5rem, 5vw, 4rem);
+}
+
+.store-landing-copy h1 {
+  max-width: 14ch;
+  color: var(--primary);
+  font-family: Georgia, serif;
+  font-size: clamp(2.4rem, 5.25vw, 5rem);
+  font-weight: 400;
+  line-height: 1.03;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.store-landing-copy > p {
+  max-width: 42ch;
+  margin-top: 1.25rem;
+  color: var(--muted-foreground);
+  line-height: 1.65;
+}
+
+.store-landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1.5rem;
+}
+
+.store-landing :is(.store-landing-promos, .store-landing-process) {
+  scroll-margin-top: 6rem;
+}
+
+.store-landing :is(.home-cta, .home-cta-ghost, .store-text-link) {
+  min-height: 44px;
+}
+
+.store-landing-image {
+  position: relative;
+  aspect-ratio: 1.4;
+  margin: 0;
+  overflow: hidden;
+  background: var(--accent);
+}
+
+.store-landing-image img {
+  object-fit: cover;
+  object-position: center 10%;
+}
+
+.store-landing .store-trust-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem 1.5rem;
+  padding: 1.15rem 0;
+  margin-bottom: 1.45rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.store-landing-process .store-step-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+
+.store-landing-process .store-step-grid li {
+  padding: clamp(0.9rem, 2.5vw, 1.65rem);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.store-landing-process .store-step-grid li > span {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.store-landing-process .store-step-grid p,
+.store-landing-offers li p {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.store-landing-promos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.store-landing-feature,
+.store-landing-offers {
+  padding: clamp(1.35rem, 4vw, 3rem);
+}
+
+.store-landing-feature {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.store-landing-feature::before {
+  position: absolute;
+  inset: 0.6rem;
+  border: 1px solid
+    color-mix(in srgb, var(--primary-foreground) 44%, transparent);
+  border-radius: calc(var(--radius-lg) - 0.6rem);
+  content: "";
+  pointer-events: none;
+}
+
+.store-landing-feature h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(2.35rem, 4.5vw, 4.5rem);
+  font-weight: 400;
+  line-height: 1.12;
+}
+
+.store-landing-offers h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.store-landing-feature p {
+  margin-top: 0.5rem;
+  max-width: 29ch;
+  line-height: 1.65;
+}
+
+.store-landing-offers ul {
+  display: grid;
+  gap: 0.95rem;
+  margin: 0 0 1rem;
+}
+
+.store-landing-offers li {
+  padding-bottom: 0.95rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.store-landing-offers li p {
+  margin-top: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.store-landing-offers .home-cta {
+  margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .store-landing-image img {
+    animation: store-hero-image-enter 320ms ease-out;
+  }
+}
+
+@media (min-width: 1024px) {
+  .store-landing-hero {
+    grid-template-columns: 1.05fr 0.95fr;
+  }
+
+  .store-landing-image {
+    aspect-ratio: auto;
+  }
+
+  .store-landing-promos {
+    grid-template-columns: 0.8fr 1.2fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .store-landing .store-trust-strip,
+  .store-landing-process .store-step-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .store-landing-process .store-step-grid li {
+    padding-inline: 0;
+  }
+
+  .store-landing-actions {
+    align-items: stretch;
+  }
+}

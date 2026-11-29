@@ -1,5 +1,11 @@
 # Feature — website làm được gì và dữ liệu đi đâu
 
+## Trang chủ và chính sách thuê Elmee
+
+**Quy tắc.** Trang chủ trình bày năm ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với năm chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).
+
+**UAT.** Ở 390, 768 và 1440 px, mở trang chủ, dùng bàn phím đi đến tra lịch và nhảy đến ưu đãi. Đối chiếu năm chương trình, sáu bước và các mốc trong ảnh chính sách. Kiểm tra danh mục có sản phẩm, danh mục trống, chữ tiếng Việt và chế độ giảm chuyển động.
+
 ## Phản hồi chuyển động trên cửa hàng
 
 **Quy tắc.** Dùng chuyển động ngắn để nhấn bố cục và phản hồi thao tác trên khu khách. Nội dung, thao tác chính và trạng thái vẫn dùng được khi bật giảm chuyển động. UAT: ở 390 px, 768 px và 1440 px, kiểm tra thẻ, nút và khung tra lịch bằng chuột, bàn phím hoặc chạm. Bật giảm chuyển động để xác nhận hiệu ứng ngừng và đối chiếu luồng thuê hiện có.

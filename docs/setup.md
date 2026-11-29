@@ -1,5 +1,7 @@
 # SETUP — bắt đầu từ số 0 đến khi chạy cửa hàng
 
+Để nghiệm thu trang chủ Elmee, chạy `npm run dev` với PostgreSQL phát triển đã cấu hình rồi mở `/`. Kiểm tra nút xem mẫu, thao tác tra lịch và liên kết tới `#uu-dai` ở 390, 768 và 1440 px. Dùng bàn phím và bật giảm chuyển động để kiểm tra thao tác. Đối chiếu nội dung với mục [Trang chủ và chính sách thuê Elmee](feature.md#trang-chủ-và-chính-sách-thuê-elmee).
+
 Tài liệu này dành cho người nhận bàn giao chưa biết dự án. Bạn có thể xem giao diện mẫu ngay mà không có database. Để nhận đơn thật, cần thêm PostgreSQL, cấu hình đăng nhập, dữ liệu sản phẩm và chính sách giá được cửa hàng duyệt. Staff xác nhận và cập nhật đơn; thanh toán nằm ngoài ứng dụng.
 
 ## 1. Hiểu 4 thứ trước khi bắt đầu
