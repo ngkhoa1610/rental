@@ -1,8 +1,17 @@
 import Link from "next/link";
+import {
+  CalendarCheck,
+  ClipboardCheck,
+  PackageCheck,
+  RotateCcw,
+  Shirt,
+  Truck,
+} from "lucide-react";
 import { T } from "@/components/store/language-provider";
 
 const steps = [
   {
+    icon: Shirt,
     title: <T>{"Pick your look and dates"}</T>,
     copy: (
       <T>
@@ -13,6 +22,7 @@ const steps = [
     ),
   },
   {
+    icon: CalendarCheck,
     title: <T>{"Check availability and arrange the deposit"}</T>,
     copy: (
       <T>
@@ -23,6 +33,7 @@ const steps = [
     ),
   },
   {
+    icon: ClipboardCheck,
     title: <T>{"Confirm your order and pay as guided"}</T>,
     copy: (
       <T>
@@ -33,6 +44,7 @@ const steps = [
     ),
   },
   {
+    icon: Truck,
     title: <T>{"Elmee sends your order"}</T>,
     copy: (
       <T>
@@ -43,6 +55,7 @@ const steps = [
     ),
   },
   {
+    icon: PackageCheck,
     title: <T>{"Receive and check your items"}</T>,
     copy: (
       <T>
@@ -53,6 +66,7 @@ const steps = [
     ),
   },
   {
+    icon: RotateCcw,
     title: <T>{"Return your items and receive the deposit refund"}</T>,
     copy: (
       <T>
@@ -120,12 +134,19 @@ export function HomeRentalProcess() {
           <T>{"See the rental guide"}</T>
         </Link>
       </div>
-      <ol className="store-step-grid" role="list">
-        {steps.map(({ title, copy }, index) => (
+      <ol className="store-landing-timeline" role="list">
+        {steps.map(({ icon: Icon, title, copy }, index) => (
           <li key={index}>
-            <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-            <h3>{title}</h3>
-            <p>{copy}</p>
+            <span className="store-landing-step-number" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <div className="store-landing-step-content">
+              <h3>
+                <Icon aria-hidden="true" />
+                {title}
+              </h3>
+              <p>{copy}</p>
+            </div>
           </li>
         ))}
       </ol>

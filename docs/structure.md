@@ -1,6 +1,6 @@
 # Structure — bản đồ dự án Rental Store
 
-Trang chủ `/` tổ chức khung giới thiệu, tra lịch, danh mục, quy trình Elmee, câu hỏi thường gặp và ưu đãi. Các phần chính sách hiển thị bằng văn bản ở trang chủ, kể cả khi danh mục trống. Dữ liệu trang phục và thao tác thuê tiếp tục đi qua các thành phần cửa hàng hiện có.
+Trang chủ `/` gồm phần giới thiệu, infographic quy trình Elmee, câu hỏi thường gặp và ưu đãi. Ảnh giới thiệu là ảnh minh họa cố định. Danh mục và lịch thuê lần lượt mở tại `/products` và `/availability`.
 
 Cập nhật 04/10/2026. Đây là website thuê quần áo/phụ kiện gồm khu khách và khu quản trị. Hãy bắt đầu ở `src/app` để tìm trang, `src/components` để tìm giao diện, `src/lib` để tìm quy tắc dùng chung, `src/server` để tìm xử lý có database, rồi `prisma` để xem dữ liệu được lưu ra sao. Nếu chỉ sửa chữ/hình trên trang, thường không cần sửa database.
 
@@ -83,7 +83,7 @@ Tổng quan và Đơn thuê cùng dùng dữ liệu `admin.orders.list`. Đườ
 
 `/layout-preview` dùng một object trong `src/components/layout-preview/fixtures.json`. Component nhận dữ liệu qua props. `AppProviders` bỏ qua provider API, phiên và lựa chọn ở tuyến xem trước khi phát triển. Trang nghiệp vụ tiếp tục dùng provider HTTP theo scope và trả dữ liệu thật.
 
-Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang `/layout-preview` khi `DATABASE_URL` trống. Điều kiện được kiểm tra trước lệnh đọc danh mục `storeProducts()`.
+Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang `/layout-preview` khi `DATABASE_URL` trống. Trang chủ không gọi `storeProducts()`.
 
 `landing.css` định kiểu riêng cho khung giới thiệu, quy trình và ưu đãi trên trang chủ. Ở màn hình hẹp, nội dung và thao tác đứng trước ảnh. `home.css` tiếp tục chứa kiểu dùng chung. `product-card.tsx` dùng chung phần ảnh, tên và giá giữa cửa hàng và preview. `booking.css` trình bày lịch và drawer. `admin.css` quy định cách hiển thị bảng và điều hướng quản trị.
 

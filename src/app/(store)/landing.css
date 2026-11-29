@@ -1,3 +1,14 @@
+.store-landing {
+  --store-landing-section-gap: clamp(2.75rem, 6vw, 5.5rem);
+  --store-landing-section-padding: clamp(1.25rem, 4vw, 3.5rem);
+  display: grid;
+  gap: var(--store-landing-section-gap);
+}
+
+.store-landing > .store-home-section {
+  margin-block: 0;
+}
+
 .store-landing-hero {
   display: grid;
   background: var(--secondary);
@@ -63,36 +74,105 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem 1.5rem;
   padding: 1.15rem 0;
-  margin-bottom: 1.45rem;
+  margin: 0;
   border-bottom: 1px solid var(--border);
 }
 
-.store-landing-process .store-step-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  border-top: 1px solid var(--border);
+.store-landing-process {
+  padding: var(--store-landing-section-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--secondary);
 }
 
-.store-landing-process .store-step-grid li {
-  padding: clamp(0.9rem, 2.5vw, 1.65rem);
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
+.store-landing-process .store-section-heading {
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
 }
 
-.store-landing-process .store-step-grid li > span {
-  display: inline-block;
-  margin-bottom: 0.75rem;
+.store-landing :is(.store-landing-process, .store-landing-faq) h2 {
+  margin-top: 0;
   color: var(--primary);
-  font-variant-numeric: tabular-nums;
+  font-family: Georgia, serif;
+  font-size: clamp(1.9rem, 3.8vw, 3.15rem);
+  font-weight: 400;
 }
 
-.store-landing-process .store-step-grid p,
+.store-landing-timeline {
+  --store-step-size: 2.5rem;
+  --store-step-row-gap: clamp(1.4rem, 3vw, 2.25rem);
+  --store-step-column-gap: clamp(1.4rem, 4vw, 3rem);
+  --store-step-rail: color-mix(in srgb, var(--primary) 42%, var(--secondary));
+  display: grid;
+  gap: var(--store-step-row-gap) var(--store-step-column-gap);
+  padding: 0;
+  list-style: none;
+}
+
+.store-landing-timeline > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--store-step-size) minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: 0.85rem;
+}
+
+.store-landing-timeline > li:not(:last-child)::before {
+  position: absolute;
+  inset-block-start: calc(var(--store-step-size) / 2);
+  inset-inline-start: calc(var(--store-step-size) / 2 - 1px);
+  inline-size: 2px;
+  block-size: calc(100% + var(--store-step-row-gap));
+  background: var(--store-step-rail);
+  content: "";
+}
+
+.store-landing-step-number {
+  z-index: 1;
+  display: grid;
+  inline-size: var(--store-step-size);
+  block-size: var(--store-step-size);
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.store-landing-step-content h3 {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.store-landing-step-content svg {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.12rem;
+  color: var(--primary);
+}
+
+.store-landing-step-content p,
 .store-landing-offers li p {
   color: var(--muted-foreground);
   font-size: 0.875rem;
   line-height: 1.65;
+}
+
+.store-landing-step-content p {
+  margin-top: 0.4rem;
+}
+
+.store-landing-faq {
+  padding-block-start: var(--store-landing-section-padding);
+  border-block-start: 2px solid var(--border);
 }
 
 .store-landing-promos {
@@ -182,19 +262,32 @@
     aspect-ratio: auto;
   }
 
+  .store-landing-timeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .store-landing-timeline > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .store-landing-timeline > li:not(:last-child)::before {
+    inset-block-start: calc(var(--store-step-size) / 2 - 1px);
+    inline-size: calc(100% + var(--store-step-column-gap));
+    block-size: 2px;
+  }
+
+  .store-landing-timeline > li:nth-child(3n)::before {
+    content: none;
+  }
+
   .store-landing-promos {
     grid-template-columns: 0.8fr 1.2fr;
   }
 }
 
 @media (max-width: 767px) {
-  .store-landing .store-trust-strip,
-  .store-landing-process .store-step-grid {
+  .store-landing .store-trust-strip {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .store-landing-process .store-step-grid li {
-    padding-inline: 0;
   }
 
   .store-landing-actions {
