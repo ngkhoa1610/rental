@@ -1,5 +1,7 @@
 # Feature — website làm được gì và dữ liệu đi đâu
 
+Trang chủ dùng chuyển động nhẹ khi cuộn đến quy trình thuê và phản hồi trực tiếp khi tương tác. Kiểm tra ở 390, 768 và 1440 px với bàn phím và chế độ giảm chuyển động.
+
 ## Trang chủ và chính sách thuê Elmee
 
 **Quy tắc.** Trang chủ trình bày năm ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với năm chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).

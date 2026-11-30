@@ -1,5 +1,7 @@
 # Structure — bản đồ dự án Rental Store
 
+CSS trang chủ điều chỉnh nền, lề nội dung và header trong phạm vi tuyến `/`.
+
 Trang chủ `/` gồm phần giới thiệu, infographic quy trình Elmee, câu hỏi thường gặp và ưu đãi. Ảnh giới thiệu là ảnh minh họa cố định. Danh mục và lịch thuê lần lượt mở tại `/products` và `/availability`.
 
 Cập nhật 04/10/2026. Đây là website thuê quần áo/phụ kiện gồm khu khách và khu quản trị. Hãy bắt đầu ở `src/app` để tìm trang, `src/components` để tìm giao diện, `src/lib` để tìm quy tắc dùng chung, `src/server` để tìm xử lý có database, rồi `prisma` để xem dữ liệu được lưu ra sao. Nếu chỉ sửa chữ/hình trên trang, thường không cần sửa database.

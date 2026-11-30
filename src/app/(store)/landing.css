@@ -1,3 +1,37 @@
+.landing-page:has(.store-landing) {
+  --store-landing-gutter: clamp(1rem, 3.65vw, 2rem);
+  background-image: linear-gradient(
+    90deg,
+    var(--secondary),
+    var(--background) max(4%, calc((100% - 70rem) / 2)),
+    var(--background) min(96%, calc((100% + 70rem) / 2)),
+    var(--secondary)
+  );
+}
+
+.landing-page:has(.store-landing) :is(.store-main, .home-header-inner) {
+  --page-width: 70rem;
+  --page-gutter: var(--store-landing-gutter);
+}
+
+.landing-page:has(.store-landing) .home-header {
+  background: color-mix(in srgb, var(--background) 96%, transparent);
+  border-bottom-color: var(--border);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+
+.landing-page:has(.store-landing) .home-header-inner {
+  padding-block-start: 0.45rem;
+  row-gap: 0.15rem;
+}
+
+.landing-page:has(.store-landing)
+  .home-header
+  :is(.home-brand, .home-icon-link) {
+  min-height: 44px;
+  min-width: 44px;
+}
+
 .store-landing {
   --store-landing-section-gap: clamp(2.75rem, 6vw, 5.5rem);
   --store-landing-section-padding: clamp(1.25rem, 4vw, 3.5rem);
@@ -5,7 +39,8 @@
   gap: var(--store-landing-section-gap);
 }
 
-.store-landing > .store-home-section {
+.store-landing > .store-home-section,
+.store-landing-section-reveal > .store-home-section {
   margin-block: 0;
 }
 
@@ -248,8 +283,49 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  html:has(.store-landing) {
+    scroll-behavior: smooth;
+  }
+
+  .store-landing :is(.home-cta, .home-cta-ghost, .store-text-link svg) {
+    transition:
+      transform 160ms ease-out,
+      background-color 160ms ease-out;
+  }
+
+  .store-landing :is(.home-cta, .home-cta-ghost):active {
+    transform: translateY(1px);
+  }
+
+  .store-landing-faq details[open] > p {
+    animation: store-landing-answer-in 160ms ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .store-landing :is(.home-cta, .home-cta-ghost):hover:not(:active) {
+      transform: translateY(-2px);
+    }
+
+    .store-landing-actions .store-text-link:hover svg {
+      transform: translateY(2px);
+    }
+  }
+
   .store-landing-image img {
     animation: store-hero-image-enter 320ms ease-out;
+  }
+}
+
+@keyframes store-landing-answer-in {
+  from {
+    opacity: 0.65;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-landing-faq .store-faq-list svg {
+    transition: none;
   }
 }
 

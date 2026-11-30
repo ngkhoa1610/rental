@@ -9,6 +9,7 @@ import {
 import { T } from "@/components/store/language-provider";
 import { RentalFaq } from "@/components/store/rental-faq";
 import { FashionImage } from "@/components/ui/fashion-image";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import "./landing.css";
 
 export const metadata: Metadata = {
@@ -78,18 +79,22 @@ export default function HomePage() {
           </li>
         </ul>
       </div>
-      <HomeRentalProcess />
-      <section
-        className="store-home-section store-home-faq store-landing-faq"
-        aria-labelledby="home-faq-title"
-      >
-        <div>
-          <h2 id="home-faq-title">
-            <T>{"Frequently asked questions"}</T>
-          </h2>
-        </div>
-        <RentalFaq />
-      </section>
+      <ScrollReveal className="store-landing-section-reveal" distance={12}>
+        <HomeRentalProcess />
+      </ScrollReveal>
+      <ScrollReveal className="store-landing-section-reveal" distance={8}>
+        <section
+          className="store-home-section store-home-faq store-landing-faq"
+          aria-labelledby="home-faq-title"
+        >
+          <div>
+            <h2 id="home-faq-title">
+              <T>{"Frequently asked questions"}</T>
+            </h2>
+          </div>
+          <RentalFaq />
+        </section>
+      </ScrollReveal>
       <HomeRentalOffers />
     </div>
   );
