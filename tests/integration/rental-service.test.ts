@@ -9,7 +9,12 @@ import { sessionContext, tokenCookie } from "../../src/server/http/security";
 import { principalFromUser } from "../../src/server/auth/policy";
 import { handleAuth } from "../../src/server/auth/handler";
 import { hashPassword } from "../../src/server/auth/password";
-import { uploadMedia, readMedia } from "../../src/server/http/media";
+import {
+  uploadMedia,
+  readMedia,
+  readProductPhoto,
+} from "../../src/server/http/media";
+import { productPhotoStorage } from "../../src/server/storage/product-photos";
 import sharp from "sharp";
 import { ApiError, type RentalOrder } from "../../src/lib/api/contracts";
 import type { ServiceContext } from "../../src/server/rental/services";
@@ -587,4 +592,287 @@ test("published catalog projects customer fields and media ownership remains iso
     idempotencyKey: key(),
     product: { ...saved, visibility: "published" },
   });
+});
+
+test("Cloudinary product photos attach only to the matching product and follow publication", async (t) => {
+  const origin = process.env.APP_ORIGIN ?? "";
+  const slug = "storage-fixture";
+  const cloud = "fixture-cloud";
+  const apiKey = randomBytes(8).readBigUInt64BE().toString();
+  const apiSecret = randomBytes(24).toString("base64url");
+  const previous = process.env.PRODUCT_IMAGE_STORAGE_URL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.PRODUCT_IMAGE_STORAGE_URL;
+    else process.env.PRODUCT_IMAGE_STORAGE_URL = previous;
+  });
+  process.env.PRODUCT_IMAGE_STORAGE_URL = `cloudinary://${apiKey}:${apiSecret}@${cloud}`;
+
+  let storageUnavailable = true;
+  const objects = new Map<string, ArrayBuffer>();
+  const storage = t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const { origin: remote, pathname } = new URL(request.url);
+      assert.equal(request.redirect, "error");
+      if (request.method === "POST") {
+        assert.equal(remote, "https://api.cloudinary.com");
+        assert.equal(pathname, `/v1_1/${cloud}/image/upload`);
+        const authorization = `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString("base64")}`;
+        assert.equal(
+          request.headers.get("authorization") === authorization,
+          true,
+        );
+        const form = await request.formData();
+        assert.equal(form.get("type"), "authenticated");
+        assert.equal(form.get("overwrite"), "true");
+        const publicId = form.get("public_id");
+        assert.equal(typeof publicId, "string");
+        assert.match(
+          publicId as string,
+          /^products\/storage-fixture\/[a-f0-9]{64}$/,
+        );
+        const file = form.get("file");
+        assert.ok(file instanceof File);
+        assert.equal(file.type, "image/webp");
+        if (storageUnavailable) return new Response(null, { status: 503 });
+        const body = await file.arrayBuffer();
+        assert.equal(
+          (await sharp(Buffer.from(body)).metadata()).format,
+          "webp",
+        );
+        objects.set(`/${cloud}/image/authenticated/v1/${publicId}.webp`, body);
+        return Response.json({
+          public_id: publicId,
+          resource_type: "image",
+          type: "authenticated",
+          format: "webp",
+        });
+      }
+      assert.equal(request.method, "GET");
+      assert.equal(remote, "https://res.cloudinary.com");
+      assert.equal(request.headers.has("authorization"), false);
+      const signedPath =
+        /^\/fixture-cloud\/image\/authenticated\/s--([a-zA-Z0-9_-]{8})--\/v1\/(products\/storage-fixture\/[a-f0-9]{64}\.webp)$/.exec(
+          pathname,
+        );
+      assert.ok(signedPath);
+      const [, signature, assetPath] = signedPath;
+      const expectedSignature = createHash("sha256")
+        .update(assetPath + apiSecret)
+        .digest("base64url")
+        .slice(0, 8);
+      assert.equal(signature === expectedSignature, true);
+      const body = objects.get(`/${cloud}/image/authenticated/v1/${assetPath}`);
+      return body
+        ? new Response(body, { headers: { "Content-Type": "image/webp" } })
+        : new Response(null, { status: 404 });
+    },
+  );
+
+  const adminToken = randomBytes(32).toString("base64url");
+  await db.session.create({
+    data: {
+      id: key(),
+      sessionToken: createHash("sha256").update(adminToken).digest("hex"),
+      userId: "owner",
+      scope: "admin",
+      expires: new Date(Date.now() + 3600000),
+    },
+  });
+  const adminCookie = `${tokenCookie("admin")}=${adminToken}`;
+  const getAdminCsrf = async (cookie: string) => {
+    const session = await handleRentalRequest(
+      new Request(origin + "/api/v1/admin/session", { headers: { cookie } }),
+      ["admin", "session"],
+      db,
+    );
+    assert.equal(session.status, 200);
+    const token = (await session.json()).data.csrfToken as string;
+    assert.ok(token);
+    return token;
+  };
+  const csrf = await getAdminCsrf(adminCookie);
+  const bytes = await sharp({
+    create: { width: 12, height: 12, channels: 3, background: "#e7adc2" },
+  })
+    .png()
+    .toBuffer();
+  const upload = (overrides: Record<string, string> = {}) =>
+    uploadMedia(
+      new Request(origin + "/api/v1/admin/products/media", {
+        method: "POST",
+        headers: {
+          cookie: adminCookie,
+          origin,
+          "x-csrf-token": csrf,
+          "x-product-slug": slug,
+          "content-type": "image/png",
+          ...overrides,
+        },
+        body: bytes,
+      }),
+      db,
+      "product",
+    );
+  const customerCookie = `${tokenCookie("customer")}=${customerSessionToken}`;
+  assert.equal((await upload({ cookie: customerCookie })).status, 401);
+  const ordersStaff = await db.user.create({
+    data: {
+      email: "storage-orders-staff@test.invalid",
+      name: "Orders staff",
+      staff: { create: { permissions: ["orders_manage"] } },
+    },
+  });
+  const staffToken = randomBytes(32).toString("base64url");
+  await db.session.create({
+    data: {
+      sessionToken: createHash("sha256").update(staffToken).digest("hex"),
+      userId: ordersStaff.id,
+      scope: "admin",
+      expires: new Date(Date.now() + 3600000),
+    },
+  });
+  const staffCookie = `${tokenCookie("admin")}=${staffToken}`;
+  assert.equal(
+    (
+      await upload({
+        cookie: staffCookie,
+        "x-csrf-token": await getAdminCsrf(staffCookie),
+      })
+    ).status,
+    403,
+  );
+  assert.equal((await upload({ origin: "https://other.invalid" })).status, 403);
+  assert.equal((await upload({ "x-csrf-token": "invalid" })).status, 403);
+  assert.equal(storage.mock.callCount(), 0);
+  const legacyCount = await db.mediaAsset.count({
+    where: { purpose: "product" },
+  });
+  assert.equal((await upload()).ok, false);
+  assert.equal(storage.mock.callCount(), 1);
+  assert.equal(
+    await db.auditEvent.count({ where: { entity: "product-photo" } }),
+    0,
+  );
+  assert.equal(await db.product.count({ where: { slug } }), 0);
+
+  storageUnavailable = false;
+  const uploaded = await upload();
+  assert.equal(uploaded.status, 201);
+  const photo = (await uploaded.json()).data.url as string;
+  assert.match(photo, /^\/media\/product\/storage-fixture\/[a-f0-9]{64}$/);
+  const digest = photo.split("/").at(-1)!;
+  const storageUrl = `https://res.cloudinary.com/${cloud}/image/authenticated/v1/products/${slug}/${digest}.webp`;
+  assert.equal(
+    await db.auditEvent.count({
+      where: { entity: "product-photo", entityId: storageUrl },
+    }),
+    1,
+  );
+  const read = (cookie?: string) =>
+    readProductPhoto(
+      new Request(origin + photo, { headers: cookie ? { cookie } : {} }),
+      slug,
+      digest,
+      db,
+    );
+  assert.equal((await read()).status, 404);
+  assert.equal((await read(adminCookie)).status, 200);
+
+  const api = createServiceApi(db, admin);
+  const managed = (await api.call("admin.products.list", undefined)).find(
+    (product) => product.slug === "p",
+  );
+  assert.ok(managed);
+  const draft = {
+    ...managed,
+    slug,
+    image: photo,
+    visibility: "draft" as const,
+    version: 0,
+  };
+  const save = (product: typeof draft | typeof managed) =>
+    api.call("admin.products.save", { idempotencyKey: key(), product });
+  await assert.rejects(
+    save({ ...draft, slug: "wrong-storage-fixture" }),
+    rejects("VALIDATION"),
+  );
+  const saved = await save(draft);
+  assert.equal(saved.image, photo);
+  const product = await db.product.findUniqueOrThrow({ where: { slug } });
+  const image = await db.productImage.findFirstOrThrow({
+    where: { url: storageUrl },
+  });
+  assert.equal(image.productId, product.id);
+  assert.equal(image.position, 0);
+  assert.equal((await read()).status, 404);
+  assert.equal((await read(adminCookie)).status, 200);
+  const published = await save({ ...saved, visibility: "published" });
+  const publicPhoto = await read();
+  assert.equal(publicPhoto.status, 200);
+  assert.equal(publicPhoto.headers.get("content-type"), "image/webp");
+  assert.match(publicPhoto.headers.get("cache-control") ?? "", /no-store/);
+  const hidden = await save({ ...published, visibility: "draft" });
+  assert.equal((await read()).status, 404);
+  assert.equal(
+    await db.mediaAsset.count({ where: { purpose: "product" } }),
+    legacyCount,
+  );
+
+  process.env.PRODUCT_IMAGE_STORAGE_URL = `cloudinary://${apiKey}:${apiSecret}@other-fixture-cloud`;
+  const stillLinked = await save({
+    ...hidden,
+    name: "Keep the existing photo",
+  });
+  assert.equal(stillLinked.image, photo);
+  assert.equal(
+    (await db.productImage.findUniqueOrThrow({ where: { id: image.id } })).url,
+    storageUrl,
+  );
+});
+
+test("a Supabase connection URL selects private object storage", async (t) => {
+  const previous = process.env.PRODUCT_IMAGE_STORAGE_URL;
+  t.after(() => {
+    if (previous === undefined) delete process.env.PRODUCT_IMAGE_STORAGE_URL;
+    else process.env.PRODUCT_IMAGE_STORAGE_URL = previous;
+  });
+  const secret = "sb_secret_" + randomBytes(24).toString("base64url");
+  process.env.PRODUCT_IMAGE_STORAGE_URL = `supabase://:${secret}@fixture-project/product-images`;
+  const digest = "a".repeat(64);
+  const base = "https://fixture-project.supabase.co/storage/v1/object";
+  const bucket =
+    "https://fixture-project.supabase.co/storage/v1/bucket/product-images";
+  const object = `product-images/products/storage-fixture/${digest}.webp`;
+  const observed: string[] = [];
+  let publicBucket = true;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      assert.equal(request.headers.get("apikey") === secret, true);
+      assert.equal(request.redirect, "error");
+      observed.push(`${request.method} ${request.url}`);
+      if (request.url === bucket) {
+        return Promise.resolve(Response.json({ public: publicBucket }));
+      }
+      return Promise.resolve(new Response(null, { status: 200 }));
+    },
+  );
+  const storage = productPhotoStorage({ slug: "storage-fixture", digest });
+  assert.equal(storage.url, `${base}/authenticated/${object}`);
+  await assert.rejects(storage.upload(new Uint8Array([1])), ApiError);
+  assert.deepEqual(observed, [`GET ${bucket}`]);
+  publicBucket = false;
+  await storage.upload(new Uint8Array([1]));
+  await storage.download();
+  assert.deepEqual(observed, [
+    `GET ${bucket}`,
+    `GET ${bucket}`,
+    `POST ${base}/${object}`,
+    `GET ${base}/authenticated/${object}`,
+  ]);
 });

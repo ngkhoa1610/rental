@@ -3,7 +3,14 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   distDir: process.env.RENTAL_BUILD_DIR || ".next",
-  images: { remotePatterns: [] },
+  images: {
+    remotePatterns: [],
+    // The authenticated product photo proxy must check visibility on each request.
+    localPatterns: [
+      { pathname: "/images/**", search: "" },
+      { pathname: "/media/*", search: "" },
+    ],
+  },
   async headers() {
     return [
       {

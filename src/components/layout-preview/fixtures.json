@@ -45,6 +45,42 @@
       "image": "/images/sakura-soleil-top.png",
       "imageAlt": "Áo kiểu màu hồng nhạt phối với quần sáng",
       "description": "Mẫu áo minh họa cho bố cục trang phục thường ngày."
+    },
+    {
+      "slug": "preview-dam-hong-chup-anh",
+      "name": "Đầm hồng chụp ảnh",
+      "category": "Dresses",
+      "collection": "Trang phục dự tiệc",
+      "occasions": ["Wedding guest", "Party"],
+      "price": 280000,
+      "rentalDays": 3,
+      "image": "/images/sakura-muse-dress.png",
+      "imageAlt": "Đầm midi tông hồng giữa hoa anh đào",
+      "description": "Dữ liệu mẫu cho thẻ đầm dự tiệc."
+    },
+    {
+      "slug": "preview-bo-hong-cuoi-tuan",
+      "name": "Bộ áo khoác và quần dài hồng phấn",
+      "category": "Sets",
+      "collection": "Trang phục cuối tuần",
+      "occasions": ["Weekend", "Vacation"],
+      "price": 220000,
+      "rentalDays": 3,
+      "image": "/images/sakura-luna-set.png",
+      "imageAlt": "Bộ áo khoác và quần dài màu hồng phấn",
+      "description": "Dữ liệu mẫu có tên dài để kiểm tra cách thẻ xuống dòng."
+    },
+    {
+      "slug": "preview-ao-kieu-hong-nhat",
+      "name": "Áo kiểu hồng nhạt",
+      "category": "Tops",
+      "collection": "Trang phục thường ngày",
+      "occasions": ["Date night", "Weekend"],
+      "price": 160000,
+      "rentalDays": 3,
+      "image": "/images/sakura-soleil-top.png",
+      "imageAlt": "Áo kiểu màu hồng nhạt phối với quần sáng",
+      "description": "Dữ liệu mẫu cho thẻ áo thường ngày."
     }
   ],
   "availability": [

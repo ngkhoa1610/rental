@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/contracts";
 import { categories, occasions } from "@/lib/catalog";
 import { permissionNames } from "@/server/auth/policy";
+import { productPhotoPathFromUrl } from "@/server/storage/product-photos";
 import type {
   ProductRecord,
   QuoteRecord,
@@ -43,9 +44,12 @@ export function mapProduct(record: ProductRecord): ManagedProduct {
     occasions: acceptedOccasions.filter((value) => value !== undefined),
     price: record.price,
     rentalDays: record.rentalDays,
-    image: image.url,
+    image: productPhotoPathFromUrl(image.url, record.slug),
     imageAlt: image.alt,
-    additionalPhotos: additionalPhotos.map(({ url, alt }) => ({ url, alt })),
+    additionalPhotos: additionalPhotos.map(({ url, alt }) => ({
+      url: productPhotoPathFromUrl(url, record.slug),
+      alt,
+    })),
     quantity: record.quantity,
     visibility: record.visibility,
     version: record.version,

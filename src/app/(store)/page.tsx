@@ -56,20 +56,7 @@ export default function HomePage() {
           </div>
           <HeroCarousel />
         </section>
-        <ul className="store-trust-strip" role="list">
-          <li>
-            <Shirt aria-hidden="true" />
-            <T>{"Ask Elmee about fit"}</T>
-          </li>
-          <li>
-            <CalendarDays aria-hidden="true" />
-            <T>{"Check dates before you book"}</T>
-          </li>
-          <li>
-            <ClipboardCheck aria-hidden="true" />
-            <T>{"Send a request. The store will confirm."}</T>
-          </li>
-        </ul>
+        
       </div>
       <ScrollReveal className="store-landing-section-reveal" distance={12}>
         <HomeRentalProcess />

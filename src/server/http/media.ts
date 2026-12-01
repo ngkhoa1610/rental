@@ -7,12 +7,29 @@ import { getDatabase } from "@/server/db/client";
 import { serializable } from "@/server/db/transaction";
 import { authorize, audit } from "@/server/rental/unit-of-work";
 import {
+  isProductPhotoSlug,
+  parseProductPhotoPath,
+  productPhotoAudit,
+  productPhotoStorage,
+  uploadProductPhoto,
+} from "@/server/storage/product-photos";
+import {
   sessionContext,
   verifyOrigin,
   verifyCsrf,
   rateLimit,
 } from "./security";
 import { errorResponse } from "./handler";
+
+const privateHeaders = { "Cache-Control": "private, no-store" };
+const photoHeaders = {
+  ...privateHeaders,
+  "Content-Type": "image/webp",
+  "X-Content-Type-Options": "nosniff",
+  "Content-Disposition": "inline",
+  "Content-Security-Policy": "default-src 'none'; sandbox",
+};
+
 export async function uploadMedia(
   request: Request,
   database?: PrismaClient,
@@ -28,8 +45,10 @@ export async function uploadMedia(
     verifyOrigin(request);
     verifyCsrf(request, ctx);
     await rateLimit(db, request, ctx, "media.upload");
-    const orderId =
-      purpose === "review" ? (request.headers.get("x-order-id") ?? "") : "";
+    const slug = request.headers.get("x-product-slug") ?? "";
+    if (purpose === "product" && !isProductPhotoSlug(slug))
+      throw new ApiError("VALIDATION", "Nhập slug hợp lệ trước khi tải ảnh.");
+    const orderId = request.headers.get("x-order-id") ?? "";
     if (
       purpose === "review" &&
       (!orderId ||
@@ -118,6 +137,33 @@ export async function uploadMedia(
     }
     if (bytes.length > 2097152)
       throw new ApiError("VALIDATION", "The processed photo is too large.");
+    if (purpose === "product") {
+      const photo = await uploadProductPhoto(slug, bytes);
+      const current = await sessionContext(db, request, "admin");
+      await serializable(db, async (tx) => {
+        const actor = await authorize(tx, operation, current);
+        if (!actor)
+          throw new ApiError("UNAUTHENTICATED", "Please sign in again.");
+        if (
+          !(await tx.auditEvent.findFirst({
+            where: { ...productPhotoAudit, entityId: photo.url },
+            select: { id: true },
+          }))
+        )
+          await audit(
+            tx,
+            actor,
+            productPhotoAudit.entity,
+            photo.url,
+            productPhotoAudit.action,
+            "Photo normalized; metadata removed",
+          );
+      });
+      return Response.json(
+        { data: { url: photo.path } },
+        { status: 201, headers: privateHeaders },
+      );
+    }
     const asset = await serializable(db, async (tx) => {
       const actor = await authorize(tx, operation, ctx);
       if (!actor)
@@ -131,27 +177,25 @@ export async function uploadMedia(
           select: { id: true },
         });
       if (prior) return prior;
-      if (purpose === "review") {
-        await tx.$queryRaw(
-          Prisma.sql`SELECT id FROM "RentalOrder" WHERE id=${orderId} FOR UPDATE`,
+      await tx.$queryRaw(
+        Prisma.sql`SELECT id FROM "RentalOrder" WHERE id=${orderId} FOR UPDATE`,
+      );
+      if (await tx.customerReview.count({ where: { orderId } }))
+        throw new ApiError("CONFLICT", "You already reviewed this rental.");
+      if (
+        (await tx.mediaAsset.count({
+          where: { ownerId: actor.userId, orderId },
+        })) >= 3
+      )
+        throw new ApiError(
+          "VALIDATION",
+          "Each rental can have at most 3 photos.",
         );
-        if (await tx.customerReview.count({ where: { orderId } }))
-          throw new ApiError("CONFLICT", "You already reviewed this rental.");
-        if (
-          (await tx.mediaAsset.count({
-            where: { ownerId: actor.userId, orderId },
-          })) >= 3
-        )
-          throw new ApiError(
-            "VALIDATION",
-            "Each rental can have at most 3 photos.",
-          );
-      }
       const result = await tx.mediaAsset.create({
         data: {
           id,
           ownerId: actor.userId,
-          orderId: purpose === "review" ? orderId : null,
+          orderId,
           purpose,
           data: new Uint8Array(bytes),
           byteLength: bytes.length,
@@ -170,12 +214,61 @@ export async function uploadMedia(
     });
     return Response.json(
       { data: asset },
-      { status: 201, headers: { "Cache-Control": "private, no-store" } },
+      { status: 201, headers: privateHeaders },
     );
   } catch (error) {
     return errorResponse(error);
   }
 }
+
+export async function readProductPhoto(
+  request: Request,
+  slug: string,
+  digest: string,
+  database?: PrismaClient,
+): Promise<Response> {
+  const notFound = () => new ApiError("NOT_FOUND", "Photo not found.");
+  try {
+    const photo = parseProductPhotoPath(`/media/product/${slug}/${digest}`);
+    if (!photo) throw notFound();
+    const storage = productPhotoStorage(photo);
+    const db = database ?? getDatabase();
+    const linked = await db.productImage.findFirst({
+      where: { url: storage.url, product: { slug: photo.slug } },
+      select: { product: { select: { visibility: true } } },
+    });
+    if (linked?.product.visibility !== "published") {
+      const ctx = await sessionContext(db, request, "admin");
+      if (!ctx.principal?.permissions.includes("catalog:manage"))
+        throw notFound();
+      if (
+        !linked &&
+        !(await db.auditEvent.findFirst({
+          where: { ...productPhotoAudit, entityId: storage.url },
+          select: { id: true },
+        }))
+      )
+        throw notFound();
+    }
+    const upstream = await storage.download();
+    if (upstream.status === 404) throw notFound();
+    if (
+      !upstream.ok ||
+      !upstream.body ||
+      upstream.headers.get("content-type")?.split(";", 1)[0] !== "image/webp"
+    )
+      throw new ApiError(
+        "UNAVAILABLE",
+        "The service is temporarily unavailable. Please retry.",
+        {},
+        503,
+      );
+    return new Response(upstream.body, { headers: photoHeaders });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
 export async function readMedia(
   request: Request,
   id: string,
@@ -233,13 +326,7 @@ export async function readMedia(
         throw new ApiError("NOT_FOUND", "Photo not found.");
     }
     return new Response(new Uint8Array(asset.data), {
-      headers: {
-        "Content-Type": "image/webp",
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-        "Content-Disposition": "inline",
-        "Content-Security-Policy": "default-src 'none'; sandbox",
-      },
+      headers: photoHeaders,
     });
   } catch (error) {
     return errorResponse(error);

@@ -5,6 +5,12 @@ import type { StaffPermission } from "@/generated/prisma/enums";
 import { ApiError } from "@/lib/api/contracts";
 import { permissionNames } from "@/server/auth/policy";
 import { lockProducts } from "@/server/db/transaction";
+import {
+  configuredProductPhotoUrl,
+  parseProductPhotoPath,
+  productPhotoAudit,
+  productPhotoPathFromUrl,
+} from "@/server/storage/product-photos";
 import type { RentalServices } from "./services";
 import { mutation, audit, requireVersion } from "./unit-of-work";
 import { allocations, dateRange, peakOccupancy } from "./stock";
@@ -39,7 +45,9 @@ export function adminServices(
         ];
         const urls = new Set(photos.map(({ url }) => url));
         const mediaIds = [...urls]
-          .filter((url) => url.startsWith("/media/"))
+          .filter(
+            (url) => url.startsWith("/media/") && !parseProductPhotoPath(url),
+          )
           .map((url) => url.slice(7));
         if (
           urls.size !== photos.length ||
@@ -54,8 +62,52 @@ export function adminServices(
           );
         const existing = await tx.product.findUnique({
           where: { slug: value.slug },
+          include: { images: { select: { url: true } } },
         });
         requireVersion(existing, value.version);
+        const remote = new Map<string, { active?: string; bound?: string }>();
+        for (const path of urls) {
+          const reference = parseProductPhotoPath(path);
+          if (!reference) continue;
+          if (reference.slug !== value.slug)
+            throw new ApiError(
+              "VALIDATION",
+              "Upload a valid product image first.",
+            );
+          remote.set(path, {
+            active: configuredProductPhotoUrl(reference),
+            bound: existing?.images.find(
+              ({ url }) =>
+                url !== path &&
+                productPhotoPathFromUrl(url, value.slug) === path,
+            )?.url,
+          });
+        }
+        const activeUrls = [...remote.values()].flatMap(({ active }) =>
+          active ? [active] : [],
+        );
+        const receipts = activeUrls.length
+          ? await tx.auditEvent.findMany({
+              where: { ...productPhotoAudit, entityId: { in: activeUrls } },
+              select: { entityId: true },
+              distinct: ["entityId"],
+            })
+          : [];
+        const uploaded = new Set(receipts.map(({ entityId }) => entityId));
+        const storedPhotos = photos.map((photo) => {
+          const candidate = remote.get(photo.url);
+          if (!candidate) return photo;
+          const url =
+            candidate.active && uploaded.has(candidate.active)
+              ? candidate.active
+              : candidate.bound;
+          if (!url)
+            throw new ApiError(
+              "VALIDATION",
+              "Upload a valid product image first.",
+            );
+          return { ...photo, url };
+        });
         if (existing) {
           await lockProducts(tx, [existing.id]);
           const held = await allocations(tx, [existing.id]);
@@ -84,7 +136,7 @@ export function adminServices(
               include: { images: true },
             })
           : await tx.product.create({ data, include: { images: true } });
-        for (const [position, photo] of photos.entries()) {
+        for (const [position, photo] of storedPhotos.entries()) {
           await tx.productImage.upsert({
             where: { productId_position: { productId: product.id, position } },
             create: { productId: product.id, position, ...photo },

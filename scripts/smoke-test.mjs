@@ -195,6 +195,16 @@ try {
   assert.equal(rejected.response.status, 400);
   pass("image optimizer rejects external origins");
 
+  const protectedPhoto = encodeURIComponent(
+    `/media/product/smoke/${"a".repeat(64)}`,
+  );
+  const uncached = await readPage(
+    `/_next/image?url=${protectedPhoto}&w=640&q=75`,
+  );
+  assert.equal(uncached.response.status, 400);
+  assert.match(uncached.html, /"url" parameter is not allowed/);
+  pass("image optimizer cannot cache permission-checked product photos");
+
   for (const name of [
     "sakura-muse-dress",
     "sakura-luna-set",

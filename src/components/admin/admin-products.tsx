@@ -8,7 +8,7 @@ import {
   type ProductPhoto,
 } from "@/lib/api/contracts";
 import { categories, formatPrice, occasions } from "@/lib/catalog";
-import { uploadImage } from "@/lib/api/upload-image";
+import { isProductPhotoUrl, uploadProductImage } from "@/lib/api/upload-image";
 import {
   useApiAction,
   useRentalApi,
@@ -250,6 +250,7 @@ function ProductEditor({
   const { busy, error, run } = useApiAction();
   const requestKey = useRequestKey();
   const heading = useRef<HTMLHeadingElement>(null);
+  const slugInput = useRef<HTMLInputElement>(null);
   const existing = product.version > 0;
   const [coverImage, setCoverImage] = useState(product.image);
   const [imageAlt, setImageAlt] = useState(product.imageAlt);
@@ -257,7 +258,11 @@ function ProductEditor({
     product.additionalPhotos ?? [],
   );
   const [localPreview, setLocalPreview] = useState("");
-  const uploaded = useRef<{ file: File; url: string } | null>(null);
+  const uploaded = useRef<{ file: File; slug: string; url: string } | null>(
+    null,
+  );
+  const currentSlug = () =>
+    existing ? product.slug : (slugInput.current?.value.trim() ?? "");
 
   useEffect(() => {
     heading.current?.focus();
@@ -328,19 +333,37 @@ function ProductEditor({
                 "Nhập tên, mô tả, bộ sưu tập và mô tả ảnh trước khi lưu.",
               );
 
+            const slug = existing ? product.slug : formValue("slug");
+            const retainedUrls = additionalPhotos.map(({ url }) => url);
+            if (!file?.size) retainedUrls.push(coverImage);
+            if (
+              retainedUrls.some(
+                (url) =>
+                  isProductPhotoUrl(url) && !isProductPhotoUrl(url, slug),
+              )
+            ) {
+              throw new Error("Gỡ ảnh đã tải cho slug cũ trước khi lưu.");
+            }
+
             let image = coverImage;
             if (file?.size) {
-              if (uploaded.current?.file !== file)
+              if (
+                uploaded.current?.file !== file ||
+                uploaded.current.slug !== slug
+              )
                 uploaded.current = {
                   file,
-                  url: "/media/" + (await uploadImage(file, session.csrfToken)),
+                  slug,
+                  url: await uploadProductImage(file, session.csrfToken, slug),
                 };
+              if (currentSlug() !== slug)
+                throw new Error("Slug sản phẩm đã thay đổi. Thử lưu lại.");
               image = uploaded.current.url;
             }
             if (!image) throw new Error("Chọn ảnh đại diện cho sản phẩm.");
 
             const value: ManagedProduct = {
-              slug: existing ? product.slug : formValue("slug"),
+              slug,
               name,
               description,
               collection,
@@ -384,6 +407,7 @@ function ProductEditor({
             Slug sản phẩm
             <input
               name="slug"
+              ref={slugInput}
               defaultValue={product.slug}
               readOnly={existing}
               required
@@ -621,10 +645,19 @@ function ProductEditor({
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
+                  const slug = currentSlug();
                   if (file)
                     void run(async () => {
-                      const id = await uploadImage(file, session.csrfToken);
-                      addPhoto({ url: "/media/" + id, alt: "" });
+                      const url = await uploadProductImage(
+                        file,
+                        session.csrfToken,
+                        slug,
+                      );
+                      if (currentSlug() !== slug)
+                        throw new Error(
+                          "Slug sản phẩm đã thay đổi. Thử tải ảnh lại.",
+                        );
+                      addPhoto({ url, alt: "" });
                     });
                 }}
               />

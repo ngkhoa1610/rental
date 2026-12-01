@@ -338,3 +338,95 @@ test("album saves a promoted cover and custom alt without retaining a removed ph
     { url: product.image, alt: "Góc trước" },
   ]);
 });
+
+test("album upload accepts a photo link only for the edited product", async (context) => {
+  const digest = "a".repeat(64);
+  const correctUrl = `/media/product/${product.slug}/${digest}`;
+  let url = `/media/product/other-product/${digest}`;
+  const uploads = context.mock.method(
+    globalThis,
+    "fetch",
+    async (path, init) => {
+      assert.equal(path, "/api/v1/admin/products/media");
+      assert.equal(init.method, "POST");
+      const headers = new Headers(init.headers);
+      assert.equal(headers.get("X-Product-Slug"), product.slug);
+      assert.equal(headers.get("X-CSRF-Token"), "csrf");
+      return Response.json({ data: { url } }, { status: 201 });
+    },
+  );
+  let submitted;
+  const service = runtime(owner, {
+    "admin.products.list": () => [product],
+    "admin.products.save": (input) => {
+      submitted = input.product;
+    },
+  });
+  const user = userEvent.setup();
+  render(
+    <ApiProvider runtime={service} scope="admin">
+      <AdminProducts />
+    </ApiProvider>,
+  );
+  const row = await screen.findByRole("row", { name: /muse-dress/ });
+  await user.click(within(row).getByRole("button", { name: /^Chỉnh sửa / }));
+  const input = screen.getByLabelText("Tải thêm ảnh JPEG, PNG hoặc WebP");
+  const photo = new File(["example"], "product.png", { type: "image/png" });
+  await user.upload(input, photo);
+  await screen.findByRole("alert");
+  assert.equal(screen.queryByLabelText("Mô tả ảnh phụ 1"), null);
+
+  url = correctUrl;
+  await user.upload(input, photo);
+  const alt = await screen.findByLabelText("Mô tả ảnh phụ 1");
+  fireEvent.change(alt, { target: { value: "Góc trước" } });
+  await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+  await screen.findByText("Đã lưu sản phẩm.");
+  assert.equal(uploads.mock.callCount(), 2);
+  assert.deepEqual(submitted.additionalPhotos, [
+    { url: correctUrl, alt: "Góc trước" },
+  ]);
+});
+
+test("a retry reuses the uploaded cover for the same product", async (context) => {
+  const image = `/media/product/${product.slug}/${"b".repeat(64)}`;
+  const uploads = context.mock.method(
+    globalThis,
+    "fetch",
+    async (path, init) => {
+      assert.equal(path, "/api/v1/admin/products/media");
+      assert.equal(
+        new Headers(init.headers).get("X-Product-Slug"),
+        product.slug,
+      );
+      return Response.json({ data: { url: image } }, { status: 201 });
+    },
+  );
+  let attempts = 0;
+  const service = runtime(owner, {
+    "admin.products.list": () => [product],
+    "admin.products.save": ({ product: value }) => {
+      assert.equal(value.image, image);
+      if (++attempts === 1) throw new Error("Could not save");
+    },
+  });
+  const user = userEvent.setup();
+  render(
+    <ApiProvider runtime={service} scope="admin">
+      <AdminProducts />
+    </ApiProvider>,
+  );
+  const row = await screen.findByRole("row", { name: /muse-dress/ });
+  await user.click(within(row).getByRole("button", { name: /^Chỉnh sửa / }));
+  await user.upload(
+    screen.getByLabelText(/^Thay ảnh đại diện/),
+    new File(["example"], "cover.png", { type: "image/png" }),
+  );
+  const save = screen.getByRole("button", { name: "Lưu sản phẩm" });
+  await user.click(save);
+  await screen.findByRole("alert");
+  await user.click(save);
+  await screen.findByText("Đã lưu sản phẩm.");
+  assert.equal(attempts, 2);
+  assert.equal(uploads.mock.callCount(), 1);
+});

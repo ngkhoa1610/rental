@@ -1,5 +1,7 @@
 # Feature — website làm được gì và dữ liệu đi đâu
 
+Trang chủ phân tách các phần bằng nền và khoảng cách. Kiểm tra ranh giới hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px.
+
 Rà lại hệ thống khoảng cách giữa các phần và bố cục banner trang chủ. Kiểm tra hình ảnh, thứ tự thao tác, tiêu đề và liên kết ở 390, 768 và 1440 px.
 
 Các dải nền trang chủ chạy sát hai mép. Chữ và nút dùng lề nội dung. Kiểm tra hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px để xác nhận hình ảnh tới mép, nội dung dễ đọc và trang không cuộn ngang.
@@ -15,6 +17,14 @@ Trang chủ dùng chuyển động nhẹ khi cuộn đến quy trình thuê và 
 **Bố cục.** Trang chủ luân phiên ba ảnh minh họa và trình bày quy trình theo infographic sáu bước. Danh sách và thẻ sản phẩm nằm ở trang danh mục; nút xem mẫu dẫn đến `/products`, nút tra lịch dẫn đến `/availability`.
 
 **UAT.** Ở 390, 768 và 1440 px, kiểm tra ranh giới giữa các phần, thứ tự và nội dung sáu bước, năm ưu đãi và bố cục khi bật giảm chuyển động. Dùng bàn phím mở danh mục, tra lịch và liên kết ưu đãi. Trang chủ không hiển thị thẻ sản phẩm hay biểu mẫu tra lịch.
+
+## Lưu ảnh sản phẩm trên dịch vụ storage
+
+**Util dùng chung.** Lớp lưu trữ nhận cấu hình kết nối, ghi tệp theo khóa đối tượng và đọc theo khóa hoặc URL gốc thuộc đúng cấu hình. UAT: dùng cùng giao diện lưu và đọc một tệp có khóa ngoài `products/` trên hai adapter thử nghiệm. Xác nhận URL khác tài khoản bị từ chối trước khi có yêu cầu mạng.
+
+**Quy tắc.** Ảnh đại diện và ảnh phụ mới được chuẩn hóa rồi tải lên dịch vụ riêng tư được chọn qua `PRODUCT_IMAGE_STORAGE_URL`. Sau khi tải thành công, thao tác lưu gắn URL gốc vào `ProductImage` theo ID sản phẩm và thứ tự ảnh. Đường dẫn xem ảnh của ứng dụng kiểm tra quyền đối với ảnh nháp và chỉ phục vụ khách khi ảnh thuộc sản phẩm đang công khai. Ảnh hiện có và luồng ảnh phản hồi giữ cơ chế đọc hiện hành.
+
+**UAT.** Với Cloudinary thử nghiệm, tạo sản phẩm và tải ảnh đại diện cùng ảnh phụ, lưu rồi mở lại để đối chiếu URL và thứ tự theo ID. Thử tải thất bại, gắn ảnh sang slug khác, xem ảnh trước khi công khai, công khai và chuyển lại về nháp. Kiểm tra ảnh cũ và ảnh phản hồi vẫn hiển thị đúng quyền.
 
 ## Phản hồi chuyển động trên cửa hàng
 
@@ -65,15 +75,15 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 
 ## Hành trình quản trị — URL và quyền riêng
 
-| Tính năng và URL                             | File sở hữu                                                          | Input → output và luồng                                                                                                                                                         | Database HTTP                                                                   |
-| -------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Đăng nhập `/admin/login`, dashboard `/admin` | `admin-shell.tsx`, `server/auth/*`, `admin-overview.tsx`             | Email và mật khẩu → phiên admin riêng. Quyền lấy từ `StaffProfile` mỗi thao tác. Phiên khách không dùng cho admin.                                                              | `User`, `Session`, `StaffProfile`; dashboard đọc dữ liệu theo quyền.            |
-| Đơn `/admin/orders`                          | `admin-orders.tsx`, `server/rental/order-service.ts`                 | Staff duyệt/từ chối, giao, nhận trả, hoàn tất và ghi chú trạng thái → trạng thái/version/audit. Kiểm tồn khi staff xác nhận. Staff tự kiểm tra/thỏa thuận thanh toán ngoài web. | `RentalOrder`, `OrderLine`, `AuditEvent`, `IdempotencyRecord`.                  |
-| Sản phẩm `/admin/products`                   | `admin-products.tsx`, `admin-service.ts`, `server/http/media.ts`     | Tạo/sửa mô tả, giá/block, số lượng, ẩn/hiện; upload ảnh → sản phẩm công khai khi published. Giảm lượng dưới mức đã giữ bị từ chối.                                              | `Product`, `ProductImage`, `MediaAsset`, audit/version. Không có biến thể size. |
-| Khóa lịch `/admin/availability`              | `admin-availability.tsx`, `admin-service.ts`, `stock.ts`             | Khóa/mở số lượng theo khoảng bảo trì → lịch khách thay đổi sau lần đọc kế tiếp; không đè đơn đã giữ.                                                                            | `InventoryBlock`, audit/version.                                                |
-| Khách `/admin/customers`                     | `admin-customers.tsx`, `admin-read-service.ts`                       | Tra cứu khách phục vụ đơn theo quyền `customers:read` → danh sách liên hệ.                                                                                                      | Đọc `User`, đơn liên quan; không ghi khi xem.                                   |
-| Duyệt feedback `/admin/reviews`              | `admin-reviews.tsx`, `admin-service.ts`                              | Duyệt/từ chối review → public chỉ khi đơn completed và khách đã consent.                                                                                                        | `CustomerReview`, `ReviewMedia`, `MediaAsset`, audit.                           |
-| Nhân viên `/admin/team`                      | `admin-team.tsx`, `admin-service.ts`, `server/auth/authorization.ts` | Owner cấp/thu hồi quyền, vô hiệu staff → áp dụng ngay ở request sau; cấm tự nâng quyền/cấp owner từ browser.                                                                    | `StaffProfile`, audit/version; owner đầu tiên được provision qua CLI máy chủ.   |
+| Tính năng và URL                             | File sở hữu                                                          | Input → output và luồng                                                                                                                                                         | Database HTTP                                                                 |
+| -------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Đăng nhập `/admin/login`, dashboard `/admin` | `admin-shell.tsx`, `server/auth/*`, `admin-overview.tsx`             | Email và mật khẩu → phiên admin riêng. Quyền lấy từ `StaffProfile` mỗi thao tác. Phiên khách không dùng cho admin.                                                              | `User`, `Session`, `StaffProfile`; dashboard đọc dữ liệu theo quyền.          |
+| Đơn `/admin/orders`                          | `admin-orders.tsx`, `server/rental/order-service.ts`                 | Staff duyệt/từ chối, giao, nhận trả, hoàn tất và ghi chú trạng thái → trạng thái/version/audit. Kiểm tồn khi staff xác nhận. Staff tự kiểm tra/thỏa thuận thanh toán ngoài web. | `RentalOrder`, `OrderLine`, `AuditEvent`, `IdempotencyRecord`.                |
+| Sản phẩm `/admin/products`                   | `admin-products.tsx`, `admin-service.ts`, `server/http/media.ts`     | Tạo/sửa mô tả, giá/block, số lượng, ẩn/hiện; upload ảnh → sản phẩm công khai khi published. Giảm lượng dưới mức đã giữ bị từ chối.                                              | `Product`, `ProductImage`, audit/version. Không có biến thể size.             |
+| Khóa lịch `/admin/availability`              | `admin-availability.tsx`, `admin-service.ts`, `stock.ts`             | Khóa/mở số lượng theo khoảng bảo trì → lịch khách thay đổi sau lần đọc kế tiếp; không đè đơn đã giữ.                                                                            | `InventoryBlock`, audit/version.                                              |
+| Khách `/admin/customers`                     | `admin-customers.tsx`, `admin-read-service.ts`                       | Tra cứu khách phục vụ đơn theo quyền `customers:read` → danh sách liên hệ.                                                                                                      | Đọc `User`, đơn liên quan; không ghi khi xem.                                 |
+| Duyệt feedback `/admin/reviews`              | `admin-reviews.tsx`, `admin-service.ts`                              | Duyệt/từ chối review → public chỉ khi đơn completed và khách đã consent.                                                                                                        | `CustomerReview`, `ReviewMedia`, `MediaAsset`, audit.                         |
+| Nhân viên `/admin/team`                      | `admin-team.tsx`, `admin-service.ts`, `server/auth/authorization.ts` | Owner cấp/thu hồi quyền, vô hiệu staff → áp dụng ngay ở request sau; cấm tự nâng quyền/cấp owner từ browser.                                                                    | `StaffProfile`, audit/version; owner đầu tiên được provision qua CLI máy chủ. |
 
 ## API, trạng thái và phản hồi
 
@@ -133,6 +143,8 @@ Quy trình phân công Codex áp dụng cho công việc phát triển. Phạm v
 **UAT:** đăng ký khách, đăng xuất rồi đăng nhập lại, thử gửi yêu cầu thuê và tra cứu đơn. Cấp nhân sự qua CLI rồi duyệt đơn từ phiên Admin riêng. Kiểm mật khẩu sai, email trùng, Origin sai, CSRF, phiên hết hạn và từ chối dùng phiên khách cho Admin.
 
 ## Một luồng chạy ứng dụng và một trang xem bố cục
+
+**Dữ liệu mẫu.** Bổ sung thẻ trang phục trong JSON của `/layout-preview` bằng ảnh và mức giá minh họa sẵn có. UAT: mở trang xem trước khi chạy dev và xác nhận các thẻ mới xuất hiện cùng danh mục mẫu hiện có mà không có yêu cầu API nghiệp vụ.
 
 **Quy tắc:** `npm run dev` dùng cùng API và PostgreSQL như ứng dụng vận hành. Xóa bộ chọn chế độ, adapter giả lập và trình nạp DB QA. Giữ quyền và phiên khách/Admin tách riêng, hợp đồng API, schema và migration hiện hành. `/layout-preview` chỉ mở khi phát triển và nhận một object JSON qua props để hiển thị thẻ trang phục, chi tiết, lịch, đơn và phản hồi theo bố cục sakura hiện có. Trang fixture không đọc hoặc ghi API hay DB, không tạo phiên. Kiểm thử SQL có fixture cô lập phục vụ nghiệp vụ riêng với trang thử bố cục.
 

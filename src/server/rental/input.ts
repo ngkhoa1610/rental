@@ -7,6 +7,7 @@ import {
 } from "@/lib/api/contracts";
 import { categories, occasions } from "@/lib/catalog";
 import { permissions } from "@/lib/access";
+import { parseProductPhotoPath } from "@/server/storage/product-photos";
 const text = (max: number) => z.string().trim().min(1).max(max);
 const id = text(128);
 const slug = z
@@ -28,8 +29,11 @@ const empty = z
 const image = z
   .string()
   .max(240)
-  .regex(
-    /^\/(?:images\/[a-zA-Z0-9_-]+\.(?:png|jpg|jpeg|webp)|media\/[a-zA-Z0-9_-]+)$/,
+  .refine(
+    (value) =>
+      /^\/(?:images\/[a-zA-Z0-9_-]+\.(?:png|jpg|jpeg|webp)|media\/[a-zA-Z0-9_-]+)$/.test(
+        value,
+      ) || Boolean(parseProductPhotoPath(value)),
   );
 export const inputSchemas = {
   "reviews.create": z.strictObject({

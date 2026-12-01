@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import fixtures from "../src/components/layout-preview/fixtures.json" with { type: "json" };
+import { catalogProducts as products } from "./catalog-view-fixture.mjs";
 import {
   filterProducts,
   normalizeCatalogFilters,
   formatPrice,
 } from "../src/lib/catalog.ts";
 
-const { products } = fixtures;
 const search = (params) =>
   filterProducts(products, normalizeCatalogFilters(params));
 

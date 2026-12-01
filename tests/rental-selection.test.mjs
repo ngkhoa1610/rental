@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import fixtures from "../src/components/layout-preview/fixtures.json" with { type: "json" };
+import { catalogProducts as products } from "./catalog-view-fixture.mjs";
 import {
   emptySelection,
   updateSelection,
@@ -8,7 +8,6 @@ import {
   listedSubtotal,
 } from "../src/lib/rental-selection.ts";
 
-const { products } = fixtures;
 const slugs = products.map((item) => item.slug);
 const apply = (state, action) => updateSelection(state, action, slugs);
 

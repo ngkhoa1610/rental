@@ -1,5 +1,7 @@
 # SETUP — bắt đầu từ số 0 đến khi chạy cửa hàng
 
+Kiểm tra chuyển tiếp giữa các phần trang chủ trên desktop và điện thoại. Thử mở câu hỏi thường gặp và dùng nút điều khiển banner bằng bàn phím.
+
 Khi nghiệm thu trang chủ, kiểm tra banner, các bước thuê, FAQ và ưu đãi ở 390, 768 và 1440 px. Thử các nút bằng bàn phím và bật chế độ giảm chuyển động.
 
 Mở trang chủ ở 390, 768 và 1440 px. Kiểm tra hai mép dải nền, lề chữ, các điều khiển banner và liên kết đến ưu đãi.
@@ -59,6 +61,8 @@ Trên macOS/Linux: `cp .env.example .env`. Trên Windows Command Prompt: `copy .
 ## 4. Sửa dữ liệu xem bố cục
 
 Chỉnh `src/components/layout-preview/fixtures.json` để thêm dữ liệu hiển thị trên trang xem trước. Dữ liệu nghiệp vụ chỉ xuất hiện sau khi có bản ghi tương ứng trong PostgreSQL.
+
+Để thêm thẻ mẫu, thêm một mục có `slug` riêng vào `products` và dùng ảnh minh họa từ `public/images/`.
 
 ## 5. Gắn PostgreSQL thật — từng bước
 
@@ -148,6 +152,14 @@ Trang xem trước chạy mà không cần DB hoặc secret. Tạo đơn cần P
 
 ## 8. Link, dịch vụ và thông tin liên hệ
 
+### Cấu hình storage cho ảnh sản phẩm
+
+Trong `.env` cục bộ hoặc mục Secrets của hosting, điền duy nhất `PRODUCT_IMAGE_STORAGE_URL`. Cloudinary dùng dạng `cloudinary://<api-key>:<api-secret>@<cloud-name>` và tải ảnh ở chế độ `authenticated`. Supabase dùng cùng biến ở dạng `supabase://:<secret-key>@<project-ref>/<private-bucket>` với bucket riêng tư đã tạo. Mã hóa URL cho ký tự đặc biệt trong phần xác thực khi nhập tay. URL kết nối chỉ dùng ở server. Khởi động lại ứng dụng sau khi đổi cấu hình.
+
+Các tính năng phía server có thể gọi `createFileStorage` bằng URL kết nối hoặc cấu hình chứa đủ thông tin xác thực của nhà cung cấp. Khi đọc tệp, truyền khóa đối tượng hoặc URL gốc thuộc cấu hình đang dùng. Muốn hỗ trợ dịch vụ khác, bổ sung adapter trong `src/server/storage/file-storage.ts`.
+
+Trong `/admin/products`, nhập slug trước khi tải ảnh. Thử tải ảnh đại diện và ảnh phụ, bấm lưu, mở lại sản phẩm rồi xác nhận ảnh và thứ tự. Thử mở đường dẫn ảnh dưới phiên khách khi sản phẩm ở trạng thái nháp và công khai. Khi thiếu cấu hình, lượt tải ảnh sản phẩm mới báo lỗi. Đổi cấu hình chọn dịch vụ cho các lượt tải mới; cần chuyển ảnh đã tải và cập nhật liên kết tương ứng trước khi ngừng dùng cấu hình cũ. Ảnh đã tải lên nhưng chưa được lưu vào sản phẩm có thể còn trong bucket, ví dụ khi hủy biểu mẫu. Bỏ ảnh khỏi album chỉ gỡ liên kết trong ứng dụng.
+
 | Địa chỉ/dịch vụ                                                  | Dùng để làm gì                                        | Ai cần cấu hình?                                                                                                                                                                                 |
 | ---------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `http://localhost:3000`                                          | Site trên máy khi chạy dev                            | Không cần mua domain; production đổi sang HTTPS domain thật qua `APP_ORIGIN`/hosting.                                                                                                            |
@@ -158,7 +170,7 @@ Trang xem trước chạy mà không cần DB hoặc secret. Tạo đơn cần P
 | `/api/v1/*`, `/media/[id]`                                       | API nghiệp vụ, ảnh do hệ thống phục vụ                | App cùng origin; server kiểm session/quyền/Origin.                                                                                                                                               |
 | `src/lib/store-details.ts`                                       | Zalo, Facebook, hotline **công khai**                 | Shop xác minh thông tin rồi developer điền và deploy. Zalo phải `https://zalo.me/...`; Facebook dùng `facebook.com`, `www.facebook.com` hoặc `m.me`; số điện thoại 8–15 chữ số, có thể thêm `+`. |
 
-Staff tự kiểm tra và thỏa thuận thanh toán ngoài app rồi cập nhật trạng thái đơn. App không hiển thị hướng dẫn chuyển khoản, không ghi thu/hoàn tiền và không xác nhận tiền. Không có SMS/Zalo API, payment gateway, object storage hay push realtime được cấu hình sẵn.
+Staff tự kiểm tra và thỏa thuận thanh toán ngoài app rồi cập nhật trạng thái đơn. App không hiển thị hướng dẫn chuyển khoản, không ghi thu/hoàn tiền và không xác nhận tiền. Không có SMS/Zalo API, payment gateway hay push realtime được cấu hình sẵn.
 
 ## 9. Những file cấu hình khác: sửa thì mất/đổi gì?
 

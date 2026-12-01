@@ -1,5 +1,7 @@
 # Structure — bản đồ dự án Rental Store
 
+CSS trang chủ dùng nền và khoảng cách để phân nhóm nội dung.
+
 Trang chủ giữ các dải nền toàn chiều rộng và căn tiêu đề, nút cùng trục nội dung theo kích thước màn hình.
 
 Trang chủ dùng dải nền toàn chiều rộng với lề riêng cho nội dung bên trong.
@@ -81,6 +83,8 @@ Main dùng bản đồ này để lần từ route qua contract, handler/service
 
 ## Admin Mốc 2
 
+Ảnh sản phẩm mới đi từ `POST /api/v1/admin/products/media` qua kiểm phiên Admin, quyền `catalog:manage`, Origin, CSRF và xử lý WebP trong `media.ts`. `product-photos.ts` đặt khóa theo slug và mã nội dung rồi chuyển cấu hình `PRODUCT_IMAGE_STORAGE_URL` cho util server `file-storage.ts`. Util chọn adapter và thực hiện ghi hoặc đọc tệp theo khóa hay URL thuộc đúng cấu hình. Khi dịch vụ xác nhận, server ghi sự kiện tải và trả đường dẫn của ứng dụng. `admin.products.save` kiểm bằng chứng tải và slug, sau đó lưu URL gốc bằng `product.id` và vị trí trong `ProductImage`. `/media/product/[slug]/[digest]` kiểm trạng thái công khai hoặc quyền Admin trước khi đọc ảnh.
+
 `/admin/products` lưu qua `admin.products.save` → HTTP handler → `input.ts` và quyền `catalog:manage` → transaction trong `admin-service.ts` → `ProductImage`. `additionalPhotos` biểu diễn ảnh sau ảnh đại diện. Ghi vị trí từ thứ tự mảng và gỡ liên kết ảnh thừa trong cùng transaction. Media đã tải tiếp tục dùng endpoint và chính sách truy cập hiện có. DTO catalog vẫn trả ảnh đại diện.
 
 `/admin/customers`, `/admin/reviews`, `/admin/team` đọc qua `admin-read-service.ts`. Lịch sử khách tải theo yêu cầu sau khi giao diện kiểm quyền đơn, API tiếp tục kiểm quyền phía server. Quyết định feedback và chỉnh quyền nhân sự ghi qua service hiện hành.
@@ -90,6 +94,8 @@ Tổng quan và Đơn thuê cùng dùng dữ liệu `admin.orders.list`. Đườ
 ## Xem trước bố cục
 
 `/layout-preview` dùng một object trong `src/components/layout-preview/fixtures.json`. Component nhận dữ liệu qua props. `AppProviders` bỏ qua provider API, phiên và lựa chọn ở tuyến xem trước khi phát triển. Trang nghiệp vụ tiếp tục dùng provider HTTP theo scope và trả dữ liệu thật.
+
+Danh mục mẫu hiển thị sáu mục từ mảng `products`, dùng ba ảnh minh họa có sẵn trong `public/images/`.
 
 Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang `/layout-preview` khi `DATABASE_URL` trống. Trang chủ không gọi `storeProducts()`.
 
