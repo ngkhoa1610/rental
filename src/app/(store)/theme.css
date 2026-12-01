@@ -118,3 +118,111 @@
   .store-receipt-brand {
   color: var(--primary);
 }
+.store-theme :is(.home-header, .home-mobile-nav) {
+  background: #f4e6e2;
+  border-color: #d6bcb6;
+}
+
+.store-theme .home-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.65rem, 1.8vw, 1.6rem);
+  padding-block: 0.5rem;
+}
+.store-theme .home-desktop-nav {
+  gap: clamp(0.6rem, 1.65vw, 1.5rem);
+}
+.store-theme .home-desktop-nav a {
+  white-space: nowrap;
+}
+.store-nav-signin {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.85rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+  color: var(--primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.store-customer-tools {
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+}
+.store-customer-tools-inner {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: clamp(0.3rem, 1.25vw, 1.25rem);
+  padding-block: 0.25rem;
+}
+.store-customer-tools-inner a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.store-customer-tools-inner a:is(:hover, [aria-current="page"]),
+.store-nav-signin:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.28em;
+}
+.store-customer-tools-inner svg {
+  width: 18px;
+  height: 18px;
+}
+.store-customer-tools-inner .store-bag-count {
+  position: static;
+}
+.store-customer-tools-inner .store-contact-trigger {
+  min-height: 44px;
+}
+.store-theme .home-footer {
+  --background: #46212b;
+  --muted: #5b303b;
+  --foreground: #fff6ee;
+  --muted-foreground: #efdbd5;
+  --ring: #ffe9ae;
+  border-color: #53252d;
+  background: var(--background);
+  color: var(--foreground);
+}
+.store-theme .home-footer .home-brand-icon {
+  background: #f9e8df;
+  color: #582435;
+}
+.store-theme .home-footer a:not(.home-brand) {
+  min-height: 44px;
+}
+@media (max-width: 639px) {
+  .store-customer-tools-inner {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .store-customer-tool-label {
+    display: none;
+  }
+  .store-customer-tools-inner .store-bag-count {
+    position: absolute;
+    top: 0.1rem;
+    right: 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .store-customer-tools-inner .store-contact-trigger {
+    width: 44px;
+    gap: 0;
+    padding-inline: 0;
+    font-size: 0;
+  }
+}

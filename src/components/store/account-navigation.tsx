@@ -1,27 +1,39 @@
 "use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRentalApi } from "./api-provider";
-import { T } from "./language-provider";
+import { CalendarDays, Heart, ShoppingBag, UserRound } from "lucide-react";
+import { ContactOptions } from "./contact-options";
+import { useLanguage } from "./language-provider";
+import { BagCount } from "./selection-actions";
+
+const customerLinks = [
+  { href: "/account", label: "Profile", icon: UserRound },
+  { href: "/account/orders", label: "Your bookings", icon: CalendarDays },
+  { href: "/wishlist", label: "Wishlist", icon: Heart },
+  { href: "/cart", label: "Rental bag", icon: ShoppingBag },
+] as const;
+
 export function AccountNavigation() {
-  const { session } = useRentalApi();
+  const { t } = useLanguage();
   const path = usePathname();
-  if (!session.profile) return null;
   return (
-    <nav className="store-account-nav" aria-label="Account">
-      <span>{session.profile.name}</span>
-      {[
-        ["/account", "Profile"],
-        ["/account/orders", "Rental orders"],
-      ].map(([href, label]) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={path === href ? "page" : undefined}
-        >
-          <T>{label}</T>
-        </Link>
-      ))}
+    <nav className="store-customer-tools" aria-label={t("Your account")}>
+      <div className="home-container store-customer-tools-inner">
+        {customerLinks.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-label={t(label)}
+            aria-current={path === href ? "page" : undefined}
+          >
+            <Icon aria-hidden="true" />
+            <span className="store-customer-tool-label">{t(label)}</span>
+            {href === "/cart" && <BagCount />}
+          </Link>
+        ))}
+        <ContactOptions />
+      </div>
     </nav>
   );
 }

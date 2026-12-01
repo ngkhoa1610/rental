@@ -21,10 +21,8 @@ export function SiteFooter() {
               }
             </T>
           </p>
-          <ContactOptions />
-          <p className="home-copyright">
-            <T>{"© 2026 Rental Store."}</T>
-          </p>
+          <ContactOptions label="Contact the store" />
+          <p className="home-copyright">© 2026 Rental Store.</p>
         </div>
         <nav aria-label="Explore Rental Store">
           <h2>
@@ -56,11 +54,6 @@ export function SiteFooter() {
             <li>
               <Link href="/rental-guide">
                 <T>{"Size & rental guide"}</T>
-              </Link>
-            </li>
-            <li>
-              <Link href="/account/orders">
-                <T>{"Your bookings"}</T>
               </Link>
             </li>
             <li>

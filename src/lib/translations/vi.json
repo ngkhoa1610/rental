@@ -1,4 +1,10 @@
 {
+  "Featured outfits": "Trang phục nổi bật",
+  "Sakura midi dress": "Đầm midi Sakura",
+  "Luna outfit": "Bộ trang phục Luna",
+  "Soleil blouse": "Áo kiểu Soleil",
+  "Resume slideshow": "Tiếp tục chuyển ảnh",
+  "Pause slideshow": "Tạm dừng chuyển ảnh",
   "Elmee outfit rentals": "Thuê trang phục tại Elmee",
   "Choose an outfit, check your dates, and send a rental request. Elmee will review the request and confirm your booking.": "Chọn mẫu bạn thích, tra ngày còn trống và gửi yêu cầu thuê để Elmee xác nhận.",
   "See rental offers": "Xem ưu đãi",
@@ -596,6 +602,7 @@
   "Quick advice": "Tư vấn nhanh",
   "Let's find your look.": "Cùng tìm outfit hợp với bạn.",
   "Choose a channel. Your message is only sent when you send it yourself.": "Chọn kênh bạn muốn liên hệ. Bạn xem lại nội dung và chủ động gửi cho shop.",
+  "Contact the store": "Liên hệ cửa hàng",
   "Contact details are being updated.": "Thông tin liên hệ đang được cập nhật.",
   "No contact details have been supplied for this preview.": "Bản trải nghiệm chưa có thông tin liên hệ chính thức của cửa hàng.",
   "Copy advice request": "Sao chép nội dung cần tư vấn",

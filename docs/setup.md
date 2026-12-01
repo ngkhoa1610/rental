@@ -1,5 +1,7 @@
 # SETUP — bắt đầu từ số 0 đến khi chạy cửa hàng
 
+Kiểm tra ba ảnh banner, nút tạm dừng và chuyển ảnh. Đối chiếu các liên kết điều hướng trước khi đăng nhập, sau đăng nhập và sau đăng xuất ở 390, 768 và 1440 px.
+
 Khi nghiệm thu chuyển động, cuộn đến quy trình thuê, thử các nút bằng bàn phím, bật giảm chuyển động và đối chiếu header với trang danh mục.
 
 Để nghiệm thu trang chủ Elmee, chạy `npm run dev` với PostgreSQL phát triển đã cấu hình rồi mở `/`. Kiểm tra ranh giới các phần và thứ tự infographic ở 390, 768 và 1440 px. Dùng bàn phím để mở `/products`, `/availability` và liên kết `#uu-dai`. Bật giảm chuyển động để kiểm tra thao tác. Đối chiếu nội dung với mục [Trang chủ và chính sách thuê Elmee](feature.md#trang-chủ-và-chính-sách-thuê-elmee).

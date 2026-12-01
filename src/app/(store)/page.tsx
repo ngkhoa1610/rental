@@ -8,7 +8,7 @@ import {
 } from "@/components/store/home-rental-policy";
 import { T } from "@/components/store/language-provider";
 import { RentalFaq } from "@/components/store/rental-faq";
-import { FashionImage } from "@/components/ui/fashion-image";
+import { HeroCarousel } from "@/components/store/hero-carousel";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import "./landing.css";
 
@@ -54,15 +54,7 @@ export default function HomePage() {
               </a>
             </div>
           </div>
-          <figure className="store-landing-image">
-            <FashionImage
-              src="/images/sakura-muse-dress.png"
-              alt=""
-              fill
-              preload
-              sizes="(max-width: 1023px) 92vw, 560px"
-            />
-          </figure>
+          <HeroCarousel />
         </section>
         <ul className="store-trust-strip" role="list">
           <li>

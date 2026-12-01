@@ -14,12 +14,6 @@
   --page-gutter: var(--store-landing-gutter);
 }
 
-.landing-page:has(.store-landing) .home-header {
-  background: color-mix(in srgb, var(--background) 96%, transparent);
-  border-bottom-color: var(--border);
-  box-shadow: 0 2px 12px color-mix(in srgb, var(--foreground) 4%, transparent);
-}
-
 .landing-page:has(.store-landing) .home-header-inner {
   padding-block-start: 0.45rem;
   row-gap: 0.15rem;
@@ -104,6 +98,57 @@
   object-position: center 10%;
 }
 
+.store-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.store-hero-slide[data-current="true"] {
+  opacity: 1;
+}
+
+.store-hero-controls {
+  position: absolute;
+  inset-block-end: 0.85rem;
+  inset-inline-end: 0.85rem;
+  display: flex;
+  padding-inline: 0.2rem;
+  border-radius: 2rem;
+  background: color-mix(in srgb, var(--foreground) 90%, transparent);
+  color: var(--card);
+}
+
+.store-hero-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.store-hero-controls button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.store-hero-controls svg {
+  width: 16px;
+  height: 16px;
+}
+.store-slide-dot {
+  height: 8px;
+  width: 8px;
+  border-radius: 1rem;
+  border: 1px solid currentColor;
+}
+.store-hero-controls [aria-pressed="true"] .store-slide-dot {
+  width: 18px;
+  background: currentColor;
+}
+
 .store-landing .store-trust-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -117,7 +162,7 @@
   padding: var(--store-landing-section-padding);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--secondary);
+  background: color-mix(in srgb, var(--secondary) 72%, var(--accent));
 }
 
 .store-landing-process .store-section-heading {
@@ -206,8 +251,9 @@
 }
 
 .store-landing-faq {
-  padding-block-start: var(--store-landing-section-padding);
-  border-block-start: 2px solid var(--border);
+  padding: var(--store-landing-section-padding);
+  border-block: 1px solid var(--border);
+  background: var(--card);
 }
 
 .store-landing-promos {
@@ -311,8 +357,8 @@
     }
   }
 
-  .store-landing-image img {
-    animation: store-hero-image-enter 320ms ease-out;
+  .store-hero-slide {
+    transition: opacity 600ms ease-in-out;
   }
 }
 
@@ -324,6 +370,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .store-hero-controls .store-hero-playback {
+    display: none;
+  }
   .store-landing-faq .store-faq-list svg {
     transition: none;
   }

@@ -14,18 +14,9 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import Link from "next/link";
-import {
-  Heart,
-  Menu,
-  Shirt,
-  ShoppingBag,
-  UserRound,
-  X,
-  CalendarDays,
-} from "lucide-react";
+import { House, Menu, Shirt, X, CalendarDays } from "lucide-react";
 import { AccountNavigation } from "@/components/store/account-navigation";
-import { ContactOptions } from "@/components/store/contact-options";
-import { BagCount } from "@/components/store/selection-actions";
+import { useRentalApi } from "@/components/store/api-provider";
 
 const navigation = [
   { label: "Home", href: "/" },
@@ -33,10 +24,11 @@ const navigation = [
   { label: "Rent accessories", href: "/accessories" },
   { label: "Check available dates", href: "/availability" },
   { label: "Size & rental guide", href: "/rental-guide" },
-  { label: "Your bookings", href: "/account/orders" },
+  { label: "Feedback", href: "/feedback" },
 ];
 
 export function SiteHeader() {
+  const { session } = useRentalApi();
   const { t } = useLanguage();
   return (
     <>
@@ -61,34 +53,14 @@ export function SiteHeader() {
               </NavLink>
             ))}
           </nav>
-          <div className="home-header-actions">
-            <ContactOptions className="home-header-advice" />
-            <NavLink
-              href="/account"
-              className="home-icon-link"
-              aria-label={t("Your account")}
-            >
-              <UserRound aria-hidden="true" />
+          {!session.profile && (
+            <NavLink href="/account" className="store-nav-signin">
+              <T>{"Sign in securely"}</T>
             </NavLink>
-            <NavLink
-              href="/wishlist"
-              className="home-icon-link home-wishlist-link"
-              aria-label={t("Wishlist")}
-            >
-              <Heart aria-hidden="true" />
-            </NavLink>
-            <NavLink
-              href="/cart"
-              className="home-icon-link home-bag-link"
-              aria-label={t("Rental bag")}
-            >
-              <ShoppingBag aria-hidden="true" />
-              <BagCount />
-            </NavLink>
-          </div>
+          )}
         </div>
       </header>
-      <AccountNavigation />
+      {session.profile && <AccountNavigation />}
       <MobileNav />
     </>
   );
@@ -107,9 +79,9 @@ function NavLink({
 }
 
 const mobileLinks = [
+  { label: "Home", href: "/", icon: House },
   { label: "Looks", href: "/products", icon: Shirt },
   { label: "Available dates", href: "/availability", icon: CalendarDays },
-  { label: "Your bookings", href: "/account/orders", icon: UserRound },
 ];
 
 function MobileNav() {
@@ -164,9 +136,6 @@ function MobileNav() {
           </Button>
         </SheetClose>
         <nav className="home-sheet-links" aria-label={t("More navigation")}>
-          <NavLink href="/account" onClick={() => setOpen(false)}>
-            <T>{"Your account"}</T>
-          </NavLink>
           {navigation.map((item) => (
             <NavLink
               key={item.href}
@@ -176,20 +145,7 @@ function MobileNav() {
               <T>{item.label}</T>
             </NavLink>
           ))}
-          {[
-            { href: "/wishlist", label: "Saved" },
-            { href: "/feedback", label: "Feedback" },
-          ].map((item) => (
-            <NavLink
-              key={item.href}
-              href={item.href}
-              onClick={() => setOpen(false)}
-            >
-              {t(item.label)}
-            </NavLink>
-          ))}
         </nav>
-        <ContactOptions />
       </SheetContent>
     </Sheet>
   );
