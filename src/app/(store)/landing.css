@@ -4,6 +4,7 @@
 
 .landing-page:has(.store-landing) .store-main {
   width: 100%;
+  padding-block-start: 0;
   padding-inline: 0;
   container-type: inline-size;
 }
@@ -27,8 +28,8 @@
     var(--store-landing-gutter),
     calc((100cqw - 70rem) / 2)
   );
-  --store-landing-section-gap: clamp(2.75rem, 6vw, 5.5rem);
-  --store-landing-section-padding: clamp(1.25rem, 4vw, 3.5rem);
+  --store-landing-section-gap: clamp(1rem, 2vw, 2rem);
+  --store-landing-section-padding: clamp(1.75rem, 4.5vw, 4rem);
   display: grid;
   gap: var(--store-landing-section-gap);
 }
@@ -93,7 +94,6 @@
 
 .store-landing-image img {
   object-fit: cover;
-  object-position: center 10%;
 }
 
 .store-hero-slide {
@@ -170,12 +170,18 @@
   margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
 }
 
-.store-landing :is(.store-landing-process, .store-landing-faq) h2 {
+.store-landing
+  :is(.store-landing-process, .store-landing-faq, .store-landing-feature)
+  h2 {
   margin-top: 0;
-  color: var(--primary);
   font-family: Georgia, serif;
   font-size: clamp(1.9rem, 3.8vw, 3.15rem);
   font-weight: 400;
+  line-height: 1.18;
+}
+
+.store-landing :is(.store-landing-process, .store-landing-faq) h2 {
+  color: var(--primary);
 }
 
 .store-landing-timeline {
@@ -255,6 +261,10 @@
   background: var(--card);
 }
 
+.store-landing-faq .store-faq-list summary {
+  min-height: 44px;
+}
+
 .store-landing-promos {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -274,13 +284,6 @@
   justify-content: center;
   background: var(--primary);
   color: var(--primary-foreground);
-}
-
-.store-landing-feature h2 {
-  font-family: Georgia, serif;
-  font-size: clamp(2.35rem, 4.5vw, 4.5rem);
-  font-weight: 400;
-  line-height: 1.12;
 }
 
 .store-landing-offers h3 {
@@ -365,6 +368,12 @@
   }
 }
 
+@media (640px <= width < 1024px) {
+  .store-landing-image {
+    aspect-ratio: 3 / 2;
+  }
+}
+
 @media (min-width: 1024px) {
   .store-landing-hero {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -415,6 +424,8 @@
 @media (max-width: 767px) {
   .store-landing .store-trust-strip {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.4rem;
+    padding-block: 0.8rem;
   }
 
   .store-landing-actions {

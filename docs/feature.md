@@ -1,5 +1,7 @@
 # Feature — website làm được gì và dữ liệu đi đâu
 
+Rà lại hệ thống khoảng cách giữa các phần và bố cục banner trang chủ. Kiểm tra hình ảnh, thứ tự thao tác, tiêu đề và liên kết ở 390, 768 và 1440 px.
+
 Các dải nền trang chủ chạy sát hai mép. Chữ và nút dùng lề nội dung. Kiểm tra hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px để xác nhận hình ảnh tới mép, nội dung dễ đọc và trang không cuộn ngang.
 
 Banner trang chủ luân phiên ba ảnh trang phục minh họa và có điều khiển dừng, chuyển ảnh. Navbar khách công khai dẫn tới trang duyệt và đăng nhập; các tiện ích cá nhân xuất hiện khi có phiên khách. Kiểm tra khách, phiên đã đăng nhập, bàn phím và chế độ giảm chuyển động trên điện thoại và desktop.

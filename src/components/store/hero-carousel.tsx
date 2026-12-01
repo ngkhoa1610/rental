@@ -6,9 +6,21 @@ import { FashionImage } from "@/components/ui/fashion-image";
 import { useLanguage } from "./language-provider";
 
 const looks = [
-  { image: "/images/sakura-muse-dress.png", label: "Sakura midi dress" },
-  { image: "/images/sakura-luna-set.png", label: "Luna outfit" },
-  { image: "/images/sakura-soleil-top.png", label: "Soleil blouse" },
+  {
+    image: "/images/sakura-muse-dress.png",
+    label: "Sakura midi dress",
+    objectPosition: "center 10%",
+  },
+  {
+    image: "/images/sakura-luna-set.png",
+    label: "Luna outfit",
+    objectPosition: "center top",
+  },
+  {
+    image: "/images/sakura-soleil-top.png",
+    label: "Soleil blouse",
+    objectPosition: "center top",
+  },
 ] as const;
 
 export function HeroCarousel() {
@@ -66,6 +78,7 @@ export function HeroCarousel() {
             fill
             preload={i === 0}
             sizes="(min-width: 1024px) 47.5vw, 100vw"
+            style={{ objectPosition: look.objectPosition }}
           />
         </div>
       ))}
