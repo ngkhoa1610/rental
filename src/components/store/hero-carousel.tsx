@@ -65,7 +65,7 @@ export function HeroCarousel() {
             alt={t(look.label)}
             fill
             preload={i === 0}
-            sizes="(max-width: 1023px) 92vw, 560px"
+            sizes="(min-width: 1024px) 47.5vw, 100vw"
           />
         </div>
       ))}

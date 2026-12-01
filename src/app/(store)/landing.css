@@ -1,20 +1,16 @@
 .landing-page:has(.store-landing) {
   --store-landing-gutter: clamp(1rem, 3.65vw, 2rem);
-  background-image: linear-gradient(
-    90deg,
-    var(--secondary),
-    var(--background) max(4%, calc((100% - 70rem) / 2)),
-    var(--background) min(96%, calc((100% + 70rem) / 2)),
-    var(--secondary)
-  );
 }
 
-.landing-page:has(.store-landing) :is(.store-main, .home-header-inner) {
-  --page-width: 70rem;
-  --page-gutter: var(--store-landing-gutter);
+.landing-page:has(.store-landing) .store-main {
+  width: 100%;
+  padding-inline: 0;
+  container-type: inline-size;
 }
 
 .landing-page:has(.store-landing) .home-header-inner {
+  --page-width: 70rem;
+  --page-gutter: var(--store-landing-gutter);
   padding-block-start: 0.45rem;
   row-gap: 0.15rem;
 }
@@ -27,6 +23,10 @@
 }
 
 .store-landing {
+  --store-landing-inset: max(
+    var(--store-landing-gutter),
+    calc((100cqw - 70rem) / 2)
+  );
   --store-landing-section-gap: clamp(2.75rem, 6vw, 5.5rem);
   --store-landing-section-padding: clamp(1.25rem, 4vw, 3.5rem);
   display: grid;
@@ -41,14 +41,12 @@
 .store-landing-hero {
   display: grid;
   background: var(--secondary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
 }
 
 .store-landing-copy {
   align-self: center;
-  padding: clamp(1.5rem, 5vw, 4rem);
+  padding-block: clamp(1.5rem, 5vw, 4rem);
+  padding-inline: var(--store-landing-inset);
 }
 
 .store-landing-copy h1 {
@@ -153,15 +151,18 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem 1.5rem;
-  padding: 1.15rem 0;
+  padding: 1.15rem var(--store-landing-inset);
   margin: 0;
   border-bottom: 1px solid var(--border);
 }
 
+.store-landing :is(.store-landing-process, .store-landing-faq) {
+  padding-block: var(--store-landing-section-padding);
+  padding-inline: var(--store-landing-inset);
+  border-block: 1px solid var(--border);
+}
+
 .store-landing-process {
-  padding: var(--store-landing-section-padding);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--secondary) 72%, var(--accent));
 }
 
@@ -251,42 +252,28 @@
 }
 
 .store-landing-faq {
-  padding: var(--store-landing-section-padding);
-  border-block: 1px solid var(--border);
   background: var(--card);
 }
 
 .store-landing-promos {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-block: 1px solid var(--border);
   background: var(--card);
-  overflow: hidden;
 }
 
 .store-landing-feature,
 .store-landing-offers {
-  padding: clamp(1.35rem, 4vw, 3rem);
+  padding-block: clamp(1.35rem, 4vw, 3rem);
+  padding-inline: var(--store-landing-inset);
 }
 
 .store-landing-feature {
-  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   background: var(--primary);
   color: var(--primary-foreground);
-}
-
-.store-landing-feature::before {
-  position: absolute;
-  inset: 0.6rem;
-  border: 1px solid
-    color-mix(in srgb, var(--primary-foreground) 44%, transparent);
-  border-radius: calc(var(--radius-lg) - 0.6rem);
-  content: "";
-  pointer-events: none;
 }
 
 .store-landing-feature h2 {
@@ -380,7 +367,11 @@
 
 @media (min-width: 1024px) {
   .store-landing-hero {
-    grid-template-columns: 1.05fr 0.95fr;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+
+  .store-landing-copy {
+    padding-inline-end: var(--store-landing-section-padding);
   }
 
   .store-landing-image {
@@ -406,7 +397,18 @@
   }
 
   .store-landing-promos {
-    grid-template-columns: 0.8fr 1.2fr;
+    grid-template-columns: calc(40% + var(--store-landing-inset) * 0.2) minmax(
+        0,
+        1fr
+      );
+  }
+
+  .store-landing-feature {
+    padding-inline-end: var(--store-landing-section-padding);
+  }
+
+  .store-landing-offers {
+    padding-inline-start: var(--store-landing-section-padding);
   }
 }
 

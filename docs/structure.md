@@ -1,5 +1,7 @@
 # Structure — bản đồ dự án Rental Store
 
+Trang chủ dùng dải nền toàn chiều rộng với lề riêng cho nội dung bên trong.
+
 Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng; thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
 
 CSS trang chủ điều chỉnh nền, lề nội dung và header trong phạm vi tuyến `/`.

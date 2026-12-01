@@ -1,5 +1,7 @@
 # SETUP — bắt đầu từ số 0 đến khi chạy cửa hàng
 
+Mở trang chủ ở 390, 768 và 1440 px. Kiểm tra hai mép dải nền, lề chữ, các điều khiển banner và liên kết đến ưu đãi.
+
 Kiểm tra ba ảnh banner, nút tạm dừng và chuyển ảnh. Đối chiếu các liên kết điều hướng trước khi đăng nhập, sau đăng nhập và sau đăng xuất ở 390, 768 và 1440 px.
 
 Khi nghiệm thu chuyển động, cuộn đến quy trình thuê, thử các nút bằng bàn phím, bật giảm chuyển động và đối chiếu header với trang danh mục.
