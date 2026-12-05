@@ -2,7 +2,10 @@
 import "dotenv/config";
 import { Prisma } from "../src/generated/prisma/client";
 import { permissionNames } from "../src/server/auth/policy";
-import { hashPassword } from "../src/server/auth/password";
+import {
+  hashLocalDemoPassword,
+  verifyPassword,
+} from "../src/server/auth/password";
 import { getDatabase } from "../src/server/db/client";
 import { serializable } from "../src/server/db/transaction";
 
@@ -38,13 +41,6 @@ function validateTarget() {
 
 async function main() {
   validateTarget();
-  const accounts = await Promise.all(
-    demoAccounts.map(async (account) => ({
-      ...account,
-      email: account.role + "@example.test",
-      passwordHash: await hashPassword("default1default1"),
-    })),
-  );
 
   const db = getDatabase();
   try {
@@ -61,7 +57,8 @@ async function main() {
       );
 
       const messages: string[] = [];
-      for (const { role, name, email, passwordHash } of accounts) {
+      for (const { role, name } of demoAccounts) {
+        const email = role + "@example.test";
         const isOwner = role === "owner";
         const existing = await tx.user.findUnique({
           where: { email },
@@ -80,7 +77,20 @@ async function main() {
             throw new SeedError(
               `${email} already exists with a different role or account state.`,
             );
-          messages.push(`Already present: ${email}`);
+          if (await verifyPassword("1", existing.passwordHash)) {
+            messages.push(`Already present: ${email}`);
+            continue;
+          }
+          if (
+            !(await verifyPassword("default1default1", existing.passwordHash))
+          )
+            throw new SeedError(`${email} already uses a custom password.`);
+
+          await tx.user.update({
+            where: { email },
+            data: { passwordHash: await hashLocalDemoPassword() },
+          });
+          messages.push(`Updated previous demo password: ${email}`);
           continue;
         }
 
@@ -91,7 +101,7 @@ async function main() {
           throw new SeedError("An owner already exists in rental_ui_dev.");
 
         const { id: userId } = await tx.user.create({
-          data: { email, name, passwordHash },
+          data: { email, name, passwordHash: await hashLocalDemoPassword() },
           select: { id: true },
         });
         if (role !== "customer") {

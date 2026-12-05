@@ -30,10 +30,21 @@ function deriveKey(password: string, salt: Buffer): Promise<Buffer> {
   });
 }
 
-export async function hashPassword(password: string): Promise<string> {
+async function encodePasswordHash(password: string): Promise<string> {
   const salt = randomBytes(saltBytes);
-  const key = await deriveKey(newPassword.parse(password), salt);
+  const key = await deriveKey(password, salt);
   return `scrypt-v1:${salt.toString("hex")}:${key.toString("hex")}`;
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  return encodePasswordHash(newPassword.parse(password));
+}
+
+/** Called by the local UI seed after validating its database target. */
+export function hashLocalDemoPassword(): Promise<string> {
+  if (process.env.NODE_ENV === "production")
+    throw new Error("Demo credentials are disabled in production.");
+  return encodePasswordHash("1");
 }
 
 export async function verifyPassword(

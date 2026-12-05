@@ -15,7 +15,7 @@ npm.cmd run db:seed:dev-accounts
 | `staff@example.test`    | Nhân viên xử lý đơn | `/admin/login`  |
 | `owner@example.test`    | Chủ cửa hàng        | `/admin/login`  |
 
-Tài khoản mới dùng mật khẩu `default1default1`, dài 16 ký tự để đáp ứng quy định xác thực hiện có. Tài khoản đã có giữ mật khẩu đang dùng. Nếu dữ liệu sẵn có xung đột về vai trò hoặc chủ cửa hàng, dùng cơ sở dữ liệu phát triển riêng mới.
+Mật khẩu mặc định trong môi trường thử giao diện là `1`. Kiểm tra đăng nhập theo từng vai trò sau khi chạy seed. Nếu dữ liệu sẵn có xung đột về vai trò hoặc chủ cửa hàng, dùng cơ sở dữ liệu phát triển riêng mới.
 
 Kiểm tra chuyển tiếp giữa các phần trang chủ trên desktop và điện thoại. Thử mở câu hỏi thường gặp và dùng nút điều khiển banner bằng bàn phím.
 
