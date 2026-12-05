@@ -9,7 +9,7 @@ import {
 import { getDatabase } from "../src/server/db/client";
 import { serializable } from "../src/server/db/transaction";
 
-const databaseName = "rental_ui_dev";
+const databaseName = "rental_local";
 const demoAccounts = [
   { role: "customer", name: "Demo Customer" },
   { role: "staff", name: "Demo Staff" },
@@ -31,11 +31,13 @@ function validateTarget() {
     !["postgresql:", "postgres:"].includes(url.protocol) ||
     !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
     url.pathname !== "/" + databaseName ||
-    url.search ||
+    (url.searchParams.size !== 0 &&
+      (url.searchParams.size !== 1 ||
+        url.searchParams.get("schema") !== "public")) ||
     url.hash
   )
     throw new SeedError(
-      "DATABASE_URL must use local PostgreSQL and the rental_ui_dev database, without URL options.",
+      `DATABASE_URL must use local PostgreSQL and the ${databaseName} database. The only allowed option is schema=public.`,
     );
 }
 
@@ -49,7 +51,7 @@ async function main() {
         Prisma.sql`SELECT current_database() AS name`,
       );
       if (target?.name !== databaseName)
-        throw new SeedError("Connected database is not rental_ui_dev.");
+        throw new SeedError(`Connected database is not ${databaseName}.`);
 
       // Share the owner lock with the interactive staff provisioner.
       await tx.$executeRaw(
@@ -63,11 +65,24 @@ async function main() {
         const existing = await tx.user.findUnique({
           where: { email },
           select: {
+            id: true,
             active: true,
             passwordHash: true,
             staff: { select: { active: true, isOwner: true } },
           },
         });
+        if (
+          isOwner &&
+          (await tx.staffProfile.count({
+            where: {
+              isOwner: true,
+              ...(existing ? { userId: { not: existing.id } } : {}),
+            },
+          }))
+        ) {
+          messages.push(`Skipped: ${email}. Another owner already exists.`);
+          continue;
+        }
         if (existing) {
           const roleMatches =
             role === "customer"
@@ -93,12 +108,6 @@ async function main() {
           messages.push(`Updated previous demo password: ${email}`);
           continue;
         }
-
-        if (
-          isOwner &&
-          (await tx.staffProfile.count({ where: { isOwner: true } }))
-        )
-          throw new SeedError("An owner already exists in rental_ui_dev.");
 
         const { id: userId } = await tx.user.create({
           data: { email, name, passwordHash: await hashLocalDemoPassword() },

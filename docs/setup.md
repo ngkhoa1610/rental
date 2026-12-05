@@ -2,7 +2,7 @@
 
 ## Tài khoản mẫu cho nhánh thiết kế
 
-Trên nhánh `codex/ui-rebuild`, tạo một PostgreSQL local trống tên `rental_ui_dev` dành cho thử giao diện. Trong terminal phát triển, đặt `DATABASE_URL` trỏ vào cơ sở dữ liệu đó. Dùng URL PostgreSQL trên loopback và để trống phần query của URL. Chạy migration trước khi seed:
+Trên nhánh `codex/ui-rebuild`, seed dùng PostgreSQL local `rental_local` đang cấu hình trong `DATABASE_URL`. URL phải dùng loopback và có thể kèm `schema=public`. Chạy migration nếu cơ sở dữ liệu chưa được cập nhật, rồi chạy seed.
 
 ```powershell
 npm.cmd run db:migrate
@@ -15,7 +15,7 @@ npm.cmd run db:seed:dev-accounts
 | `staff@example.test`    | Nhân viên xử lý đơn | `/admin/login`  |
 | `owner@example.test`    | Chủ cửa hàng        | `/admin/login`  |
 
-Mật khẩu mặc định trong môi trường thử giao diện là `1`. Kiểm tra đăng nhập theo từng vai trò sau khi chạy seed. Nếu dữ liệu sẵn có xung đột về vai trò hoặc chủ cửa hàng, dùng cơ sở dữ liệu phát triển riêng mới.
+Mật khẩu mặc định của tài khoản mẫu là `1`. Nếu cơ sở dữ liệu đã có chủ cửa hàng khác, seed bỏ qua tài khoản chủ mẫu và tiếp tục tạo khách, nhân viên. Khi email mẫu trùng với tài khoản có vai trò hoặc mật khẩu tùy chỉnh, script báo xung đột và dừng.
 
 Kiểm tra chuyển tiếp giữa các phần trang chủ trên desktop và điện thoại. Thử mở câu hỏi thường gặp và dùng nút điều khiển banner bằng bàn phím.
 
