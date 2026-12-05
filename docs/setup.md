@@ -1,5 +1,22 @@
 # SETUP — bắt đầu từ số 0 đến khi chạy cửa hàng
 
+## Tài khoản mẫu cho nhánh thiết kế
+
+Trên nhánh `codex/ui-rebuild`, tạo một PostgreSQL local trống tên `rental_ui_dev` dành cho thử giao diện. Trong terminal phát triển, đặt `DATABASE_URL` trỏ vào cơ sở dữ liệu đó. Dùng URL PostgreSQL trên loopback và để trống phần query của URL. Chạy migration trước khi seed:
+
+```powershell
+npm.cmd run db:migrate
+npm.cmd run db:seed:dev-accounts
+```
+
+| Email                   | Quyền               | Trang đăng nhập |
+| ----------------------- | ------------------- | --------------- |
+| `customer@example.test` | Khách thuê          | `/account`      |
+| `staff@example.test`    | Nhân viên xử lý đơn | `/admin/login`  |
+| `owner@example.test`    | Chủ cửa hàng        | `/admin/login`  |
+
+Tài khoản mới dùng mật khẩu `default1default1`, dài 16 ký tự để đáp ứng quy định xác thực hiện có. Tài khoản đã có giữ mật khẩu đang dùng. Nếu dữ liệu sẵn có xung đột về vai trò hoặc chủ cửa hàng, dùng cơ sở dữ liệu phát triển riêng mới.
+
 Kiểm tra chuyển tiếp giữa các phần trang chủ trên desktop và điện thoại. Thử mở câu hỏi thường gặp và dùng nút điều khiển banner bằng bàn phím.
 
 Khi nghiệm thu trang chủ, kiểm tra banner, các bước thuê, FAQ và ưu đãi ở 390, 768 và 1440 px. Thử các nút bằng bàn phím và bật chế độ giảm chuyển động.

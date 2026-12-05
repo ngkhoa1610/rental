@@ -1,0 +1,133 @@
+/** Seed disposable accounts for local UI development. */
+import "dotenv/config";
+import { Prisma } from "../src/generated/prisma/client";
+import { permissionNames } from "../src/server/auth/policy";
+import { hashPassword } from "../src/server/auth/password";
+import { getDatabase } from "../src/server/db/client";
+import { serializable } from "../src/server/db/transaction";
+
+const databaseName = "rental_ui_dev";
+const demoAccounts = [
+  { role: "customer", name: "Demo Customer" },
+  { role: "staff", name: "Demo Staff" },
+  { role: "owner", name: "Demo Owner" },
+] as const;
+const ownerPermissions = (
+  Object.keys(permissionNames) as (keyof typeof permissionNames)[]
+).filter((permission) => permission !== "payments_write");
+
+class SeedError extends Error {}
+
+function validateTarget() {
+  if (process.env.NODE_ENV === "production")
+    throw new SeedError("Demo accounts are disabled in production.");
+
+  const url = URL.parse(process.env.DATABASE_URL ?? "");
+  if (
+    !url ||
+    !["postgresql:", "postgres:"].includes(url.protocol) ||
+    !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+    url.pathname !== "/" + databaseName ||
+    url.search ||
+    url.hash
+  )
+    throw new SeedError(
+      "DATABASE_URL must use local PostgreSQL and the rental_ui_dev database, without URL options.",
+    );
+}
+
+async function main() {
+  validateTarget();
+  const accounts = await Promise.all(
+    demoAccounts.map(async (account) => ({
+      ...account,
+      email: account.role + "@example.test",
+      passwordHash: await hashPassword("default1default1"),
+    })),
+  );
+
+  const db = getDatabase();
+  try {
+    const results = await serializable(db, async (tx) => {
+      const [target] = await tx.$queryRaw<{ name: string }[]>(
+        Prisma.sql`SELECT current_database() AS name`,
+      );
+      if (target?.name !== databaseName)
+        throw new SeedError("Connected database is not rental_ui_dev.");
+
+      // Share the owner lock with the interactive staff provisioner.
+      await tx.$executeRaw(
+        Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended('rental-staff-provision',0))`,
+      );
+
+      const messages: string[] = [];
+      for (const { role, name, email, passwordHash } of accounts) {
+        const isOwner = role === "owner";
+        const existing = await tx.user.findUnique({
+          where: { email },
+          select: {
+            active: true,
+            passwordHash: true,
+            staff: { select: { active: true, isOwner: true } },
+          },
+        });
+        if (existing) {
+          const roleMatches =
+            role === "customer"
+              ? !existing.staff
+              : existing.staff?.active && existing.staff.isOwner === isOwner;
+          if (!existing.active || !existing.passwordHash || !roleMatches)
+            throw new SeedError(
+              `${email} already exists with a different role or account state.`,
+            );
+          messages.push(`Already present: ${email}`);
+          continue;
+        }
+
+        if (
+          isOwner &&
+          (await tx.staffProfile.count({ where: { isOwner: true } }))
+        )
+          throw new SeedError("An owner already exists in rental_ui_dev.");
+
+        const { id: userId } = await tx.user.create({
+          data: { email, name, passwordHash },
+          select: { id: true },
+        });
+        if (role !== "customer") {
+          await tx.staffProfile.create({
+            data: {
+              userId,
+              isOwner,
+              permissions: isOwner ? ownerPermissions : ["orders_manage"],
+            },
+          });
+          await tx.auditEvent.create({
+            data: {
+              actorId: userId,
+              scope: "admin",
+              entity: "staff",
+              entityId: userId,
+              action: "Staff provisioned by operator",
+              note: "Local UI seed: " + role,
+            },
+          });
+        }
+        messages.push(`Created: ${email}`);
+      }
+      return messages;
+    });
+    for (const message of results) console.log(message);
+  } finally {
+    await db.$disconnect();
+  }
+}
+
+void main().catch((error) => {
+  console.error(
+    error instanceof SeedError
+      ? error.message
+      : "Demo seed failed. Check the local database and migration status.",
+  );
+  process.exitCode = 1;
+});

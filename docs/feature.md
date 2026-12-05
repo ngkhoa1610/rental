@@ -1,5 +1,9 @@
 # Feature — website làm được gì và dữ liệu đi đâu
 
+## Tài khoản mẫu cho nhánh thiết kế
+
+Seed tạo tài khoản khách, nhân viên xử lý đơn và chủ cửa hàng trên PostgreSQL phát triển riêng. Chạy hai lần phải giữ nguyên tài khoản đã tạo. Kiểm tra script từ chối môi trường production và URL ngoài cơ sở dữ liệu phát triển. Giữ giới hạn một chủ cửa hàng trên mỗi cơ sở dữ liệu.
+
 Trang chủ phân tách các phần bằng nền và khoảng cách. Kiểm tra ranh giới hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px.
 
 Rà lại hệ thống khoảng cách giữa các phần và bố cục banner trang chủ. Kiểm tra hình ảnh, thứ tự thao tác, tiêu đề và liên kết ở 390, 768 và 1440 px.

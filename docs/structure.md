@@ -1,18 +1,15 @@
 # Structure — bản đồ dự án Rental Store
 
-CSS trang chủ dùng nền và khoảng cách để phân nhóm nội dung.
+Cập nhật 05/12/2026. Website thuê trang phục Elmee có khu khách và khu quản trị. Đi từ `src/app` tới `src/components` để lần theo giao diện, rồi qua `src/lib`, `src/server` và `prisma` khi cần đối chiếu dữ liệu và quy tắc nghiệp vụ.
 
-Trang chủ giữ các dải nền toàn chiều rộng và căn tiêu đề, nút cùng trục nội dung theo kích thước màn hình.
+## Bản đồ cho nhánh thiết kế lại
 
-Trang chủ dùng dải nền toàn chiều rộng với lề riêng cho nội dung bên trong.
+Xem [nghiên cứu UI và hướng thiết kế](ui-rebuild-research.md) để đối chiếu luồng khách thuê và công việc quản trị.
 
-Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng; thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
-
-CSS trang chủ điều chỉnh nền, lề nội dung và header trong phạm vi tuyến `/`.
-
-Trang chủ `/` gồm phần giới thiệu, infographic quy trình Elmee, câu hỏi thường gặp và ưu đãi. Phần giới thiệu luân phiên ba ảnh minh họa. Danh mục và lịch thuê lần lượt mở tại `/products` và `/availability`.
-
-Cập nhật 04/10/2026. Đây là website thuê quần áo/phụ kiện gồm khu khách và khu quản trị. Hãy bắt đầu ở `src/app` để tìm trang, `src/components` để tìm giao diện, `src/lib` để tìm quy tắc dùng chung, `src/server` để tìm xử lý có database, rồi `prisma` để xem dữ liệu được lưu ra sao. Nếu chỉ sửa chữ/hình trên trang, thường không cần sửa database.
+- Trang chủ `/` được ghép ở `src/app/(store)/page.tsx`. `landing.css` điều khiển dải nền toàn chiều rộng, còn `hero-carousel.tsx` luân phiên ba ảnh cục bộ. Quy trình, FAQ và ưu đãi đi qua các thành phần khu khách.
+- Header và footer được gắn bởi `src/app/(store)/layout.tsx`. Điều hướng cá nhân dựa vào phiên khách trong `api-provider.tsx`. Danh mục `/products`, xem lịch `/availability` và chi tiết `/products/[slug]` tiếp tục là các điểm vào luồng thuê.
+- Khu quản trị dùng layout và thành phần riêng. Bảng điều hành, đơn, kho, sản phẩm, khách, đánh giá và nhân viên dùng quyền từng tác vụ.
+- Môi trường nghiệm thu có lệnh seed tài khoản tại `scripts/seed-dev-accounts.ts`. Xem [hướng dẫn cài đặt](setup.md#tài-khoản-mẫu-cho-nhánh-thiết-kế).
 
 ## Một yêu cầu đi qua đâu?
 
