@@ -42,7 +42,7 @@ export function SiteHeader() {
     <>
       <header className="home-header">
         <div className="home-container home-header-inner">
-          <Link href="/" className="home-brand">
+          <Link href="/" className="home-brand store-header-brand">
             <span className="store-header-logo" aria-hidden="true" />
             <span className="store-header-wordmark">
               <span className="store-header-name">ELMEE</span>

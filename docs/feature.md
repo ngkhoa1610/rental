@@ -14,9 +14,9 @@ Trang chủ dùng chuyển động nhẹ khi cuộn đến quy trình thuê và 
 
 ## Trang chủ và chính sách thuê Elmee
 
-Header khu khách dùng ảnh `logo_main.png` cùng hai dòng chữ ELMEE và THUÊ LÀ MÊ làm liên kết về trang chủ. ELMEE có cỡ chữ lớn hơn slogan. Trang `/` dùng `background_main.jpg` làm nền giấy chung. Hero, quy trình, FAQ và ưu đãi tiếp giáp nhau và dùng lớp màu theo bảng màu ban đầu để lộ nhẹ vân giấy. Biểu tượng, tiêu đề và các điểm nhấn dùng đỏ đô `#660000` từ theme khu khách. Màu nền footer và màu hover đậm hơn được pha từ cùng màu chính.
+Header khu khách ghép phần biểu trưng của `logo_main.png` với hai dòng ELMEE và THUÊ LÀ MÊ trong một liên kết về trang chủ. Biểu trưng căn giữa theo chiều dọc với cụm chữ và ELMEE có cỡ chữ lớn hơn slogan. Trang `/` dùng `background_main.jpg` làm nền giấy chung. Hero, quy trình, FAQ và ưu đãi tiếp giáp nhau và dùng lớp màu theo bảng màu ban đầu để lộ nhẹ vân giấy. Biểu tượng, tiêu đề và các điểm nhấn dùng đỏ đô `#660000` từ theme khu khách. Màu nền footer và màu hover đậm hơn được pha từ cùng màu chính.
 
-Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra logo nguyên vẹn, liên kết về `/`, các nền nối sát nhau và vân giấy hiện dưới từng lớp màu. Kiểm tra chữ dễ đọc và trang không cuộn ngang. Dùng bàn phím mở một câu hỏi và liên kết tới ưu đãi khi bật giảm chuyển động.
+Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra biểu trưng hiển thị trọn vẹn, hai dòng chữ nằm sát cạnh biểu trưng và cả cụm nhận focus như một liên kết về `/`. Kiểm tra các nền nối sát nhau, vân giấy hiện nhẹ, chữ dễ đọc và trang không cuộn ngang. Dùng bàn phím mở một câu hỏi và liên kết tới ưu đãi khi bật giảm chuyển động.
 
 **Quy tắc.** Trang chủ trình bày năm ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với năm chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).
 
