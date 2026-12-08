@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowDown, CalendarDays, ClipboardCheck, Shirt } from "lucide-react";
+import { ArrowDown, CalendarDays } from "lucide-react";
 import {
   HomeRentalOffers,
   HomeRentalProcess,
@@ -56,7 +56,6 @@ export default function HomePage() {
           </div>
           <HeroCarousel />
         </section>
-        
       </div>
       <ScrollReveal className="store-landing-section-reveal" distance={12}>
         <HomeRentalProcess />
