@@ -29,7 +29,6 @@ import { useRentalApi } from "@/components/store/api-provider";
 const navigation = [
   { label: "Home", href: "/" },
   { label: "Rent clothing", href: "/products" },
-  { label: "Rent accessories", href: "/accessories" },
   { label: "Check available dates", href: "/availability" },
   { label: "Feedback", href: "/feedback" },
 ];
