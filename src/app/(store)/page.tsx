@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowDown, CalendarDays } from "lucide-react";
@@ -9,6 +8,8 @@ import {
 } from "@/components/store/home-rental-policy";
 import { T } from "@/components/store/language-provider";
 import { RentalFaq } from "@/components/store/rental-faq";
+import { HeroCarousel } from "@/components/store/hero-carousel";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import "./landing.css";
 
 export const metadata: Metadata = {
@@ -25,31 +26,33 @@ export default function HomePage() {
     redirect("/layout-preview");
 
   return (
-    <div className="store-landing">
-      <section
-        className="store-landing-hero store-landing-width"
-        aria-labelledby="hero-title"
-      >
-        <div className="store-landing-copy">
-          <h1 id="hero-title">
-            <T>{"Elmee outfit rentals"}</T>
-          </h1>
-          <p>
-            <T>
-              {
-                "Choose an outfit, check your dates, and send a rental request. Elmee will review the request and confirm your booking."
-              }
-            </T>
-          </p>
-          <div className="store-landing-actions">
-            <Link href="/products" className="home-cta">
-              <T>{"Explore the wardrobe"}</T>
-              <ArrowUpRight aria-hidden="true" />
-            </Link>
-            <Link href="/availability" className="store-text-link">
-              <CalendarDays aria-hidden="true" />
-              <T>{"Check available dates"}</T>
-            </Link>
+    <div className="store-home store-landing">
+      <div className="store-landing-intro">
+        <section className="store-landing-hero" aria-labelledby="hero-title">
+          <div className="store-landing-copy">
+            <h1 id="hero-title">
+              <T>{"Elmee outfit rentals"}</T>
+            </h1>
+            <p>
+              <T>
+                {
+                  "Choose an outfit, check your dates, and send a rental request. Elmee will review the request and confirm your booking."
+                }
+              </T>
+            </p>
+            <div className="store-landing-actions">
+              <Link href="/products" className="home-cta">
+                <T>{"Explore the wardrobe"}</T>
+              </Link>
+              <Link href="/availability" className="home-cta-ghost">
+                <CalendarDays aria-hidden="true" />
+                <T>{"Check available dates"}</T>
+              </Link>
+              <a href="#uu-dai" className="store-text-link">
+                <T>{"See rental offers"}</T>
+                <ArrowDown aria-hidden="true" />
+              </a>
+            </div>
           </div>
           <HeroCarousel />
         </section>
@@ -70,47 +73,7 @@ export default function HomePage() {
           <RentalFaq />
         </section>
       </ScrollReveal>
-        </div>
-        <div className="store-landing-image">
-          <Image
-            src="/images/sakura-muse-dress.png"
-            alt="Đầm midi Sakura màu hồng dưới tán hoa"
-            fill
-            preload
-            sizes="(min-width: 1280px) 42rem, (min-width: 768px) 54vw, calc(100vw - 2rem)"
-          />
-        </div>
-      </section>
-      <nav
-        className="store-landing-jumps store-landing-width"
-        aria-label="Nội dung trang chủ"
-      >
-        <a href="#rental-process">
-          <T>{"How to rent an outfit"}</T>
-          <ArrowDown aria-hidden="true" />
-        </a>
-        <a href="#uu-dai">
-          <T>{"See rental offers"}</T>
-          <ArrowDown aria-hidden="true" />
-        </a>
-        <a href="#home-faq">
-          <T>{"Frequently asked questions"}</T>
-          <ArrowDown aria-hidden="true" />
-        </a>
-      </nav>
-      <HomeRentalProcess />
       <HomeRentalOffers />
-      <section
-        className="store-landing-faq store-landing-width"
-        id="home-faq"
-        aria-labelledby="home-faq-title"
-        tabIndex={-1}
-      >
-        <h2 id="home-faq-title">
-          <T>{"Frequently asked questions"}</T>
-        </h2>
-        <RentalFaq />
-      </section>
     </div>
   );
 }

@@ -22,7 +22,6 @@
     "prebuild": "prisma generate",
     "test:integration": "node scripts/integration-test.mjs",
     "staff:provision": "node --conditions=react-server --import tsx scripts/provision-staff.ts",
-    "db:seed:dev-accounts": "node --conditions=react-server --import tsx scripts/seed-dev-accounts.ts",
     "db:maintenance": "node --conditions=react-server --import tsx scripts/db-maintenance.ts"
   },
   "dependencies": {

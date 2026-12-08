@@ -1,20 +1,16 @@
 # Feature — website làm được gì và dữ liệu đi đâu
 
-## Tài khoản mẫu cho nhánh thiết kế
-
-Seed tạo tài khoản khách, nhân viên xử lý đơn và chủ cửa hàng trong PostgreSQL local `rental_local`. Chạy hai lần phải giữ nguyên tài khoản đã tạo. Kiểm tra script từ chối môi trường production và URL ngoài cơ sở dữ liệu local này. Nếu đã có chủ cửa hàng khác, seed chỉ tạo các vai trò còn lại.
-
 Trang chủ phân tách các phần bằng nền và khoảng cách. Kiểm tra ranh giới hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px.
 
 Rà lại hệ thống khoảng cách giữa các phần và bố cục banner trang chủ. Kiểm tra hình ảnh, thứ tự thao tác, tiêu đề và liên kết ở 390, 768 và 1440 px.
 
-Dải ưu đãi chạy sát hai mép. Ảnh, chữ và nút dùng lề nội dung. Kiểm tra hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px để xác nhận nội dung dễ đọc và trang không cuộn ngang.
+Các dải nền trang chủ chạy sát hai mép. Chữ và nút dùng lề nội dung. Kiểm tra hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px để xác nhận hình ảnh tới mép, nội dung dễ đọc và trang không cuộn ngang.
 
 Banner trang chủ luân phiên ba ảnh trang phục minh họa và có điều khiển dừng, chuyển ảnh. Header khu khách hiển thị hai biểu tượng riêng Tài khoản và Giỏ thuê cho cả khách và người đã đăng nhập. Hai biểu tượng dẫn đến `/account` và `/cart`, có tên truy cập tiếng Việt và luôn hiển thị trên điện thoại và desktop. Các tiện ích cá nhân tiếp tục xuất hiện khi có phiên khách.
 
 Nghiệm thu header tại `/` ở 390, 768 và 1440 px. Kiểm tra cả hai biểu tượng dùng nét đỏ đô của theme. Dùng Tab và Enter để mở từng liên kết, kiểm tra viền focus, vùng chạm tối thiểu 44 × 44 px, giao diện khi bật giảm chuyển động và sự hiện diện của hai biểu tượng trước và sau đăng nhập.
 
-Trước bản thử UI, banner luân phiên ba ảnh và quy trình xuất hiện với hiệu ứng cuộn. Bản thử dùng ảnh tĩnh và hiển thị quy trình ngay trong bố cục.
+Trang chủ dùng chuyển động nhẹ khi cuộn đến quy trình thuê và phản hồi trực tiếp khi tương tác. Kiểm tra ở 390, 768 và 1440 px với bàn phím và chế độ giảm chuyển động.
 
 ## Trang chủ và chính sách thuê Elmee
 
@@ -24,7 +20,9 @@ Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra biểu trưng hiển thị tr�
 
 **Quy tắc.** Trang chủ trình bày năm ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với năm chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).
 
-**Bố cục.** Một ảnh Sakura Muse tĩnh mở đầu, tiếp theo là liên kết tới quy trình, ưu đãi và FAQ. Sáu bước thuê dùng đường phân cách theo thứ tự. Ưu đãi nằm trong dải đỏ rượu, FAQ dùng phần mở rộng theo từng câu hỏi. Nút xem trang phục dẫn đến `/products`, nút xem lịch dẫn đến `/availability`.
+**Bố cục.** Trang chủ luân phiên ba ảnh minh họa và trình bày quy trình theo infographic sáu bước. Danh sách và thẻ sản phẩm nằm ở trang danh mục; nút xem mẫu dẫn đến `/products`, nút tra lịch dẫn đến `/availability`.
+
+**UAT.** Ở 390, 768 và 1440 px, kiểm tra ranh giới giữa các phần, thứ tự và nội dung sáu bước, năm ưu đãi và bố cục khi bật giảm chuyển động. Dùng bàn phím mở danh mục, tra lịch và liên kết ưu đãi. Trang chủ không hiển thị thẻ sản phẩm hay biểu mẫu tra lịch.
 
 ## Lưu ảnh sản phẩm trên dịch vụ storage
 

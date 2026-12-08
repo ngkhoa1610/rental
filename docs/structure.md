@@ -1,10 +1,10 @@
 # Structure — bản đồ dự án Rental Store
 
-Cập nhật 05/12/2026. Website thuê trang phục Elmee có khu khách và khu quản trị. Đi từ `src/app` tới `src/components` để lần theo giao diện, rồi qua `src/lib`, `src/server` và `prisma` khi cần đối chiếu dữ liệu và quy tắc nghiệp vụ.
+CSS trang chủ dùng nền và khoảng cách để phân nhóm nội dung.
 
-## Bản đồ cho nhánh thiết kế lại
+Trang chủ giữ các dải nền toàn chiều rộng và căn tiêu đề, nút cùng trục nội dung theo kích thước màn hình.
 
-Xem [nghiên cứu UI và hướng thiết kế](ui-rebuild-research.md) để đối chiếu luồng khách thuê và công việc quản trị.
+Trang chủ dùng dải nền toàn chiều rộng với lề riêng cho nội dung bên trong.
 
 Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng. `src/components/layout/site-header.tsx` chứa biểu tượng Tài khoản và Giỏ thuê dùng chung, còn thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
 
@@ -107,7 +107,7 @@ Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang
 
 `src/app/(store)/products/[slug]/page.tsx` nhận slug và đọc sản phẩm công khai qua `storefront.ts`. Hai tuyến danh mục và chi tiết cùng nhập `src/app/(store)/products.css` từ độ sâu tương ứng.
 
-Chuyển động khu khách nằm trong CSS của thẻ danh mục và khung tra lịch. Mỗi hiệu ứng chuyển động chỉ chạy khi thiết bị cho phép. Viền focus và trạng thái mở của khung lịch vẫn hiển thị khi bật giảm chuyển động.
+Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh mục và khung tra lịch. Mỗi hiệu ứng chuyển động chỉ chạy khi thiết bị cho phép; viền focus và trạng thái mở của khung lịch vẫn hiển thị khi bật giảm chuyển động.
 
 `preview-sign-in.tsx` đọc hai tài khoản mẫu từ fixture và giữ vai trò đã chọn trong state của component. Vai trò chỉ quyết định khối đơn/phản hồi khách hoặc bảng Admin mẫu được hiển thị trên trang phát triển. Tải lại trang sẽ xóa state.
 
