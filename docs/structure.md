@@ -8,7 +8,7 @@ Trang chủ dùng dải nền toàn chiều rộng với lề riêng cho nội d
 
 Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng. `src/components/layout/site-header.tsx` chứa biểu tượng Tài khoản và Giỏ thuê dùng chung, còn thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
 
-CSS trang chủ dùng `src/assets/background_main.jpg` làm nền giấy chung và đặt các lớp màu nhẹ lên từng phần liền nhau trong phạm vi tuyến `/`. Header khu khách ghép biểu trưng từ `src/assets/logo_main.png` với tên và slogan. `src/app/(store)/theme.css` định kiểu cụm này, nền trắng của header và footer, và màu đỏ đô chính `#660000` của khu khách.
+CSS trang chủ dùng `src/assets/background_main.jpg` làm nền giấy chung và đặt các lớp màu nhẹ lên từng phần liền nhau trong phạm vi tuyến `/`. Header khu khách ghép biểu trưng từ `src/assets/logo_main.png` với tên và slogan. `src/app/(store)/theme.css` định kiểu cụm này, nền hồng nhạt của header, nền trắng của footer, và màu đỏ đô chính `#660000` của khu khách.
 
 Trang chủ `/` gồm phần giới thiệu, infographic quy trình Elmee, câu hỏi thường gặp và ưu đãi. Phần giới thiệu luân phiên ba ảnh minh họa. Danh mục và lịch thuê lần lượt mở tại `/products` và `/availability`.
 
