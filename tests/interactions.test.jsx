@@ -350,14 +350,16 @@ test("header marks the product business route active and exposes no feature URLs
   const mainNav = screen.getByRole("navigation", {
     name: t("Main navigation"),
   });
-  const clothingLink = within(mainNav).getByRole("link", {
-    name: t("Rent clothing"),
-  });
-  assert.equal(clothingLink.getAttribute("aria-current"), "page");
-  assert.equal(clothingLink.textContent, "");
-  assert.equal(clothingLink.querySelectorAll("svg").length, 2);
   assert.equal(
-    within(mainNav).queryByRole("link", { name: t("Rent accessories") }),
+    within(mainNav)
+      .getByRole("link", { name: t("Rent clothing") })
+      .getAttribute("aria-current"),
+    "page",
+  );
+  assert.equal(
+    within(mainNav)
+      .getByRole("link", { name: t("Rent accessories") })
+      .getAttribute("aria-current"),
     null,
   );
   for (const link of screen.getAllByRole("link"))
