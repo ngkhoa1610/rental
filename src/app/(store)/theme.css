@@ -54,12 +54,14 @@
   background-color: var(--store-paper-background);
 }
 
-.store-theme :is(.home-header, .home-mobile-nav) {
-  background: color-mix(in srgb, var(--background) 94%, transparent);
+.store-theme .home-footer {
+  background: #fff;
+  border-color: var(--border);
 }
 
-.store-theme .home-footer {
-  background: var(--secondary);
+.store-theme :is(.home-header, .home-mobile-nav) {
+  background: transparent;
+  border-color: transparent;
 }
 
 :where(.store-theme, .store-theme-preview, .store-booking-drawer)
@@ -118,11 +120,6 @@
   .store-receipt-brand {
   color: var(--primary);
 }
-.store-theme :is(.home-header, .home-mobile-nav) {
-  background: #f4e6e2;
-  border-color: #d6bcb6;
-}
-
 .store-theme .home-header-inner {
   display: flex;
   align-items: center;
@@ -130,11 +127,85 @@
   gap: clamp(0.65rem, 1.8vw, 1.6rem);
   padding-block: 0.5rem;
 }
-.store-theme .home-desktop-nav {
-  gap: clamp(0.6rem, 1.65vw, 1.5rem);
+.store-theme .store-nav-group {
+  display: flex;
+  width: fit-content;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--foreground) 9%, transparent);
 }
-.store-theme .home-desktop-nav a {
-  white-space: nowrap;
+.store-theme .store-nav-group > :is(a, button) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--primary);
+}
+.store-theme .store-nav-group > :is(a, button):hover {
+  background: var(--secondary);
+}
+.store-theme
+  .store-nav-group
+  > :is([aria-current="page"], [data-state="open"]) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.store-nav-icon {
+  display: grid;
+  place-items: center;
+}
+.store-theme .store-nav-icon svg {
+  grid-area: 1 / 1;
+  width: 22px;
+  height: 22px;
+}
+.store-nav-icon .store-nav-icon-active {
+  opacity: 0;
+  transform: scale(0.75);
+  fill: currentColor;
+  fill-opacity: 0.24;
+}
+:is([aria-current="page"], [data-state="open"]) .store-nav-icon-inactive {
+  opacity: 0;
+  transform: scale(0.75);
+}
+:is([aria-current="page"], [data-state="open"]) .store-nav-icon-active {
+  opacity: 1;
+  transform: scale(1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .store-nav-icon svg {
+    transition:
+      opacity 150ms ease-out,
+      transform 150ms ease-out;
+  }
+}
+@media (min-width: 901px) {
+  .store-theme .home-header-inner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .store-theme .home-desktop-nav {
+    grid-area: 1 / 2;
+  }
+  .store-theme .store-header-actions {
+    justify-self: end;
+  }
+}
+@media (max-width: 900px) {
+  .store-theme .home-mobile-nav {
+    padding-bottom: calc(0.375rem + env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+  .store-theme .home-mobile-bar {
+    pointer-events: auto;
+  }
 }
 .store-theme .store-header-brand {
   min-height: 44px;
@@ -182,10 +253,6 @@
 .store-header-actions a:is(:hover, [aria-current="page"]) {
   background: var(--secondary);
 }
-.store-header-actions svg {
-  width: 22px;
-  height: 22px;
-}
 .store-customer-tools {
   border-bottom: 1px solid var(--border);
   background: var(--muted);
@@ -223,18 +290,7 @@
 .store-customer-tools-inner .store-contact-trigger {
   min-height: 44px;
 }
-.store-theme .home-footer {
-  --background: color-mix(in srgb, var(--primary) 70%, black);
-  --muted: color-mix(in srgb, var(--primary) 94%, var(--card));
-  --foreground: #fff6ee;
-  --muted-foreground: #efdbd5;
-  --ring: #ffe9ae;
-  border-color: var(--primary);
-  background: var(--background);
-  color: var(--foreground);
-}
-.store-theme .home-footer .home-brand-icon {
-  background: #f9e8df;
+.store-theme .home-footer :is(.home-brand, h2) {
   color: var(--primary);
 }
 .store-theme .home-footer a:not(.home-brand) {

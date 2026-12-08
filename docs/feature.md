@@ -14,9 +14,9 @@ Trang chủ dùng chuyển động nhẹ khi cuộn đến quy trình thuê và 
 
 ## Trang chủ và chính sách thuê Elmee
 
-Header khu khách ghép phần biểu trưng của `logo_main.png` với hai dòng ELMEE và THUÊ LÀ MÊ trong một liên kết về trang chủ. Biểu trưng căn giữa theo chiều dọc với cụm chữ và ELMEE có cỡ chữ lớn hơn slogan. Trang `/` dùng `background_main.jpg` làm nền giấy chung. Hero, quy trình, FAQ và ưu đãi tiếp giáp nhau và dùng lớp màu theo bảng màu ban đầu để lộ nhẹ vân giấy. Biểu tượng, tiêu đề và các điểm nhấn dùng đỏ đô `#660000` từ theme khu khách. Màu nền footer và màu hover đậm hơn được pha từ cùng màu chính.
+Header khu khách trong suốt, ghép biểu trưng ELMEE với tên và slogan. Trang chủ, Trang phục, Lịch trống và Phản hồi nằm trong một thanh biểu tượng bo tròn. Mỗi nút có biểu tượng nét cho trạng thái thường, biểu tượng có nền tô nhẹ cho trạng thái được chọn và tên truy cập tiếng Việt. Thanh điều hướng trên điện thoại vẫn cố định ở dưới, kèm nút mở menu. Phụ kiện mở qua tuyến danh mục hiện có. Footer dùng nền trắng và điểm nhấn đỏ đô `#660000`. Trang `/` dùng `background_main.jpg` làm nền giấy chung dưới hero, quy trình, FAQ và ưu đãi.
 
-Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra biểu trưng hiển thị trọn vẹn, hai dòng chữ nằm sát cạnh biểu trưng và cả cụm nhận focus như một liên kết về `/`. Kiểm tra các nền nối sát nhau, vân giấy hiện nhẹ, chữ dễ đọc và trang không cuộn ngang. Dùng bàn phím mở một câu hỏi và liên kết tới ưu đãi khi bật giảm chuyển động.
+Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra nền header trong suốt, thanh điều hướng bo tròn, vùng chạm tối thiểu 44 × 44 px, viền focus và hai trạng thái biểu tượng khi chuyển trang bằng bàn phím. Kiểm tra menu mở rộng của điện thoại, tên truy cập tiếng Việt và chế độ giảm chuyển động. Kiểm tra cả cụm logo dẫn về `/`, footer trắng và vân giấy của landing page.
 
 **Quy tắc.** Trang chủ trình bày năm ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với năm chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).
 

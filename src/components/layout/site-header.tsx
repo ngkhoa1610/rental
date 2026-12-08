@@ -18,21 +18,21 @@ import {
   CalendarDays,
   House,
   Menu,
+  MessageCircle,
   Shirt,
   ShoppingBag,
   UserRound,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { AccountNavigation } from "@/components/store/account-navigation";
 import { useRentalApi } from "@/components/store/api-provider";
 
 const navigation = [
-  { label: "Home", href: "/" },
-  { label: "Rent clothing", href: "/products" },
-  { label: "Rent accessories", href: "/accessories" },
-  { label: "Check available dates", href: "/availability" },
-  { label: "Size & rental guide", href: "/rental-guide" },
-  { label: "Feedback", href: "/feedback" },
+  { label: "Home", href: "/", icon: House },
+  { label: "Rent clothing", href: "/products", icon: Shirt },
+  { label: "Check available dates", href: "/availability", icon: CalendarDays },
+  { label: "Feedback", href: "/feedback", icon: MessageCircle },
 ];
 
 export function SiteHeader() {
@@ -49,19 +49,18 @@ export function SiteHeader() {
               <span className="store-header-slogan">THUÊ LÀ MÊ</span>
             </span>
           </Link>
-          <nav className="home-desktop-nav" aria-label={t("Main navigation")}>
-            {navigation.map((item) => (
-              <NavLink key={item.href} href={item.href}>
-                <T>{item.label}</T>
-              </NavLink>
-            ))}
+          <nav
+            className="home-desktop-nav store-nav-group"
+            aria-label={t("Main navigation")}
+          >
+            <PrimaryNavLinks />
           </nav>
           <div className="store-header-actions">
             <NavLink href="/account" aria-label={t("Your account")}>
-              <UserRound aria-hidden="true" />
+              <NavigationIcon icon={UserRound} />
             </NavLink>
             <NavLink href="/cart" aria-label={t("Rental bag")}>
-              <ShoppingBag aria-hidden="true" />
+              <NavigationIcon icon={ShoppingBag} />
             </NavLink>
           </div>
         </div>
@@ -84,11 +83,29 @@ function NavLink({
   );
 }
 
-const mobileLinks = [
-  { label: "Home", href: "/", icon: House },
-  { label: "Looks", href: "/products", icon: Shirt },
-  { label: "Available dates", href: "/availability", icon: CalendarDays },
-];
+function NavigationIcon({
+  icon: Icon,
+  activeIcon: ActiveIcon = Icon,
+}: {
+  icon: LucideIcon;
+  activeIcon?: LucideIcon;
+}) {
+  return (
+    <span className="store-nav-icon" aria-hidden="true">
+      <Icon className="store-nav-icon-inactive" />
+      <ActiveIcon className="store-nav-icon-active" />
+    </span>
+  );
+}
+
+function PrimaryNavLinks() {
+  const { t } = useLanguage();
+  return navigation.map(({ href, label, icon }) => (
+    <NavLink key={href} href={href} aria-label={t(label)} title={t(label)}>
+      <NavigationIcon icon={icon} />
+    </NavLink>
+  ));
+}
 
 function MobileNav() {
   const { t } = useLanguage();
@@ -97,25 +114,15 @@ function MobileNav() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <nav className="home-mobile-nav" aria-label={t("Mobile navigation")}>
-        <div className="home-mobile-bar">
-          {mobileLinks.map(({ label, href, icon: Icon }) => (
-            <NavLink key={href} href={href}>
-              <Icon aria-hidden="true" />
-              <span>
-                <T>{label}</T>
-              </span>
-            </NavLink>
-          ))}
+        <div className="home-mobile-bar store-nav-group">
+          <PrimaryNavLinks />
           <SheetTrigger asChild>
             <Button
               variant="ghost"
               className="home-mobile-menu"
               aria-label={t("Open navigation menu")}
             >
-              <Menu aria-hidden="true" />
-              <span>
-                <T>{"Menu"}</T>
-              </span>
+              <NavigationIcon icon={Menu} activeIcon={X} />
             </Button>
           </SheetTrigger>
         </div>
