@@ -4,9 +4,9 @@ Kiểm tra chuyển tiếp giữa các phần trang chủ trên desktop và đi�
 
 Khi nghiệm thu trang chủ, kiểm tra banner, các bước thuê, FAQ và ưu đãi ở 390, 768 và 1440 px. Thử các nút bằng bàn phím và bật chế độ giảm chuyển động.
 
-Mở trang chủ ở 390, 768 và 1440 px. Kiểm tra hai mép dải nền, lề chữ, các điều khiển banner và liên kết đến ưu đãi.
+Mở trang chủ ở 390, 768 và 1440 px. Kiểm tra ảnh logo, hai dòng chữ ở header, các phần nối sát nhau và vân giấy hiện dưới từng lớp màu. Thử các điều khiển banner và liên kết đến ưu đãi. Bấm cụm logo từ trang Giỏ thuê để quay lại trang chủ.
 
-Kiểm tra ba ảnh banner, nút tạm dừng và chuyển ảnh. Đối chiếu các liên kết điều hướng trước khi đăng nhập, sau đăng nhập và sau đăng xuất ở 390, 768 và 1440 px.
+Kiểm tra ba ảnh banner, nút tạm dừng và chuyển ảnh. Ở 390, 768 và 1440 px, dùng Tab và Enter trên hai biểu tượng Tài khoản và Giỏ thuê trong header để mở `/account` và `/cart`. Kiểm tra viền focus và lặp lại trước khi đăng nhập, sau đăng nhập và sau đăng xuất.
 
 Khi nghiệm thu chuyển động, cuộn đến quy trình thuê, thử các nút bằng bàn phím, bật giảm chuyển động và đối chiếu header với trang danh mục.
 

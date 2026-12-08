@@ -6,11 +6,17 @@ Rà lại hệ thống khoảng cách giữa các phần và bố cục banner t
 
 Các dải nền trang chủ chạy sát hai mép. Chữ và nút dùng lề nội dung. Kiểm tra hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px để xác nhận hình ảnh tới mép, nội dung dễ đọc và trang không cuộn ngang.
 
-Banner trang chủ luân phiên ba ảnh trang phục minh họa và có điều khiển dừng, chuyển ảnh. Navbar khách công khai dẫn tới trang duyệt và đăng nhập; các tiện ích cá nhân xuất hiện khi có phiên khách. Kiểm tra khách, phiên đã đăng nhập, bàn phím và chế độ giảm chuyển động trên điện thoại và desktop.
+Banner trang chủ luân phiên ba ảnh trang phục minh họa và có điều khiển dừng, chuyển ảnh. Header khu khách hiển thị hai biểu tượng riêng Tài khoản và Giỏ thuê cho cả khách và người đã đăng nhập. Hai biểu tượng dẫn đến `/account` và `/cart`, có tên truy cập tiếng Việt và luôn hiển thị trên điện thoại và desktop. Các tiện ích cá nhân tiếp tục xuất hiện khi có phiên khách.
+
+Nghiệm thu header tại `/` ở 390, 768 và 1440 px. Kiểm tra cả hai biểu tượng dùng nét đỏ đô của theme. Dùng Tab và Enter để mở từng liên kết, kiểm tra viền focus, vùng chạm tối thiểu 44 × 44 px, giao diện khi bật giảm chuyển động và sự hiện diện của hai biểu tượng trước và sau đăng nhập.
 
 Trang chủ dùng chuyển động nhẹ khi cuộn đến quy trình thuê và phản hồi trực tiếp khi tương tác. Kiểm tra ở 390, 768 và 1440 px với bàn phím và chế độ giảm chuyển động.
 
 ## Trang chủ và chính sách thuê Elmee
+
+Header khu khách dùng ảnh `logo_main.png` cùng hai dòng chữ ELMEE và THUÊ LÀ MÊ làm liên kết về trang chủ. ELMEE có cỡ chữ lớn hơn slogan. Trang `/` dùng `background_main.jpg` làm nền giấy chung. Hero, quy trình, FAQ và ưu đãi tiếp giáp nhau và dùng lớp màu theo bảng màu ban đầu để lộ nhẹ vân giấy. Biểu tượng, tiêu đề và các điểm nhấn dùng đỏ đô `#660000` từ theme khu khách. Màu nền footer và màu hover đậm hơn được pha từ cùng màu chính.
+
+Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra logo nguyên vẹn, liên kết về `/`, các nền nối sát nhau và vân giấy hiện dưới từng lớp màu. Kiểm tra chữ dễ đọc và trang không cuộn ngang. Dùng bàn phím mở một câu hỏi và liên kết tới ưu đãi khi bật giảm chuyển động.
 
 **Quy tắc.** Trang chủ trình bày năm ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với năm chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).
 

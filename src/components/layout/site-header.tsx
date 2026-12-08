@@ -14,7 +14,15 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import Link from "next/link";
-import { House, Menu, Shirt, X, CalendarDays } from "lucide-react";
+import {
+  CalendarDays,
+  House,
+  Menu,
+  Shirt,
+  ShoppingBag,
+  UserRound,
+  X,
+} from "lucide-react";
 import { AccountNavigation } from "@/components/store/account-navigation";
 import { useRentalApi } from "@/components/store/api-provider";
 
@@ -34,16 +42,11 @@ export function SiteHeader() {
     <>
       <header className="home-header">
         <div className="home-container home-header-inner">
-          <Link
-            href="/"
-            className="home-brand"
-            aria-label={t("Rental Store home")}
-          >
-            <span className="home-brand-icon">
-              <Shirt aria-hidden="true" />
-            </span>
-            <span>
-              RENTAL STORE<small>FASHION & ACCESSORIES</small>
+          <Link href="/" className="home-brand">
+            <span className="store-header-logo" aria-hidden="true" />
+            <span className="store-header-wordmark">
+              <span className="store-header-name">ELMEE</span>
+              <span className="store-header-slogan">THUÊ LÀ MÊ</span>
             </span>
           </Link>
           <nav className="home-desktop-nav" aria-label={t("Main navigation")}>
@@ -53,11 +56,14 @@ export function SiteHeader() {
               </NavLink>
             ))}
           </nav>
-          {!session.profile && (
-            <NavLink href="/account" className="store-nav-signin">
-              <T>{"Sign in securely"}</T>
+          <div className="store-header-actions">
+            <NavLink href="/account" aria-label={t("Your account")}>
+              <UserRound aria-hidden="true" />
             </NavLink>
-          )}
+            <NavLink href="/cart" aria-label={t("Rental bag")}>
+              <ShoppingBag aria-hidden="true" />
+            </NavLink>
+          </div>
         </div>
       </header>
       {session.profile && <AccountNavigation />}

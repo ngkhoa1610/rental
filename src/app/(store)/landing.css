@@ -28,10 +28,11 @@
     var(--store-landing-gutter),
     calc((100cqw - 70rem) / 2)
   );
-  --store-landing-section-gap: clamp(1rem, 2vw, 2rem);
   --store-landing-section-padding: clamp(1.75rem, 4.5vw, 4rem);
+  --store-landing-card: color-mix(in srgb, var(--card) 78%, transparent);
   display: grid;
-  gap: var(--store-landing-section-gap);
+  background: var(--background) url("../../assets/background_main.jpg") repeat
+    center top / clamp(45rem, 100vw, 120rem) auto;
 }
 
 .store-landing > .store-home-section,
@@ -41,7 +42,7 @@
 
 .store-landing-hero {
   display: grid;
-  background: var(--secondary);
+  background: color-mix(in srgb, var(--secondary) 78%, transparent);
 }
 
 .store-landing-copy {
@@ -161,7 +162,11 @@
 }
 
 .store-landing-process {
-  background: color-mix(in srgb, var(--secondary) 72%, var(--accent));
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--secondary) 72%, var(--accent)) 78%,
+    transparent
+  );
 }
 
 .store-landing-process .store-section-heading {
@@ -256,7 +261,7 @@
 }
 
 .store-landing-faq {
-  background: var(--card);
+  background: var(--store-landing-card);
 }
 
 .store-landing-faq .store-faq-list summary {
@@ -266,7 +271,10 @@
 .store-landing-promos {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  background: var(--card);
+}
+
+.store-landing-offers {
+  background: var(--store-landing-card);
 }
 
 .store-landing-feature,
@@ -279,7 +287,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: var(--primary);
+  background: color-mix(in srgb, var(--primary) 93%, transparent);
   color: var(--primary-foreground);
 }
 
@@ -368,6 +376,12 @@
 @media (640px <= width < 1024px) {
   .store-landing-image {
     aspect-ratio: 3 / 2;
+  }
+}
+
+@media (min-width: 901px) {
+  .store-landing :is(.store-landing-promos, .store-landing-process) {
+    scroll-margin-top: 8rem;
   }
 }
 

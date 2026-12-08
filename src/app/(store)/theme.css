@@ -27,19 +27,19 @@
   --primary: #660000;
   --primary-foreground: #fffaf0;
   --accent: #edd8d4;
-  --accent-foreground: #660000;
+  --accent-foreground: var(--primary);
   --secondary: #f6efe7;
   --secondary-foreground: #53362a;
   --muted: #f8f3ed;
   --muted-foreground: #65534a;
   --border: #dccfc3;
   --input: #9b7d68;
-  --ring: #861d2b;
+  --ring: var(--primary);
   --blossom: #d7aaa6;
   --blossom-soft: #f3e4d5;
   --cta: var(--primary);
   --home-accent: var(--primary);
-  --home-accent-hover: #4c0000;
+  --home-accent-hover: color-mix(in srgb, var(--primary) 75%, black);
   --home-ink: var(--foreground);
   --home-muted: var(--muted-foreground);
   --home-blush: var(--blossom-soft);
@@ -136,17 +136,49 @@
 .store-theme .home-desktop-nav a {
   white-space: nowrap;
 }
-.store-nav-signin {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: 0.85rem;
-  border: 1px solid var(--input);
-  border-radius: var(--radius-sm);
+.store-header-logo {
+  display: block;
+  width: clamp(4.25rem, 6vw, 5rem);
+  height: clamp(3rem, 4vw, 3.375rem);
+  background: url("../../assets/logo_main.png") center /
+    clamp(6.75rem, 9vw, 7.5rem) auto no-repeat;
+}
+.store-header-wordmark {
+  display: grid;
+  gap: 0.15rem;
   color: var(--primary);
-  font-size: 0.8125rem;
-  font-weight: 600;
   white-space: nowrap;
+}
+.store-header-name {
+  font:
+    700 clamp(1.25rem, 2vw, 1.625rem) / 1 Georgia,
+    serif;
+  letter-spacing: 0.05em;
+}
+.store-header-slogan {
+  font-size: clamp(0.5625rem, 1vw, 0.625rem);
+  font-weight: 650;
+  letter-spacing: 0.12em;
+}
+.store-header-actions {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+.store-header-actions a {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--primary);
+}
+.store-header-actions a:is(:hover, [aria-current="page"]) {
+  background: var(--secondary);
+}
+.store-header-actions svg {
+  width: 22px;
+  height: 22px;
 }
 .store-customer-tools {
   border-bottom: 1px solid var(--border);
@@ -170,8 +202,7 @@
   color: var(--muted-foreground);
   font-size: 0.8125rem;
 }
-.store-customer-tools-inner a:is(:hover, [aria-current="page"]),
-.store-nav-signin:hover {
+.store-customer-tools-inner a:is(:hover, [aria-current="page"]) {
   color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 0.28em;
@@ -187,18 +218,18 @@
   min-height: 44px;
 }
 .store-theme .home-footer {
-  --background: #46212b;
-  --muted: #5b303b;
+  --background: color-mix(in srgb, var(--primary) 70%, black);
+  --muted: color-mix(in srgb, var(--primary) 94%, var(--card));
   --foreground: #fff6ee;
   --muted-foreground: #efdbd5;
   --ring: #ffe9ae;
-  border-color: #53252d;
+  border-color: var(--primary);
   background: var(--background);
   color: var(--foreground);
 }
 .store-theme .home-footer .home-brand-icon {
   background: #f9e8df;
-  color: #582435;
+  color: var(--primary);
 }
 .store-theme .home-footer a:not(.home-brand) {
   min-height: 44px;
