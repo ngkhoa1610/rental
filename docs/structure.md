@@ -6,7 +6,7 @@ Cập nhật 05/12/2026. Website thuê trang phục Elmee có khu khách và khu
 
 Xem [nghiên cứu UI và hướng thiết kế](ui-rebuild-research.md) để đối chiếu luồng khách thuê và công việc quản trị.
 
-- Trang chủ `/` được ghép ở `src/app/(store)/page.tsx`. `landing.css` điều khiển dải nền toàn chiều rộng, còn `hero-carousel.tsx` luân phiên ba ảnh cục bộ. Quy trình, FAQ và ưu đãi đi qua các thành phần khu khách.
+- Trang chủ `/` được ghép ở `src/app/(store)/page.tsx`, với ảnh Sakura Muse tĩnh. `landing.css` định kiểu hero, liên kết nội trang, quy trình, ưu đãi và FAQ trong phạm vi trang chủ. Nội dung chính sách và câu hỏi tiếp tục lấy từ các thành phần khu khách.
 - Header và footer được gắn bởi `src/app/(store)/layout.tsx`. Điều hướng cá nhân dựa vào phiên khách trong `api-provider.tsx`. Danh mục `/products`, xem lịch `/availability` và chi tiết `/products/[slug]` tiếp tục là các điểm vào luồng thuê.
 - Khu quản trị dùng layout và thành phần riêng. Bảng điều hành, đơn, kho, sản phẩm, khách, đánh giá và nhân viên dùng quyền từng tác vụ.
 - Môi trường nghiệm thu có lệnh seed tài khoản tại `scripts/seed-dev-accounts.ts`. Xem [hướng dẫn cài đặt](setup.md#tài-khoản-mẫu-cho-nhánh-thiết-kế).
@@ -104,7 +104,7 @@ Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang
 
 `src/app/(store)/products/[slug]/page.tsx` nhận slug và đọc sản phẩm công khai qua `storefront.ts`. Hai tuyến danh mục và chi tiết cùng nhập `src/app/(store)/products.css` từ độ sâu tương ứng.
 
-Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh mục và khung tra lịch. Mỗi hiệu ứng chuyển động chỉ chạy khi thiết bị cho phép; viền focus và trạng thái mở của khung lịch vẫn hiển thị khi bật giảm chuyển động.
+Chuyển động khu khách nằm trong CSS của thẻ danh mục và khung tra lịch. Mỗi hiệu ứng chuyển động chỉ chạy khi thiết bị cho phép. Viền focus và trạng thái mở của khung lịch vẫn hiển thị khi bật giảm chuyển động.
 
 `preview-sign-in.tsx` đọc hai tài khoản mẫu từ fixture và giữ vai trò đã chọn trong state của component. Vai trò chỉ quyết định khối đơn/phản hồi khách hoặc bảng Admin mẫu được hiển thị trên trang phát triển. Tải lại trang sẽ xóa state.
 

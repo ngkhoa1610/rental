@@ -8,19 +8,21 @@ Trang chủ phân tách các phần bằng nền và khoảng cách. Kiểm tra 
 
 Rà lại hệ thống khoảng cách giữa các phần và bố cục banner trang chủ. Kiểm tra hình ảnh, thứ tự thao tác, tiêu đề và liên kết ở 390, 768 và 1440 px.
 
-Các dải nền trang chủ chạy sát hai mép. Chữ và nút dùng lề nội dung. Kiểm tra hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px để xác nhận hình ảnh tới mép, nội dung dễ đọc và trang không cuộn ngang.
+Dải ưu đãi chạy sát hai mép. Ảnh, chữ và nút dùng lề nội dung. Kiểm tra hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px để xác nhận nội dung dễ đọc và trang không cuộn ngang.
 
-Banner trang chủ luân phiên ba ảnh trang phục minh họa và có điều khiển dừng, chuyển ảnh. Navbar khách công khai dẫn tới trang duyệt và đăng nhập; các tiện ích cá nhân xuất hiện khi có phiên khách. Kiểm tra khách, phiên đã đăng nhập, bàn phím và chế độ giảm chuyển động trên điện thoại và desktop.
+Thanh điều hướng công khai dẫn tới trang duyệt và đăng nhập. Các tiện ích cá nhân xuất hiện khi có phiên khách. Kiểm tra khách, phiên đã đăng nhập, bàn phím và chế độ giảm chuyển động trên điện thoại và desktop.
 
-Trang chủ dùng chuyển động nhẹ khi cuộn đến quy trình thuê và phản hồi trực tiếp khi tương tác. Kiểm tra ở 390, 768 và 1440 px với bàn phím và chế độ giảm chuyển động.
+Trước bản thử UI, banner luân phiên ba ảnh và quy trình xuất hiện với hiệu ứng cuộn. Bản thử dùng ảnh tĩnh và hiển thị quy trình ngay trong bố cục.
 
 ## Trang chủ và chính sách thuê Elmee
 
+**Bản thử UI trên `codex/ui-rebuild`.** Chỉ đổi bố cục và cách trình bày của `/`. Đưa thao tác xem trang phục và xem lịch lên phần đầu. Giữ đường dẫn hướng dẫn thuê, sáu bước thuê, năm ưu đãi đã duyệt và bốn câu FAQ cùng nội dung hiện có.
+
+**UAT bản thử.** Mở `/` ở 1440, 768 và 390 px. Kiểm tra ảnh, dấu tiếng Việt và chiều ngang của trang. Dùng bàn phím để theo các liên kết xem trang phục, xem lịch, quy trình thuê và ưu đãi. Mở và đóng FAQ bằng Enter hoặc Space. Lặp lại khi bật giảm chuyển động.
+
 **Quy tắc.** Trang chủ trình bày năm ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với năm chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).
 
-**Bố cục.** Trang chủ luân phiên ba ảnh minh họa và trình bày quy trình theo infographic sáu bước. Danh sách và thẻ sản phẩm nằm ở trang danh mục; nút xem mẫu dẫn đến `/products`, nút tra lịch dẫn đến `/availability`.
-
-**UAT.** Ở 390, 768 và 1440 px, kiểm tra ranh giới giữa các phần, thứ tự và nội dung sáu bước, năm ưu đãi và bố cục khi bật giảm chuyển động. Dùng bàn phím mở danh mục, tra lịch và liên kết ưu đãi. Trang chủ không hiển thị thẻ sản phẩm hay biểu mẫu tra lịch.
+**Bố cục.** Một ảnh Sakura Muse tĩnh mở đầu, tiếp theo là liên kết tới quy trình, ưu đãi và FAQ. Sáu bước thuê dùng đường phân cách theo thứ tự. Ưu đãi nằm trong dải đỏ rượu, FAQ dùng phần mở rộng theo từng câu hỏi. Nút xem trang phục dẫn đến `/products`, nút xem lịch dẫn đến `/availability`.
 
 ## Lưu ảnh sản phẩm trên dịch vụ storage
 

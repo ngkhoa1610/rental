@@ -1,17 +1,9 @@
 import Link from "next/link";
-import {
-  CalendarCheck,
-  ClipboardCheck,
-  PackageCheck,
-  RotateCcw,
-  Shirt,
-  Truck,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { T } from "@/components/store/language-provider";
 
 const steps = [
   {
-    icon: Shirt,
     title: <T>{"Pick your look and dates"}</T>,
     copy: (
       <T>
@@ -22,7 +14,6 @@ const steps = [
     ),
   },
   {
-    icon: CalendarCheck,
     title: <T>{"Check availability and arrange the deposit"}</T>,
     copy: (
       <T>
@@ -33,7 +24,6 @@ const steps = [
     ),
   },
   {
-    icon: ClipboardCheck,
     title: <T>{"Confirm your order and pay as guided"}</T>,
     copy: (
       <T>
@@ -44,7 +34,6 @@ const steps = [
     ),
   },
   {
-    icon: Truck,
     title: <T>{"Elmee sends your order"}</T>,
     copy: (
       <T>
@@ -55,7 +44,6 @@ const steps = [
     ),
   },
   {
-    icon: PackageCheck,
     title: <T>{"Receive and check your items"}</T>,
     copy: (
       <T>
@@ -66,7 +54,6 @@ const steps = [
     ),
   },
   {
-    icon: RotateCcw,
     title: <T>{"Return your items and receive the deposit refund"}</T>,
     copy: (
       <T>
@@ -122,29 +109,28 @@ const offers = [
 export function HomeRentalProcess() {
   return (
     <section
-      className="store-home-section store-landing-process"
+      className="store-landing-process store-landing-width"
       id="rental-process"
       aria-labelledby="rental-process-title"
+      tabIndex={-1}
     >
-      <div className="store-section-heading">
+      <div className="store-landing-section-heading">
         <h2 id="rental-process-title">
           <T>{"How to rent an outfit"}</T>
         </h2>
         <Link href="/rental-guide" className="store-text-link">
           <T>{"See the rental guide"}</T>
+          <ArrowUpRight aria-hidden="true" />
         </Link>
       </div>
       <ol className="store-landing-timeline" role="list">
-        {steps.map(({ icon: Icon, title, copy }, index) => (
+        {steps.map(({ title, copy }, index) => (
           <li key={index}>
             <span className="store-landing-step-number" aria-hidden="true">
               {String(index + 1).padStart(2, "0")}
             </span>
             <div className="store-landing-step-content">
-              <h3>
-                <Icon aria-hidden="true" />
-                {title}
-              </h3>
+              <h3>{title}</h3>
               <p>{copy}</p>
             </div>
           </li>
@@ -157,31 +143,34 @@ export function HomeRentalProcess() {
 export function HomeRentalOffers() {
   return (
     <section
-      className="store-home-section store-landing-promos"
+      className="store-landing-promos"
       id="uu-dai"
       aria-labelledby="rental-offers-title"
       tabIndex={-1}
     >
-      <div className="store-landing-feature">
-        <h2 id="rental-offers-title">
-          <T>{"Rental offers"}</T>
-        </h2>
-        <p>
-          <T>{"Best offer per order"}</T>
-        </p>
-      </div>
-      <div className="store-landing-offers">
-        <ul role="list">
-          {offers.map(({ title, copy }, index) => (
-            <li key={index}>
-              <h3>{title}</h3>
-              <p>{copy}</p>
-            </li>
-          ))}
-        </ul>
-        <Link href="/products" className="home-cta">
-          <T>{"Explore the wardrobe"}</T>
-        </Link>
+      <div className="store-landing-promo-content store-landing-width">
+        <div className="store-landing-feature">
+          <h2 id="rental-offers-title">
+            <T>{"Rental offers"}</T>
+          </h2>
+          <p>
+            <T>{"Best offer per order"}</T>
+          </p>
+        </div>
+        <div className="store-landing-offers">
+          <ul role="list">
+            {offers.map(({ title, copy }, index) => (
+              <li key={index}>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+              </li>
+            ))}
+          </ul>
+          <Link href="/products" className="home-cta">
+            <T>{"Explore the wardrobe"}</T>
+            <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </section>
   );
