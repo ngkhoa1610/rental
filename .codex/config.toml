@@ -1,4 +1,0 @@
-# Custom roles are discovered from standalone files in .codex/agents/.
-# Model, sandbox and approval policy come from the parent session.
-[agents]
-max_concurrent_threads_per_session = 3
