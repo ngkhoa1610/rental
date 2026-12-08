@@ -1,5 +1,22 @@
 # SETUP — bắt đầu từ số 0 đến khi chạy cửa hàng
 
+## Tài khoản mẫu cho nhánh thiết kế
+
+Trên nhánh `codex/ui-rebuild`, seed dùng PostgreSQL local `rental_local` đang cấu hình trong `DATABASE_URL`. URL phải dùng loopback và có thể kèm `schema=public`. Chạy migration nếu cơ sở dữ liệu chưa được cập nhật, rồi chạy seed.
+
+```powershell
+npm.cmd run db:migrate
+npm.cmd run db:seed:dev-accounts
+```
+
+| Email                   | Quyền               | Trang đăng nhập |
+| ----------------------- | ------------------- | --------------- |
+| `customer@example.test` | Khách thuê          | `/account`      |
+| `staff@example.test`    | Nhân viên xử lý đơn | `/admin/login`  |
+| `owner@example.test`    | Chủ cửa hàng        | `/admin/login`  |
+
+Mật khẩu mặc định của tài khoản mẫu là `1`. Nếu cơ sở dữ liệu đã có chủ cửa hàng khác, seed bỏ qua tài khoản chủ mẫu và tiếp tục tạo khách, nhân viên. Khi email mẫu trùng với tài khoản có vai trò hoặc mật khẩu tùy chỉnh, script báo xung đột và dừng.
+
 Kiểm tra chuyển tiếp giữa các phần trang chủ trên desktop và điện thoại. Thử mở câu hỏi thường gặp và dùng nút điều khiển banner bằng bàn phím.
 
 Khi nghiệm thu trang chủ, kiểm tra banner, các bước thuê, FAQ và ưu đãi ở 390, 768 và 1440 px. Thử các nút bằng bàn phím và bật chế độ giảm chuyển động.
@@ -254,13 +271,15 @@ Trên DB phát triển, mở `/admin/products`, `/admin/customers`, `/admin/revi
 
 ## Kiểm tra giao diện ELMEE
 
+Để xem bản thử trang chủ cục bộ mà không kết nối DB, đặt `$env:DATABASE_URL = ''` trong PowerShell rồi chạy `npm.cmd run build` và `npm.cmd run start`. Mở `/` ở 1440, 768 và 390 px. Kiểm tra ảnh tĩnh, hai thao tác đầu, liên kết đến từng phần và cách mở FAQ bằng Enter hoặc Space với giảm chuyển động bật. Dừng server bằng `Ctrl+C`.
+
 Với dữ liệu mẫu trên DB cô lập, mở `/` và `/products` ở 390 px, 768 px và 1440 px. Kiểm tra hai thao tác đầu trang chủ, khung tra lịch đủ rộng để đọc nút và chọn danh mục, rồi thu gọn và mở lại khung bằng Enter. Tìm trang phục trong vùng “Tất cả trang phục” và áp dụng bộ lọc tại chỗ. Tra lịch cùng ngày, kiểm tra kết quả và mở chi tiết để đối chiếu luồng yêu cầu hiện có. Bật giảm chuyển động và kiểm tra tiêu điểm bàn phím.
 
 Trong `/products`, thử tra lịch rồi lọc danh mục bằng từ khóa để kiểm tra hai kết quả độc lập. Kiểm tra trạng thái đang xử lý và thông báo lỗi ngay bên dưới biểu mẫu “Xem lịch trống”.
 
 Ở 390 px, 768 px và 1440 px, kiểm nền giấy sáng `#FDFAF6`, điểm nhấn `#660000`, độ gọn của thanh tìm kiếm khi bộ lọc đóng và thao tác bộ lọc bằng bàn phím.
 
-Tải lại trang chủ để kiểm tra chuyển động nhẹ của ảnh. Trên thiết bị có chuột, rê lên ảnh thẻ. Trên `/products`, dùng Enter để kiểm tra mũi tên và phần thân khung lịch khi mở. Lặp lại với `prefers-reduced-motion: reduce` để xác nhận hiệu ứng ngừng, khung vẫn mở và viền focus vẫn rõ.
+Trên thiết bị có chuột, rê lên ảnh thẻ danh mục. Trên `/products`, dùng Enter để kiểm tra mũi tên và phần thân khung lịch khi mở. Lặp lại với `prefers-reduced-motion: reduce` để xác nhận hiệu ứng ngừng, khung vẫn mở và viền focus vẫn rõ.
 
 Ở 390 px, 768 px và 1440 px, kiểm tra form mô phỏng đứng trước danh mục, ảnh và giá trên thẻ, và bảng đơn mẫu sau khi đăng nhập Admin. Mở “Xem email và mật khẩu mẫu” để nhập từng cặp bằng tay. Trên DB phát triển, thử thứ tự nhập bộ lọc rồi áp dụng và thứ tự chọn ngày trước tư vấn size trên trang sản phẩm.
 
