@@ -1,7 +1,6 @@
 /* Customer pages share the landing palette; layout rules stay in this route group. */
 .store-main {
   min-height: 65vh;
-  padding-block: 2rem 4rem;
 }
 .store-page-heading {
   max-width: 48rem;
