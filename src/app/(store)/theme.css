@@ -1,3 +1,5 @@
+@reference "../globals.css";
+
 :root {
   --store-paper-background: #fdfaf6;
 }
@@ -46,7 +48,7 @@
   --home-paper: var(--card);
   --home-line: var(--border);
 
-  color: var(--foreground);
+  @apply text-foreground;
 }
 
 .store-theme,
@@ -69,7 +71,7 @@
 
 :where(.store-theme) :is(.store-hero-copy, .store-detail-copy) h1,
 :where(.store-theme, .store-theme-preview) .store-page-heading h1 {
-  color: var(--primary);
+  @apply text-primary;
 }
 
 :where(
@@ -89,9 +91,9 @@
     .store-api-form select,
     .store-api-form textarea
   ) {
-  border-color: var(--input);
+  @apply border-input;
   background: var(--surface);
-  color: var(--foreground);
+  @apply text-foreground;
 }
 
 :where(.store-theme, .store-theme-preview .store-main > :not(.admin-panel))
@@ -104,7 +106,7 @@
   .store-order-card {
   border-top-color: var(--primary);
   background: var(--card);
-  color: var(--foreground);
+  @apply text-foreground;
   box-shadow: 0 14px 36px -22px var(--primary);
 
   &::after {
@@ -116,7 +118,7 @@
 
 :where(.store-theme, .store-theme-preview .store-main > :not(.admin-panel))
   .store-receipt-brand {
-  color: var(--primary);
+  @apply text-primary;
 }
 .store-theme :is(.home-header, .home-mobile-nav) {
   background: #f4e6e2;
@@ -124,24 +126,22 @@
 }
 
 .store-theme .home-header-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @apply flex items-center justify-between;
   gap: clamp(0.65rem, 1.8vw, 1.6rem);
-  padding-block: 0.5rem;
+  @apply py-2;
 }
 .store-theme .home-desktop-nav {
   gap: clamp(0.6rem, 1.65vw, 1.5rem);
 }
 .store-theme .home-desktop-nav a {
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 .store-theme .store-header-brand {
   min-height: 44px;
-  gap: 0.375rem;
+  @apply gap-1.5;
 }
 .store-header-logo {
-  flex: none;
+  @apply flex-none;
   width: 29px;
   height: 37px;
   /* Frame the emblem above the lettering in the original image. */
@@ -149,10 +149,9 @@
     no-repeat;
 }
 .store-header-wordmark {
-  display: grid;
+  @apply grid;
   gap: 0.15rem;
-  color: var(--primary);
-  white-space: nowrap;
+  @apply text-primary whitespace-nowrap;
 }
 .store-header-name {
   font:
@@ -167,17 +166,14 @@
   letter-spacing: 0.08em;
 }
 .store-header-actions {
-  display: flex;
-  flex: none;
-  gap: 0.25rem;
+  @apply flex flex-none gap-1;
 }
 .store-header-actions a {
-  display: inline-grid;
-  place-items: center;
+  @apply inline-grid place-items-center;
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  color: var(--primary);
+  @apply text-primary;
 }
 .store-header-actions a:is(:hover, [aria-current="page"]) {
   background: var(--secondary);
@@ -191,25 +187,20 @@
   background: var(--muted);
 }
 .store-customer-tools-inner {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
+  @apply flex justify-end items-center;
   gap: clamp(0.3rem, 1.25vw, 1.25rem);
-  padding-block: 0.25rem;
+  @apply py-1;
 }
 .store-customer-tools-inner a {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @apply relative inline-flex items-center justify-center;
   gap: 0.4rem;
   min-width: 44px;
   min-height: 44px;
-  color: var(--muted-foreground);
+  @apply text-muted-foreground;
   font-size: 0.8125rem;
 }
 .store-customer-tools-inner a:is(:hover, [aria-current="page"]) {
-  color: var(--primary);
+  @apply text-primary;
   text-decoration: underline;
   text-underline-offset: 0.28em;
 }
@@ -218,7 +209,7 @@
   height: 18px;
 }
 .store-customer-tools-inner .store-bag-count {
-  position: static;
+  @apply static;
 }
 .store-customer-tools-inner .store-contact-trigger {
   min-height: 44px;
@@ -229,37 +220,35 @@
   --foreground: #fff6ee;
   --muted-foreground: #efdbd5;
   --ring: #ffe9ae;
-  border-color: var(--primary);
+  @apply border-primary;
   background: var(--background);
-  color: var(--foreground);
+  @apply text-foreground;
 }
 .store-theme .home-footer .home-brand-icon {
   background: #f9e8df;
-  color: var(--primary);
+  @apply text-primary;
 }
 .store-theme .home-footer a:not(.home-brand) {
   min-height: 44px;
 }
 @media (max-width: 639px) {
   .store-customer-tools-inner {
-    justify-content: space-between;
-    gap: 0;
+    @apply justify-between gap-0;
   }
   .store-customer-tool-label {
-    display: none;
+    @apply hidden;
   }
   .store-customer-tools-inner .store-bag-count {
-    position: absolute;
+    @apply absolute;
     top: 0.1rem;
-    right: 0;
+    @apply right-0;
   }
 }
 
 @media (max-width: 359px) {
   .store-customer-tools-inner .store-contact-trigger {
     width: 44px;
-    gap: 0;
-    padding-inline: 0;
+    @apply gap-0 px-0;
     font-size: 0;
   }
 }

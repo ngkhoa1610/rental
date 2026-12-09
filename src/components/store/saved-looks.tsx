@@ -30,7 +30,7 @@ export function SavedLooks() {
     >
       {saved.length ? (
         <>
-          <p className="store-selection-count" role="status">
+          <p className="mb-6" role="status">
             {t(
               saved.length === 1 ? "{count} saved look" : "{count} saved looks",
               { count: saved.length },

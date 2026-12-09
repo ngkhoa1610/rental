@@ -110,7 +110,7 @@ function AvailabilityWorkspace({
         <div className="admin-page-actions">
           <div>
             <h2 id="admin-stock-title">Lịch tồn theo sản phẩm</h2>
-            <p className="admin-subtle">
+            <p className="text-muted-foreground">
               Đã giữ gồm các đơn đã xác nhận hoặc đang thuê.
             </p>
           </div>
@@ -193,7 +193,7 @@ function AvailabilityWorkspace({
           </div>
         ) : selected ? (
           <>
-            <p className="admin-subtle">
+            <p className="text-muted-foreground">
               Tổng số lượng trong kho: <strong>{selected.quantity}</strong>
             </p>
             <div className="admin-stock-days">
@@ -356,7 +356,7 @@ function BlockEditor({
         {block ? "Sửa khóa lịch" : "Tạo khóa lịch"}
       </h2>
       {block && block.pickupDate < today && (
-        <p className="admin-subtle">
+        <p className="text-muted-foreground">
           Khoảng khóa đã bắt đầu. Chọn lại ngày bắt đầu từ hôm nay để lưu.
         </p>
       )}

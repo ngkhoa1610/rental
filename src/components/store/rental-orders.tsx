@@ -251,7 +251,7 @@ function OrderCard({
           <p className="store-overline">
             <T>{"Customer notes:"}</T>
           </p>
-          <p className="store-api-preserve">{order.notes}</p>
+          <p className="whitespace-pre-wrap wrap-anywhere">{order.notes}</p>
         </div>
       )}
       {!admin && order.status === "completed" && (
@@ -268,7 +268,7 @@ function OrderCard({
               <strong>
                 <T>{entry.action}</T>
               </strong>
-              <p className="store-api-preserve">{entry.note}</p>
+              <p className="whitespace-pre-wrap wrap-anywhere">{entry.note}</p>
               <small>
                 {new Intl.DateTimeFormat("vi-VN", {
                   dateStyle: "short",

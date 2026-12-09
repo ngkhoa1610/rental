@@ -158,11 +158,11 @@ function ProductWorkspace({
           </select>
         </label>
       </div>
-      <p className="admin-product-count" aria-live="polite">
+      <p className="text-muted-foreground" aria-live="polite">
         {filtered.length} / {products.length} sản phẩm
       </p>
       {filtered.length ? (
-        <div className="admin-table-wrap">
+        <div className="min-w-0 overflow-x-auto">
           <table className="admin-table" aria-labelledby="admin-products-list">
             <thead>
               <tr>

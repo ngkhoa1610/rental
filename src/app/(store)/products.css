@@ -1,3 +1,5 @@
+@reference "../globals.css";
+
 /* ==========================================================================
    Layout for product detail (.store-pdp) and products listing (.store-cat)
    Structure only. Every colour/radius is a token from src/app/globals.css.
@@ -21,16 +23,15 @@
 
 /* Zone 1 — image (7) | buy panel (5), panel stays in view while scrolling */
 .store-pdp-hero {
-  display: grid;
+  @apply grid;
   gap: var(--pdp-gap);
   grid-template-columns: minmax(0, 1fr);
 }
 
 .store-pdp-buy {
-  display: grid;
-  gap: 1.5rem;
+  @apply grid gap-6;
   align-content: start;
-  min-width: 0;
+  @apply min-w-0;
 }
 
 @media (min-width: 960px) {
@@ -39,40 +40,37 @@
     align-items: start;
   }
   .store-pdp-buy {
-    position: sticky;
+    @apply sticky;
     top: var(--pdp-sticky-top);
   }
 }
 
 /* Header: name + wishlist on one line, price directly under */
 .store-pdp-head {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.25rem 1rem;
   align-items: start;
 }
 .store-pdp-collection {
   grid-column: 1;
-  margin: 0;
+  @apply m-0;
   font-size: 0.9rem;
   color: var(--pdp-muted);
 }
 .store-pdp-head h1 {
   grid-column: 1;
-  margin: 0;
+  @apply m-0;
   font-size: clamp(1.75rem, 3.2vw, 2.6rem);
   line-height: 1.08;
-  text-wrap: balance;
+  @apply text-balance;
 }
 .store-pdp-wish {
   grid-column: 2;
   grid-row: 1 / span 2;
 }
 .store-pdp-price {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
+  @apply col-span-full flex items-baseline gap-2;
   margin: 0.75rem 0 0;
   font-size: 1.5rem;
   font-weight: 600;
@@ -86,40 +84,34 @@
 
 /* Booking panel = the one framed block, so the eye lands on it */
 .store-pdp-booking {
-  display: grid;
-  gap: 0.875rem;
-  padding: 1.25rem;
+  @apply grid gap-3.5 p-5;
   border: 1px solid var(--pdp-line);
   border-radius: var(--pdp-radius);
   background: var(--pdp-tint);
   scroll-margin-top: var(--pdp-sticky-top);
 }
 .store-pdp-bag > * {
-  width: 100%;
+  @apply w-full;
 }
 .store-pdp-note {
-  margin: 0;
+  @apply m-0;
   font-size: 0.85rem;
   line-height: 1.5;
   color: var(--pdp-muted);
 }
 
 .store-pdp-desc {
-  margin: 0;
+  @apply m-0;
   max-width: 60ch;
   line-height: 1.65;
 }
 
 .store-pdp-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
+  @apply flex flex-wrap gap-2 m-0 p-0;
   list-style: none;
 }
 .store-pdp-chips span {
-  display: inline-block;
+  @apply inline-block;
   padding: 0.3rem 0.75rem;
   border: 1px solid var(--pdp-line);
   border-radius: 999px;
@@ -127,13 +119,12 @@
 }
 .store-pdp-chips .is-category span {
   background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-foreground);
+  @apply border-accent text-accent-foreground;
 }
 
 /* Zone 2 — details (7) | ask the store (5), aligned to the hero grid */
 .store-pdp-info {
-  display: grid;
+  @apply grid;
   gap: var(--pdp-gap);
   margin-top: var(--pdp-section);
   padding-top: var(--pdp-gap);
@@ -153,16 +144,14 @@
   border-top: 1px solid var(--pdp-line);
 }
 .store-pdp-acc summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  @apply flex justify-between items-center;
   padding: 1.1rem 0;
   font-weight: 500;
-  cursor: pointer;
+  @apply cursor-pointer;
   list-style: none;
 }
 .store-pdp-acc summary::-webkit-details-marker {
-  display: none;
+  @apply hidden;
 }
 .store-pdp-acc summary::after {
   content: "+";
@@ -173,33 +162,30 @@
   content: "–";
 }
 .store-pdp-acc > div {
-  display: grid;
-  gap: 0.75rem;
+  @apply grid gap-3;
   max-width: 62ch;
-  padding-bottom: 1.25rem;
+  @apply pb-5;
   line-height: 1.65;
 }
 .store-pdp-acc p {
-  margin: 0;
+  @apply m-0;
 }
 .store-pdp-muted {
   color: var(--pdp-muted);
 }
 
 .store-pdp-help {
-  display: grid;
-  gap: 0.875rem;
-  padding: 1.5rem;
+  @apply grid gap-3.5 p-6;
   border-radius: var(--pdp-radius);
   background: var(--pdp-tint);
 }
 .store-pdp-help h2 {
-  margin: 0;
+  @apply m-0;
   font-size: 1.25rem;
   line-height: 1.2;
 }
 .store-pdp-help p {
-  margin: 0;
+  @apply m-0;
   line-height: 1.6;
   color: var(--pdp-muted);
 }
@@ -215,39 +201,34 @@
 
 /* Mobile sticky bar: price + jump to booking */
 .store-pdp-bar {
-  display: none;
+  @apply hidden;
 }
 @media (max-width: 959px) {
   .store-pdp {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
   .store-pdp-bar {
-    position: fixed;
+    @apply fixed;
     inset: auto 0 0 0;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    @apply z-30 flex items-center justify-between gap-4;
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     background: color-mix(in srgb, var(--pdp-paper) 96%, transparent);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--pdp-line);
   }
   .store-pdp-bar-price {
-    margin: 0;
+    @apply m-0;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
   .store-pdp-bar-price span {
-    margin-left: 0.25rem;
+    @apply ml-1;
     font-size: 0.8rem;
     font-weight: 400;
     color: var(--pdp-muted);
   }
   .store-pdp-bar-cta {
-    flex: none;
-    white-space: nowrap;
+    @apply flex-none whitespace-nowrap;
   }
 }
 
@@ -258,12 +239,12 @@
   }
 
   .store-theme .store-pdp {
-    padding-bottom: 0;
+    @apply pb-0;
   }
 
   .store-theme .store-pdp-bar {
     bottom: var(--pdp-nav-offset);
-    padding-bottom: 0.75rem;
+    @apply pb-3;
   }
 
   .store-theme:has(.store-pdp-bar) .home-footer {
@@ -280,12 +261,11 @@
 /* ───────────── Products listing ───────────── */
 
 .store-cat-top {
-  display: grid;
-  gap: 1rem;
+  @apply grid gap-4;
   margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
 }
 .store-cat-top .store-page-heading {
-  margin-bottom: 0;
+  @apply mb-0;
 }
 .store-cat-top .store-page-heading h1 {
   margin-block: 0 0.5rem;
@@ -298,15 +278,12 @@
   background: var(--card);
 }
 .store-cat-dates > summary {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-height: 2.75rem;
+  @apply flex items-center gap-2.5 min-h-11;
   padding: 0.625rem var(--store-cat-inset);
   border-radius: calc(var(--pdp-radius) - 1px);
-  color: var(--primary);
+  @apply text-primary;
   font-weight: 650;
-  cursor: pointer;
+  @apply cursor-pointer;
   list-style: none;
 }
 .store-cat-dates > summary:focus-visible {
@@ -318,19 +295,16 @@
   }
 }
 .store-cat-dates > summary::-webkit-details-marker {
-  display: none;
+  @apply hidden;
 }
 .store-cat-dates > summary svg {
-  width: 1.125rem;
-  height: 1.125rem;
-  flex: none;
+  @apply w-4.5 h-4.5 flex-none;
 }
 .store-cat-dates > summary::after {
   content: "";
   width: 0.55rem;
   height: 0.55rem;
-  flex: none;
-  margin-inline-start: auto;
+  @apply flex-none ms-auto;
   border: solid currentColor;
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
@@ -362,12 +336,12 @@
   padding: 0.75rem 0 0;
   border: 0;
   border-top: 1px solid var(--border);
-  border-radius: 0;
+  @apply rounded-none;
   background: transparent;
 }
 
 .store-cat .store-filter-form .store-search-field {
-  width: 100%;
+  @apply w-full;
 }
 .store-cat
   :is(.store-cat-dates, .store-filter-form)
@@ -376,14 +350,14 @@
   outline-offset: 3px;
 }
 .store-cat .store-filter-disclosure summary {
-  padding-inline: 0.75rem;
+  @apply px-3;
 }
 @media (max-width: 639px) {
   .store-cat .store-filter-form:not(:has(.store-filter-disclosure[open])) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    @apply grid-cols-2;
   }
   .store-cat .store-filter-form > :is(.store-filter-disclosure, button) {
-    width: 100%;
+    @apply w-full;
   }
 }
 @media (min-width: 640px) {
@@ -393,11 +367,10 @@
 }
 
 .store-pdp-help-links {
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   gap: 0.5rem 1.25rem;
 }
 .store-pdp-help-links a {
-  color: inherit;
+  @apply text-inherit;
   text-underline-offset: 0.25em;
 }

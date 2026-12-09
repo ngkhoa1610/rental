@@ -42,7 +42,7 @@ export function AddToBagButton({ slug, name }: ProductActionProps) {
   const { selection, dispatch, ready } = useSelection();
   const added = selection.bag.includes(slug);
   return (
-    <div className="store-add-actions">
+    <div className="flex-1 min-w-0">
       <Button
         type="button"
         className="home-cta store-add-button"

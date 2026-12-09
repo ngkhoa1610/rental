@@ -197,3 +197,9 @@ Quy trình phân công Codex áp dụng cho công việc phát triển. Phạm v
 **Quy tắc giới hạn.** Trên `/products`, tìm theo từ khóa và tra theo ngày có hai biểu mẫu và hai vùng kết quả riêng. Mục tra lịch mở theo yêu cầu. Giữ nền giấy và màu nhấn ELMEE, dùng nút chính cho tra ngày và nút phụ cho bộ lọc. Ngày nhận và ngày trả đứng cạnh nhau khi đủ chỗ. Kết quả tra lịch vẫn lấy từ báo giá và tồn hiện có.
 
 **UAT.** Ở 390 px, 768 px và 1440 px, mở mục tra lịch bằng bàn phím. Kiểm thứ tự Tab từ ngày nhận, ngày trả, loại sản phẩm đến nút kiểm tra. Thử trả cùng ngày, ngày không hợp lệ, kết quả có hoặc hết đồ và đổi ngày sau khi kiểm tra. Nhập từ khóa, mở bộ lọc và áp dụng để xác nhận chỉ danh mục thay đổi. Kiểm tra tra lịch độc lập ở trang chủ và `/availability`.
+
+## Chuyển giao diện sang Tailwind CSS
+
+Dùng utility Tailwind cho bố cục, khoảng cách và kiểu chữ lặp lại. Giữ phạm vi khu khách và Admin, thứ tự ghi đè, màu sakura, điểm ngắt và trạng thái tương tác hiện có.
+
+UAT ở 390 px và 1440 px: mở trang chủ, danh mục, tra lịch và giao diện Admin. Kiểm tra phím Tab, vòng focus, cuộn ngang và chế độ giảm chuyển động.

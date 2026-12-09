@@ -94,7 +94,7 @@ export function RentalBag() {
                       sizes="120px"
                     />
                   </Link>
-                  <div className="store-bag-item-copy">
+                  <div className="store-bag-item-copy flex-1 min-w-0">
                     <p className="store-overline">
                       <T>{product.collection}</T>
                     </p>
@@ -110,7 +110,7 @@ export function RentalBag() {
                         <T>{" days"}</T>
                       </span>
                     </p>
-                    <div className="store-bag-item-actions">
+                    <div className="flex flex-wrap gap-2 mt-3">
                       <WishlistButton slug={product.slug} name={product.name} />
                       <Button
                         type="button"
@@ -207,7 +207,7 @@ function ClearBagButton({ onConfirm }: { onConfirm: () => void }) {
             </T>
           </SheetDescription>
         </SheetHeader>
-        <div className="store-confirm-actions">
+        <div className="store-confirm-actions flex flex-wrap gap-3 pt-3">
           <SheetClose asChild>
             <Button type="button" variant="outline" autoFocus>
               <T>{"Keep my looks"}</T>

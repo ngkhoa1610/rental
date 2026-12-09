@@ -283,3 +283,5 @@ node --test tests/agent-protocol.test.mjs tests/codex-config.test.mjs
 ```
 
 Với một thay đổi giao diện sau này, mở route liên quan hoặc `/layout-preview` trong môi trường phát triển. Kiểm tra 1440 px, 768 px và 390 px, thứ tự focus bằng bàn phím, tương phản, tiếng Việt có dấu, reduced motion và trạng thái liên quan. Ghi bằng chứng đã xem và điều kiện còn thiếu. Trang preview phục vụ kiểm hình thức. Kiểm nghiệp vụ dùng DB phát triển riêng theo hướng dẫn ở trên.
+
+Tailwind v4 dùng plugin PostCSS trong `postcss.config.mjs`. Chạy `npm.cmd run build` để biên dịch cả các utility trong JSX và quy tắc `@apply` theo tuyến, sau đó chạy `npm.cmd run test:smoke`.

@@ -122,3 +122,5 @@ Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh 
 `.codex/agents/designer.toml` định nghĩa vai trò `designer/design`. Đi từ route trong `src/app` tới các component trong `src/components/store`, `src/components/admin`, `src/components/layout` và thành phần shadcn/Radix trong `src/components/ui`. Đối chiếu CSS toàn cục, CSS theo khu, token portal, và font ở `src/app/layout.tsx` trước khi đề xuất token mới.
 
 Quyết định đã duyệt và thông số ELMEE nằm trong [feature.md](feature.md#giao-diện-elmee-cho-khu-khách). Khi thiết kế thay đổi, ghi giá trị token đã xác minh, layout cần giữ, quy ước typography và component, nguồn tham chiếu, cách áp dụng, điều đã loại và điểm chưa xử lý trong tài liệu hiện có. Cách chạy kiểm tra trực quan nằm trong [setup.md](setup.md#sử-dụng-designer-agent).
+
+Tailwind CSS v4 được nạp tại root layout qua `src/app/globals.css`. Đặt utility bố cục đơn giản trong JSX. Các selector dùng chung, breakpoint riêng, trạng thái và hiệu ứng dùng stylesheet theo tuyến, tham chiếu theme bằng `@reference "../globals.css"`.

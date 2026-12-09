@@ -140,7 +140,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  @apply scroll-smooth;
   scroll-padding-top: 5rem;
 }
 
@@ -170,30 +170,30 @@ textarea {
 }
 button:not(:disabled),
 summary {
-  cursor: pointer;
+  @apply cursor-pointer;
 }
 :focus-visible {
   outline: 2px solid var(--ring);
-  outline-offset: 4px;
+  @apply outline-offset-4;
 }
 :disabled {
-  cursor: not-allowed;
+  @apply cursor-not-allowed;
   opacity: 0.55;
 }
 .landing-page {
-  min-height: 100dvh;
+  @apply min-h-dvh;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 .home-container {
   width: min(100%, calc(var(--page-width) + var(--page-gutter) * 2));
-  margin-inline: auto;
+  @apply mx-auto;
   padding-inline: var(--page-gutter);
 }
 .home-container > * {
-  min-width: 0;
+  @apply min-w-0;
 }
 .home-skip {
-  position: fixed;
+  @apply fixed;
   top: 12px;
   left: 16px;
   transform: translateY(-160%);
@@ -204,46 +204,42 @@ summary {
   border-radius: 10px;
 }
 .home-skip:focus {
-  transform: none;
+  @apply transform-none;
 }
 .home-header {
-  position: sticky;
-  top: 0;
-  z-index: 40;
+  @apply sticky top-0 z-40;
   background: #fffffff2;
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(12px);
 }
 .home-header-inner {
-  display: grid;
+  @apply grid;
   grid-template-columns: 1fr auto;
-  align-items: center;
+  @apply items-center;
   gap: 12px 24px;
   padding-top: 16px;
 }
 .home-brand {
-  display: inline-flex;
+  @apply inline-flex;
   gap: 10px;
-  align-items: center;
-  width: max-content;
+  @apply items-center w-max;
   font-size: 17px;
   line-height: 1.2;
   font-weight: 750;
   letter-spacing: 0.045em;
 }
 .home-brand small {
-  display: block;
+  @apply block;
   margin-top: 4px;
   font-size: 8px;
   font-weight: 500;
   letter-spacing: 0.17em;
-  color: var(--muted-foreground);
+  @apply text-muted-foreground;
 }
 .home-brand-icon {
   background: var(--primary);
   color: white;
-  display: grid;
-  place-items: center;
+  @apply grid place-items-center;
   width: 38px;
   height: 42px;
   border-radius: 12px 12px 4px 12px;
@@ -251,52 +247,24 @@ summary {
 .home-brand-icon svg {
   width: 21px;
 }
-.home-header-actions {
-  grid-column: 2;
-  grid-row: 1;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
 .home-desktop-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  @apply flex items-center justify-between gap-4;
 }
 .home-desktop-nav a {
   min-height: 45px;
-  display: inline-flex;
-  align-items: center;
+  @apply inline-flex items-center;
   border-bottom: 2px solid transparent;
   font-size: 13px;
-  color: var(--muted-foreground);
+  @apply text-muted-foreground;
   font-weight: 550;
 }
 .home-desktop-nav a:hover,
 .home-desktop-nav [aria-current="page"] {
-  color: var(--primary);
-  border-color: var(--primary);
+  @apply text-primary border-primary;
   transition: all 0.3s ease-in-out;
 }
-.home-icon-link {
-  display: inline-grid;
-  position: relative;
-  place-items: center;
-  min-width: 42px;
-  height: 42px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-}
-.home-icon-link svg {
-  width: 18px;
-}
-.home-icon-link:hover,
-.home-icon-link[aria-current="page"] {
-  background: var(--secondary);
-}
 .store-bag-count {
-  position: absolute;
+  @apply absolute;
   right: -4px;
   top: -4px;
   width: 18px;
@@ -304,32 +272,26 @@ summary {
   border-radius: 50%;
   background: var(--primary);
   color: white;
-  display: grid;
-  place-items: center;
+  @apply grid place-items-center;
   font-size: 10px;
 }
 .home-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  @apply flex items-center flex-wrap;
   gap: 18px;
   margin-top: 26px;
 }
 .home-cta,
 .home-cta-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @apply inline-flex items-center justify-center;
   gap: 9px;
   min-height: 48px;
-  height: auto;
+  @apply h-auto;
   padding: 13px 20px;
   border-radius: 12px;
   font-size: 14px;
   font-weight: 650;
   text-decoration: none;
-  white-space: normal;
-  text-align: center;
+  @apply whitespace-normal text-center;
   transition:
     background 0.18s,
     transform 0.18s;
@@ -345,7 +307,7 @@ summary {
 .home-cta-ghost {
   border: 1px solid var(--border);
   background: var(--card);
-  color: var(--primary);
+  @apply text-primary;
 }
 .home-cta-ghost:hover {
   background: var(--secondary);
@@ -354,7 +316,7 @@ summary {
 .home-cta-ghost svg {
   width: 18px;
   height: 18px;
-  flex-shrink: 0;
+  @apply shrink-0;
 }
 .home-footer {
   border-top: 1px solid var(--border);
@@ -362,7 +324,7 @@ summary {
   padding: 48px 0 30px;
 }
 .home-footer-grid {
-  display: grid;
+  @apply grid;
   grid-template-columns: 2fr 1fr 1fr;
   gap: 48px;
 }
@@ -370,40 +332,39 @@ summary {
   max-width: 34ch;
   margin: 18px 0;
   font-size: 14px;
-  color: var(--muted-foreground);
+  @apply text-muted-foreground;
 }
 .home-footer h2 {
   font-weight: 650;
   margin-bottom: 18px;
 }
 .home-footer ul {
-  display: grid;
+  @apply grid;
   gap: 7px;
 }
 .home-footer a:not(.home-brand) {
-  display: inline-flex;
+  @apply inline-flex;
   min-height: 34px;
-  align-items: center;
+  @apply items-center;
   font-size: 13px;
 }
 .home-copyright {
   margin-top: 20px;
   font-size: 12px;
-  color: var(--muted-foreground);
+  @apply text-muted-foreground;
 }
 .home-mobile-nav {
-  display: none;
+  @apply hidden;
 }
 .home-mobile-sheet {
   max-height: 85dvh;
-  overflow: auto;
+  @apply overflow-auto;
   padding: 24px;
   border-radius: 22px 22px 0 0;
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
 .home-sheet-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  @apply grid grid-cols-2;
   gap: 8px;
 }
 .home-sheet-links a {
@@ -416,7 +377,7 @@ summary {
   background: var(--secondary);
 }
 .scroll-reveal {
-  min-width: 0;
+  @apply min-w-0;
 }
 .scroll-reveal[data-reveal-state] {
   transition:
@@ -431,22 +392,17 @@ summary {
 .scroll-reveal[data-reveal-state="visible"],
 .scroll-reveal:focus-within {
   opacity: 1;
-  transform: none;
+  @apply transform-none;
 }
 .scroll-reveal[data-reveal-immediate],
 .scroll-reveal:focus-within {
   transition: none;
 }
 .image-fallback {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
+  @apply absolute inset-0 grid place-content-center justify-items-center;
   gap: 12px;
   background: var(--secondary);
-  color: var(--muted-foreground);
-  text-align: center;
+  @apply text-muted-foreground text-center;
   padding: 16px;
 }
 .image-fallback svg {
@@ -454,14 +410,13 @@ summary {
   height: 28px;
 }
 .selection-feedback {
-  position: fixed;
+  @apply fixed;
   z-index: 45;
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
   width: min(28rem, calc(100% - 32px));
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 16px;
   padding: 12px 16px;
   border: 1px solid var(--border);
@@ -470,7 +425,7 @@ summary {
   box-shadow: 0 8px 30px #342e2b15;
 }
 .selection-feedback p {
-  flex: 1;
+  @apply flex-1;
   font-size: 13px;
 }
 .selection-feedback button {
@@ -478,12 +433,11 @@ summary {
   min-height: 44px;
 }
 .selection-feedback:empty {
-  display: none;
+  @apply hidden;
 }
 .home-recovery {
   min-height: 65vh;
-  display: grid;
-  place-content: center;
+  @apply grid place-content-center;
   padding-block: 72px;
 }
 .home-recovery h1 {
@@ -494,53 +448,42 @@ summary {
 .home-recovery p {
   max-width: 48ch;
   margin-block: 20px;
-  color: var(--muted-foreground);
+  @apply text-muted-foreground;
 }
 @media (max-width: 900px) {
   .home-header-inner {
     padding-block: 12px;
   }
-  .home-desktop-nav,
-  .home-header-advice {
+  .home-desktop-nav {
     display: none !important;
   }
   .home-mobile-nav {
-    display: block;
-    position: fixed;
-    z-index: 40;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    @apply block fixed z-40 bottom-0 left-0 right-0;
     background: #fffffffa;
     border-top: 1px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
   }
   .home-mobile-bar {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    @apply grid grid-cols-4;
     width: min(100%, 560px);
-    margin: auto;
+    @apply m-auto;
   }
   .home-mobile-bar > a,
   .home-mobile-bar > button {
-    display: flex;
-    height: auto;
+    @apply flex h-auto;
     min-height: 64px;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
+    @apply flex-col justify-center items-center;
     gap: 4px;
     padding: 8px 2px;
     font-size: 10px;
-    border-radius: 0;
-    color: var(--muted-foreground);
+    @apply rounded-none text-muted-foreground;
   }
   .home-mobile-bar svg {
     width: 19px;
     height: 19px;
   }
   .home-mobile-bar > [aria-current="page"] {
-    color: var(--primary);
+    @apply text-primary;
     background: var(--secondary);
   }
   .home-footer {
@@ -572,28 +515,17 @@ summary {
   .home-brand-icon svg {
     width: 17px;
   }
-  .home-header-actions {
-    gap: 4px;
-  }
-  .home-header-actions > a[href="/account"],
-  .home-wishlist-link {
-    display: none;
-  }
-  .home-icon-link {
-    min-width: 36px;
-    height: 36px;
-  }
   .home-actions .home-cta {
-    width: 100%;
+    @apply w-full;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto;
+    @apply scroll-auto;
   }
   .scroll-reveal[data-reveal-state] {
     opacity: 1;
-    transform: none;
+    @apply transform-none;
     transition: none;
   }
   .home-cta,
@@ -604,43 +536,41 @@ summary {
 
 /* Submit feedback stays above selection feedback and below dialogs; dismiss explicitly. */
 .store-action-notice {
-  position: fixed;
+  @apply fixed;
   z-index: 45;
   right: 24px;
   bottom: 24px;
   width: min(430px, calc(100vw - 32px));
-  display: flex;
-  align-items: flex-start;
+  @apply flex items-start;
   gap: 12px;
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--card);
-  color: var(--foreground);
+  @apply text-foreground;
   box-shadow: 0 8px 30px #342e2b1a;
 }
 body:has(.selection-feedback) .store-action-notice {
   bottom: 136px;
 }
 .store-action-notice > svg {
-  flex-shrink: 0;
+  @apply shrink-0;
   width: 20px;
   color: #247354;
   margin-top: 3px;
 }
 .store-action-notice > div {
-  flex: 1;
-  min-width: 0;
+  @apply flex-1 min-w-0;
 }
 .store-action-notice p {
   font-size: 14px;
   line-height: 1.5;
 }
 .store-action-notice small {
-  display: block;
+  @apply block;
   margin-top: 6px;
   font-size: 11px;
-  color: var(--muted-foreground);
+  @apply text-muted-foreground;
 }
 .store-action-notice > button {
   min-width: 44px;

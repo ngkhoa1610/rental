@@ -207,7 +207,7 @@ function OrderWorkspace({
           </div>
         </dl>
         <h3>Món thuê</h3>
-        <div className="admin-table-wrap">
+        <div className="min-w-0 overflow-x-auto">
           <table className="admin-table admin-order-lines">
             <thead>
               <tr>
@@ -413,7 +413,7 @@ export function AdminOrdersTable({
   onSelect?: (id: string) => void;
 }) {
   return (
-    <div className="admin-table-wrap">
+    <div className="min-w-0 overflow-x-auto">
       <table className="admin-table admin-orders-table">
         <thead>
           <tr>

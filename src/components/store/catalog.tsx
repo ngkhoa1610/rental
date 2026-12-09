@@ -224,7 +224,7 @@ export function Catalog() {
           </button>
         </div>
       )}
-      <div className="store-results-heading">
+      <div className="store-results-heading flex flex-wrap items-baseline justify-between gap-2 mb-6">
         <p role="status">
           {results.length} <T>{results.length === 1 ? "look" : "looks"}</T>
           {filters.query
