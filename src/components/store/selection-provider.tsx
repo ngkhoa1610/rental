@@ -129,7 +129,10 @@ export function SelectionNotice() {
   const { persistence } = useSelection();
   const { t } = useLanguage();
   return (
-    <p className="store-persistence-note" role="status">
+    <p
+      className="[margin:-1rem_0_2rem] text-[color:var(--home-muted)] text-[0.875rem] leading-[1.6]"
+      role="status"
+    >
       {persistence === "loading" && t("Loading saved selections…")}
       {persistence === "saved" &&
         t("Saved on this device. Your selections do not reserve items.")}

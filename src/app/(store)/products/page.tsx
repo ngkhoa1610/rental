@@ -1,5 +1,4 @@
 // src/app/(store)/products/page.tsx
-import "../products.css";
 import type { Metadata } from "next";
 import { CalendarDays } from "lucide-react";
 import { T } from "@/components/store/language-provider";

@@ -15,7 +15,7 @@ export function FashionImage(props: ImageProps) {
   if (failedSource === props.src) {
     return (
       <span
-        className="image-fallback"
+        className="image-fallback absolute inset-0 grid place-content-center justify-items-center gap-[12px] [background:var(--secondary)] text-muted-foreground text-center p-[16px] [&_svg]:w-[28px] [&_svg]:h-[28px]"
         role="img"
         aria-label={`${t(props.alt)}. ${t("Image unavailable")}.`}
       >

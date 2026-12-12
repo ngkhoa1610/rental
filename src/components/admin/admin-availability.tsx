@@ -133,7 +133,7 @@ function AvailabilityWorkspace({
             </Button>
           </div>
         </div>
-        <div className="admin-field-row admin-filter">
+        <div className="admin-field-row [margin:12px_0_18px]">
           <label>
             Sản phẩm
             <select
@@ -196,7 +196,7 @@ function AvailabilityWorkspace({
             <p className="text-muted-foreground">
               Tổng số lượng trong kho: <strong>{selected.quantity}</strong>
             </p>
-            <div className="admin-stock-days">
+            <div className="grid gap-[8px] grid-cols-[repeat(auto-fit,minmax(min(100%,116px),1fr))] mt-[12px]">
               {stock?.days.map((day) => (
                 <article
                   className="admin-stock-day"
@@ -284,7 +284,7 @@ function AvailabilityWorkspace({
                 </div>
               </div>
               {removing === block.id && (
-                <div className="admin-confirm">
+                <div className="p-[12px] my-[12px] [border:1px_solid_var(--border)] rounded-[10px]">
                   <p>Gỡ khóa {block.quantity} món trong khoảng ngày này?</p>
                   <div className="admin-action-group">
                     <Button

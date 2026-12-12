@@ -4,11 +4,7 @@ Kiểm tra chuyển tiếp giữa các phần trang chủ trên desktop và đi�
 
 Khi nghiệm thu trang chủ, kiểm tra banner, các bước thuê, FAQ và ưu đãi ở 390, 768 và 1440 px. Thử các nút bằng bàn phím và bật chế độ giảm chuyển động.
 
-<<<<<<< HEAD
-Mở trang chủ ở 390, 768 và 1440 px. Kiểm tra header trắng với menu chữ trên desktop và nhãn dưới biểu tượng trên điện thoại. Mở Phụ kiện trên desktop hoặc từ menu mở rộng trên điện thoại. Dùng Tab và Enter trên cụm logo ở trang Giỏ thuê để quay lại trang chủ.
-=======
 Mở trang chủ ở 390, 768 và 1440 px. Kiểm tra nền hồng nhạt `#f4e6e2` và điểm nhấn đỏ đô của header với menu chữ trên desktop và nhãn dưới biểu tượng trên điện thoại. Mở Phụ kiện trên desktop hoặc từ menu mở rộng trên điện thoại. Dùng Tab và Enter trên cụm logo ở trang Giỏ thuê để quay lại trang chủ.
->>>>>>> main
 
 Kiểm tra ba ảnh banner, nút tạm dừng và chuyển ảnh. Ở 390, 768 và 1440 px, dùng Tab và Enter trên hai biểu tượng Tài khoản và Giỏ thuê trong header để mở `/account` và `/cart`. Kiểm tra viền focus và lặp lại trước khi đăng nhập, sau đăng nhập và sau đăng xuất.
 
@@ -284,4 +280,6 @@ node --test tests/agent-protocol.test.mjs tests/codex-config.test.mjs
 
 Với một thay đổi giao diện sau này, mở route liên quan hoặc `/layout-preview` trong môi trường phát triển. Kiểm tra 1440 px, 768 px và 390 px, thứ tự focus bằng bàn phím, tương phản, tiếng Việt có dấu, reduced motion và trạng thái liên quan. Ghi bằng chứng đã xem và điều kiện còn thiếu. Trang preview phục vụ kiểm hình thức. Kiểm nghiệp vụ dùng DB phát triển riêng theo hướng dẫn ở trên.
 
-Tailwind v4 dùng plugin PostCSS trong `postcss.config.mjs`. Chạy `npm.cmd run build` để biên dịch cả các utility trong JSX và quy tắc `@apply` theo tuyến, sau đó chạy `npm.cmd run test:smoke`.
+Tailwind v4 dùng plugin PostCSS trong `postcss.config.mjs`. Chạy `npm.cmd run build` để biên dịch cả các utility trong JSX và các định nghĩa `@utility` và `@apply` trong `src/app/styles/`, sau đó chạy `npm.cmd run test:smoke`.
+
+Để kiểm tra lại trên bản build mặc định bằng Chrome và fixture SQL cô lập, dùng Playwright đã cài theo mục tài khoản kiểm thử, đặt `RENTAL_BUILD_DIR=.next` và `RENTAL_TEST_DB_ENGINE=pglite` rồi chạy `npm.cmd run test:integration -- scripts/http-browser-test.mjs`. Bài kiểm tra dùng hai viewport 390 px và 1440 px, mở FAQ bằng bàn phím trong chế độ giảm chuyển động, kiểm tra sản phẩm và bố cục hàng bộ lọc Admin.

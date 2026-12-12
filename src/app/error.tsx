@@ -16,7 +16,7 @@ export default function ErrorPage({
   return (
     <div className="landing-page">
       <SiteHeader />
-      <main className="home-container home-recovery">
+      <main className="home-container min-h-[65vh] grid place-content-center py-[72px] [&_h1]:text-[clamp(32px,5vw,48px)] [&_h1]:font-bold [&_h1]:leading-[1.15] [&_p]:max-w-[48ch] [&_p]:my-[20px] [&_p]:text-muted-foreground">
         <h1>
           <T>{"A small interruption."}</T>
         </h1>

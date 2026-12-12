@@ -1,10 +1,6 @@
 import { T } from "@/components/store/language-provider";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
-import "./store.css";
-import "./home.css";
-import "./booking.css";
-import "./theme.css";
 
 export default function StoreLayout({
   children,

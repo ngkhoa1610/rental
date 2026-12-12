@@ -814,5 +814,8 @@
   "Add product": "Thêm sản phẩm",
   "Listed rental price": "Giá thuê niêm yết",
   "Listed block subtotal": "Tạm tính theo giá gói niêm yết",
-  "Listed prices are per rental block. Check your dates below for the final quote.": "Giá niêm yết tính theo gói thuê của từng sản phẩm. Chọn ngày bên dưới để xem báo giá cuối."
+  "Listed prices are per rental block. Check your dates below for the final quote.": "Giá niêm yết tính theo gói thuê của từng sản phẩm. Chọn ngày bên dưới để xem báo giá cuối.",
+  "Agree on care and damage terms with the store before collection.": "Thống nhất với cửa hàng về cách bảo quản và xử lý hư hỏng trước khi nhận đồ.",
+  "Pickup and return at the store. The staff will review your request before confirming.": "Nhận và trả đồ tại cửa hàng. Nhân viên sẽ kiểm tra yêu cầu của bạn trước khi xác nhận.",
+  ". The store reviews the request before confirming availability.": ". Cửa hàng sẽ kiểm tra yêu cầu trước khi xác nhận lịch trống."
 }

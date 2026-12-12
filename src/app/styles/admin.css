@@ -1,0 +1,314 @@
+@layer components {
+  .admin-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    @apply rounded-(--radius-sm) p-[clamp(16px,3vw,28px)];
+    & h2 {
+      @apply text-[20px] font-semibold;
+      margin: 0 0 18px;
+    }
+    & h3 {
+      @apply font-semibold text-[16px];
+    }
+    & details > summary {
+      @apply py-[12px] px-0 cursor-pointer;
+    }
+  }
+  .admin-form {
+    @apply grid gap-[15px];
+    & label {
+      @apply grid gap-[6px] text-[13px] font-[550];
+    }
+    & button {
+      justify-self: start;
+    }
+  }
+}
+@utility admin-workspace {
+  --admin-ink: var(--foreground);
+  @apply min-h-screen;
+  background: var(--background);
+  @apply text-(color:--admin-ink) grid grid-cols-[235px_minmax(0,1fr)];
+  @apply text-[14px] leading-[1.6];
+  & input:not([type="checkbox"]),
+  & select,
+  & textarea {
+    @apply w-full min-w-0;
+    border: 1px solid var(--border);
+    background: var(--card);
+    @apply rounded-[7px] py-[10px] px-[12px] text-[#403431];
+    font: inherit;
+  }
+  & textarea {
+    @apply min-h-[100px];
+  }
+  & input:focus-visible,
+  & select:focus-visible,
+  & textarea:focus-visible {
+    outline: 2px solid #9a5262;
+    @apply outline-offset-[3px];
+  }
+  & fieldset {
+    @apply grid gap-[8px];
+    border: 1px solid #efdfd9;
+    @apply rounded-[8px] p-[12px];
+  }
+  & label.admin-check {
+    @apply flex gap-[10px] items-center;
+  }
+  & .store-api-form {
+    @apply min-w-0;
+  }
+  & [role="alert"] {
+    @apply text-[#9a333f];
+  }
+  & [role="status"] {
+    @apply text-[#576b54];
+  }
+  & .store-api-actions {
+    @apply flex-wrap;
+  }
+  & a:focus-visible,
+  & summary:focus-visible {
+    outline: 2px solid #9a5262;
+    @apply outline-offset-[3px];
+  }
+  @media (max-width: 900px) {
+    @apply grid-cols-[180px_minmax(0,1fr)];
+  }
+  @media (max-width: 600px) {
+    @apply block;
+  }
+  & .admin-form {
+    @apply mt-[16px];
+  }
+
+  & .home-skip {
+    background: var(--primary);
+  }
+}
+@utility admin-sidebar {
+  background: var(--secondary);
+  @apply py-[30px] px-[20px] sticky top-0 h-dvh flex flex-col;
+  border-right: 1px solid var(--border);
+  @apply overflow-auto;
+  & > p {
+    margin: 24px 0 12px;
+    @apply text-muted-foreground text-[12px];
+  }
+  & nav {
+    @apply grid gap-[5px];
+  }
+  & nav a {
+    @apply py-[10px] px-[13px] rounded-[9px];
+  }
+  & nav a:hover {
+    background: var(--secondary);
+  }
+  & nav [aria-current] {
+    background: var(--primary);
+    @apply text-[#fff8f4];
+  }
+  @media (max-width: 900px) {
+    @apply py-[20px] px-[12px];
+  }
+  @media (max-width: 600px) {
+    @apply static h-auto p-[16px];
+    & nav {
+      @apply flex flex-wrap gap-[4px];
+    }
+    & nav a {
+      @apply p-[8px] text-[12px];
+    }
+    & > p {
+      margin: 12px 0 8px;
+    }
+  }
+  background: color-mix(in srgb, var(--secondary) 56%, var(--background));
+  & nav [aria-current],
+  & nav [aria-current]:hover {
+    background: var(--primary);
+    @apply text-primary-foreground;
+  }
+  @media (max-width: 600px) {
+    & nav a {
+      @apply inline-flex items-center min-h-[36px];
+    }
+  }
+}
+@utility admin-main {
+  @apply p-[36px_clamp(18px,4vw,64px)] min-w-0 max-w-[1500px] w-full mx-auto;
+  @media (max-width: 600px) {
+    @apply py-[24px] px-[16px];
+  }
+  & > .admin-data {
+    @apply my-[20px] mx-0;
+  }
+  @media (max-width: 600px) {
+    @apply py-[20px] px-[12px];
+  }
+}
+@utility admin-heading {
+  border-bottom: 1px solid var(--border);
+  @apply pb-[24px] mb-[24px];
+  & p {
+    @apply text-[11px] tracking-[0.12em] text-muted-foreground;
+  }
+  & h1 {
+    @apply text-[clamp(26px,3vw,40px)] font-[650];
+    margin: 8px 0 0;
+    @apply tracking-[-0.03em];
+  }
+  @media (max-width: 600px) {
+    @apply pb-[16px];
+  }
+}
+@utility admin-data {
+  @apply grid gap-[16px];
+}
+@utility admin-grid {
+  @apply grid grid-cols-2 gap-[18px];
+  @media (max-width: 900px) {
+    @apply grid-cols-[1fr];
+  }
+
+  & h3 {
+    @apply flex gap-[8px] items-center;
+  }
+}
+@utility admin-record {
+  @apply py-[16px] px-0;
+  border-bottom: 1px solid #eadbd3;
+  &:last-child {
+    border: 0;
+  }
+  & p {
+    @apply my-[6px] mx-0 text-[#6b625c];
+  }
+  & summary {
+    @apply cursor-pointer font-semibold py-[10px] px-0;
+  }
+}
+@utility admin-surface {
+  @apply min-w-0 p-[clamp(14px,2.3vw,26px)];
+  background: var(--card);
+  border: 1px solid var(--border);
+  @apply rounded-(--radius-sm);
+  & h2 {
+    margin: 0 0 8px;
+    @apply text-[1.2rem] font-[650];
+  }
+  & h3 {
+    @apply font-[650];
+  }
+}
+@utility admin-page-actions {
+  @apply flex gap-[12px] flex-wrap items-center justify-between items-start mb-[12px];
+}
+@utility admin-action-group {
+  @apply flex gap-[12px] flex-wrap items-center;
+}
+@utility admin-field-row {
+  @apply flex gap-[12px] flex-wrap items-center;
+  align-items: end;
+  & > label {
+    @apply grid gap-[5px];
+    flex: 1 1 145px;
+    @apply min-w-0 font-[550];
+  }
+}
+@utility admin-table {
+  @apply w-full border-collapse text-left tabular-nums;
+  & th,
+  & td {
+    @apply py-[11px] px-[8px];
+    border-bottom: 1px solid var(--border);
+    @apply align-middle wrap-anywhere;
+  }
+  & th {
+    @apply text-[0.79rem] font-[650] text-muted-foreground;
+    background: var(--muted);
+  }
+  & tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  & tbody tr:hover {
+    background: color-mix(in srgb, var(--secondary) 40%, var(--card));
+  }
+  @media (max-width: 600px) {
+    &:has(td[data-label]) thead {
+      @apply absolute w-px h-px overflow-hidden;
+      clip-path: inset(50%);
+      @apply whitespace-nowrap;
+    }
+    &:has(td[data-label]),
+    &:has(td[data-label]) tbody,
+    &:has(td[data-label]) tr {
+      @apply block;
+    }
+    &:has(td[data-label]) tr {
+      @apply p-[8px] mb-[8px];
+      border: 1px solid var(--border);
+      @apply rounded-[10px];
+    }
+    &:has(td[data-label]) td {
+      @apply flex items-center gap-[8px] py-[6px] px-[4px];
+    }
+    & td[data-label]:not([data-label=""])::before {
+      content: attr(data-label);
+      flex: 0 0 38%;
+      @apply text-muted-foreground text-[0.75rem];
+    }
+  }
+}
+@utility admin-badge {
+  @apply inline-flex items-center rounded-[99px] py-[3px] px-[9px];
+  background: var(--secondary);
+  @apply text-foreground text-[0.78rem] font-[650];
+  &[data-status="pending"],
+  &[data-tone="pending"] {
+    background: #f9edc9;
+    @apply text-[#594517];
+  }
+  &[data-status="confirmed"],
+  &[data-status="completed"],
+  &[data-status="published"],
+  &[data-tone="published"] {
+    background: #e6f0e5;
+    @apply text-[#285339];
+  }
+  &[data-status="rejected"],
+  &[data-status="cancelled"] {
+    background: #fbe7eb;
+    @apply text-[#7a3144];
+  }
+}
+@utility admin-stock-day {
+  @apply min-w-0 py-[9px] px-[11px];
+  border: 1px solid var(--border);
+  @apply rounded-[10px];
+  background: color-mix(in srgb, #e7f2e7 46%, var(--card));
+  &[data-empty] {
+    background: color-mix(in srgb, #fae8ec 62%, var(--card));
+  }
+  & time {
+    @apply font-[650];
+  }
+  & dl {
+    @apply text-[0.75rem];
+  }
+  & dl div {
+    @apply flex justify-between gap-[4px];
+  }
+  & dd {
+    @apply tabular-nums;
+  }
+}
+@utility admin-queue-row {
+  @apply flex flex-wrap justify-between items-center gap-[10px] py-[9px] px-0;
+  border-top: 1px solid var(--border);
+  @apply wrap-anywhere;
+}
+@utility admin-order-note {
+  @apply m-0 wrap-anywhere whitespace-pre-wrap;
+}

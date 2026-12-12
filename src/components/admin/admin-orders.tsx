@@ -177,7 +177,7 @@ function OrderWorkspace({
         >
           <ArrowLeft aria-hidden="true" /> Về danh sách đơn
         </Button>
-        <div className="admin-page-actions admin-order-detail-heading">
+        <div className="admin-page-actions flex flex-wrap justify-between items-center gap-[10px]">
           <div>
             <h2 id="admin-order-detail" tabIndex={-1} ref={detailRef}>
               Đơn {selected.id}
@@ -188,7 +188,7 @@ function OrderWorkspace({
           </div>
           <OrderBadge status={selected.status} />
         </div>
-        <dl className="admin-order-meta">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,205px),1fr))] gap-[12px] [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-muted-foreground [&_dt]:text-[0.78rem]">
           <div>
             <dt>Khách thuê lúc đặt</dt>
             <dd>{selected.contact.name}</dd>
@@ -208,7 +208,7 @@ function OrderWorkspace({
         </dl>
         <h3>Món thuê</h3>
         <div className="min-w-0 overflow-x-auto">
-          <table className="admin-table admin-order-lines">
+          <table className="admin-table">
             <thead>
               <tr>
                 <th scope="col">Sản phẩm</th>
@@ -229,7 +229,7 @@ function OrderWorkspace({
             </tbody>
           </table>
         </div>
-        <p className="admin-order-total">
+        <p className="font-bold text-end">
           Tổng tiền thuê{" "}
           <strong>
             {moneyFormat.format(
@@ -255,7 +255,7 @@ function OrderWorkspace({
         />
         <h3>Lịch sử xử lý</h3>
         {selected.history.length ? (
-          <ol className="admin-record-list">
+          <ol className="grid gap-[12px]">
             {selected.history.map((entry, index) => (
               <li className="admin-record" key={index}>
                 <strong>{t(entry.action)}</strong>{" "}
@@ -365,7 +365,7 @@ function OrderWorkspace({
           </label>
         </div>
       </div>
-      <div className="admin-page-actions admin-order-results">
+      <div className="admin-page-actions">
         <p aria-live="polite">{filtered.length} đơn</p>
         <Button variant="outline" onClick={() => reload()}>
           Làm mới
@@ -414,7 +414,7 @@ export function AdminOrdersTable({
 }) {
   return (
     <div className="min-w-0 overflow-x-auto">
-      <table className="admin-table admin-orders-table">
+      <table className="admin-table">
         <thead>
           <tr>
             <th scope="col">Mã đơn</th>
@@ -430,7 +430,7 @@ export function AdminOrdersTable({
               <th scope="row">
                 {onSelect ? (
                   <button
-                    className="admin-text-action"
+                    className="underline underline-offset-[3px] [&:hover]:text-primary"
                     type="button"
                     onClick={() => onSelect(order.id)}
                     aria-label={"Mở đơn " + order.id}
@@ -488,7 +488,7 @@ function AdminOrderActions({
   const transitions = orderTransitions[order.status];
 
   return (
-    <div className="admin-order-actions">
+    <div className="flex flex-wrap justify-between items-center gap-[10px] [&>form]:w-full">
       {transitions.length > 0 && (
         <form
           key={order.version}

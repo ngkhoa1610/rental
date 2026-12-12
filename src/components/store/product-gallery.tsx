@@ -38,7 +38,7 @@ export function ProductGallery({
         <SheetTrigger asChild>
           <Button
             variant="outline"
-            className="store-image-expand"
+            className="absolute top-4 right-4 h-auto min-h-11 [padding:0.65rem_1rem] [background:var(--surface)] rounded-[2rem]"
             aria-label={t("View full image of {name}", { name })}
           >
             <Expand aria-hidden="true" />
@@ -65,7 +65,7 @@ export function ProductGallery({
             <X aria-hidden="true" />
           </Button>
         </SheetClose>
-        <div className="store-full-image">
+        <div className="relative h-[72dvh] min-h-48 mx-4">
           <FashionImage
             src={image}
             alt={alt}

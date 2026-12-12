@@ -75,7 +75,7 @@ export function ProductCardLayout({
               {href ? <Link href={href}>{product.name}</Link> : product.name}
             </h2>
           </div>
-          <p className="store-price">
+          <p className="store-price text-[0.9375rem] [&_strong]:block [&_strong]:font-[650] [&_span]:block [&_span]:text-[color:var(--home-muted)] [&_span]:text-[0.8125rem] [&_span]:mt-[0.3rem]">
             <strong>{formatPrice(product.price)}</strong>
             <span>
               / {product.rentalDays}

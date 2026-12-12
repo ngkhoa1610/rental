@@ -1,0 +1,184 @@
+@keyframes store-cat-dates-enter {
+  from {
+    opacity: 0.95;
+    transform: translateY(4px);
+  }
+}
+@utility store-pdp {
+  --pdp-ink: var(--foreground);
+  --pdp-paper: var(--background);
+  --pdp-muted: var(--muted-foreground);
+  --pdp-line: var(--border);
+  --pdp-tint: var(--muted);
+  --pdp-radius: var(--radius-lg);
+  --pdp-gap: clamp(1.25rem, 3vw, 3rem);
+  --pdp-section: clamp(3rem, 7vw, 6rem);
+  /* .home-header is sticky and wraps on small screens; tune if the header height changes */
+  --pdp-sticky-top: 7.5rem;
+  @media (max-width: 959px) {
+    @apply pb-[calc(5rem_+_env(safe-area-inset-bottom,0px))];
+  }
+}
+@utility store-cat {
+  --pdp-ink: var(--foreground);
+  --pdp-paper: var(--background);
+  --pdp-muted: var(--muted-foreground);
+  --pdp-line: var(--border);
+  --pdp-tint: var(--muted);
+  --pdp-radius: var(--radius-lg);
+  --pdp-gap: clamp(1.25rem, 3vw, 3rem);
+  --pdp-section: clamp(3rem, 7vw, 6rem);
+  /* .home-header is sticky and wraps on small screens; tune if the header height changes */
+  --pdp-sticky-top: 7.5rem;
+
+  & .store-filter-form .store-search-field {
+    @apply w-full;
+  }
+  &
+    :is(.store-cat-dates, .store-filter-form)
+    :is(summary, input, select, button):focus-visible {
+    outline: 2px solid var(--ring);
+    @apply outline-offset-[3px];
+  }
+  & .store-filter-disclosure summary {
+    @apply px-3;
+  }
+  @media (max-width: 639px) {
+    & .store-filter-form:not(:has(.store-filter-disclosure[open])) {
+      @apply grid-cols-2;
+    }
+    & .store-filter-form > :is(.store-filter-disclosure, button) {
+      @apply w-full;
+    }
+  }
+  @media (min-width: 640px) {
+    & .store-filter-form:not(:has(.store-filter-disclosure[open])) {
+      @apply grid-cols-[minmax(0,1fr)_auto_auto];
+    }
+  }
+}
+@utility store-pdp-chips {
+  @apply flex flex-wrap gap-2 m-0 p-0 list-none;
+  & span {
+    @apply inline-block py-[0.3rem] px-3;
+    border: 1px solid var(--pdp-line);
+    @apply rounded-[999px] text-[0.875rem];
+  }
+  & .is-category span {
+    background: var(--accent);
+    @apply border-accent text-accent-foreground;
+  }
+}
+@utility store-pdp-acc {
+  border-bottom: 1px solid var(--pdp-line);
+  &:first-child {
+    border-top: 1px solid var(--pdp-line);
+  }
+  & summary {
+    @apply flex justify-between items-center py-[1.1rem] px-0 font-medium cursor-pointer list-none;
+  }
+  & summary::-webkit-details-marker {
+    @apply hidden;
+  }
+  & summary::after {
+    content: "+";
+    @apply text-[1.25rem] leading-[1];
+  }
+  &[open] summary::after {
+    content: "–";
+  }
+  & > div {
+    @apply grid gap-3 max-w-[62ch] pb-5 leading-[1.65];
+  }
+  & p {
+    @apply m-0;
+  }
+
+  & summary:focus-visible {
+    outline: 2px solid currentColor;
+    @apply outline-offset-[3px];
+  }
+}
+@utility store-pdp-bar {
+  @apply hidden;
+  @media (max-width: 959px) {
+    @apply fixed;
+    inset: auto 0 0 0;
+    @apply z-30 flex items-center justify-between gap-4 p-[0.75rem_1rem_calc(0.75rem_+_env(safe-area-inset-bottom,0px))];
+    background: color-mix(in srgb, var(--pdp-paper) 96%, transparent);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--pdp-line);
+  }
+}
+@utility store-pdp-bar-price {
+  @media (max-width: 959px) {
+    @apply m-0 font-semibold tabular-nums;
+    & span {
+      @apply ml-1 text-[0.8rem] font-normal;
+      @apply text-(color:--pdp-muted);
+    }
+  }
+}
+@utility store-cat-top {
+  @apply grid gap-4 mb-[clamp(1.5rem,3vw,2.5rem)];
+  & .store-page-heading {
+    @apply mb-0;
+  }
+  & .store-page-heading h1 {
+    margin-block: 0 0.5rem;
+  }
+}
+@utility store-cat-dates {
+  --store-cat-inset: clamp(0.875rem, 2vw, 1.5rem);
+  border: 1px solid var(--pdp-line);
+  @apply rounded-(--pdp-radius);
+  background: var(--card);
+  & > summary {
+    @apply flex items-center gap-2.5 min-h-11 p-[0.625rem_var(--store-cat-inset)] rounded-[calc(var(--pdp-radius)_-_1px)] text-primary font-[650] cursor-pointer list-none;
+  }
+  & > summary:focus-visible {
+    background: var(--secondary);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    & > summary:hover {
+      background: var(--secondary);
+    }
+  }
+  & > summary::-webkit-details-marker {
+    @apply hidden;
+  }
+  & > summary svg {
+    @apply w-4.5 h-4.5 flex-none;
+  }
+  & > summary::after {
+    content: "";
+    @apply w-[0.55rem] h-[0.55rem] flex-none ms-auto;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  &[open] > summary::after {
+    transform: rotate(225deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & > summary::after {
+      transition: transform 160ms ease-out;
+    }
+    &[open] > .store-cat-dates-body {
+      animation: store-cat-dates-enter 180ms ease-out;
+    }
+    & .home-cta:active:not(:disabled, [aria-disabled="true"]) {
+      transform: translateY(1px);
+    }
+  }
+}
+@utility store-cat-dates-body {
+  @apply p-[0_var(--store-cat-inset)_var(--store-cat-inset)];
+  & > .store-quick-booking {
+    padding: 0.75rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    @apply rounded-none;
+    background: transparent;
+  }
+}

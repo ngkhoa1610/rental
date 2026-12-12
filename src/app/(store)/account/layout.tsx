@@ -6,7 +6,7 @@ export default function AccountLayout({
 }) {
   return (
     <>
-      <div className="store-account-layout">
+      <div className="grid grid-cols-[minmax(230px,0.7fr)_minmax(0,1.6fr)] gap-10 [align-items:start] [@media(max-width:767px)]:grid-cols-[1fr] [@media(max-width:767px)]:gap-7">
         <aside className="store-account-sidebar">
           <SessionPanel />
         </aside>

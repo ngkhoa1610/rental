@@ -16,7 +16,10 @@ export function SavedLooks() {
   const saved = selectedProducts(products, selection.wishlist);
   if (!ready)
     return (
-      <p className="store-selection-loading" role="status">
+      <p
+        className="min-h-56 py-12 text-[color:var(--home-muted)]"
+        role="status"
+      >
         <T>{"Loading your saved looks…"}</T>
       </p>
     );
@@ -25,7 +28,7 @@ export function SavedLooks() {
     <div
       ref={region}
       tabIndex={-1}
-      className="store-selection-region"
+      className="[&:focus]:outline-offset-[6px]"
       aria-label={t("Saved looks")}
     >
       {saved.length ? (

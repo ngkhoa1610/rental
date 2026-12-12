@@ -35,7 +35,10 @@ export function RentalBag() {
 
   if (!ready)
     return (
-      <p className="store-selection-loading" role="status">
+      <p
+        className="min-h-56 py-12 text-[color:var(--home-muted)]"
+        role="status"
+      >
         <T>{"Loading your saved looks…"}</T>
       </p>
     );
@@ -54,15 +57,15 @@ export function RentalBag() {
     <div
       ref={region}
       tabIndex={-1}
-      className="store-selection-region"
+      className="[&:focus]:outline-offset-[6px]"
       aria-label={t("Rental bag contents")}
     >
       {!items.length ? (
         empty
       ) : (
-        <div className="store-bag-layout">
+        <div className="grid gap-10 [align-items:start] min-[1024px]:grid-cols-[1.6fr_1fr] min-[1024px]:gap-12">
           <section aria-label={t("Selected looks")}>
-            <div className="store-bag-heading">
+            <div className="flex items-center justify-between gap-4 pb-4 [border-bottom:1px_solid_var(--home-line)]">
               <p role="status">
                 {t(
                   items.length === 1
@@ -78,12 +81,15 @@ export function RentalBag() {
                 }}
               />
             </div>
-            <ul className="store-bag-list">
+            <ul className="mb-6">
               {items.map((product) => (
-                <li key={product.slug} className="store-bag-item">
+                <li
+                  key={product.slug}
+                  className="flex items-start gap-5 py-6 [border-bottom:1px_solid_var(--home-line)] [&_h2]:text-[1.125rem] [&_h2]:font-[650] [&_h2]:[margin-block:0.5rem_0.75rem] [@media(max-width:359px)]:gap-3"
+                >
                   <Link
                     href={`/products/${product.slug}`}
-                    className="store-bag-photo"
+                    className="relative w-28 shrink-0 aspect-[3_/_4] [background:var(--home-blush)] rounded-[0.5rem] overflow-hidden [&_img]:object-cover [@media(max-width:359px)]:w-20"
                     aria-label={t("View {name}", { name: product.name })}
                     tabIndex={-1}
                   >
@@ -94,7 +100,7 @@ export function RentalBag() {
                       sizes="120px"
                     />
                   </Link>
-                  <div className="store-bag-item-copy flex-1 min-w-0">
+                  <div className="[&>p]:text-[0.875rem] [&>p_span]:text-[color:var(--home-muted)] flex-1 min-w-0">
                     <p className="store-overline">
                       <T>{product.collection}</T>
                     </p>
@@ -115,7 +121,7 @@ export function RentalBag() {
                       <Button
                         type="button"
                         variant="ghost"
-                        className="store-remove"
+                        className="min-h-11 h-auto text-[color:var(--home-muted)]"
                         aria-label={t("Remove {name} from rental bag", {
                           name: product.name,
                         })}
@@ -162,7 +168,7 @@ export function RentalBag() {
               </T>
             </p>
             <RentalRequest slugs={selection.bag} />
-            <details className="store-bag-help">
+            <details className="mt-6 [border-top:1px_solid_var(--home-line)] [&_summary]:cursor-pointer [&_summary]:py-4 [&_summary]:font-semibold [&_p]:text-[color:var(--home-muted)] [&_p]:text-[0.9375rem] [&_p]:leading-[1.7]">
               <summary>
                 <T>{"What should I check before renting?"}</T>
               </summary>
@@ -186,7 +192,11 @@ function ClearBagButton({ onConfirm }: { onConfirm: () => void }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button type="button" variant="ghost" className="store-remove">
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 h-auto text-[color:var(--home-muted)]"
+        >
           <T>{"Clear bag"}</T>
         </Button>
       </SheetTrigger>
@@ -207,7 +217,7 @@ function ClearBagButton({ onConfirm }: { onConfirm: () => void }) {
             </T>
           </SheetDescription>
         </SheetHeader>
-        <div className="store-confirm-actions flex flex-wrap gap-3 pt-3">
+        <div className="[&_button]:flex-1 [&_button]:min-h-11 flex flex-wrap gap-3 pt-3">
           <SheetClose asChild>
             <Button type="button" variant="outline" autoFocus>
               <T>{"Keep my looks"}</T>

@@ -93,7 +93,7 @@ export function PreviewSignIn({
                 }
               }}
             >
-              <div className="store-api-fields">
+              <div className="store-api-fields grid grid-cols-2 gap-[0.8rem] [@media(max-width:767px)]:grid-cols-[1fr]">
                 <label>
                   Email mẫu
                   <input ref={email} type="email" required />

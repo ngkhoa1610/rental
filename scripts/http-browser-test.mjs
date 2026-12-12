@@ -52,8 +52,6 @@ try {
         "orders_manage",
         "catalog_manage",
         "availability_manage",
-        "payments_write",
-        "content_manage",
         "customers_read",
         "reviews_moderate",
         "staff_manage",
@@ -131,7 +129,7 @@ try {
     {
       env: {
         ...process.env,
-        RENTAL_BUILD_DIR: ".next-http",
+        RENTAL_BUILD_DIR: process.env.RENTAL_BUILD_DIR || ".next-http",
       },
       stdio: ["ignore", "pipe", "pipe"],
     },
@@ -200,6 +198,7 @@ try {
   for (const width of [1440, 390]) {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
+      reducedMotion: "reduce",
     });
     await context.addCookies([
       {
@@ -220,6 +219,18 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(origin + "/", { waitUntil: "networkidle" });
+    await page.locator('[data-reveal-state="visible"]').first().waitFor();
+    const faq = page.locator(".store-faq-list summary").first();
+    await faq.focus();
+    await faq.press("Enter");
+    await page.locator(".store-faq-list details[open]").first().waitFor();
+    assert.equal(
+      await page
+        .locator("html")
+        .evaluate((el) => getComputedStyle(el).scrollBehavior),
+      "auto",
+    );
     await page.goto(origin + "/products");
     await page
       .getByText("HTTP fixture dress", { exact: true })
@@ -242,7 +253,7 @@ try {
     });
     await page.goto(origin + "/account/orders");
     await page
-      .locator('.store-account-nav a[href="/account/orders"]')
+      .locator('nav a[aria-current="page"][href="/account/orders"]')
       .waitFor();
     assert.equal(await page.locator('a[href^="/admin"]').count(), 0);
     await page.goto(origin + "/admin/products");
@@ -254,6 +265,13 @@ try {
       path: `${output}/admin-products-${width}.png`,
       fullPage: true,
     });
+    assert.equal(
+      await page
+        .locator(".admin-field-row")
+        .first()
+        .evaluate((el) => getComputedStyle(el).display),
+      "flex",
+    );
     assert.deepEqual(errors, []);
     pass(`customer/admin live UI and desktop/mobile ${width}`);
     await context.close();

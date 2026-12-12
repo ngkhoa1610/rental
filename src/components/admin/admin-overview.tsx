@@ -48,7 +48,7 @@ export function AdminOverview() {
       >
         <h2 id="admin-overview-sections">Khu vực quản lý</h2>
         <nav
-          className="admin-page-actions admin-overview-links"
+          className="admin-page-actions grid grid-cols-[repeat(auto-fit,minmax(min(100%,205px),1fr))] gap-[12px]"
           aria-label="Khu vực quản lý"
         >
           {sections.map((item) => (
@@ -71,16 +71,16 @@ function DailyOrders({ orders }: { orders: RentalOrder[] }) {
   }));
   return (
     <>
-      <div className="admin-page-actions admin-overview-heading">
+      <div className="admin-page-actions">
         <h2>Việc cần xử lý</h2>
         <time dateTime={today}>{formatOrderDate(today)} · Giờ Việt Nam</time>
       </div>
-      <div className="admin-stats admin-queue-grid">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,165px),1fr))] gap-[12px]">
         {queues.map(({ key, label, orders }) => {
           const Icon = queueIcons[key];
           return (
             <Link
-              className="admin-stat admin-panel admin-queue-card"
+              className="[&_strong]:block [&_strong]:font-semibold grid gap-[6px] min-w-0 p-[14px] [border:1px_solid_var(--border)] rounded-[12px] [background:color-mix(in_srgb,var(--secondary)_44%,var(--card))] [&_strong]:text-[1.65rem] [&_strong]:leading-[1.15] [&_strong]:tabular-nums [&:hover]:border-primary"
               data-queue={key}
               key={key}
               href={"/admin/orders?queue=" + key}
@@ -93,7 +93,7 @@ function DailyOrders({ orders }: { orders: RentalOrder[] }) {
           );
         })}
       </div>
-      <div className="admin-grid admin-overview-queues">
+      <div className="admin-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,205px),1fr))] gap-[12px]">
         {queues.map(({ key, label, empty, orders }) => (
           <section
             className="admin-surface admin-panel"
@@ -107,7 +107,7 @@ function DailyOrders({ orders }: { orders: RentalOrder[] }) {
               )}
             </div>
             {orders.length ? (
-              <ul className="admin-record-list">
+              <ul className="grid gap-[12px]">
                 {orders.slice(0, 4).map((order) => (
                   <li className="admin-record" key={order.id}>
                     <Link

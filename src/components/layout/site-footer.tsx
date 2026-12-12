@@ -6,7 +6,7 @@ import { Shirt } from "lucide-react";
 export function SiteFooter() {
   return (
     <footer className="home-footer">
-      <div className="home-container home-footer-grid">
+      <div className="home-container grid grid-cols-[2fr_1fr_1fr] gap-[48px] [@media(max-width:639px)]:grid-cols-[1fr_1fr] [@media(max-width:639px)]:gap-[28px] [@media(max-width:639px)]:[&>div]:[grid-column:1/-1]">
         <div>
           <Link href="/" className="home-brand" aria-label="Rental Store home">
             <span className="home-brand-icon">
@@ -14,7 +14,7 @@ export function SiteFooter() {
             </span>
             <span>RENTAL STORE</span>
           </Link>
-          <p className="home-footer-description">
+          <p className="max-w-[34ch] [margin:18px_0] text-[14px] text-muted-foreground">
             <T>
               {
                 "Fashion worth wearing, without the wardrobe commitment. A look for every moment that matters."
@@ -22,7 +22,9 @@ export function SiteFooter() {
             </T>
           </p>
           <ContactOptions label="Contact the store" />
-          <p className="home-copyright">© 2026 Rental Store.</p>
+          <p className="mt-[20px] text-[12px] text-muted-foreground">
+            © 2026 Rental Store.
+          </p>
         </div>
         <nav aria-label="Explore Rental Store">
           <h2>

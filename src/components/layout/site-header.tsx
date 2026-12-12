@@ -39,13 +39,17 @@ export function SiteHeader() {
   const { t } = useLanguage();
   return (
     <>
-      <header className="home-header">
-        <div className="home-container home-header-inner">
+      <header className="home-header sticky top-0 z-40 [background:#fffffff2] [border-bottom:1px_solid_var(--border)] [backdrop-filter:blur(12px)]">
+        <div className="home-container home-header-inner grid grid-cols-[1fr_auto] items-center [gap:12px_24px] pt-[16px] [@media(max-width:900px)]:py-[12px]">
           <Link href="/" className="home-brand store-header-brand">
             <span className="store-header-logo" aria-hidden="true" />
-            <span className="store-header-wordmark">
-              <span className="store-header-name">ELMEE</span>
-              <span className="store-header-slogan">THUÊ LÀ MÊ</span>
+            <span className="grid gap-[0.15rem] text-primary whitespace-nowrap">
+              <span className="[font:700_clamp(1.375rem,2vw,1.625rem)_/_1_Georgia,serif] tracking-[0.05em]">
+                ELMEE
+              </span>
+              <span className="text-[0.625rem] font-[650] leading-[1.15] tracking-[0.08em]">
+                THUÊ LÀ MÊ
+              </span>
             </span>
           </Link>
           <nav className="home-desktop-nav" aria-label={t("Main navigation")}>
@@ -121,7 +125,7 @@ function MobileNav() {
       </nav>
       <SheetContent
         side="bottom"
-        className="home-mobile-sheet"
+        className="home-mobile-sheet max-h-[85dvh] overflow-auto p-[24px] rounded-[22px_22px_0_0] pb-[calc(24px_+_env(safe-area-inset-bottom))]"
         showCloseButton={false}
       >
         <SheetHeader className="p-0 pr-12">

@@ -9,17 +9,17 @@ const looks = [
   {
     image: "/images/sakura-muse-dress.png",
     label: "Sakura midi dress",
-    objectPosition: "center 10%",
+    imageClass: "object-[center_10%]",
   },
   {
     image: "/images/sakura-luna-set.png",
     label: "Luna outfit",
-    objectPosition: "center top",
+    imageClass: "object-top",
   },
   {
     image: "/images/sakura-soleil-top.png",
     label: "Soleil blouse",
-    objectPosition: "center top",
+    imageClass: "object-top",
   },
 ] as const;
 
@@ -55,7 +55,7 @@ export function HeroCarousel() {
 
   return (
     <div
-      className="store-landing-image"
+      className="relative aspect-[1.4] m-0 overflow-hidden [background:var(--accent)] [&_img]:object-cover [@media(640px_<=_width_<_1024px)]:aspect-[3_/_2] min-[1024px]:aspect-auto"
       role="group"
       aria-label={t("Featured outfits")}
       onPointerEnter={(e) => setHovered(e.pointerType === "mouse")}
@@ -78,7 +78,7 @@ export function HeroCarousel() {
             fill
             preload={i === 0}
             sizes="(min-width: 1024px) 47.5vw, 100vw"
-            style={{ objectPosition: look.objectPosition }}
+            className={look.imageClass}
           />
         </div>
       ))}
@@ -102,7 +102,7 @@ export function HeroCarousel() {
               setPaused(true);
             }}
           >
-            <span className="store-slide-dot" />
+            <span className="store-slide-dot h-[8px] w-[8px] rounded-[1rem] [border:1px_solid_currentColor]" />
           </button>
         ))}
       </div>

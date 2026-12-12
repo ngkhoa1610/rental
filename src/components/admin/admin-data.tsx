@@ -53,7 +53,7 @@ export function AdminData<K extends ListOperation>({
   return (
     <div className="admin-data">
       {(showRefresh || state.error) && (
-        <div className="admin-toolbar">
+        <div className="flex justify-end [margin:0_0_18px]">
           <Button
             variant="outline"
             disabled={state.loading}

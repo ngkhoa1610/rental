@@ -18,7 +18,10 @@ export function AccountNavigation() {
   const { t } = useLanguage();
   const path = usePathname();
   return (
-    <nav className="store-customer-tools" aria-label={t("Your account")}>
+    <nav
+      className="[border-bottom:1px_solid_var(--border)] [background:var(--muted)]"
+      aria-label={t("Your account")}
+    >
       <div className="home-container store-customer-tools-inner">
         {customerLinks.map(({ href, label, icon: Icon }) => (
           <Link
@@ -28,7 +31,7 @@ export function AccountNavigation() {
             aria-current={path === href ? "page" : undefined}
           >
             <Icon aria-hidden="true" />
-            <span className="store-customer-tool-label">{t(label)}</span>
+            <span className="[@media(max-width:639px)]:hidden">{t(label)}</span>
             {href === "/cart" && <BagCount />}
           </Link>
         ))}

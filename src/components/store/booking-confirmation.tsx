@@ -9,16 +9,18 @@ import { ContactOptions, CopyMessage } from "./contact-options";
 export function BookingConfirmation({ order }: { order: RentalOrder }) {
   const { t } = useLanguage();
   return (
-    <div className="store-booking-success">
-      <span className="store-success-icon">
+    <div className="grid gap-[16px] [&_h3]:text-[24px] [&_h3]:leading-[1.25] [&_h3]:tracking-[-0.03em] [&_h3]:font-[650] [&_p]:text-[13px]">
+      <span className="grid place-items-center [background:#eaf5ef] text-success rounded-[50%] w-[44px] h-[44px]">
         <Check aria-hidden="true" />
       </span>
       <h3>{t("We've received your request.")}</h3>
       <p>
         {t("Booking ID")}{" "}
-        <strong className="store-booking-id">{order.id}</strong>
+        <strong className="block [font-family:var(--font-geist-mono),monospace] text-[19px] mt-[4px] wrap-anywhere">
+          {order.id}
+        </strong>
       </p>
-      <span className="store-status-pill">
+      <span className="inline-flex w-max max-w-full items-center gap-[6px] [background:#f5ecd8] text-[color:#78551f] [padding:6px_10px] rounded-[30px] text-[11px] [&_svg]:w-[14px] [&_svg]:h-[14px]">
         <Clock3 aria-hidden="true" />
         {t("Awaiting store approval")}
       </span>
@@ -27,7 +29,7 @@ export function BookingConfirmation({ order }: { order: RentalOrder }) {
           "Your request is recorded. The store will review it before confirming your rental.",
         )}
       </p>
-      <dl className="store-confirm-summary">
+      <dl className="[&>div]:flex [&>div]:justify-between [&>div]:gap-[18px] [&>div]:py-[8px] [&>div]:[border-bottom:1px_solid_var(--border)] [&>div]:text-[12px] [&_dd]:font-semibold [&_dd]:text-right">
         <div>
           <dt>{t("Pickup date")}</dt>
           <dd>{order.pickupDate}</dd>

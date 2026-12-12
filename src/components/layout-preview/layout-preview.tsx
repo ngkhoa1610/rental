@@ -30,7 +30,7 @@ export function LayoutPreview({ data }: { data: PreviewData }) {
   });
 
   return (
-    <div className="landing-page store-theme-preview">
+    <div className="landing-page store-theme-preview bg-[color:var(--store-paper-background)]">
       <a className="home-skip" href="#preview-main">
         Bỏ qua đến nội dung
       </a>
@@ -63,7 +63,7 @@ export function LayoutPreview({ data }: { data: PreviewData }) {
                   {orders.slice(0, 3).map((order) => (
                     <article key={order.id} className="store-order-card">
                       <header className="store-receipt-header">
-                        <div className="store-receipt-title">
+                        <div className="flex flex-wrap gap-[0.65rem] items-center justify-between [&_h3]:text-[clamp(1.1rem,2vw,1.4rem)] [&_h3]:font-[750] [&_h3]:tracking-[-0.02em]">
                           <h3>Yêu cầu thuê</h3>
                           <span
                             className="store-api-badge"
@@ -72,7 +72,9 @@ export function LayoutPreview({ data }: { data: PreviewData }) {
                             <T>{orderStatusLabels[order.status]}</T>
                           </span>
                         </div>
-                        <p className="store-receipt-number">#{order.id}</p>
+                        <p className="mt-2 text-[0.75rem] [font-family:var(--font-geist-mono),monospace] text-[color:#73554b]">
+                          #{order.id}
+                        </p>
                       </header>
                       <dl className="store-receipt-details">
                         <div>

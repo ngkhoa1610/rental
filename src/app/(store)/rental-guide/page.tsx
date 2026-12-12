@@ -15,7 +15,7 @@ export default function RentalGuidePage() {
         title="A good fit starts with clear details."
         description="Measure, ask, and agree the details before collecting your outfit. Product measurements and store policies are confirmed individually."
       />
-      <div className="store-guide-grid">
+      <div className="grid grid-cols-[1.1fr_1fr] gap-[24px] [@media(max-width:767px)]:grid-cols-[1fr] [@media(max-width:767px)]:gap-[22px]">
         <section className="store-guide-panel">
           <Ruler />
           <h2>

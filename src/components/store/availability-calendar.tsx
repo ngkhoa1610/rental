@@ -120,7 +120,7 @@ export function AvailabilityCalendar({
   }
   return (
     <section className="store-calendar" aria-labelledby={`${id}-heading`}>
-      <div className="store-calendar-heading">
+      <div className="flex items-center justify-between gap-[12px] [&_h3]:text-[15px] [&_h3]:font-[650] [&_button]:min-w-[40px] [&_button]:min-h-[40px]">
         <h3 id={`${id}-heading`}>{t("Availability calendar")}</h3>
         <Button
           type="button"
@@ -177,7 +177,10 @@ export function AvailabilityCalendar({
         aria-label={t("Choose pickup and return dates")}
       >
         {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((day) => (
-          <span className="store-calendar-weekday" key={day}>
+          <span
+            className="text-[11px] text-center text-muted-foreground p-[4px]"
+            key={day}
+          >
             {day}
           </span>
         ))}
@@ -234,7 +237,10 @@ export function AvailabilityCalendar({
               }}
             >
               {Number(date.slice(-2))}
-              <span className="store-calendar-dot" aria-hidden="true" />
+              <span
+                className="w-[3px] h-[3px] rounded-[50%] [background:currentColor]"
+                aria-hidden="true"
+              />
             </button>
           );
         })}

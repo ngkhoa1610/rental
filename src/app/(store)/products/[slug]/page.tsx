@@ -1,5 +1,4 @@
 // src/app/(store)/products/[slug]/page.tsx
-import "../../products.css";
 import { storeProduct, storeProducts } from "@/server/rental/storefront";
 import { T } from "@/components/store/language-provider";
 import type { Metadata } from "next";
@@ -63,7 +62,10 @@ export default async function ProductPage({
 
   return (
     <div className="store-pdp">
-      <nav className="store-breadcrumb" aria-label="Breadcrumb">
+      <nav
+        className="flex flex-wrap gap-3 mb-8 text-[0.875rem] text-[color:var(--home-muted)] [&_a]:underline [&_a]:underline-offset-4"
+        aria-label="Breadcrumb"
+      >
         <Link href="/products">
           <T>{"All looks"}</T>
         </Link>
@@ -72,7 +74,7 @@ export default async function ProductPage({
       </nav>
 
       {/* ───────── Zone 1: see it + decide (first viewport) ───────── */}
-      <div className="store-pdp-hero">
+      <div className="grid gap-(--pdp-gap) grid-cols-[minmax(0,1fr)] min-[960px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[960px]:[align-items:start]">
         <div className="store-pdp-media">
           <ProductGallery
             image={product.image}
@@ -81,16 +83,19 @@ export default async function ProductPage({
           />
         </div>
 
-        <section className="store-pdp-buy" aria-labelledby="product-name">
-          <header className="store-pdp-head">
-            <p className="store-pdp-collection">
+        <section
+          className="grid gap-6 [align-content:start] min-w-0 min-[960px]:sticky min-[960px]:top-[var(--pdp-sticky-top)]"
+          aria-labelledby="product-name"
+        >
+          <header className="grid grid-cols-[minmax(0,1fr)_auto] [gap:0.25rem_1rem] [align-items:start] [&_h1]:[grid-column:1] [&_h1]:m-0 [&_h1]:text-[clamp(1.75rem,3.2vw,2.6rem)] [&_h1]:leading-[1.08] [&_h1]:text-balance">
+            <p className="[grid-column:1] m-0 text-[0.9rem] text-(color:--pdp-muted)">
               <T>{product.collection}</T>
             </p>
             <h1 id="product-name">{product.name}</h1>
-            <div className="store-pdp-wish">
+            <div className="[grid-column:2] [grid-row:1_/_span_2]">
               <WishlistButton slug={product.slug} name={product.name} />
             </div>
-            <p className="store-pdp-price">
+            <p className="col-span-full flex items-baseline gap-2 [margin:0.75rem_0_0] text-[1.5rem] font-semibold tabular-nums [&_span]:text-[0.9rem] [&_span]:font-normal [&_span]:text-(color:--pdp-muted)">
               {formatPrice(product.price)}
               <span>
                 / {product.rentalDays}
@@ -100,12 +105,15 @@ export default async function ProductPage({
           </header>
 
           {/* Primary job of the page: pick dates → send a request */}
-          <div className="store-pdp-booking" id="rent">
+          <div
+            className="grid gap-3.5 p-5 [border:1px_solid_var(--pdp-line)] rounded-(--pdp-radius) bg-(--pdp-tint) scroll-mt-[var(--pdp-sticky-top)]"
+            id="rent"
+          >
             <ProductBooking product={product} />
-            <div className="store-pdp-bag">
+            <div className="[&>*]:w-full">
               <AddToBagButton slug={product.slug} name={product.name} />
             </div>
-            <p className="store-pdp-note">
+            <p className="m-0 text-[0.85rem] leading-[1.5] text-(color:--pdp-muted)">
               <T>
                 {
                   "The store confirms the reservation. Adding a look to your bag does not place an order."
@@ -114,7 +122,7 @@ export default async function ProductPage({
             </p>
           </div>
 
-          <p className="store-pdp-desc">
+          <p className="m-0 max-w-[60ch] leading-[1.65]">
             <T>{product.description}</T>
           </p>
 
@@ -136,7 +144,10 @@ export default async function ProductPage({
       </div>
 
       {/* ───────── Zone 2: details + one place to ask the store ───────── */}
-      <section className="store-pdp-info" aria-label="Look details">
+      <section
+        className="grid gap-(--pdp-gap) mt-(--pdp-section) pt-(--pdp-gap) [border-top:1px_solid_var(--pdp-line)] min-[960px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[960px]:[align-items:start]"
+        aria-label="Look details"
+      >
         <div className="store-pdp-accordions">
           <details className="store-pdp-acc" open>
             <summary>
@@ -150,7 +161,7 @@ export default async function ProductPage({
                   }
                 </T>
               </p>
-              <p className="store-pdp-muted">
+              <p className="text-(color:--pdp-muted)">
                 <T>
                   {
                     "Measurements and size options have not been supplied. Ask the store for a size recommendation."
@@ -176,7 +187,7 @@ export default async function ProductPage({
         </div>
 
         <aside
-          className="store-pdp-help"
+          className="grid gap-3.5 p-6 rounded-(--pdp-radius) bg-(--pdp-tint) [&_h2]:m-0 [&_h2]:text-[1.25rem] [&_h2]:leading-[1.2] [&_p]:m-0 [&_p]:leading-[1.6] [&_p]:text-(color:--pdp-muted)"
           aria-labelledby="store-pdp-help-title"
         >
           <h2 id="store-pdp-help-title">
@@ -189,7 +200,7 @@ export default async function ProductPage({
               }
             </T>
           </p>
-          <p className="store-pdp-help-links">
+          <p className="flex flex-wrap [gap:0.5rem_1.25rem] [&_a]:text-inherit [&_a]:underline-offset-[0.25em]">
             <Link href="/accessories">
               <T>{"Browse accessories"}</T>
             </Link>
@@ -208,7 +219,7 @@ export default async function ProductPage({
       {relatedProducts.length > 0 && (
         <ScrollReveal>
           <section
-            className="store-pdp-related"
+            className="mt-(--pdp-section) [&_h2]:[margin:0_0_1.5rem] [&_h2]:text-[clamp(1.4rem,2.4vw,2rem)]"
             aria-labelledby="related-heading"
           >
             <h2 id="related-heading">
@@ -232,7 +243,10 @@ export default async function ProductPage({
             <T>{" days"}</T>
           </span>
         </p>
-        <a className="home-cta store-pdp-bar-cta" href="#rent">
+        <a
+          className="home-cta [@media(max-width:959px)]:flex-none [@media(max-width:959px)]:whitespace-nowrap focus-visible:[outline:2px_solid_currentColor] focus-visible:outline-offset-[3px]"
+          href="#rent"
+        >
           <T>{"Check available dates"}</T>
         </a>
       </div>

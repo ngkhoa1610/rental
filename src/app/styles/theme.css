@@ -1,0 +1,219 @@
+:root {
+  --store-paper-background: #fdfaf6;
+}
+
+:where(
+  .store-theme,
+  .store-theme-preview .home-skip,
+  .store-theme-preview .store-main > :not(.admin-panel),
+  [data-slot="sheet-content"]:is(
+    .home-mobile-sheet,
+    .store-booking-drawer,
+    .store-contact-sheet,
+    .store-image-sheet,
+    .store-confirm-sheet
+  )
+) {
+  --background: var(--store-paper-background);
+  --foreground: #39251e;
+  --surface: #fffcf8;
+  --surface-foreground: var(--foreground);
+  --card: #fffefb;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #660000;
+  --primary-foreground: #fffaf0;
+  --accent: #edd8d4;
+  --accent-foreground: var(--primary);
+  --secondary: #f6efe7;
+  --secondary-foreground: #53362a;
+  --muted: #f8f3ed;
+  --muted-foreground: #65534a;
+  --border: #dccfc3;
+  --input: #9b7d68;
+  --ring: var(--primary);
+  --blossom: #d7aaa6;
+  --blossom-soft: #f3e4d5;
+  --cta: var(--primary);
+  --home-accent: var(--primary);
+  --home-accent-hover: color-mix(in srgb, var(--primary) 75%, black);
+  --home-ink: var(--foreground);
+  --home-muted: var(--muted-foreground);
+  --home-blush: var(--blossom-soft);
+  --home-paper: var(--card);
+  --home-line: var(--border);
+
+  @apply text-foreground;
+}
+
+:where(.store-theme, .store-theme-preview, .store-booking-drawer)
+  .home-cta:hover {
+  background: var(--home-accent-hover);
+}
+
+:where(.store-theme) :is(.store-hero-copy, .store-detail-copy) h1,
+:where(.store-theme, .store-theme-preview) .store-page-heading h1 {
+  @apply text-primary;
+}
+
+:where(
+    .store-theme,
+    .store-theme-preview .store-main > :not(.admin-panel),
+    .store-booking-drawer
+  )
+  :is(
+    .store-search-field input,
+    .store-filter-grid select,
+    .store-quick-form input,
+    .store-quick-form select,
+    .store-product-booking input,
+    .store-copy-message textarea,
+    .store-date-picker input,
+    .store-api-form input,
+    .store-api-form select,
+    .store-api-form textarea
+  ) {
+  @apply border-input;
+  background: var(--surface);
+  @apply text-foreground;
+}
+
+:where(.store-theme, .store-theme-preview .store-main > :not(.admin-panel))
+  .store-detail-photo
+  figcaption {
+  background: color-mix(in srgb, var(--secondary) 94%, transparent);
+}
+
+:where(.store-theme, .store-theme-preview .store-main > :not(.admin-panel))
+  .store-order-card {
+  border-top-color: var(--primary);
+  background: var(--card);
+  @apply text-foreground;
+  box-shadow: 0 14px 36px -22px var(--primary);
+
+  &::after {
+    background:
+      linear-gradient(135deg, var(--card) 5px, transparent 0) 0 0 / 10px 10px,
+      linear-gradient(225deg, var(--card) 5px, transparent 0) 0 0 / 10px 10px;
+  }
+}
+
+:where(.store-theme, .store-theme-preview .store-main > :not(.admin-panel))
+  .store-receipt-brand {
+  @apply text-primary;
+}
+
+@utility store-theme {
+  @apply bg-(color:--store-paper-background);
+
+  & :is(.home-header, .home-mobile-nav) {
+    background: color-mix(in srgb, var(--background) 94%, transparent);
+  }
+
+  & .home-footer {
+    background: var(--secondary);
+  }
+  & :is(.home-header, .home-mobile-nav) {
+    background: #f4e6e2;
+    @apply border-[#d6bcb6];
+  }
+
+  & .home-header-inner {
+    @apply flex items-center justify-between gap-[clamp(0.65rem,1.8vw,1.6rem)] py-2;
+  }
+  & .home-desktop-nav {
+    @apply gap-[clamp(0.6rem,1.65vw,1.5rem)];
+  }
+  & .home-desktop-nav a {
+    @apply whitespace-nowrap;
+  }
+  & .store-header-brand {
+    @apply min-h-[44px] gap-1.5;
+  }
+  & .home-footer {
+    --background: color-mix(in srgb, var(--primary) 70%, black);
+    --muted: color-mix(in srgb, var(--primary) 94%, var(--card));
+    --foreground: #fff6ee;
+    --muted-foreground: #efdbd5;
+    --ring: #ffe9ae;
+    @apply border-primary;
+    background: var(--background);
+    @apply text-foreground;
+  }
+  & .home-footer .home-brand-icon {
+    background: #f9e8df;
+    @apply text-primary;
+  }
+  & .home-footer a:not(.home-brand) {
+    @apply min-h-[44px];
+  }
+  @media (max-width: 900px) {
+    &:has(.store-pdp-bar) {
+      /* The mobile navigation is 64px tall plus its top border and safe area. */
+      --pdp-nav-offset: calc(65px + env(safe-area-inset-bottom, 0px));
+    }
+
+    & .store-pdp {
+      @apply pb-0;
+    }
+
+    & .store-pdp-bar {
+      @apply bottom-(--pdp-nav-offset) pb-3;
+    }
+
+    &:has(.store-pdp-bar) .home-footer {
+      @apply pb-[calc(27px_+_var(--pdp-nav-offset)_+_5rem)];
+    }
+  }
+}
+
+@utility store-header-logo {
+  @apply flex-none w-[29px] h-[37px];
+  /* Frame the emblem above the lettering in the original image. */
+  background: url("../../assets/logo_main.png") center -19px / 140px auto
+    no-repeat;
+}
+
+@utility store-header-actions {
+  @apply flex flex-none gap-1;
+  & a {
+    @apply inline-grid place-items-center w-[44px] h-[44px] rounded-[50%] text-primary;
+  }
+  & a:is(:hover, [aria-current="page"]) {
+    background: var(--secondary);
+  }
+  & svg {
+    @apply w-[22px] h-[22px];
+  }
+}
+
+@utility store-customer-tools-inner {
+  @apply flex justify-end items-center gap-[clamp(0.3rem,1.25vw,1.25rem)] py-1;
+  & a {
+    @apply relative inline-flex items-center justify-center gap-[0.4rem] min-w-[44px] min-h-[44px] text-muted-foreground text-[0.8125rem];
+  }
+  & a:is(:hover, [aria-current="page"]) {
+    @apply text-primary underline underline-offset-[0.28em];
+  }
+  & svg {
+    @apply w-[18px] h-[18px];
+  }
+  & .store-bag-count {
+    @apply static;
+  }
+  & .store-contact-trigger {
+    @apply min-h-[44px];
+  }
+  @media (max-width: 639px) {
+    @apply justify-between gap-0;
+    & .store-bag-count {
+      @apply absolute top-[0.1rem] right-0;
+    }
+  }
+  @media (max-width: 359px) {
+    & .store-contact-trigger {
+      @apply w-[44px] gap-0 px-0 text-[0];
+    }
+  }
+}

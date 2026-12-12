@@ -45,7 +45,7 @@ export function AddToBagButton({ slug, name }: ProductActionProps) {
     <div className="flex-1 min-w-0">
       <Button
         type="button"
-        className="home-cta store-add-button"
+        className="home-cta w-full"
         onClick={() => dispatch({ type: "add-to-bag", slug })}
         disabled={!ready || added}
       >
@@ -56,7 +56,10 @@ export function AddToBagButton({ slug, name }: ProductActionProps) {
         )}
         <T>{added ? "In your rental bag" : "Add to rental bag"}</T>
       </Button>
-      <p className="store-action-feedback" aria-live="polite">
+      <p
+        className="mt-3 text-[0.875rem] leading-[1.6] text-[color:var(--home-muted)] [&_a]:underline [&_a]:text-[color:var(--home-accent-hover)]"
+        aria-live="polite"
+      >
         {added ? (
           <>
             {name}
@@ -82,7 +85,7 @@ export function BagCount() {
         ready ? "{count} looks in rental bag" : "Loading rental bag",
         { count: selection.bag.length },
       )}
-      className="store-bag-count"
+      className="store-bag-count absolute right-[-4px] top-[-4px] w-[18px] h-[18px] rounded-[50%] [background:var(--primary)] text-[color:white] grid place-items-center text-[10px]"
     >
       {ready ? selection.bag.length : "…"}
     </span>

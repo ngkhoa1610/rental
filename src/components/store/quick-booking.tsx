@@ -35,7 +35,11 @@ export function QuickBooking({
     !busy && !error && checked?.key === key ? checked.results : null;
   return (
     <div className="store-quick-booking" id="quick-booking" tabIndex={-1}>
-      {showHeading && <h2 className="store-quick-heading">Tra lịch thuê</h2>}
+      {showHeading && (
+        <h2 className="mb-3 text-[clamp(1.125rem,2vw,1.375rem)] font-[650]">
+          Tra lịch thuê
+        </h2>
+      )}
       <form
         aria-label="Tra lịch thuê"
         aria-busy={busy}

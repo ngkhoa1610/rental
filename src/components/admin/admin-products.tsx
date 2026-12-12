@@ -178,9 +178,9 @@ function ProductWorkspace({
               {filtered.map((product) => (
                 <tr key={product.slug}>
                   <th scope="row">
-                    <div className="admin-product-name">
+                    <div className="flex gap-[10px] items-center wrap-anywhere">
                       <FashionImage
-                        className="admin-thumb"
+                        className="w-[48px] h-[60px] flex-none object-cover rounded-[7px] [background:var(--secondary)]"
                         src={product.image}
                         alt=""
                         width={48}
@@ -310,7 +310,7 @@ function ProductEditor({
         </Button>
       </div>
       <form
-        className="admin-form admin-product-editor"
+        className="admin-form"
         aria-busy={busy}
         onSubmit={(event) => {
           event.preventDefault();
@@ -452,7 +452,7 @@ function ProductEditor({
             />
           </label>
         </div>
-        <fieldset className="admin-occasion-list">
+        <fieldset className="flex flex-wrap [gap:10px_16px]">
           <legend>Dịp sử dụng</legend>
           {occasions.map((value) => (
             <label key={value} className="admin-check">
@@ -510,8 +510,8 @@ function ProductEditor({
         </div>
         <fieldset disabled={busy}>
           <legend>Ảnh đại diện</legend>
-          <div className="admin-product-media">
-            <div className="admin-product-preview">
+          <div className="grid gap-[12px]">
+            <div className="w-[min(100%,180px)] aspect-[4_/_5] object-cover rounded-[10px] [background:var(--secondary)] overflow-hidden [&_img]:w-full [&_img]:h-full [&_img]:object-cover">
               {preview ? (
                 <FashionImage
                   src={preview}
@@ -524,7 +524,7 @@ function ProductEditor({
                 <p>Chưa chọn ảnh</p>
               )}
             </div>
-            <div className="admin-product-image-fields">
+            <div className="grid gap-[12px] min-w-0">
               <label>
                 {existing ? "Thay ảnh đại diện" : "Tải ảnh đại diện"}
                 <input

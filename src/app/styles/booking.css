@@ -1,0 +1,325 @@
+@utility store-quick-booking {
+  @apply p-[clamp(16px,2.5vw,24px)];
+  border: 1px solid var(--border);
+  background: var(--card);
+  @apply rounded-(--radius-md) scroll-mt-[145px];
+  & > :is([role="status"], [role="alert"]) {
+    @apply mt-3;
+  }
+  @media (max-width: 639px) {
+    @apply scroll-mt-[90px];
+  }
+}
+@utility store-quick-form {
+  @apply grid gap-3;
+  align-items: end;
+  & .store-api-fields {
+    @apply grid-cols-[repeat(auto-fit,minmax(min(100%,145px),1fr))];
+  }
+  & label {
+    @apply grid gap-[7px] text-[12px] font-[550];
+  }
+  & input,
+  & select {
+    @apply w-full min-w-0 min-h-[46px];
+    border: 1px solid var(--border);
+    @apply rounded-[10px];
+    background: var(--background);
+    @apply py-[11px] px-[12px] text-foreground;
+    font: inherit;
+    @apply text-[14px];
+  }
+  @media (640px <= width < 1024px) {
+    @apply grid-cols-[minmax(0,1fr)_auto];
+    & > .store-date-picker {
+      @apply col-span-full;
+    }
+  }
+  @media (min-width: 1024px) {
+    @apply grid-cols-[minmax(19rem,2fr)_minmax(0,1fr)_auto] gap-y-2;
+    & > .store-date-picker {
+      grid-row: span 2;
+      @apply grid-rows-subgrid self-stretch;
+    }
+  }
+  @media (max-width: 639px) {
+    & input,
+    & select {
+      @apply text-[16px] px-[8px];
+    }
+  }
+}
+@utility store-product-booking {
+  & label {
+    @apply grid gap-[7px] text-[12px] font-[550];
+  }
+  & input {
+    @apply w-full min-w-0 min-h-[46px];
+    border: 1px solid var(--border);
+    @apply rounded-[10px];
+    background: var(--background);
+    @apply py-[11px] px-[12px] text-foreground;
+    font: inherit;
+    @apply text-[14px];
+  }
+  @apply grid gap-[18px] my-[24px];
+  & .store-api-fields {
+    @apply grid-cols-2;
+  }
+  @media (max-width: 639px) {
+    & input {
+      @apply text-[16px] px-[8px];
+    }
+  }
+}
+@utility store-copy-message {
+  & label {
+    @apply grid gap-[7px] text-[12px] font-[550];
+  }
+  & textarea {
+    @apply w-full min-w-0 min-h-[46px];
+    border: 1px solid var(--border);
+    @apply rounded-[10px];
+    background: var(--background);
+    @apply py-[11px] px-[12px] text-foreground;
+    font: inherit;
+    @apply text-[14px];
+  }
+  @apply grid gap-[12px];
+  & button {
+    @apply min-h-[44px] h-auto whitespace-normal py-[10px] px-[15px] rounded-[10px];
+  }
+  & p {
+    @apply text-[12px];
+  }
+}
+@utility store-quick-results {
+  @apply mt-[24px] pt-[20px];
+  border-top: 1px solid var(--border);
+  & > p {
+    @apply mb-[16px] text-[13px];
+  }
+  & > p > span {
+    @apply text-muted-foreground;
+  }
+  & .store-booking-trigger {
+    @apply w-full mt-[12px];
+  }
+}
+@utility store-calendar {
+  @apply p-[18px];
+  border: 1px solid var(--border);
+  @apply rounded-[16px];
+  background: var(--card);
+  & > [role="status"],
+  & > [role="alert"] {
+    @apply mt-[12px] text-[12px];
+  }
+  @media (max-width: 639px) {
+    @apply p-[13px];
+  }
+}
+@utility store-calendar-month {
+  @apply flex items-center justify-between gap-[12px];
+  & button {
+    @apply min-w-[40px] min-h-[40px];
+  }
+  margin: 8px 0 14px;
+  & strong {
+    @apply text-[14px] capitalize;
+  }
+}
+@utility store-calendar-grid {
+  @apply grid grid-cols-7 gap-[4px];
+  & button {
+    @apply flex flex-col items-center justify-center gap-[3px] min-h-[44px] rounded-[8px] text-[13px];
+    background: #eaf5ef;
+    @apply text-[#247354];
+    border: 1px solid transparent;
+  }
+  & button[data-state="selected"] {
+    background: var(--primary);
+    @apply text-white border-primary;
+  }
+  & button[data-state="selected"][data-endpoint] {
+    box-shadow: inset 0 0 0 2px var(--primary-foreground);
+    @apply font-bold;
+  }
+  & button:disabled {
+    background: #f1eeef;
+    @apply text-[#8b7f85] line-through opacity-100;
+  }
+  & button:not(:disabled):hover {
+    @apply border-primary;
+  }
+  @media (max-width: 639px) {
+    @apply gap-[3px];
+    & button {
+      @apply min-h-[40px];
+    }
+  }
+}
+@utility store-calendar-legend {
+  @apply flex flex-wrap gap-y-[8px] gap-x-[14px] text-[0.75rem] mt-[16px] text-muted-foreground;
+  & > span::before {
+    content: "";
+    @apply inline-block w-[7px] h-[7px] rounded-[50%];
+    background: #247354;
+    @apply mr-[5px];
+  }
+  & > span:nth-child(2)::before {
+    background: #afa4a9;
+    @apply rounded-none h-[2px] align-middle;
+  }
+  & > span:nth-child(3)::before {
+    background: var(--primary);
+  }
+  & small {
+    @apply basis-full text-[10px];
+  }
+}
+@utility store-size-advice {
+  & legend {
+    @apply text-[13px] font-[650] mb-[10px];
+  }
+  & > div {
+    @apply flex flex-wrap gap-[8px];
+  }
+  & button {
+    @apply py-[9px] px-[16px] min-h-[42px];
+    background: var(--card);
+    border: 1px solid var(--border);
+    @apply rounded-[9px] text-[12px];
+  }
+  & button[aria-pressed="true"] {
+    background: var(--primary);
+    @apply text-white;
+  }
+  & p {
+    @apply text-[11px] text-muted-foreground mt-[10px];
+  }
+  & .store-text-link {
+    @apply text-[12px];
+  }
+}
+@utility store-contact-trigger {
+  @apply min-h-[44px] h-auto py-[10px] px-[15px] gap-[8px] rounded-[10px] whitespace-normal text-[12px] border-border;
+}
+@utility store-booking-drawer {
+  &[data-slot="sheet-content"] {
+    @apply w-[min(560px,100vw)] max-w-none overflow-hidden gap-0;
+    background: var(--background);
+  }
+  & > [data-slot="sheet-header"] {
+    @apply shrink-0;
+    padding: 28px 60px 24px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  & [data-slot="sheet-title"] {
+    @apply text-[24px] leading-[1.2] tracking-[-0.025em] font-[650];
+  }
+  & [data-slot="sheet-description"] {
+    @apply mt-[10px] leading-[1.6];
+  }
+  & > [data-slot="sheet-close"] {
+    @apply min-w-[44px] min-h-[44px];
+  }
+  @media (max-width: 639px) {
+    &[data-slot="sheet-content"] {
+      inset: auto 0 0;
+      @apply w-full h-[92dvh];
+      border-radius: 22px 22px 0 0;
+      @apply pb-[env(safe-area-inset-bottom)];
+    }
+    & > [data-slot="sheet-header"] {
+      padding: 24px 55px 18px 20px;
+    }
+  }
+}
+@utility store-booking-content {
+  @apply flex-1 min-h-0 overflow-y-auto overscroll-contain;
+  padding: 24px 28px 40px;
+  & .store-api-form h2 {
+    @apply text-[20px];
+  }
+  & .store-api-panel {
+    @apply rounded-[14px];
+  }
+  @media (max-width: 639px) {
+    padding: 20px 18px 32px;
+  }
+}
+@utility store-contact-sheet {
+  & > [data-slot="sheet-close"] {
+    @apply min-w-[44px] min-h-[44px];
+  }
+  &[data-slot="sheet-content"] {
+    @apply w-[min(430px,100vw)] max-w-none overflow-y-auto p-[16px];
+  }
+  & [data-slot="sheet-header"] {
+    padding: 18px 38px 16px 10px;
+  }
+  & [data-slot="sheet-title"] {
+    @apply text-[23px];
+  }
+  @media (max-width: 639px) {
+    &[data-slot="sheet-content"] {
+      inset: auto 0 0;
+      @apply w-full h-auto max-h-[90dvh];
+      border-radius: 20px 20px 0 0;
+      @apply pb-[calc(24px_+_env(safe-area-inset-bottom))];
+    }
+  }
+}
+@utility store-contact-list {
+  @apply grid gap-[10px];
+  & > a {
+    @apply flex items-center gap-[13px] p-[15px];
+    border: 1px solid var(--border);
+    @apply rounded-[12px];
+  }
+  & svg {
+    @apply w-[21px] shrink-0;
+  }
+  & span {
+    @apply flex-1 font-semibold;
+  }
+  & small {
+    @apply block text-[11px] font-normal text-muted-foreground;
+  }
+}
+@utility store-contact-unavailable {
+  @apply flex items-center gap-[13px] p-[15px];
+  border: 1px solid var(--border);
+  @apply rounded-[12px];
+  background: var(--muted);
+}
+@utility store-receiving {
+  @apply p-[15px];
+  border: 1px solid var(--border);
+  @apply rounded-[12px] grid gap-[12px];
+  & legend {
+    @apply text-[13px] font-semibold px-[4px];
+  }
+  & > label:has(input[type="radio"]) {
+    @apply flex items-center gap-[9px] text-[12px];
+  }
+  & small {
+    @apply text-[11px] font-normal text-muted-foreground;
+  }
+}
+@utility store-request-selection {
+  @apply p-[16px];
+  border: 1px solid var(--border);
+  @apply rounded-[14px];
+  background: var(--card);
+  & h3 {
+    @apply font-[650] text-[13px] mb-[10px];
+  }
+  & li {
+    @apply flex justify-between flex-wrap gap-[8px] text-[12px] py-[6px];
+  }
+  & li span {
+    @apply text-muted-foreground;
+  }
+}

@@ -33,7 +33,7 @@ export async function PublishedReviews() {
         {reviews.map((review) => (
           <article className="store-api-panel" key={review.id}>
             <p>Đã thuê · {review.rating}/5</p>
-            <p style={{ whiteSpace: "pre-wrap" }}>{review.story}</p>
+            <p className="whitespace-pre-wrap">{review.story}</p>
             {review.media.map((m) => (
               <Image
                 key={m.storageKey}
@@ -42,7 +42,7 @@ export async function PublishedReviews() {
                 width={400}
                 height={500}
                 unoptimized
-                style={{ width: "100%", height: "auto" }}
+                className="h-auto w-full"
               />
             ))}
           </article>

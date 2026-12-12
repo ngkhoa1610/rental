@@ -10,7 +10,6 @@ import { T } from "@/components/store/language-provider";
 import { RentalFaq } from "@/components/store/rental-faq";
 import { HeroCarousel } from "@/components/store/hero-carousel";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
-import "./landing.css";
 
 export const metadata: Metadata = {
   title: "Elmee — Thuê trang phục cho dịp của bạn",
@@ -28,7 +27,10 @@ export default function HomePage() {
   return (
     <div className="store-home store-landing">
       <div className="store-landing-intro">
-        <section className="store-landing-hero" aria-labelledby="hero-title">
+        <section
+          className="grid [background:color-mix(in_srgb,var(--secondary)_78%,transparent)] min-[1024px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
+          aria-labelledby="hero-title"
+        >
           <div className="store-landing-copy">
             <h1 id="hero-title">
               <T>{"Elmee outfit rentals"}</T>

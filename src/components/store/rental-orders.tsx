@@ -186,11 +186,11 @@ function OrderCard({
       aria-label={t("Order {id}", { id: order.id })}
     >
       <header className="store-receipt-header">
-        <div className="store-receipt-brand">
+        <div className="store-receipt-brand flex items-center gap-[0.45rem] mb-[1.2rem] text-[color:#9a5262] text-[0.7rem] font-[750] tracking-[0.18em] [&_svg]:w-[22px] [&_svg]:h-[22px]">
           <Flower2 aria-hidden="true" />
           <span>RENTAL STORE</span>
         </div>
-        <div className="store-receipt-title">
+        <div className="flex flex-wrap gap-[0.65rem] items-center justify-between [&_h3]:text-[clamp(1.1rem,2vw,1.4rem)] [&_h3]:font-[750] [&_h3]:tracking-[-0.02em]">
           <h3>
             <T>{"Rental request"}</T>
           </h3>
@@ -198,7 +198,9 @@ function OrderCard({
             <T>{orderStatusLabels[order.status]}</T>
           </span>
         </div>
-        <p className="store-receipt-number">#{order.id}</p>
+        <p className="mt-2 text-[0.75rem] [font-family:var(--font-geist-mono),monospace] text-[color:#73554b]">
+          #{order.id}
+        </p>
       </header>
       <dl className="store-receipt-details">
         <div>
@@ -262,7 +264,7 @@ function OrderCard({
         <summary>
           <T>{"Order updates"}</T>
         </summary>
-        <ol className="store-order-history">
+        <ol className="grid gap-4 pl-[1.2rem] [list-style:decimal] [&_small]:text-[color:#6b625c] [&_small]:wrap-anywhere">
           {order.history.map((entry, index) => (
             <li key={index}>
               <strong>

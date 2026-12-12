@@ -111,7 +111,7 @@ export function Catalog() {
           applyFilters(normalizeCatalogFilters(draft));
         }}
       >
-        <div className="store-search-field">
+        <div className="store-search-field [&>div]:relative [&>div]:mt-2 [&_svg]:absolute [&_svg]:top-[0.85rem] [&_svg]:left-[0.85rem] [&_svg]:w-4.5 [&_svg]:h-4.5 [&_svg]:text-[color:var(--home-muted)] w-[min(100%,20rem)] [@media(max-width:639px)]:col-span-full">
           <label htmlFor="catalog-query">
             <T>{"Search looks"}</T>
           </label>
@@ -134,7 +134,7 @@ export function Catalog() {
             <SlidersHorizontal aria-hidden="true" />
             <T>{"Filters & sort"}</T>
             {advancedCount > 0 && (
-              <span className="store-filter-count">
+              <span className="ml-auto text-[color:var(--home-muted)] font-normal">
                 {advancedCount}
                 <T>{" active"}</T>
               </span>
@@ -181,7 +181,11 @@ export function Catalog() {
         <Button ref={applyButton} type="submit" className="home-cta-ghost">
           <T>{"Apply filters"}</T>
         </Button>
-        <p className="store-filter-hint" role="status" aria-live="polite">
+        <p
+          className="text-[color:var(--home-muted)] text-[0.8125rem] [&:empty]:absolute [@media(max-width:639px)]:col-span-full min-[640px]:col-span-full"
+          role="status"
+          aria-live="polite"
+        >
           {edited && <T>{"Filters changed. Apply to update your results."}</T>}
         </p>
       </form>
@@ -240,7 +244,10 @@ export function Catalog() {
             ))}
           </div>
           {pageCount > 1 && (
-            <nav className="store-pagination" aria-label={t("Catalog pages")}>
+            <nav
+              className="flex justify-center items-center flex-wrap gap-3 [margin:2rem_0] [&>span]:min-w-26 [&>span]:text-center [&>span]:text-[0.875rem] [&>span]:text-muted-foreground"
+              aria-label={t("Catalog pages")}
+            >
               <Button
                 type="button"
                 variant="outline"

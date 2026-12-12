@@ -75,7 +75,7 @@ function ReviewEditor({
           width={320}
           height={400}
           unoptimized
-          style={{ width: "100%", height: "auto" }}
+          className="h-auto w-full"
         />
       ))}
       <p>

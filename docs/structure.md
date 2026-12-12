@@ -8,11 +8,7 @@ Trang chủ dùng dải nền toàn chiều rộng với lề riêng cho nội d
 
 Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng. `src/components/layout/site-header.tsx` chứa biểu tượng Tài khoản và Giỏ thuê dùng chung, còn thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
 
-<<<<<<< HEAD
-CSS trang chủ dùng `src/assets/background_main.jpg` làm nền giấy chung và đặt các lớp màu nhẹ lên từng phần liền nhau trong phạm vi tuyến `/`. Header khu khách ghép biểu trưng từ `src/assets/logo_main.png` với tên và slogan. `src/app/(store)/theme.css` định kiểu cụm này, nền trắng của header và footer, và màu đỏ đô chính `#660000` của khu khách.
-=======
-CSS trang chủ dùng `src/assets/background_main.jpg` làm nền giấy chung và đặt các lớp màu nhẹ lên từng phần liền nhau trong phạm vi tuyến `/`. Header khu khách ghép biểu trưng từ `src/assets/logo_main.png` với tên và slogan. `src/app/(store)/theme.css` định kiểu cụm này, nền hồng nhạt của header, nền trắng của footer, và màu đỏ đô chính `#660000` của khu khách.
->>>>>>> main
+CSS trang chủ dùng `src/assets/background_main.jpg` làm nền giấy chung và đặt các lớp màu nhẹ lên từng phần liền nhau trong phạm vi tuyến `/`. Header khu khách ghép biểu trưng từ `src/assets/logo_main.png` với tên và slogan. `src/app/styles/theme.css` định kiểu cụm này, nền hồng nhạt của header, nền đỏ đô đậm của footer, và màu đỏ đô chính `#660000` của khu khách.
 
 Trang chủ `/` gồm phần giới thiệu, infographic quy trình Elmee, câu hỏi thường gặp và ưu đãi. Phần giới thiệu luân phiên ba ảnh minh họa. Danh mục và lịch thuê lần lượt mở tại `/products` và `/availability`.
 
@@ -109,13 +105,13 @@ Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang
 
 `/products` ghép mục tra lịch `quick-booking.tsx` và danh mục `catalog.tsx` thành hai vùng độc lập. `products.css` đặt khung tra lịch ngang toàn vùng nội dung và áp dụng bố cục thanh lọc riêng cho danh mục. Tra lịch kiểm tra từng sản phẩm qua báo giá hiện có và hiển thị kết quả trong mục tra ngày. Danh mục dùng từ khóa, bộ lọc và sắp xếp cục bộ.
 
-`src/app/(store)/products/[slug]/page.tsx` nhận slug và đọc sản phẩm công khai qua `storefront.ts`. Hai tuyến danh mục và chi tiết cùng nhập `src/app/(store)/products.css` từ độ sâu tương ứng.
+`src/app/(store)/products/[slug]/page.tsx` nhận slug và đọc sản phẩm công khai qua `storefront.ts`. Hai tuyến dùng utility trực tiếp trong JSX và các utility cho biểu mẫu, mục thu gọn trong `src/app/styles/products.css`.
 
 Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh mục và khung tra lịch. Mỗi hiệu ứng chuyển động chỉ chạy khi thiết bị cho phép; viền focus và trạng thái mở của khung lịch vẫn hiển thị khi bật giảm chuyển động.
 
 `preview-sign-in.tsx` đọc hai tài khoản mẫu từ fixture và giữ vai trò đã chọn trong state của component. Vai trò chỉ quyết định khối đơn/phản hồi khách hoặc bảng Admin mẫu được hiển thị trên trang phát triển. Tải lại trang sẽ xóa state.
 
-`src/app/(store)/theme.css` giữ màu nhấn `#660000` đã xác minh và nền giấy CSS tạm thời của khu khách. Layout khách nhập file này sau CSS bố cục. Các portal khách nhận token theo lớp của từng sheet. Phần khách trong preview dùng bộ màu này. Bảng Admin dùng token gốc. Font tiêu đề và tiêu đề phụ tiếp tục lấy từ CSS hiện tại trong khi chờ thông số và tài nguyên font Canva dùng được trên web.
+`src/app/styles/theme.css` giữ màu nhấn `#660000` đã xác minh và nền giấy CSS tạm thời của khu khách. Root layout nạp các utility qua `globals.css`. Lớp `store-theme` giới hạn bảng màu trong khu khách. Các portal khách nhận token theo lớp của từng sheet. Phần khách trong preview dùng bộ màu này. Bảng Admin dùng token gốc. Font tiêu đề và tiêu đề phụ tiếp tục lấy từ CSS hiện tại trong khi chờ thông số và tài nguyên font Canva dùng được trên web.
 
 ## Nguồn thiết kế và phạm vi token
 
@@ -123,4 +119,4 @@ Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh 
 
 Quyết định đã duyệt và thông số ELMEE nằm trong [feature.md](feature.md#giao-diện-elmee-cho-khu-khách). Khi thiết kế thay đổi, ghi giá trị token đã xác minh, layout cần giữ, quy ước typography và component, nguồn tham chiếu, cách áp dụng, điều đã loại và điểm chưa xử lý trong tài liệu hiện có. Cách chạy kiểm tra trực quan nằm trong [setup.md](setup.md#sử-dụng-designer-agent).
 
-Tailwind CSS v4 được nạp tại root layout qua `src/app/globals.css`. Đặt utility bố cục đơn giản trong JSX. Các selector dùng chung, breakpoint riêng, trạng thái và hiệu ứng dùng stylesheet theo tuyến, tham chiếu theme bằng `@reference "../globals.css"`.
+Tailwind CSS v4 được nạp tại root layout qua `src/app/globals.css`. Đặt utility bố cục đơn giản trong JSX. Các utility có tên trong `src/app/styles/` nhóm style dùng chung, trạng thái và breakpoint. Tailwind tạo CSS từ tên class tĩnh trong source. Nút cơ sở và form dùng layer `components` để utility tại nơi sử dụng có thể ghi đè.

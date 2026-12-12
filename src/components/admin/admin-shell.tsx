@@ -19,7 +19,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {t("Skip to content")}
       </a>
       <aside className="admin-sidebar">
-        <div className="admin-brand">
+        <div className="text-[23px] font-[750] tracking-[0.06em] [&_span]:block [&_span]:text-[10px] [&_span]:text-muted-foreground [&_span]:tracking-[0.16em] [@media(max-width:600px)]:text-[18px]">
           RENTAL <span>STUDIO / ADMIN</span>
         </div>
         <p>{t("Store operations")}</p>
@@ -37,7 +37,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 </Link>
               ))}
         </nav>
-        <div className="admin-identity">
+        <div className="mt-auto pt-[24px] grid gap-[12px] [@media(max-width:600px)]:flex [@media(max-width:600px)]:flex-wrap [@media(max-width:600px)]:items-center [@media(max-width:600px)]:pt-[16px] [@media(max-width:600px)]:m-0">
           {session.profile && (
             <>
               <strong>{session.profile.name}</strong>
@@ -95,7 +95,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             {t("Open overview")}
           </Link>
         ) : allowed ? (
-          <div className="admin-body" key={session.profile.id}>
+          <div className="grid gap-[20px]" key={session.profile.id}>
             {children}
           </div>
         ) : (

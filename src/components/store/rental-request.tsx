@@ -77,7 +77,11 @@ export function RentalRequest({
         </ul>
       </div>
       <SessionPanel />
-      {advice && <p className="store-advice-note">{advice}</p>}
+      {advice && (
+        <p className="p-[12px] [background:var(--secondary)] rounded-[9px] text-[12px]">
+          {advice}
+        </p>
+      )}
       <h2>
         <T>{"Plan your rental"}</T>
       </h2>

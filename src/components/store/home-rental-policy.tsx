@@ -137,7 +137,10 @@ export function HomeRentalProcess() {
       <ol className="store-landing-timeline" role="list">
         {steps.map(({ icon: Icon, title, copy }, index) => (
           <li key={index}>
-            <span className="store-landing-step-number" aria-hidden="true">
+            <span
+              className="z-1 grid [inline-size:var(--store-step-size)] [block-size:var(--store-step-size)] place-items-center rounded-[50%] [background:var(--primary)] text-primary-foreground text-[0.8rem] tabular-nums font-bold"
+              aria-hidden="true"
+            >
               {String(index + 1).padStart(2, "0")}
             </span>
             <div className="store-landing-step-content">
@@ -157,7 +160,7 @@ export function HomeRentalProcess() {
 export function HomeRentalOffers() {
   return (
     <section
-      className="store-home-section store-landing-promos"
+      className="store-home-section store-landing-promos grid grid-cols-[minmax(0,1fr)] min-[1024px]:grid-cols-[calc(40%_+_var(--store-landing-inset)_*_0.2)_minmax(_0,1fr_)]"
       id="uu-dai"
       aria-labelledby="rental-offers-title"
       tabIndex={-1}

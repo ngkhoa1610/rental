@@ -28,8 +28,8 @@ export function RentalDateFields({
   const today = useSyncExternalStore(subscribe, rentalToday, () => "");
   const hintId = useId();
   return (
-    <div className="store-date-picker">
-      <div className="store-api-fields">
+    <div className="store-date-picker grid gap-[0.55rem]">
+      <div className="store-api-fields grid grid-cols-2 gap-[0.8rem] [@media(max-width:767px)]:grid-cols-[1fr]">
         <label>
           {t(change ? "New pickup date" : "Pickup date")}
           <input

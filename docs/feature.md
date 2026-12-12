@@ -14,11 +14,7 @@ Trang chủ dùng chuyển động nhẹ khi cuộn đến quy trình thuê và 
 
 ## Trang chủ và chính sách thuê Elmee
 
-<<<<<<< HEAD
-Header khu khách dùng menu chữ cho điều hướng desktop, gồm cả mục Phụ kiện. Trên điện thoại, thanh điều hướng hiển thị nhãn dưới từng biểu tượng và menu mở rộng có mục Phụ kiện. Header, điều hướng điện thoại và footer dùng nền trắng với điểm nhấn đỏ đô `#660000`. Cụm biểu trưng ELMEE và THUÊ LÀ MÊ là liên kết về trang chủ. Trang `/` dùng `background_main.jpg` làm nền giấy chung dưới hero, quy trình, FAQ và ưu đãi.
-=======
-Header khu khách dùng menu chữ cho điều hướng desktop, gồm cả mục Phụ kiện. Trên điện thoại, thanh điều hướng hiển thị nhãn dưới từng biểu tượng và menu mở rộng có mục Phụ kiện. Header và điều hướng điện thoại dùng nền hồng nhạt `#f4e6e2`, viền `#d6bcb6` và điểm nhấn đỏ đô `#660000`. Footer dùng nền trắng. Cụm biểu trưng ELMEE và THUÊ LÀ MÊ là liên kết về trang chủ. Trang `/` dùng `background_main.jpg` làm nền giấy chung dưới hero, quy trình, FAQ và ưu đãi.
->>>>>>> main
+Header khu khách dùng menu chữ cho điều hướng desktop, gồm cả mục Phụ kiện. Trên điện thoại, thanh điều hướng hiển thị nhãn dưới từng biểu tượng và menu mở rộng có mục Phụ kiện. Header và điều hướng điện thoại dùng nền hồng nhạt `#f4e6e2`, viền `#d6bcb6` và điểm nhấn đỏ đô `#660000`. Footer dùng nền đỏ đô đậm. Cụm biểu trưng ELMEE và THUÊ LÀ MÊ là liên kết về trang chủ. Trang `/` dùng `background_main.jpg` làm nền giấy chung dưới hero, quy trình, FAQ và ưu đãi.
 
 Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra biểu trưng hiển thị trọn vẹn, hai dòng chữ nằm sát cạnh biểu trưng và cả cụm nhận focus như một liên kết về `/`. Kiểm tra các nền nối sát nhau, vân giấy hiện nhẹ, chữ dễ đọc và trang không cuộn ngang. Dùng bàn phím mở một câu hỏi và liên kết tới ưu đãi khi bật giảm chuyển động.
 
@@ -203,3 +199,5 @@ Quy trình phân công Codex áp dụng cho công việc phát triển. Phạm v
 Dùng utility Tailwind cho bố cục, khoảng cách và kiểu chữ lặp lại. Giữ phạm vi khu khách và Admin, thứ tự ghi đè, màu sakura, điểm ngắt và trạng thái tương tác hiện có.
 
 UAT ở 390 px và 1440 px: mở trang chủ, danh mục, tra lịch và giao diện Admin. Kiểm tra phím Tab, vòng focus, cuộn ngang và chế độ giảm chuyển động.
+
+Phạm vi toàn bộ UI gồm layout gốc, khu khách, Admin, trang lỗi, các sheet và trang xem trước. Dùng utility trực tiếp cho phần tử và tái sử dụng các mẫu Tailwind cho nhiều nơi. Đối chiếu bố cục trước/sau trên fixture cô lập, ở 390 px và 1440 px, gồm cả menu, bảng Admin và biểu mẫu thuê.
