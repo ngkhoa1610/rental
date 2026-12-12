@@ -13,10 +13,6 @@ export const rentalFaqs = [
     "Can I try it on first?",
     "Add a fitting request to your booking. The store will confirm a time and suitable options before you visit.",
   ],
-  [
-    "Does a request reserve my outfit?",
-    "Not yet. Your booking ID is a request reference. The store confirms your reservation after reviewing it.",
-  ],
 ] as const;
 export function RentalFaq() {
   return (

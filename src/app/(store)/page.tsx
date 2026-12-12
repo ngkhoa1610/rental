@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowDown, CalendarDays } from "lucide-react";
+import { ArrowDown, ArrowRight, CalendarCheck, CalendarDays, Shirt, TicketPercent } from "lucide-react";
 import {
   HomeRentalOffers,
   HomeRentalProcess,
@@ -10,6 +10,7 @@ import { T } from "@/components/store/language-provider";
 import { RentalFaq } from "@/components/store/rental-faq";
 import { HeroCarousel } from "@/components/store/hero-carousel";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { FiveNoPolicySection } from "@/components/store/five-no-policy";
 
 export const metadata: Metadata = {
   title: "Elmee — Thuê trang phục cho dịp của bạn",
@@ -23,59 +24,101 @@ export default function HomePage() {
     !process.env.DATABASE_URL?.trim()
   )
     redirect("/layout-preview");
-
+const heroCategories = [
+  "ÁO DÀI",
+  "VÁY TIỆC",
+  "ĐỒ ĐI BIỂN",
+  "ĐỒ TỐT NGHIỆP",
+] as const;
   return (
     <div className="store-home store-landing">
       <div className="store-landing-intro">
-        <section
-          className="grid [background:color-mix(in_srgb,var(--secondary)_78%,transparent)] min-[1024px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]"
-          aria-labelledby="hero-title"
-        >
+        <section className="store-landing-hero" aria-labelledby="hero-title">
           <div className="store-landing-copy">
-            <h1 id="hero-title">
-              <T>{"Elmee outfit rentals"}</T>
-            </h1>
-            <p>
-              <T>
-                {
-                  "Choose an outfit, check your dates, and send a rental request. Elmee will review the request and confirm your booking."
-                }
-              </T>
-            </p>
-            <div className="store-landing-actions">
-              <Link href="/products" className="home-cta">
-                <T>{"Explore the wardrobe"}</T>
-              </Link>
-              <Link href="/availability" className="home-cta-ghost">
-                <CalendarDays aria-hidden="true" />
-                <T>{"Check available dates"}</T>
-              </Link>
-              <a href="#uu-dai" className="store-text-link">
-                <T>{"See rental offers"}</T>
-                <ArrowDown aria-hidden="true" />
-              </a>
+            {/* TOP: Danh mục trang phục */}
+            <div className="store-landing-copy-top">
+              <ul
+                className="store-landing-categories"
+                aria-label="Danh mục trang phục nổi bật"
+              >
+                {heroCategories.map((category) => (
+                  <li key={category}>{category}</li>
+                ))}
+              </ul>
+            </div>
+
+            {/* MID: Title lớn & nội dung giới thiệu */}
+            <div className="store-landing-copy-mid">
+              <h1 id="hero-title" className="store-landing-brand-title">
+                ELMEE
+              </h1>
+              <p className="store-landing-subtitle">
+                THUÊ ĐỒ BRAND CHÍNH HÃNG TẠI TP. HCM
+              </p>
+              <p className="store-landing-desc">
+                Mời “nàng” đắm chìm trong thế giới đồ thiết kế, local brand
+                chính hãng, xem lịch trống hôm nay, áp dụng ưu đãi phù hợp nhất
+                và đặt lịch thuê để được Elmee xác nhận và hỗ trợ nhanh nhất.
+              </p>
+            </div>
+
+            {/* BOT: Cụm nút hành động */}
+            <div className="store-landing-copy-bot">
+                <div className="store-landing-actions">
+                <Link href="/catalog" className="home-cta">
+                  <span>Lướt xem tủ đồ</span>
+                  <Shirt className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </Link>
+
+                <a href="#uu-dai" className="home-cta-ghost">
+                  <TicketPercent className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Sử dụng ưu đãi</span>
+                </a>
+              </div>
             </div>
           </div>
+
           <HeroCarousel />
         </section>
       </div>
       <ScrollReveal className="store-landing-section-reveal" distance={12}>
+        <FiveNoPolicySection />
+      </ScrollReveal>
+      <ScrollReveal className="store-landing-section-reveal" distance={12}>
         <HomeRentalProcess />
       </ScrollReveal>
+
       <ScrollReveal className="store-landing-section-reveal" distance={8}>
         <section
           className="store-home-section store-home-faq store-landing-faq"
           aria-labelledby="home-faq-title"
         >
-          <div>
+          <div className="store-landing-faq-intro">
             <h2 id="home-faq-title">
               <T>{"Frequently asked questions"}</T>
             </h2>
+            <p className="store-landing-faq-lead">
+              <T>
+                {
+                  "Tổng hợp những thắc mắc phổ biến về đặt cọc, thử đồ tận nơi, giao nhận và chính sách hoàn trả tại Elmee."
+                }
+              </T>
+            </p>
+
+            <div className="store-landing-faq-actions">
+              <Link href="/rental-guide" className="store-text-link">
+                <T>{"See the rental guide"}</T>
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </div>
           </div>
           <RentalFaq />
         </section>
       </ScrollReveal>
-      <HomeRentalOffers />
+
+      <ScrollReveal className="store-landing-section-reveal" distance={10}>
+        <HomeRentalOffers />
+      </ScrollReveal>
     </div>
   );
 }

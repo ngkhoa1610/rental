@@ -3,29 +3,35 @@
     @apply scroll-smooth;
   }
 }
+
 @keyframes store-landing-answer-in {
   from {
-    opacity: 0.65;
-    transform: translateY(-3px);
+    opacity: 0;
+    transform: translateY(-4px);
   }
 }
+
 @utility store-landing {
   --store-landing-inset: max(
-    var(--store-landing-gutter),
-    calc((100cqw - 70rem) / 2)
+    var(--page-gutter, clamp(1rem, 3vw, 2rem)),
+    calc((100cqw - var(--page-width, 1200px)) / 2)
   );
-  --store-landing-section-padding: clamp(1.75rem, 4.5vw, 4rem);
-  --store-landing-card: color-mix(in srgb, var(--card) 78%, transparent);
+  --store-landing-text-indent: 0.5rem; /* = pl-2 ở Section 1 */
+  --store-landing-section-padding: clamp(2.5rem, 5.5vw, 5rem);
+  --store-landing-card: color-mix(in srgb, var(--card) 90%, transparent);
+
+@apply flex flex-col gap-0 pb-0;
   @apply grid;
   background: var(--background) url("../../assets/background_main.jpg") repeat
     center top / clamp(45rem, 100vw, 120rem) auto;
 
-  & > .store-home-section {
+  & > .store-home-section,
+  & .store-landing-section-reveal > .store-home-section {
     @apply my-0;
   }
 
   & :is(.store-landing-promos, .store-landing-process) {
-    @apply scroll-mt-[6rem];
+    @apply scroll-mt-[5.5rem];
   }
 
   & :is(.home-cta, .home-cta-ghost, .store-text-link) {
@@ -38,8 +44,8 @@
 
   & :is(.store-landing-process, .store-landing-faq, .store-landing-feature) h2 {
     @apply mt-0;
-    font-family: Georgia, serif;
-    @apply text-[clamp(1.9rem,3.8vw,3.15rem)] font-normal leading-[1.18];
+    font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
+    @apply text-[clamp(1.85rem,3.4vw,2.9rem)] font-normal leading-[1.15] tracking-[-0.02em] text-balance;
   }
 
   & :is(.store-landing-process, .store-landing-faq) h2 {
@@ -49,8 +55,9 @@
   @media (prefers-reduced-motion: no-preference) {
     & :is(.home-cta, .home-cta-ghost, .store-text-link svg) {
       transition:
-        transform 160ms ease-out,
-        background-color 160ms ease-out;
+        transform 180ms ease-out,
+        background-color 180ms ease-out,
+        box-shadow 180ms ease-out;
     }
 
     & :is(.home-cta, .home-cta-ghost):active {
@@ -61,223 +68,994 @@
       & :is(.home-cta, .home-cta-ghost):hover:not(:active) {
         transform: translateY(-2px);
       }
+
+      & .store-text-link:hover svg {
+        transform: translateX(3px);
+      }
     }
   }
 
   @media (min-width: 901px) {
     & :is(.store-landing-promos, .store-landing-process) {
-      @apply scroll-mt-[8rem];
+      @apply scroll-mt-[6.5rem];
     }
   }
 }
+
 @utility store-landing-section-reveal {
-  & > .store-home-section {
-    @apply my-0;
+  @apply w-full;
+
+  & > section:not(.store-landing-promos) {
+    min-height: clamp(26rem, 44vw, 35rem);
+    padding-block: clamp(3.5rem, 6vw, 5.25rem);
+    background-color: color-mix(in srgb, var(--surface) 94%, var(--secondary));
   }
 }
-@utility store-landing-copy {
-  @apply self-center py-[clamp(1.5rem,5vw,4rem)] px-(--store-landing-inset);
-
-  & h1 {
-    @apply max-w-[14ch] text-primary;
-    font-family: Georgia, serif;
-    @apply text-[clamp(2.4rem,5.25vw,5rem)] font-normal leading-[1.03] tracking-[-0.04em] text-balance;
+/* ==================== SECTION 1: HERO ==================== */
+@keyframes store-hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
   }
-
-  & > p {
-    @apply max-w-[42ch] mt-5 text-muted-foreground leading-[1.65];
-  }
-
-  @media (min-width: 1024px) {
-    padding-inline-end: var(--store-landing-section-padding);
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
-@utility store-landing-actions {
-  @apply flex flex-wrap items-center gap-y-3 gap-x-4 mt-6;
-  @media (prefers-reduced-motion: no-preference) {
-    @media (hover: hover) and (pointer: fine) {
-      & .store-text-link:hover svg {
-        transform: translateY(2px);
-      }
-    }
+
+@keyframes store-hero-media-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
   }
-  @media (max-width: 767px) {
-    @apply items-stretch;
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
-@utility store-hero-slide {
-  @apply absolute inset-0 opacity-0 pointer-events-none;
 
-  &[data-current="true"] {
-    @apply opacity-100;
+@keyframes store-hero-info-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition: opacity 600ms ease-in-out;
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
-@utility store-hero-controls {
-  @apply absolute;
-  inset-block-end: 0.85rem;
-  inset-inline-end: 0.85rem;
-  @apply flex px-[0.2rem] rounded-[2rem];
-  background: color-mix(in srgb, var(--foreground) 90%, transparent);
-  @apply text-card;
 
-  & button {
-    @apply grid place-items-center w-[44px] h-[44px] rounded-[50%] cursor-pointer;
+@keyframes store-hero-progress-run {
+  from {
+    transform: scaleX(0);
   }
-
-  & button:focus-visible {
-    outline: 2px solid currentColor;
-    @apply outline-offset-[-4px];
-  }
-
-  & svg {
-    @apply w-[16px] h-[16px];
-  }
-  & [aria-pressed="true"] .store-slide-dot {
-    @apply w-[18px];
-    background: currentColor;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    & .store-hero-playback {
-      @apply hidden;
-    }
+  to {
+    transform: scaleX(1);
   }
 }
-@utility store-landing-process {
-  background: color-mix(
-    in srgb,
-    color-mix(in srgb, var(--secondary) 72%, var(--accent)) 78%,
-    transparent
+
+@utility store-landing-hero {
+  @apply grid border-b;
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--surface) 94%, transparent) 0%,
+    color-mix(in srgb, var(--secondary) 88%, transparent) 100%
   );
 
-  & .store-section-heading {
-    @apply mb-[clamp(1.5rem,3vw,2.5rem)];
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 0.855fr) minmax(0, 1.08fr);
+    min-height: clamp(33rem, 75svh, 45rem);
   }
 }
-@utility store-landing-timeline {
-  --store-step-size: 2.5rem;
-  --store-step-row-gap: clamp(1.4rem, 3vw, 2.25rem);
-  --store-step-column-gap: clamp(1.4rem, 4vw, 3rem);
-  --store-step-rail: color-mix(in srgb, var(--primary) 42%, var(--secondary));
-  @apply grid gap-[var(--store-step-row-gap)_var(--store-step-column-gap)] p-0 list-none;
 
-  & > li {
-    @apply relative grid grid-cols-[var(--store-step-size)_minmax(0,1fr)];
-    align-content: start;
-    align-items: start;
-    @apply gap-[0.85rem];
-  }
-
-  & > li:not(:last-child)::before {
-    @apply absolute;
-    inset-block-start: calc(var(--store-step-size) / 2);
-    inset-inline-start: calc(var(--store-step-size) / 2 - 1px);
-    inline-size: 2px;
-    block-size: calc(100% + var(--store-step-row-gap));
-    background: var(--store-step-rail);
-    content: "";
-  }
+@utility store-landing-copy {
+  @apply flex flex-col justify-center py-[clamp(2.25rem,5vw,4rem)] px-(--store-landing-inset);
 
   @media (min-width: 1024px) {
-    @apply grid-cols-3;
+    @apply h-full;
+    padding-inline-end: clamp(2rem, 4.5vw, 4.5rem);
+  }
 
-    & > li {
-      @apply grid-cols-[minmax(0,1fr)];
+  @media (prefers-reduced-motion: no-preference) {
+    & .store-landing-copy-top {
+      animation: store-hero-enter 560ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
     }
 
-    & > li:not(:last-child)::before {
-      inset-block-start: calc(var(--store-step-size) / 2 - 1px);
-      inline-size: calc(100% + var(--store-step-column-gap));
-      block-size: 2px;
+    & .store-landing-brand-title {
+      animation: store-hero-enter 640ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
     }
 
-    & > li:nth-child(3n)::before {
-      content: none;
+    & .store-landing-subtitle {
+      animation: store-hero-enter 620ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+    }
+
+    & .store-landing-desc {
+      animation: store-hero-enter 640ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
+    }
+
+    & .store-landing-copy-bot {
+      animation: store-hero-enter 660ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
     }
   }
 }
-@utility store-landing-step-content {
-  & h3 {
-    @apply flex items-start gap-2 text-foreground text-[1rem] font-[650] leading-[1.45];
-  }
 
-  & svg {
-    @apply flex-none w-[1.15rem] h-[1.15rem] mt-[0.12rem] text-primary;
-  }
+@utility store-landing-copy-top {
+@apply relative pb-3.5 mb-[clamp(1.25rem,2.4vw,1.85rem)];
+  padding-inline-start: var(--store-landing-text-indent);
 
-  & p {
-    @apply text-muted-foreground text-[0.875rem] leading-[1.65];
-  }
-
-  & p {
-    @apply mt-[0.4rem];
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--primary) 15%, transparent) 0%,
+      color-mix(in srgb, var(--border) 55%, transparent) 55%,
+      transparent 100%
+    );
   }
 }
-@utility store-landing-offers {
-  & li p {
-    @apply text-muted-foreground text-[0.875rem] leading-[1.65];
-  }
-  background: var(--store-landing-card);
-  @apply py-[clamp(1.35rem,4vw,3rem)] px-(--store-landing-inset);
 
-  & h3 {
-    @apply text-[1rem] font-[650] leading-[1.4];
-  }
-
-  & ul {
-    @apply grid gap-[0.95rem];
-    margin: 0 0 1rem;
-  }
+@utility store-landing-categories {
+  @apply flex flex-wrap items-center gap-y-1 gap-x-0 m-0 p-0 list-none text-[clamp(0.72rem,0.92vw,0.82rem)] font-[700] uppercase text-primary;
+  letter-spacing: 0.04em;
+  word-spacing: -0.04em;
 
   & li {
-    @apply pb-[0.95rem];
-    border-bottom: 1px solid var(--border);
+    @apply inline-flex items-center whitespace-nowrap;
   }
 
-  & li p {
-    @apply mt-[0.35rem] wrap-anywhere;
+  & li:not(:last-child)::after {
+    content: "|";
+    @apply mx-[clamp(0.35rem,0.65vw,0.55rem)] font-normal;
+    color: color-mix(in srgb, var(--primary) 40%, transparent);
+  }
+}
+
+@utility store-landing-copy-mid {
+  @apply flex flex-col;
+}
+
+@utility store-landing-brand-title {
+  @apply m-0 text-primary uppercase;
+  font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
+  font-size: clamp(2.9rem, 6vw, 5.25rem);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: 0.02em;
+}
+
+@utility store-landing-subtitle {
+  @apply mt-2.5 text-primary/90 uppercase;
+  padding-inline-start: var(--store-landing-text-indent);
+  font-size: clamp(0.88rem, 1.2vw, 1.04rem);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  word-spacing: -0.04em;
+  line-height: 1.4;
+}
+
+@utility store-landing-desc {
+  @apply max-w-[46ch] mt-3.5 text-[clamp(0.94rem,1.08vw,1.03rem)] font-normal text-muted-foreground leading-[1.7];
+  padding-inline-start: var(--store-landing-text-indent);
+  letter-spacing: -0.005em;
+  word-spacing: -0.02em;
+}
+
+@utility store-landing-copy-bot {
+  @apply relative flex flex-col gap-3 mt-6 pt-5;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--primary) 13%, transparent) 0%,
+      color-mix(in srgb, var(--border) 50%, transparent) 55%,
+      transparent 100%
+    );
+  }
+}
+
+@utility store-landing-actions {
+  @apply flex flex-wrap items-center gap-3 m-0;
+  padding-inline-start: var(--store-landing-text-indent);
+
+  & :is(.home-cta, .home-cta-ghost) {
+    @apply inline-flex items-center justify-center gap-2.5 px-6 text-[0.9rem] font-[600] leading-none;
+    letter-spacing: 0.01em;
+    word-spacing: 0.02em;
   }
 
   & .home-cta {
-    @apply mt-4;
+    @apply relative overflow-hidden;
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent),
+      0 12px 26px -14px color-mix(in srgb, var(--primary) 68%, transparent);
+
+    & svg {
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        transparent 25%,
+        color-mix(in srgb, #ffffff 22%, transparent) 50%,
+        transparent 75%
+      );
+      transform: translateX(-120%);
+      transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      &:hover {
+        box-shadow:
+          inset 0 1px 0 color-mix(in srgb, #ffffff 22%, transparent),
+          0 16px 30px -14px color-mix(in srgb, var(--primary) 75%, transparent);
+
+        &::after {
+          transform: translateX(120%);
+        }
+
+        & svg {
+          transform: translateY(-1px) scale(1.06);
+        }
+      }
+    }
   }
 
-  @media (min-width: 1024px) {
-    padding-inline-start: var(--store-landing-section-padding);
-  }
-}
-@utility store-landing-faq {
-  background: var(--store-landing-card);
+  & .home-cta-ghost {
+    background: color-mix(in srgb, var(--card) 75%, transparent);
+    border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 18px -16px color-mix(in srgb, var(--primary) 35%, transparent);
+    transition:
+      transform 180ms ease-out,
+      background-color 200ms ease,
+      border-color 200ms ease,
+      box-shadow 200ms ease;
 
-  & .store-faq-list summary {
-    @apply min-h-[44px];
+    & svg {
+      color: var(--primary);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--blossom-soft) 55%, var(--card));
+      border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+      box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--primary) 42%, transparent);
+
+      @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        & svg {
+          transform: rotate(-8deg) scale(1.06);
+        }
+      }
+    }
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    & details[open] > p {
-      animation: store-landing-answer-in 160ms ease-out;
+  @media (max-width: 639px) {
+    @apply grid grid-cols-1;
+
+    & :is(.home-cta, .home-cta-ghost) {
+      @apply w-full;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    & .store-faq-list svg {
+    & .home-cta svg,
+    & .home-cta-ghost,
+    & .home-cta-ghost svg {
       transition: none;
     }
   }
 }
-@utility store-landing-feature {
-  @apply py-[clamp(1.35rem,4vw,3rem)] px-(--store-landing-inset) flex flex-col justify-center;
-  background: color-mix(in srgb, var(--primary) 93%, transparent);
-  @apply text-primary-foreground;
 
-  & p {
-    @apply mt-2 max-w-[29ch] leading-[1.65];
+@utility store-landing-anchor {
+  @apply flex items-center mt-1.5;
+
+  & .store-text-link {
+    @apply relative inline-flex items-center gap-2 px-4 py-1.5 min-h-[38px] rounded-[11px] text-[0.8125rem] font-[650] leading-none no-underline;
+    letter-spacing: 0.015em;
+    word-spacing: 0.02em;
+    color: var(--primary);
+    background: linear-gradient(
+      125deg,
+      color-mix(in srgb, var(--blossom-soft) 78%, var(--card)) 0%,
+      color-mix(in srgb, var(--card) 88%, transparent) 100%
+    );
+    border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+    box-shadow:
+      2px 4px 0 -1px color-mix(in srgb, var(--primary) 16%, transparent),
+      0 8px 18px -12px color-mix(in srgb, var(--primary) 42%, transparent);
+    transform: rotate(-2.5deg) skewX(-4deg);
+    transition:
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 200ms ease,
+      border-color 200ms ease,
+      box-shadow 220ms ease;
+
+    &::after {
+      content: none;
+    }
+
+    & svg:last-child {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    &:hover {
+      background: linear-gradient(
+        125deg,
+        color-mix(in srgb, var(--blossom-soft) 95%, var(--card)) 0%,
+        var(--card) 100%
+      );
+      border-color: color-mix(in srgb, var(--primary) 48%, var(--border));
+      box-shadow:
+        0 4px 0 -1px color-mix(in srgb, var(--primary) 22%, transparent),
+        0 12px 22px -12px color-mix(in srgb, var(--primary) 50%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @media (hover: hover) and (pointer: fine) {
+      & .store-text-link:hover {
+        transform: rotate(0deg) skewX(0deg) translateY(-1px);
+
+        & svg:last-child {
+          transform: translateY(2.5px);
+        }
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & .store-text-link {
+      transform: none;
+      transition: none;
+
+      & svg:last-child {
+        transition: none;
+      }
+    }
+  }
+}
+
+@utility store-hero-media {
+  @apply relative m-0 overflow-hidden pointer-events-none select-none;
+  aspect-ratio: 4 / 5;
+  background: var(--accent);
+
+  & img {
+    @apply object-cover;
+  }
+
+  @media (640px <= width < 1024px) {
+    aspect-ratio: 3 / 2;
   }
 
   @media (min-width: 1024px) {
-    padding-inline-end: var(--store-landing-section-padding);
+    aspect-ratio: auto;
+    min-height: 100%;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: 1.5px;
+      z-index: 3;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--primary) 16%, var(--border)) 0%,
+        color-mix(in srgb, var(--border) 65%, transparent) 55%,
+        transparent 95%
+      );
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: store-hero-media-in 800ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+  }
+}
+
+@utility store-hero-slide {
+  @apply absolute inset-0 opacity-0;
+
+  & img {
+    transform: scale(1.06);
+  }
+
+  &[data-current="true"] {
+    @apply opacity-100;
+
+    & img {
+      transform: scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    & img {
+      transition: transform 5200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  }
+}
+
+@utility store-hero-frame {
+  @apply absolute inset-3.5 z-1 rounded-[16px] pointer-events-none;
+  min-height: clamp(32rem, 58vw, 44rem);
+  max-height: 46rem;
+  border: 1px solid color-mix(in srgb, #ffffff 54%, transparent);
+  /* Làm mờ dần viền trong ở phần đáy để hòa tự nhiên vào mảng gradient */
+  mask-image: linear-gradient(to bottom, black 0%, black 60%, transparent 94%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    black 60%,
+    transparent 94%
+  );
+
+  @media (max-width: 639px) {
+    @apply inset-2.5 rounded-[14px];
+  }
+}
+
+@utility store-hero-card {
+  @apply absolute inset-x-0 bottom-0 z-2 flex flex-col gap-3 px-7 pb-6 pt-24 text-foreground;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--secondary) 98%, transparent) 0%,
+    color-mix(in srgb, var(--surface) 92%, transparent) 44%,
+    color-mix(in srgb, var(--secondary) 52%, transparent) 74%,
+    transparent 100%
+  );
+
+  /* Lớp mờ kính tan dần lên trên giúp chữ sắc nét mà không lộ mép cắt ngang */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    mask-image: linear-gradient(to top, black 0%, black 40%, transparent 88%);
+    -webkit-mask-image: linear-gradient(
+      to top,
+      black 0%,
+      black 40%,
+      transparent 88%
+    );
+    pointer-events: none;
+  }
+
+  @media (max-width: 639px) {
+    @apply px-5 pb-5 pt-20 gap-2.5;
+  }
+}
+
+@utility store-hero-info {
+  @apply flex flex-col gap-1.5;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: store-hero-info-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@utility store-hero-card-head {
+  @apply flex items-center justify-between gap-3;
+}
+
+@utility store-hero-category {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-[0.65rem] font-[700] uppercase tracking-[0.1em] text-primary;
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+@utility store-hero-price-wrap {
+  @apply inline-flex items-baseline gap-1 shrink-0 tabular-nums;
+}
+
+@utility store-hero-price {
+  @apply text-[clamp(0.95rem,1.2vw,1.1rem)] font-[750] tracking-[0.01em] text-primary;
+}
+
+@utility store-hero-price-unit {
+  @apply text-[0.72rem] font-medium text-muted-foreground;
+}
+
+@utility store-hero-look-name {
+  font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
+  @apply m-0 text-[clamp(1.12rem,1.55vw,1.4rem)] font-semibold leading-[1.2] tracking-[0.01em] text-primary truncate;
+}
+
+@utility store-hero-look-desc {
+  @apply m-0 max-w-[46ch] text-[0.825rem] leading-[1.58] text-foreground/85 line-clamp-2;
+}
+
+@utility store-hero-look-tags {
+  @apply flex flex-wrap items-center gap-1.5 m-0 mt-0.5 p-0 list-none;
+
+  & li {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-[8px] text-[0.7rem] font-medium text-secondary-foreground;
+    background: color-mix(in srgb, var(--blossom-soft) 78%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  }
+}
+
+@utility store-hero-progress {
+  @apply grid grid-flow-col auto-cols-fr gap-2 w-full pt-1.5;
+}
+
+@utility store-hero-progress-segment {
+  @apply relative block h-[2.5px] rounded-full overflow-hidden;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+
+  &[data-state="done"] .store-hero-progress-fill {
+    transform: scaleX(1);
+    animation: none;
+  }
+
+  &[data-state="upcoming"] .store-hero-progress-fill {
+    transform: scaleX(0);
+    animation: none;
+  }
+
+  &[data-state="active"] .store-hero-progress-fill {
+    animation-name: store-hero-progress-run;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-state="active"] .store-hero-progress-fill {
+      animation: none;
+      transform: scaleX(1);
+    }
+  }
+}
+
+@utility store-hero-progress-fill {
+  @apply block w-full h-full origin-left;
+  background: var(--primary);
+  transform: scaleX(0);
+}
+
+/* ==================== SECTION 2: RENTAL PROCESS ==================== */
+@utility store-landing-process {
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--secondary) 78%, var(--accent)) 84%,
+    transparent
+  );
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+
+  & .store-section-heading {
+    @apply flex flex-wrap items-end justify-between gap-4 pb-5 mb-[clamp(1.75rem,3.5vw,2.75rem)];
+    border-bottom: 1px solid color-mix(in srgb, var(--primary) 16%, transparent);
+  }
+}
+
+@utility store-landing-timeline {
+  @apply grid gap-[clamp(1rem,2vw,1.5rem)] p-0 list-none;
+
+  @media (min-width: 640px) {
+    @apply grid-cols-2;
+  }
+
+  @media (min-width: 1024px) {
+    @apply grid-cols-3;
+  }
+}
+
+@utility store-landing-step-card {
+  @apply relative flex flex-col gap-4 p-[clamp(1.25rem,2.2vw,1.65rem)] rounded-[18px];
+  background: color-mix(in srgb, var(--card) 93%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  box-shadow: 0 12px 28px -24px color-mix(in srgb, var(--primary) 45%, transparent);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
+      box-shadow: 0 18px 34px -22px color-mix(in srgb, var(--primary) 50%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+@utility store-landing-step-top {
+  @apply flex items-center justify-between gap-3;
+}
+
+@utility store-landing-step-num {
+  @apply inline-grid place-items-center min-w-[2.25rem] h-[2.25rem] px-2.5 rounded-full text-[0.78rem] font-bold tabular-nums tracking-[0.04em];
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+@utility store-landing-step-icon {
+  @apply inline-grid place-items-center w-9 h-9 rounded-[11px] text-primary;
+  background: color-mix(in srgb, var(--secondary) 80%, var(--accent));
+  border: 1px solid color-mix(in srgb, var(--blossom) 40%, transparent);
+
+  & svg {
+    @apply w-[18px] h-[18px];
+  }
+}
+
+@utility store-landing-step-content {
+  & h3 {
+    @apply text-foreground text-[1.02rem] font-[650] leading-[1.4] tracking-[-0.01em];
+  }
+
+  & p {
+    @apply mt-2 text-muted-foreground text-[0.875rem] leading-[1.68];
+  }
+}
+
+/* ==================== SECTION 3: FAQ ==================== */
+@utility store-landing-faq {
+ @apply grid gap-[clamp(1.75rem,4vw,3.5rem)] items-center content-center;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  }
+  & .store-faq-list {
+    @apply grid gap-3;
+  }
+
+  & .store-faq-list details {
+    @apply rounded-[16px] px-5 py-1;
+    background: var(--card);
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    box-shadow: 0 8px 22px -20px color-mix(in srgb, var(--primary) 35%, transparent);
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease,
+      box-shadow 200ms ease;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:not([open]):hover {
+        border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+        background: color-mix(in srgb, var(--secondary) 22%, var(--card));
+      }
+    }
+  }
+
+  & .store-faq-list details[open] {
+    border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+    background: color-mix(in srgb, var(--secondary) 35%, var(--card));
+    box-shadow: 0 14px 28px -22px color-mix(in srgb, var(--primary) 42%, transparent);
+  }
+
+  & .store-faq-list summary {
+    @apply flex items-center justify-between gap-4 min-h-[54px] py-3.5 text-[0.98rem] font-[650] text-foreground list-none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    & svg {
+      @apply w-[18px] h-[18px] shrink-0 text-primary/75;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  & .store-faq-list details[open] > summary {
+    @apply text-primary;
+
+    & svg {
+      transform: rotate(180deg);
+    }
+  }
+
+  & .store-faq-list details > :not(summary) {
+    @apply m-0 mb-4 pl-3.5 text-[0.9rem] leading-[1.7] text-muted-foreground;
+    border-left: 2px solid color-mix(in srgb, var(--primary) 38%, transparent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & details[open] > :not(summary) {
+      animation: store-landing-answer-in 200ms ease-out;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & .store-faq-list details,
+    & .store-faq-list summary svg {
+      transition: none;
+    }
+  }
+}
+
+@utility store-landing-faq-intro {
+  @apply grid gap-3.5;
+
+  @media (min-width: 1024px) {
+    @apply self-center;
+  }
+}
+
+@utility store-landing-faq-kicker {
+  @apply inline-flex items-center w-fit px-3 py-1 rounded-full text-[0.7rem] font-[700] uppercase tracking-[0.11em] text-primary;
+  margin-inline-start: var(--store-landing-text-indent, 0.5rem);
+  background: color-mix(in srgb, var(--blossom-soft) 80%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+}
+
+@utility store-landing-faq-lead {
+  @apply m-0 max-w-[38ch] text-[0.92rem] leading-[1.68] text-muted-foreground;
+  padding-inline-start: var(--store-landing-text-indent, 0.5rem);
+}
+
+@utility store-landing-faq-actions {
+  @apply pt-2 mt-1 flex flex-wrap items-center gap-3;
+  padding-inline-start: var(--store-landing-text-indent, 0.5rem);
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+/* ==================== SECTION 4: RENTAL OFFERS ==================== */
+@utility store-landing-promos {
+  @apply grid grid-cols-1;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
+  }
+}
+
+@utility store-landing-feature {
+  @apply py-[clamp(2.25rem,5vw,4.5rem)] px-(--store-landing-inset) flex flex-col justify-center text-primary-foreground;
+  background:
+    radial-gradient(
+      circle at 18% 18%,
+      color-mix(in srgb, #ffffff 12%, transparent) 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      160deg,
+      var(--primary) 0%,
+      color-mix(in srgb, var(--primary) 76%, black) 100%
+    );
+
+  & p {
+    @apply mt-3 max-w-[30ch] text-[0.98rem] leading-[1.7] opacity-90;
+    padding-inline-start: var(--store-landing-text-indent);
+  }
+
+  @media (min-width: 1024px) {
+    padding-inline-end: clamp(2rem, 4vw, 3.75rem);
+  }
+}
+
+@utility store-landing-feature-rule {
+  @apply block w-10 h-[2px] mb-5 rounded-full;
+  background: color-mix(in srgb, var(--primary-foreground) 55%, transparent);
+}
+
+@utility store-landing-offers {
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  @apply py-[clamp(2.25rem,4.5vw,4rem)] px-(--store-landing-inset) flex flex-col justify-center;
+
+  & ul {
+    @apply flex flex-col m-0 p-0 list-none;
+  }
+
+  @media (min-width: 1024px) {
+    padding-inline-start: clamp(2rem, 4.5vw, 4rem);
+  }
+}
+
+@utility store-landing-offer-item {
+  @apply py-4.5;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+
+  &:first-child {
+    @apply pt-0;
+  }
+
+  &:not(:last-child) {
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  }
+
+  &:last-child {
+    @apply pb-0;
+  }
+
+  &[data-featured="true"] h3 {
+    @apply text-primary;
+  }
+
+  & p {
+    @apply mt-1.5 mb-0 text-muted-foreground text-[0.875rem] leading-[1.68] wrap-anywhere;
+  }
+}
+
+@utility store-landing-offer-head {
+  @apply flex flex-wrap items-center justify-between gap-2.5;
+
+  & h3 {
+    @apply inline-flex items-center gap-2 text-[0.98rem] font-[650] leading-[1.4] text-foreground;
+
+    & svg {
+      @apply w-[17px] h-[17px] shrink-0 text-primary;
+    }
+  }
+}
+
+@utility store-landing-offer-badge {
+  @apply inline-flex items-center shrink-0 py-1 px-2.5 rounded-full text-[0.72rem] font-bold tracking-[0.04em] tabular-nums;
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+
+  [data-featured="true"] & {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+}
+
+@utility store-landing-offers-footer {
+  @apply mt-7 pt-5 flex flex-wrap items-center;
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+
+  @media (max-width: 639px) {
+    & .home-cta {
+      @apply w-full;
+    }
+  }
+}
+/* ==================== SECTION: 5 KHÔNG ==================== */
+@keyframes store-five-no-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility store-landing-five-no {
+  @apply grid gap-[clamp(1.75rem,3.5vw,3.25rem)] items-stretch px-(--store-landing-inset);
+  padding-block: clamp(3.5rem, 6vw, 5.25rem);
+  background: color-mix(in srgb, var(--surface) 95%, var(--secondary));
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+
+  & h2 {
+    @apply mt-0 text-primary;
+    font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
+    @apply text-[clamp(1.75rem,3vw,2.5rem)] font-normal leading-[1.15] tracking-[-0.02em] text-balance;
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+}
+
+@utility store-landing-five-no-aside {
+  @media (min-width: 1024px) {
+    @apply self-center;
+  }
+}
+
+@utility store-landing-five-no-intro {
+  @apply grid gap-3.5;
+}
+
+@utility store-landing-five-no-kicker {
+  @apply inline-flex items-center w-fit px-3 py-1 rounded-full text-[0.7rem] font-[700] uppercase tracking-[0.11em] text-primary;
+  margin-inline-start: var(--store-landing-text-indent, 0.5rem);
+  background: color-mix(in srgb, var(--blossom-soft) 80%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+}
+
+@utility store-landing-five-no-lead {
+  @apply m-0 max-w-[40ch] text-[0.92rem] leading-[1.68] text-muted-foreground;
+  padding-inline-start: var(--store-landing-text-indent, 0.5rem);
+}
+
+@utility store-landing-five-no-list {
+  @apply grid gap-3 m-0 p-0 list-none;
+  grid-auto-rows: 1fr;
+}
+
+@utility store-landing-five-no-card {
+ @apply flex items-center gap-3.5 h-full min-h-[5.5rem] px-4.5 py-4 rounded-[16px] text-left;
+  background: color-mix(in srgb, var(--card) 96%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  box-shadow: 0 10px 24px -22px color-mix(in srgb, var(--primary) 42%, transparent);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 240ms ease,
+    background-color 220ms ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: store-five-no-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--item-index, 0) * 75ms);
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        transform: translateX(4px);
+        background: var(--card);
+        border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+        box-shadow: 0 16px 30px -22px color-mix(in srgb, var(--primary) 48%, transparent);
+
+        & .store-landing-five-no-num {
+          background: var(--primary);
+          color: var(--primary-foreground);
+        }
+
+        & .store-landing-five-no-icon {
+          transform: scale(1.06) rotate(-4deg);
+        }
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@utility store-landing-five-no-num {
+  @apply inline-grid place-items-center shrink-0 min-w-[2.1rem] h-[2.1rem] px-2 rounded-full text-[0.74rem] font-[700] tabular-nums;
+  background: color-mix(in srgb, var(--blossom-soft) 75%, var(--secondary));
+  color: var(--primary);
+  transition:
+    background-color 220ms ease,
+    color 220ms ease;
+}
+
+@utility store-landing-five-no-icon {
+  @apply hidden sm:inline-grid place-items-center shrink-0 w-8 h-8 rounded-[10px] text-primary;
+  background: color-mix(in srgb, var(--blossom-soft) 65%, var(--secondary));
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  & svg {
+    @apply w-4 h-4;
+  }
+}
+
+@utility store-landing-five-no-body {
+  @apply min-w-0 flex-1;
+
+  & h3 {
+    @apply m-0 text-[0.96rem] font-[700] leading-[1.35] text-primary;
+  }
+
+  & p {
+    @apply mt-1 mb-0 text-[0.84rem] leading-[1.55] text-muted-foreground;
   }
 }

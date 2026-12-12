@@ -1,8 +1,21 @@
 "use client";
-import { T, useLanguage } from "@/components/store/language-provider";
 
-import { useState, type ComponentProps } from "react";
+import { T, useLanguage } from "@/components/store/language-provider";
+import { useEffect, useState, type ComponentProps } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
+import {
+  CalendarDays,
+  ChevronRight,
+  House,
+  Menu,
+  MessageSquare,
+  Ruler,
+  Shirt,
+  ShoppingBag,
+  UserRound,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -13,45 +26,82 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import Link from "next/link";
-import {
-  CalendarDays,
-  House,
-  Menu,
-  Shirt,
-  ShoppingBag,
-  UserRound,
-  X,
-} from "lucide-react";
 import { AccountNavigation } from "@/components/store/account-navigation";
 import { useRentalApi } from "@/components/store/api-provider";
 
 const navigation = [
-  { label: "Home", href: "/" },
-  { label: "Rent clothing", href: "/products" },
-  { label: "Check available dates", href: "/availability" },
-  { label: "Size & rental guide", href: "/rental-guide" },
-  { label: "Feedback", href: "/feedback" },
+  { label: "Home", href: "/", icon: House },
+  { label: "Rent clothing", href: "/products", icon: Shirt },
+  { label: "Check available dates", href: "/availability", icon: CalendarDays },
+  { label: "Size & rental guide", href: "/rental-guide", icon: Ruler },
+  { label: "Feedback", href: "/feedback", icon: MessageSquare },
 ];
 
 export function SiteHeader() {
   const { session } = useRentalApi();
   const { t } = useLanguage();
+  const [scrolled, setScrolled] = useState(false);
+  const isSignedIn = Boolean(session.profile);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  function ElmeeMonogram() {
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      className="size-[26px] text-primary"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M18 3.5L31 18L18 32.5L5 18L18 3.5Z"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeOpacity="0.38"
+      />
+      <text
+        x="18"
+        y="22.5"
+        textAnchor="middle"
+        fill="currentColor"
+        style={{
+          fontFamily: 'Georgia, "Times New Roman", serif',
+          fontSize: "15px",
+          fontWeight: 700,
+          letterSpacing: "0.04em",
+        }}
+      >
+        E
+      </text>
+    </svg>
+  );
+}
   return (
     <>
-      <header className="home-header sticky top-0 z-40 [background:#fffffff2] [border-bottom:1px_solid_var(--border)] [backdrop-filter:blur(12px)]">
-        <div className="home-container home-header-inner grid grid-cols-[1fr_auto] items-center [gap:12px_24px] pt-[16px] [@media(max-width:900px)]:py-[12px]">
-          <Link href="/" className="home-brand store-header-brand">
-            <span className="store-header-logo" aria-hidden="true" />
-            <span className="grid gap-[0.15rem] text-primary whitespace-nowrap">
-              <span className="[font:700_clamp(1.375rem,2vw,1.625rem)_/_1_Georgia,serif] tracking-[0.05em]">
-                ELMEE
+      <header
+        className="home-header sticky top-0 z-40"
+        data-scrolled={scrolled ? "true" : undefined}
+      >
+        <div className="home-container home-header-inner">
+        <Link href="/" className="home-brand store-header-brand group">
+          <span className="store-header-logo" aria-hidden="true" />
+          <span className="store-header-wordmark">
+            <span className="store-header-title">
+              <span className="store-header-name">ELMEE</span>
+              <span className="store-header-dash" aria-hidden="true">
+                -
               </span>
-              <span className="text-[0.625rem] font-[650] leading-[1.15] tracking-[0.08em]">
-                THUÊ LÀ MÊ
-              </span>
+              <span className="store-header-tagline">THUÊ LÀ MÊ</span>
             </span>
-          </Link>
+            <span className="store-header-subline">LOCAL BRAND FASHION</span>
+          </span>
+        </Link>
+
           <nav className="home-desktop-nav" aria-label={t("Main navigation")}>
             {navigation.map((item) => (
               <NavLink key={item.href} href={item.href}>
@@ -59,9 +109,17 @@ export function SiteHeader() {
               </NavLink>
             ))}
           </nav>
+
           <div className="store-header-actions">
-            <NavLink href="/account" aria-label={t("Your account")}>
+            <NavLink
+              href="/account"
+              aria-label={t("Your account")}
+              data-signed-in={isSignedIn ? "true" : undefined}
+            >
               <UserRound aria-hidden="true" />
+              {isSignedIn && (
+                <span className="store-header-status-dot" aria-hidden="true" />
+              )}
             </NavLink>
             <NavLink href="/cart" aria-label={t("Rental bag")}>
               <ShoppingBag aria-hidden="true" />
@@ -103,7 +161,9 @@ function MobileNav() {
         <div className="home-mobile-bar">
           {mobileLinks.map(({ label, href, icon: Icon }) => (
             <NavLink key={href} href={href}>
-              <Icon aria-hidden="true" />
+              <span className="home-mobile-icon" aria-hidden="true">
+                <Icon />
+              </span>
               <span>
                 <T>{label}</T>
               </span>
@@ -115,7 +175,9 @@ function MobileNav() {
               className="home-mobile-menu"
               aria-label={t("Open navigation menu")}
             >
-              <Menu aria-hidden="true" />
+              <span className="home-mobile-icon" aria-hidden="true">
+                <Menu />
+              </span>
               <span>
                 <T>{"Menu"}</T>
               </span>
@@ -123,38 +185,78 @@ function MobileNav() {
           </SheetTrigger>
         </div>
       </nav>
+
       <SheetContent
         side="bottom"
-        className="home-mobile-sheet max-h-[85dvh] overflow-auto p-[24px] rounded-[22px_22px_0_0] pb-[calc(24px_+_env(safe-area-inset-bottom))]"
+        className="home-mobile-sheet max-h-[85dvh] overflow-auto rounded-[24px_24px_0_0] px-[20px] pt-[12px] pb-[calc(24px_+_env(safe-area-inset-bottom))]"
         showCloseButton={false}
       >
-        <SheetHeader className="p-0 pr-12">
-          <SheetTitle className="font-bold">Rental Store</SheetTitle>
-          <SheetDescription>
-            <T>{"Find your next look."}</T>
-          </SheetDescription>
+        <div
+          className="mx-auto mb-1 h-1 w-10 rounded-full bg-border"
+          aria-hidden="true"
+        />
+
+       <SheetHeader className="p-0 pr-12">
+          <div className="flex items-center gap-2.5">
+            <span className="store-header-logo is-compact" aria-hidden="true" />
+            <div className="store-header-wordmark">
+              <SheetTitle className="store-header-title">
+                <span className="store-header-name">ELMEE</span>
+                <span className="store-header-dash" aria-hidden="true">
+                  -
+                </span>
+                <span className="store-header-tagline">THUÊ LÀ MÊ</span>
+              </SheetTitle>
+              <span className="store-header-subline">LOCAL BRAND FASHION</span>
+              <SheetDescription className="sr-only">
+                <T>{"Find your next look."}</T>
+              </SheetDescription>
+            </div>
+          </div>
         </SheetHeader>
+
         <SheetClose asChild>
           <Button
             variant="ghost"
             size="icon"
-            className="absolute right-3 top-3 size-11"
+            className="absolute right-3 top-4 size-11 rounded-full"
             aria-label={t("Close navigation menu")}
           >
             <X aria-hidden="true" />
           </Button>
         </SheetClose>
+
         <nav className="home-sheet-links" aria-label={t("More navigation")}>
-          {navigation.map((item) => (
+          {navigation.map(({ label, href, icon: Icon }) => (
             <NavLink
-              key={item.href}
-              href={item.href}
+              key={href}
+              href={href}
               onClick={() => setOpen(false)}
             >
-              <T>{item.label}</T>
+              <span className="home-sheet-link-main">
+                <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                <span>
+                  <T>{label}</T>
+                </span>
+              </span>
+              <ChevronRight
+                className="home-sheet-chevron size-4 shrink-0"
+                aria-hidden="true"
+              />
             </NavLink>
           ))}
         </nav>
+
+        <div className="home-sheet-shortcuts">
+          <NavLink href="/account" onClick={() => setOpen(false)}>
+            <UserRound className="size-4 shrink-0" aria-hidden="true" />
+            <span>{t("Your account")}</span>
+          </NavLink>
+          <NavLink href="/cart" onClick={() => setOpen(false)}>
+            <ShoppingBag className="size-4 shrink-0" aria-hidden="true" />
+            <span>{t("Rental bag")}</span>
+          </NavLink>
+        </div>
       </SheetContent>
     </Sheet>
   );

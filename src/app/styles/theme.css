@@ -107,30 +107,25 @@
 @utility store-theme {
   @apply bg-(color:--store-paper-background);
 
-  & :is(.home-header, .home-mobile-nav) {
-    background: color-mix(in srgb, var(--background) 94%, transparent);
+  & .home-header {
+    background: color-mix(in srgb, #f6ebe6 84%, transparent);
+    border-bottom-color: color-mix(in srgb, #d6bcb6 75%, transparent);
   }
 
-  & .home-footer {
-    background: var(--secondary);
-  }
-  & :is(.home-header, .home-mobile-nav) {
-    background: #f4e6e2;
-    @apply border-[#d6bcb6];
+  & .home-header[data-scrolled="true"] {
+    background: color-mix(in srgb, #fcf6f2 93%, transparent);
+    border-bottom-color: #d6bcb6;
   }
 
-  & .home-header-inner {
-    @apply flex items-center justify-between gap-[clamp(0.65rem,1.8vw,1.6rem)] py-2;
+  & .home-mobile-nav {
+    background: color-mix(in srgb, #f8efea 92%, transparent);
+    border-top-color: #d6bcb6;
   }
-  & .home-desktop-nav {
-    @apply gap-[clamp(0.6rem,1.65vw,1.5rem)];
-  }
-  & .home-desktop-nav a {
-    @apply whitespace-nowrap;
-  }
+
   & .store-header-brand {
-    @apply min-h-[44px] gap-1.5;
+    @apply min-h-[44px] gap-2;
   }
+
   & .home-footer {
     --background: color-mix(in srgb, var(--primary) 70%, black);
     --muted: color-mix(in srgb, var(--primary) 94%, var(--card));
@@ -144,6 +139,39 @@
   & .home-footer .home-brand-icon {
     background: #f9e8df;
     @apply text-primary;
+  }
+  & .home-footer .store-header-emblem {
+    background: #f9e8df;
+    border-color: color-mix(in srgb, #ffffff 30%, transparent);
+  }
+
+  & .home-footer :is(
+    .store-header-wordmark,
+    .store-header-title,
+    .store-header-name,
+    .store-header-tagline
+  ) {
+    color: var(--foreground);
+  }
+
+  & .home-footer .store-header-dash {
+    color: color-mix(in srgb, var(--foreground) 55%, transparent);
+  }
+
+  & .home-footer .store-header-subline {
+    color: var(--muted-foreground);
+  }
+
+  & .home-footer .group:hover .store-header-subline {
+    color: var(--foreground);
+  }
+
+  & .home-footer .store-header-rule {
+    background: color-mix(in srgb, var(--foreground) 45%, transparent);
+  }
+
+  & .home-footer .group:hover .store-header-rule {
+    background: var(--foreground);
   }
   & .home-footer a:not(.home-brand) {
     @apply min-h-[44px];
@@ -168,23 +196,175 @@
   }
 }
 
+@utility store-header-emblem {
+  @apply relative flex-none grid place-items-center w-[40px] h-[40px] rounded-[14px] overflow-hidden;
+  background: color-mix(in srgb, var(--card) 65%, var(--secondary));
+  border: 1px solid color-mix(in srgb, var(--blossom) 48%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 75%, transparent),
+    0 4px 14px -10px color-mix(in srgb, var(--primary) 28%, transparent);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+
+  .group:hover & {
+    background: color-mix(in srgb, var(--card) 92%, var(--secondary));
+    border-color: color-mix(in srgb, var(--primary) 24%, var(--blossom));
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #ffffff 85%, transparent),
+      0 6px 18px -10px color-mix(in srgb, var(--primary) 34%, transparent);
+  }
+
+  &.is-compact {
+    @apply w-[34px] h-[34px] rounded-[12px];
+  }
+
+  @media (max-width: 639px) {
+    @apply w-[34px] h-[34px] rounded-[12px];
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 @utility store-header-logo {
   @apply flex-none w-[29px] h-[37px];
-  /* Frame the emblem above the lettering in the original image. */
-  background: url("../../assets/logo_main.png") center -19px / 140px auto
+  background: url("../../assets/logo_main.png") center -24px / 175px auto
     no-repeat;
+  image-rendering: -webkit-optimize-contrast;
+  transition: transform 0.2s ease;
+
+  .group:hover & {
+    transform: translateY(-1px);
+  }
+
+  &.is-compact {
+    @apply w-[29px] h-[37px];
+    background-position: center -19px;
+    background-size: 140px auto;
+  }
+
+  @media (max-width: 639px) {
+    @apply w-[29px] h-[37px];
+    background-position: center -19px;
+    background-size: 140px auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    .group:hover & {
+      transform: none;
+    }
+  }
+}
+
+@utility store-header-wordmark {
+  @apply grid gap-[0.24rem] whitespace-nowrap text-primary;
+}
+
+@utility store-header-title {
+  @apply inline-flex items-center gap-[0.34em] leading-none text-primary;
+  font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
+  font-size: clamp(0.92rem, 1.4vw, 1.15rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+@utility store-header-name {
+  @apply text-primary;
+}
+
+@utility store-header-dash {
+  @apply inline-block font-normal;
+  color: color-mix(in srgb, var(--primary) 50%, transparent);
+}
+
+@utility store-header-tagline {
+  @apply text-primary;
+}
+
+@utility store-header-subline {
+  @apply block leading-none font-[650] uppercase;
+  font-size: clamp(0.54rem, 0.7vw, 0.62rem);
+  letter-spacing: 0.2em;
+  color: color-mix(in srgb, var(--foreground) 72%, transparent);
+  transition: color 0.2s ease;
+
+  .group:hover & {
+    @apply text-primary;
+  }
+}
+
+@utility store-header-rule {
+  @apply inline-block h-[1px] w-[14px] rounded-full;
+  background: color-mix(in srgb, var(--primary) 35%, transparent);
+  transition:
+    width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease;
+
+  .group:hover & {
+    @apply w-[22px];
+    background: var(--primary);
+  }
+
+  @media (max-width: 639px) {
+    @apply w-[10px];
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 @utility store-header-actions {
-  @apply flex flex-none gap-1;
+  @apply flex flex-none items-center gap-1.5;
+
   & a {
-    @apply inline-grid place-items-center w-[44px] h-[44px] rounded-[50%] text-primary;
+    @apply relative inline-grid place-items-center w-[42px] h-[42px] rounded-full text-primary;
+    border: 1px solid color-mix(in srgb, var(--primary) 14%, transparent);
+    background: color-mix(in srgb, var(--card) 72%, transparent);
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease,
+      transform 0.18s ease;
   }
-  & a:is(:hover, [aria-current="page"]) {
-    background: var(--secondary);
+
+  & a:hover {
+    background: var(--card);
+    border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+    transform: translateY(-1px);
   }
+
+  & a[aria-current="page"] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
   & svg {
-    @apply w-[22px] h-[22px];
+    @apply w-[20px] h-[20px];
+  }
+
+  & .store-header-status-dot {
+    @apply absolute top-[7px] right-[7px] w-[8px] h-[8px] rounded-full;
+    background: var(--success);
+    box-shadow: 0 0 0 2px var(--card);
+  }
+
+  & a[aria-current="page"] .store-header-status-dot {
+    box-shadow: 0 0 0 2px var(--primary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & a {
+      transition: none;
+    }
+    & a:hover {
+      transform: none;
+    }
   }
 }
 

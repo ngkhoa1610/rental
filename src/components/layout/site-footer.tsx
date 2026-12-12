@@ -1,66 +1,112 @@
 import { T } from "@/components/store/language-provider";
 import Link from "next/link";
 import { ContactOptions } from "@/components/store/contact-options";
-import { Shirt } from "lucide-react";
 
 export function SiteFooter() {
   return (
     <footer className="home-footer">
-      <div className="home-container grid grid-cols-[2fr_1fr_1fr] gap-[48px] [@media(max-width:639px)]:grid-cols-[1fr_1fr] [@media(max-width:639px)]:gap-[28px] [@media(max-width:639px)]:[&>div]:[grid-column:1/-1]">
+      <div className="home-container grid grid-cols-[1.75fr_1fr_1fr_1fr] gap-[40px] [@media(max-width:900px)]:grid-cols-3 [@media(max-width:900px)]:gap-[32px] [@media(max-width:900px)]:[&>div]:[grid-column:1/-1] [@media(max-width:639px)]:grid-cols-2 [@media(max-width:639px)]:gap-[28px]">
         <div>
-          <Link href="/" className="home-brand" aria-label="Rental Store home">
-            <span className="home-brand-icon">
-              <Shirt aria-hidden="true" />
+          <Link
+            href="/"
+            className="home-brand store-header-brand group"
+            aria-label="Trang chủ Elmee"
+          >
+            <span className="store-header-emblem" aria-hidden="true">
+              <span className="store-header-logo" />
             </span>
-            <span>RENTAL STORE</span>
+            <span className="store-header-wordmark">
+              <span className="store-header-title">
+                <span className="store-header-name">ELMEE</span>
+              </span>
+              <span className="store-header-subline">
+                THUÊ ĐỒ BRAND CHÍNH HÃNG
+              </span>
+            </span>
           </Link>
+
           <p className="max-w-[34ch] [margin:18px_0] text-[14px] text-muted-foreground">
             <T>
               {
-                "Fashion worth wearing, without the wardrobe commitment. A look for every moment that matters."
+                "Thuê đồ thiết kế & local brand chính hãng tại TP. HCM — minh bạch, thoải mái và vừa vặn cho mọi khoảnh khắc của nàng."
               }
             </T>
           </p>
-          <ContactOptions label="Contact the store" />
+          <ContactOptions label="Liên hệ Elmee" />
           <p className="mt-[20px] text-[12px] text-muted-foreground">
-            © 2026 Rental Store.
+            © 2026 Elmee.
           </p>
         </div>
-        <nav aria-label="Explore Rental Store">
+
+        <nav aria-label="Khám phá Elmee">
           <h2>
-            <T>{"Explore"}</T>
+            <T>{"Khám phá"}</T>
           </h2>
           <ul>
             <li>
               <Link href="/">
-                <T>{"Home"}</T>
+                <T>{"Trang chủ"}</T>
               </Link>
             </li>
             <li>
-              <Link href="/products">
-                <T>{"Explore looks"}</T>
+              <Link href="/catalog">
+                <T>{"Tủ đồ Elmee"}</T>
+              </Link>
+            </li>
+            <li>
+              <Link href="/#uu-dai">
+                <T>{"Ưu đãi thuê đồ"}</T>
+              </Link>
+            </li>
+            <li>
+              <Link href="/#chinh-sach-5-khong">
+                <T>{"Chính sách 5 Không"}</T>
               </Link>
             </li>
           </ul>
         </nav>
-        <nav aria-label="Rental information">
+
+        <nav aria-label="Thông tin trước khi thuê">
           <h2>
-            <T>{"Before you rent"}</T>
+            <T>{"Trước khi thuê"}</T>
           </h2>
           <ul>
             <li>
               <Link href="/availability">
-                <T>{"Check available dates"}</T>
+                <T>{"Xem lịch trống"}</T>
               </Link>
             </li>
             <li>
               <Link href="/rental-guide">
-                <T>{"Size & rental guide"}</T>
+                <T>{"Hướng dẫn chọn size & thuê đồ"}</T>
               </Link>
             </li>
             <li>
               <Link href="/feedback">
-                <T>{"The feedback wall"}</T>
+                <T>{"Feedback khách hàng"}</T>
+              </Link>
+            </li>
+          </ul>
+        </nav>
+
+        <nav aria-label="Chính sách Elmee">
+          <h2>
+            <T>{"Chính sách"}</T>
+          </h2>
+          <ul>
+            <li>
+              <Link href="/#rental-process">
+                <T>{"Quy trình thuê đồ"}</T>
+              </Link>
+            </li>
+            <li>
+              <Link href="/policies/contract">
+                <T>{"Hợp đồng thuê đồ"}</T>
+              </Link>
+            </li>
+            <li>
+              <Link href="/policies/privacy">
+                <T>{"Chính sách bảo mật"}</T>
               </Link>
             </li>
           </ul>

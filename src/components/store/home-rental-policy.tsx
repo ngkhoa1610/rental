@@ -1,11 +1,17 @@
 import Link from "next/link";
 import {
+  ArrowRight,
   CalendarCheck,
+  Camera,
   ClipboardCheck,
+  Crown,
+  Gift,
   PackageCheck,
   RotateCcw,
   Shirt,
+  Sparkles,
   Truck,
+  Users,
 } from "lucide-react";
 import { T } from "@/components/store/language-provider";
 
@@ -80,39 +86,38 @@ const steps = [
 
 const offers = [
   {
-    title: <T>{"First rental"}</T>,
-    copy: <T>{"Get 10% off your first rental at Elmee."}</T>,
-  },
-  {
-    title: <T>{"Share your rental photo"}</T>,
+    badge: "-20%",
+    icon: CalendarCheck,
+    featured: true,
+    title: <T>{"Giảm giá thuê T2 – T6"}</T>,
     copy: (
       <T>
         {
-          "Post a feedback photo and tag @elmee.thuelame on Instagram to get 10% off your next rental."
+          "Giảm trực tiếp 20% khi đặt lịch thuê từ thứ Hai đến thứ Sáu ngay trên web — áp dụng tự động, không cần nhập mã."
         }
       </T>
     ),
   },
   {
-    title: <T>{"Refer a friend"}</T>,
-    copy: <T>{"Introduce a new renter and both of you get 5% off."}</T>,
-  },
-  {
-    title: <T>{"Loyal customers"}</T>,
+    badge: "0đ",
+    icon: Users,
+    title: <T>{"Cọc 0đ cho HSSV"}</T>,
     copy: (
       <T>
         {
-          "Receive vouchers worth 50,000 VND on your 3rd rental, 100,000 VND on your 5th, and 200,000 VND on your 10th. Rent for three consecutive months to get one free rental of an item priced under 300,000 VND."
+          "Dành cho học sinh, sinh viên đang theo học tại TP.HCM. Chỉ cần mang thẻ HSSV kèm lịch học và CCCD."
         }
       </T>
     ),
   },
   {
-    title: <T>{"Orders from two million"}</T>,
+    badge: "3 món",
+    icon: Gift,
+    title: <T>{"Phụ kiện miễn phí"}</T>,
     copy: (
       <T>
         {
-          "For orders from 2,000,000 VND, get 15% off the order total, free delivery within 8 km, and one accessory of your choice as a gift: a bag, hat, shoes, or jewelry."
+          "Tặng kèm sạc dự phòng, hắt sáng và quạt mini cho mọi đơn thuê đặt trực tiếp trên web."
         }
       </T>
     ),
@@ -132,22 +137,22 @@ export function HomeRentalProcess() {
         </h2>
         <Link href="/rental-guide" className="store-text-link">
           <T>{"See the rental guide"}</T>
+          <ArrowRight aria-hidden="true" />
         </Link>
       </div>
       <ol className="store-landing-timeline" role="list">
         {steps.map(({ icon: Icon, title, copy }, index) => (
-          <li key={index}>
-            <span
-              className="z-1 grid [inline-size:var(--store-step-size)] [block-size:var(--store-step-size)] place-items-center rounded-[50%] [background:var(--primary)] text-primary-foreground text-[0.8rem] tabular-nums font-bold"
-              aria-hidden="true"
-            >
-              {String(index + 1).padStart(2, "0")}
-            </span>
+          <li key={index} className="store-landing-step-card">
+            <div className="store-landing-step-top" aria-hidden="true">
+              <span className="store-landing-step-num">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span className="store-landing-step-icon">
+                <Icon />
+              </span>
+            </div>
             <div className="store-landing-step-content">
-              <h3>
-                <Icon aria-hidden="true" />
-                {title}
-              </h3>
+              <h3>{title}</h3>
               <p>{copy}</p>
             </div>
           </li>
@@ -160,31 +165,49 @@ export function HomeRentalProcess() {
 export function HomeRentalOffers() {
   return (
     <section
-      className="store-home-section store-landing-promos grid grid-cols-[minmax(0,1fr)] min-[1024px]:grid-cols-[calc(40%_+_var(--store-landing-inset)_*_0.2)_minmax(_0,1fr_)]"
+      className="store-home-section store-landing-promos"
       id="uu-dai"
       aria-labelledby="rental-offers-title"
       tabIndex={-1}
     >
       <div className="store-landing-feature">
-        <h2 id="rental-offers-title">
-          <T>{"Rental offers"}</T>
-        </h2>
-        <p>
-          <T>{"Best offer per order"}</T>
-        </p>
+        <div className="store-landing-feature-inner">
+          <span className="store-landing-feature-rule" aria-hidden="true" />
+          <h2 id="rental-offers-title">
+            <T>{"Rental offers"}</T>
+          </h2>
+          <p>
+            <T>{"Best offer per order"}</T>
+          </p>
+        </div>
       </div>
+
       <div className="store-landing-offers">
         <ul role="list">
-          {offers.map(({ title, copy }, index) => (
-            <li key={index}>
-              <h3>{title}</h3>
+          {offers.map(({ badge, icon: Icon, featured, title, copy }, index) => (
+            <li
+              key={index}
+              className="store-landing-offer-item"
+              data-featured={featured ? "true" : undefined}
+            >
+              <div className="store-landing-offer-head">
+                <h3>
+                  <Icon aria-hidden="true" />
+                  <span>{title}</span>
+                </h3>
+                <span className="store-landing-offer-badge">{badge}</span>
+              </div>
               <p>{copy}</p>
             </li>
           ))}
         </ul>
-        <Link href="/products" className="home-cta">
-          <T>{"Explore the wardrobe"}</T>
-        </Link>
+
+        <div className="store-landing-offers-footer">
+          <Link href="/catalog" className="home-cta">
+            <T>{"Explore the wardrobe"}</T>
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </section>
   );

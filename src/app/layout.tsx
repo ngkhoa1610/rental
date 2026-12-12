@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin", "vietnamese"],
 });
 
+
 export const metadata: Metadata = {
   title: "Rental Store — Fashion Rental",
   description:
