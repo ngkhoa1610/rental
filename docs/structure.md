@@ -50,6 +50,8 @@ Khu khách ở `src/app/(store)` (dấu ngoặc là nhóm thư mục, **không**
 
 ## Foundation đang áp dụng
 
+`db:default` chạy `db:migrate`, sau đó `scripts/check-catalog.ts` dùng `getDatabase()` của ứng dụng để đếm sản phẩm đã xuất bản.
+
 - Next.js App Router, React, TypeScript strict, Tailwind 4; route mặc định là Server Component, tương tác mới dùng Client Component.
 - API contract và response validation nằm ở `src/lib/api`; service chỉ trả trường công khai qua mapper, không xuất thẳng model Prisma.
 - PostgreSQL lưu dữ liệu thật; Prisma schema cùng migration là nguồn cấu trúc. Giao dịch thay đổi dùng kiểm quyền, version, idempotency, audit và transaction để hạn chế ghi trùng hoặc ghi nửa chừng.

@@ -66,6 +66,12 @@ Chỉnh `src/components/layout-preview/fixtures.json` để thêm dữ liệu hi
 
 ## 5. Gắn PostgreSQL thật — từng bước
 
+**Quy tắc khởi tạo.** `npm run db:default` áp dụng migration còn thiếu trên DB đã chọn và kiểm tra truy vấn danh mục. Không reset, nạp dữ liệu minh họa hay cấp tài khoản.
+
+**UAT.** Chạy hai lần trên PostgreSQL thử nghiệm. Lần hai không có migration mới và số sản phẩm giữ nguyên. Khi thiếu URL, lệnh phải báo lỗi.
+
+Trên Render, đặt `DATABASE_URL` trong môi trường chạy lệnh và trên dịch vụ web. Dùng External Database URL khi kết nối từ máy cá nhân, với `sslmode=verify-full`. Chạy `npm run db:default` sau `npm ci` ở môi trường có Prisma CLI và tsx. Kiểm tra đích và sao lưu trước khi nâng cấp DB có dữ liệu. Migration `20261121090000_credentials_auth` xóa các phiên đăng nhập cũ.
+
 **Quyết định trước:** dùng một DB phát triển riêng để thử. Với DB đang có dữ liệu, người vận hành cần backup và kế hoạch migration trước khi chạy lệnh. Không trỏ bản thử vào DB production. Có thể chạy PostgreSQL trên máy hoặc thuê dịch vụ PostgreSQL; lấy từ người quản trị DB: host, port, tên database, username, password, yêu cầu SSL/TLS, quyền chạy migration và bản sao lưu.
 
 1. Tạo DB rỗng trên PostgreSQL theo hướng dẫn của nhà cung cấp. Xác nhận bạn đã chọn đúng môi trường (dev/staging/production).

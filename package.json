@@ -17,6 +17,7 @@
     "db:validate": "prisma validate",
     "db:format": "prisma format",
     "db:migrate": "prisma migrate deploy",
+    "db:default": "npm run db:migrate && node --conditions=react-server --import tsx scripts/check-catalog.ts",
     "test:server": "node --conditions=react-server --import tsx --test tests/server/*.test.ts",
     "postinstall": "prisma generate",
     "prebuild": "prisma generate",
