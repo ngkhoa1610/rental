@@ -126,3 +126,7 @@ Tailwind CSS v4 được nạp tại root layout qua `src/app/globals.css`. Đ�
 ## Chẩn đoán API
 
 Trong môi trường dev, `src/server/http/handler.ts` phân biệt lỗi khi đọc phiên, cập nhật bộ đếm và gọi service. Tên thao tác lấy từ hợp đồng API. Phản hồi công khai vẫn qua `errorResponse`.
+
+## Workflow database
+
+`.github/workflows/database.yml` kiểm tra migration bằng PostgreSQL tạm. `scripts/check-catalog.ts` kiểm tra bảng giới hạn yêu cầu, phiên và sản phẩm. `scripts/smoke-test.mjs --database` gọi hai API khách trên bản build với DB kiểm thử loopback. Job Render riêng chỉ nhận URL thật ở bước migration.

@@ -209,3 +209,9 @@ Phạm vi toàn bộ UI gồm layout gốc, khu khách, Admin, trang lỗi, các
 Khi đọc danh mục hoặc phiên gặp lỗi ngoài dự kiến, chỉ ghi thao tác, bước xử lý và mã lỗi đã lọc ở terminal dev. Giữ nguyên phản hồi HTTP và giới hạn yêu cầu.
 
 **UAT** Mô phỏng mất kết nối ở bước ghi bộ đếm cho cả hai GET. Kiểm tra HTTP 503, log đúng bước và không lộ URL, cookie hay chi tiết truy vấn. Khôi phục kết nối giả lập và kiểm tra HTTP 200.
+
+## Kiểm tra migration trước khi dùng DB chung
+
+CI phải chạy được hai lần khởi tạo liên tiếp trên PostgreSQL tạm, sau đó kiểm tra phiên khách và danh mục trống. Chỉ cho phép chạy migration Render bằng thao tác thủ công trên main sau khi CI đạt.
+
+**UAT** Chạy workflow với tùy chọn migrate tắt. Hai GET phải trả 200 và bước Render phải được bỏ qua. Trên DB thử nghiệm thiếu RateLimitBucket, bước kiểm tra DB phải thất bại. Không tự seed dữ liệu.

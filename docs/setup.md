@@ -293,3 +293,10 @@ Tailwind v4 dùng plugin PostCSS trong `postcss.config.mjs`. Chạy `npm.cmd run
 ## Xử lý 503 đồng thời ở products và session
 
 Xem log `[rental-api]` trong terminal dev. Nếu lỗi ở `rateLimit`, kiểm tra kết nối PostgreSQL trước khi kiểm tra quyền ghi trên `RateLimitBucket`. Nếu kết nối bị đóng trước xác thực, đối chiếu trạng thái database, External Database URL và danh sách IP được phép trong Render Dashboard. Giữ `sslmode=verify-full`. Không chạy migration để xử lý lỗi kết nối.
+
+## Migration Render và GitHub Actions
+
+- Trên máy cá nhân, xác nhận đích trong `.env`, kiểm tra bản sao lưu nếu DB có dữ liệu, rồi chạy `npm.cmd run db:default`. Dùng `npm.cmd run db:verify` để chỉ kiểm tra DB. Hai lệnh cần Prisma Client đã tạo bằng `npm.cmd ci`.
+- Sau khi push workflow lên GitHub, tạo Environment tên `render` trong Settings → Environments, giới hạn nhánh triển khai ở `main`. Đặt secret `DATABASE_URL` của environment bằng External Database URL có `sslmode=verify-full`. Cấu hình reviewer nếu cần. Không đưa URL vào YAML hoặc input. Runner cần có quyền kết nối tới Render.
+- Pull request và push vào main chỉ kiểm tra trên PostgreSQL tạm. Để nâng cấp DB chung, xác nhận đúng đích và backup, vào Actions → Database → Run workflow, chọn main và bật `migrate_render`. Migration credentials_auth xóa phiên cũ nếu chưa áp dụng. Không bật tùy chọn này nếu chỉ muốn kiểm tra CI.
+- Khi thay DB, cập nhật riêng URL ở môi trường chạy ứng dụng và secret GitHub. Workflow không triển khai web, không chuyển dữ liệu cũ và không tạo tài khoản. Sau khi ứng dụng nạp lại cấu hình, kiểm tra `/api/v1/products` và `/api/v1/session` trả 200.

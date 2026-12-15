@@ -1,0 +1,79 @@
+name: Database
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      migrate_render:
+        description: Apply pending migrations to Render after checking target and backup
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: rental_ci
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rental_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:${{ github.run_id }}@127.0.0.1:5432/rental_ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run db:validate
+      - run: npm run db:default
+      - name: Verify repeat deployment
+        run: npm run db:default
+      - run: npm run build
+      - run: npm run test:smoke -- --database
+        env:
+          RENTAL_TEST_DATABASE_URL: ${{ env.DATABASE_URL }}
+
+  render:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.migrate_render
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: render
+    concurrency: render-database
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Apply and verify Render migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node -e '
+            let url;
+            try { url = new URL(process.env.DATABASE_URL); } catch { process.exit(1); }
+            if (!["postgres:", "postgresql:"].includes(url.protocol) ||
+                !url.hostname.endsWith(".render.com") ||
+                url.search !== "?sslmode=verify-full") {
+              console.error("Expected Render external URL with sslmode=verify-full");
+              process.exit(1);
+            }'
+          npm run db:default

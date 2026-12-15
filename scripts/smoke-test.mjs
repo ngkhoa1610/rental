@@ -5,6 +5,22 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 
+const checkDatabase = process.argv.includes("--database");
+const databaseUrl = checkDatabase ? process.env.RENTAL_TEST_DATABASE_URL : "";
+if (checkDatabase) {
+  assert.ok(
+    databaseUrl,
+    "Set RENTAL_TEST_DATABASE_URL for isolated smoke tests",
+  );
+  const target = new URL(databaseUrl);
+  assert.ok(
+    target.protocol === "postgresql:" &&
+      target.hostname === "127.0.0.1" &&
+      target.pathname === "/rental_ci" &&
+      !target.search,
+    "Database smoke tests require the local rental_ci fixture",
+  );
+}
 const socket = createServer();
 socket.listen(0, "127.0.0.1");
 await once(socket, "listening");
@@ -24,7 +40,11 @@ const server = spawn(
     String(port),
   ],
   {
-    env: { ...process.env, DATABASE_URL: "", NEXT_TELEMETRY_DISABLED: "1" },
+    env: {
+      ...process.env,
+      DATABASE_URL: databaseUrl,
+      NEXT_TELEMETRY_DISABLED: "1",
+    },
     stdio: ["ignore", "pipe", "pipe"],
   },
 );
@@ -66,6 +86,21 @@ try {
     await delay(150);
   }
   assert.ok(ready, `Production server did not become ready:\n${logs}`);
+
+  if (checkDatabase) {
+    for (const path of ["/api/v1/session", "/api/v1/products"]) {
+      const { response, html } = await readPage(path);
+      assert.equal(response.status, 200, path);
+      const { data } = JSON.parse(html);
+      if (path.endsWith("/session")) {
+        assert.equal(data.profile, null);
+        assert.equal(data.csrfToken, null);
+      } else {
+        assert.deepEqual(data, []);
+      }
+      pass(`fresh database: ${path}`);
+    }
+  }
 
   for (const path of ["/api/auth/session", "/api/admin/auth/session"]) {
     const response = await fetch(`${origin}${path}`);
