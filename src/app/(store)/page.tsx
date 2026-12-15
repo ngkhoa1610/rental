@@ -1,16 +1,16 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { ArrowDown, ArrowRight, CalendarCheck, CalendarDays, Shirt, TicketPercent } from "lucide-react";
+import { FiveNoPolicySection } from "@/components/store/five-no-policy";
+import { HeroCarousel } from "@/components/store/hero-carousel";
 import {
   HomeRentalOffers,
   HomeRentalProcess,
 } from "@/components/store/home-rental-policy";
 import { T } from "@/components/store/language-provider";
 import { RentalFaq } from "@/components/store/rental-faq";
-import { HeroCarousel } from "@/components/store/hero-carousel";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
-import { FiveNoPolicySection } from "@/components/store/five-no-policy";
+import { ArrowRight, Shirt, TicketPercent } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Elmee — Thuê trang phục cho dịp của bạn",
@@ -24,12 +24,12 @@ export default function HomePage() {
     !process.env.DATABASE_URL?.trim()
   )
     redirect("/layout-preview");
-const heroCategories = [
-  "ÁO DÀI",
-  "VÁY TIỆC",
-  "ĐỒ ĐI BIỂN",
-  "ĐỒ TỐT NGHIỆP",
-] as const;
+  const heroCategories = [
+    "ÁO DÀI",
+    "VÁY TIỆC",
+    "ĐỒ ĐI BIỂN",
+    "ĐỒ TỐT NGHIỆP",
+  ] as const;
   return (
     <div className="store-home store-landing">
       <div className="store-landing-intro">
@@ -64,7 +64,7 @@ const heroCategories = [
 
             {/* BOT: Cụm nút hành động */}
             <div className="store-landing-copy-bot">
-                <div className="store-landing-actions">
+              <div className="store-landing-actions">
                 <Link href="/catalog" className="home-cta">
                   <span>Lướt xem tủ đồ</span>
                   <Shirt className="w-4 h-4 shrink-0" aria-hidden="true" />

@@ -153,16 +153,15 @@
   }
 
   /* Logo & chữ thương hiệu dùng chung cho cả Header và Footer */
-  & .home-footer .store-header-emblem,
-  & .home-footer .group:hover .store-header-emblem {
+  & :is(.home-header, .home-footer) .store-header-emblem,
+  & :is(.home-header, .home-footer) .group:hover .store-header-emblem {
     background: transparent;
     border: 0;
     box-shadow: none;
   }
 
-  & :is(.home-header, .home-footer) .group:hover .store-header-emblem {
-    background: #fffaf0;
-    border-color: color-mix(in srgb, #ffffff 55%, transparent);
+  & :is(.home-header, .home-footer) .group:hover .store-header-logo {
+    background-color: #ffe9ae;
   }
 
   & :is(.home-header, .home-footer) :is(

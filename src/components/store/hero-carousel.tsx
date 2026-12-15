@@ -97,7 +97,7 @@ export function HeroCarousel() {
 
       <div className="store-hero-frame" aria-hidden="true" />
 
-      <div className="store-hero-card" aria-hidden="true">
+      <div className="store-hero-card">
         <div key={index} className="store-hero-info">
           <div className="store-hero-card-head">
             <p className="store-hero-look-name">{t(activeLook.label)}</p>
@@ -118,10 +118,15 @@ export function HeroCarousel() {
           </div>
         </div>
 
-        <div className="store-hero-progress">
+        <div className="store-hero-progress" role="tablist" aria-label="Chọn mẫu trang phục">
           {looks.map((look, i) => (
-            <span
+            <button
               key={look.image}
+              type="button"
+              role="tab"
+              aria-selected={i === index}
+              aria-label={`Xem mẫu ${t(look.label)}`}
+              onClick={() => setIndex(i)}
               className="store-hero-progress-segment"
               data-state={
                 i < index ? "done" : i === index ? "active" : "upcoming"
@@ -132,7 +137,7 @@ export function HeroCarousel() {
                 className="store-hero-progress-fill"
                 style={{ animationDuration: `${SLIDE_DURATION_MS}ms` }}
               />
-            </span>
+            </button>
           ))}
         </div>
       </div>
