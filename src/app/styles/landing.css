@@ -85,10 +85,8 @@
 @utility store-landing-section-reveal {
   @apply w-full;
 
-  & > section:not(.store-landing-promos) {
-    min-height: clamp(26rem, 44vw, 35rem);
-    padding-block: clamp(3.5rem, 6vw, 5.25rem);
-    background-color: color-mix(in srgb, var(--surface) 94%, var(--secondary));
+ & > section {
+    border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
   }
 }
 /* ==================== SECTION 1: HERO ==================== */
@@ -137,11 +135,8 @@
 @utility store-landing-hero {
   @apply grid border-b;
   border-color: color-mix(in srgb, var(--border) 80%, transparent);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--surface) 94%, transparent) 0%,
-    color-mix(in srgb, var(--secondary) 88%, transparent) 100%
-  );
+  background: var(--store-paper-background, #faf7f2);
+  color: var(--foreground);
 
   @media (min-width: 1024px) {
     grid-template-columns: minmax(0, 0.855fr) minmax(0, 1.08fr);
@@ -637,11 +632,8 @@
 
 /* ==================== SECTION 2: RENTAL PROCESS ==================== */
 @utility store-landing-process {
-  background: color-mix(
-    in srgb,
-    color-mix(in srgb, var(--secondary) 78%, var(--accent)) 84%,
-    transparent
-  );
+  background: var(--card, #fffefb);
+  color: var(--foreground);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 
   & .store-section-heading {
@@ -721,7 +713,8 @@
 /* ==================== SECTION 3: FAQ ==================== */
 @utility store-landing-faq {
  @apply grid gap-[clamp(1.75rem,4vw,3.5rem)] items-center content-center;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  background: var(--store-surface-linen, #f3ede4);
+  color: var(--foreground);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 
   @media (min-width: 1024px) {
@@ -831,20 +824,21 @@
 
 @utility store-landing-feature {
   @apply py-[clamp(2.25rem,5vw,4.5rem)] px-(--store-landing-inset) flex flex-col justify-center text-primary-foreground;
-  background:
-    radial-gradient(
-      circle at 18% 18%,
-      color-mix(in srgb, #ffffff 12%, transparent) 0%,
-      transparent 55%
-    ),
-    linear-gradient(
-      160deg,
-      var(--primary) 0%,
-      color-mix(in srgb, var(--primary) 76%, black) 100%
-    );
+  @apply py-[clamp(2.25rem,5vw,4.5rem)] px-(--store-landing-inset) flex flex-col justify-center;
+  background: linear-gradient(
+    160deg,
+    var(--store-surface-sand, #ebe1d4) 0%,
+    #e4d8c8 100%
+  );
+  color: var(--foreground);
+
+  & h2 {
+    color: var(--primary);
+  }
 
   & p {
-    @apply mt-3 max-w-[30ch] text-[0.98rem] leading-[1.7] opacity-90;
+    @apply mt-3 max-w-[30ch] text-[0.98rem] leading-[1.7];
+    color: var(--muted-foreground);
     padding-inline-start: var(--store-landing-text-indent);
   }
 
@@ -855,11 +849,11 @@
 
 @utility store-landing-feature-rule {
   @apply block w-10 h-[2px] mb-5 rounded-full;
-  background: color-mix(in srgb, var(--primary-foreground) 55%, transparent);
+  background: color-mix(in srgb, var(--primary) 65%, transparent);
 }
 
 @utility store-landing-offers {
-  background: color-mix(in srgb, var(--card) 94%, transparent);
+  background: var(--card, #fffefb);
   @apply py-[clamp(2.25rem,4.5vw,4rem)] px-(--store-landing-inset) flex flex-col justify-center;
 
   & ul {
@@ -882,7 +876,7 @@
   }
 
   &:not(:last-child) {
-    border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
   }
 
   &:last-child {
@@ -890,31 +884,20 @@
   }
 
   &[data-featured="true"] h3 {
-    @apply text-primary;
+    color: var(--primary);
   }
 
   & p {
-    @apply mt-1.5 mb-0 text-muted-foreground text-[0.875rem] leading-[1.68] wrap-anywhere;
-  }
-}
-
-@utility store-landing-offer-head {
-  @apply flex flex-wrap items-center justify-between gap-2.5;
-
-  & h3 {
-    @apply inline-flex items-center gap-2 text-[0.98rem] font-[650] leading-[1.4] text-foreground;
-
-    & svg {
-      @apply w-[17px] h-[17px] shrink-0 text-primary;
-    }
+    @apply mt-1.5 mb-0 text-[0.875rem] leading-[1.68] wrap-anywhere;
+    color: var(--muted-foreground);
   }
 }
 
 @utility store-landing-offer-badge {
   @apply inline-flex items-center shrink-0 py-1 px-2.5 rounded-full text-[0.72rem] font-bold tracking-[0.04em] tabular-nums;
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  background: var(--store-primary-soft, #f6ebe8);
   color: var(--primary);
-  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
 
   [data-featured="true"] & {
     background: var(--primary);
@@ -948,7 +931,8 @@
 @utility store-landing-five-no {
   @apply grid gap-[clamp(1.75rem,3.5vw,3.25rem)] items-stretch px-(--store-landing-inset);
   padding-block: clamp(3.5rem, 6vw, 5.25rem);
-  background: color-mix(in srgb, var(--surface) 95%, var(--secondary));
+  background: var(--store-surface-linen, #f3ede4);
+  color: var(--foreground);
   border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
 

@@ -106,75 +106,184 @@
 
 @utility store-theme {
   @apply bg-(color:--store-paper-background);
+--store-paper-background: #faf7f2;
+  --store-surface-linen: #f3ede4;
+  --store-surface-sand: #ebe1d4;
+  --store-primary-soft: #f6ebe8;
 
+  --background: #faf7f2;
+  --card: #fffefb;
+  --muted: #f3ede4;
+  --foreground: #1f1918;
+  --muted-foreground: #5e524e;
+  --border: #e3d9ce;
+
+  /* Giữ đỏ đô làm điểm nhấn chính */
+  --primary: #660000;
+  --primary-foreground: #fffaf0;
+
+  @apply bg-(color:--store-paper-background) text-foreground;
+  /* ==================== HEADER & FOOTER: ĐỒNG BỘ ĐỎ ĐÔ ==================== */
+  & :is(.home-header, .home-footer, .home-mobile-nav) {
+    --chrome-bg: var(--primary);
+    --chrome-bg-deep: color-mix(in srgb, var(--primary) 86%, black);
+    --chrome-fg: #fffaf0;
+    --chrome-muted: #efdbd5;
+    --chrome-border: color-mix(in srgb, #fffaf0 18%, transparent);
+    --ring: #ffe9ae;
+  }
+
+  /* ----- HEADER ----- */
   & .home-header {
-    background: color-mix(in srgb, #f6ebe6 84%, transparent);
-    border-bottom-color: color-mix(in srgb, #d6bcb6 75%, transparent);
+    background: color-mix(in srgb, var(--chrome-bg) 94%, transparent);
+    border-bottom-color: var(--chrome-border);
+    color: var(--chrome-fg);
   }
 
   & .home-header[data-scrolled="true"] {
-    background: color-mix(in srgb, #fcf6f2 93%, transparent);
-    border-bottom-color: #d6bcb6;
-  }
-
-  & .home-mobile-nav {
-    background: color-mix(in srgb, #f8efea 92%, transparent);
-    border-top-color: #d6bcb6;
+    background: color-mix(in srgb, var(--chrome-bg-deep) 96%, transparent);
+    border-bottom-color: color-mix(in srgb, #fffaf0 24%, transparent);
+    box-shadow:
+      0 1px 0 color-mix(in srgb, #fffaf0 8%, transparent),
+      0 12px 30px -18px color-mix(in srgb, black 45%, transparent);
   }
 
   & .store-header-brand {
     @apply min-h-[44px] gap-2;
   }
 
+  /* Logo & chữ thương hiệu dùng chung cho cả Header và Footer */
+  & .home-footer .store-header-emblem,
+  & .home-footer .group:hover .store-header-emblem {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  & :is(.home-header, .home-footer) .group:hover .store-header-emblem {
+    background: #fffaf0;
+    border-color: color-mix(in srgb, #ffffff 55%, transparent);
+  }
+
+  & :is(.home-header, .home-footer) :is(
+      .store-header-wordmark,
+      .store-header-title,
+      .store-header-name,
+      .store-header-tagline
+    ) {
+    color: var(--chrome-fg);
+  }
+
+  & :is(.home-header, .home-footer) .store-header-dash {
+    color: color-mix(in srgb, var(--chrome-fg) 55%, transparent);
+  }
+
+  & :is(.home-header, .home-footer) .store-header-subline {
+    color: var(--chrome-muted);
+  }
+
+  & :is(.home-header, .home-footer) .group:hover .store-header-subline {
+    color: var(--chrome-fg);
+  }
+
+  & :is(.home-header, .home-footer) .store-header-rule {
+    background: color-mix(in srgb, var(--chrome-fg) 45%, transparent);
+  }
+
+  & :is(.home-header, .home-footer) .group:hover .store-header-rule {
+    background: var(--chrome-fg);
+  }
+
+  /* Menu điều hướng desktop trên nền đỏ đô */
+  & .home-header .home-desktop-nav a {
+    color: var(--chrome-muted);
+
+    &::after {
+      background: var(--chrome-fg);
+    }
+  }
+
+  & .home-header .home-desktop-nav a:hover,
+  & .home-header .home-desktop-nav [aria-current="page"] {
+    color: var(--chrome-fg);
+  }
+
+  /* Nút icon hành động bên phải Header */
+  & .home-header .store-header-actions a {
+    color: var(--chrome-fg);
+    background: color-mix(in srgb, #ffffff 10%, transparent);
+    border-color: color-mix(in srgb, #ffffff 22%, transparent);
+  }
+
+  & .home-header .store-header-actions a:hover {
+    background: color-mix(in srgb, #ffffff 18%, transparent);
+    border-color: color-mix(in srgb, #ffffff 38%, transparent);
+  }
+
+  & .home-header .store-header-actions a[aria-current="page"] {
+    background: var(--chrome-fg);
+    border-color: var(--chrome-fg);
+    color: var(--primary);
+  }
+
+  & .home-header .store-header-actions .store-header-status-dot {
+    box-shadow: 0 0 0 2px var(--primary);
+  }
+
+  & .home-header .store-header-actions a[aria-current="page"] .store-header-status-dot {
+    box-shadow: 0 0 0 2px var(--chrome-fg);
+  }
+
+  /* ----- MOBILE NAV ----- */
+  & .home-mobile-nav {
+    background: color-mix(in srgb, var(--chrome-bg) 96%, transparent);
+    border-top-color: var(--chrome-border);
+  }
+
+  & .home-mobile-nav .home-mobile-bar > :is(a, button) {
+    color: var(--chrome-muted);
+
+    &::before {
+      background: var(--chrome-fg);
+    }
+  }
+
+  & .home-mobile-nav .home-mobile-bar > [aria-current="page"] {
+    color: var(--chrome-fg);
+
+    & .home-mobile-icon {
+      background: color-mix(in srgb, #ffffff 16%, transparent);
+    }
+  }
+
+  /* ----- FOOTER ----- */
   & .home-footer {
-    --background: color-mix(in srgb, var(--primary) 70%, black);
+    --background: var(--chrome-bg);
     --muted: color-mix(in srgb, var(--primary) 94%, var(--card));
-    --foreground: #fff6ee;
-    --muted-foreground: #efdbd5;
-    --ring: #ffe9ae;
-    @apply border-primary;
-    background: var(--background);
+    --foreground: var(--chrome-fg);
+    --muted-foreground: var(--chrome-muted);
+    border-top-color: var(--chrome-border);
+    background: linear-gradient(
+      180deg,
+      var(--chrome-bg) 0%,
+      var(--chrome-bg-deep) 100%
+    );
     @apply text-foreground;
   }
+
   & .home-footer .home-brand-icon {
     background: #f9e8df;
     @apply text-primary;
   }
-  & .home-footer .store-header-emblem {
-    background: #f9e8df;
-    border-color: color-mix(in srgb, #ffffff 30%, transparent);
-  }
 
-  & .home-footer :is(
-    .store-header-wordmark,
-    .store-header-title,
-    .store-header-name,
-    .store-header-tagline
-  ) {
-    color: var(--foreground);
-  }
-
-  & .home-footer .store-header-dash {
-    color: color-mix(in srgb, var(--foreground) 55%, transparent);
-  }
-
-  & .home-footer .store-header-subline {
-    color: var(--muted-foreground);
-  }
-
-  & .home-footer .group:hover .store-header-subline {
-    color: var(--foreground);
-  }
-
-  & .home-footer .store-header-rule {
-    background: color-mix(in srgb, var(--foreground) 45%, transparent);
-  }
-
-  & .home-footer .group:hover .store-header-rule {
-    background: var(--foreground);
-  }
   & .home-footer a:not(.home-brand) {
     @apply min-h-[44px];
+    color: var(--chrome-muted);
+    transition: color 0.18s ease;
+
+    &:hover {
+      color: var(--chrome-fg);
+    }
   }
   @media (max-width: 900px) {
     &:has(.store-pdp-bar) {
@@ -231,10 +340,10 @@
 
 @utility store-header-logo {
   @apply flex-none w-[29px] h-[37px];
-  background: url("../../assets/logo_main.png") center -24px / 175px auto
-    no-repeat;
-  image-rendering: -webkit-optimize-contrast;
-  transition: transform 0.2s ease;
+  background-color: #fffaf0; /* Thay bằng mã màu bạn muốn, vd: #ffe9ae */
+  -webkit-mask: url("../../assets/logo_main.png") center -24px / 175px auto no-repeat;
+  mask: url("../../assets/logo_main.png") center -24px / 175px auto no-repeat;
+  transition: transform 0.2s ease, background-color 0.2s ease;
 
   .group:hover & {
     transform: translateY(-1px);
@@ -242,21 +351,18 @@
 
   &.is-compact {
     @apply w-[29px] h-[37px];
-    background-position: center -19px;
-    background-size: 140px auto;
+    -webkit-mask-position: center -19px;
+    mask-position: center -19px;
+    -webkit-mask-size: 140px auto;
+    mask-size: 140px auto;
   }
 
   @media (max-width: 639px) {
     @apply w-[29px] h-[37px];
-    background-position: center -19px;
-    background-size: 140px auto;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-    .group:hover & {
-      transform: none;
-    }
+    -webkit-mask-position: center -19px;
+    mask-position: center -19px;
+    -webkit-mask-size: 140px auto;
+    mask-size: 140px auto;
   }
 }
 
