@@ -122,3 +122,7 @@ Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh 
 Quyết định đã duyệt và thông số ELMEE nằm trong [feature.md](feature.md#giao-diện-elmee-cho-khu-khách). Khi thiết kế thay đổi, ghi giá trị token đã xác minh, layout cần giữ, quy ước typography và component, nguồn tham chiếu, cách áp dụng, điều đã loại và điểm chưa xử lý trong tài liệu hiện có. Cách chạy kiểm tra trực quan nằm trong [setup.md](setup.md#sử-dụng-designer-agent).
 
 Tailwind CSS v4 được nạp tại root layout qua `src/app/globals.css`. Đặt utility bố cục đơn giản trong JSX. Các utility có tên trong `src/app/styles/` nhóm style dùng chung, trạng thái và breakpoint. Tailwind tạo CSS từ tên class tĩnh trong source. Nút cơ sở và form dùng layer `components` để utility tại nơi sử dụng có thể ghi đè.
+
+## Chẩn đoán API
+
+Trong môi trường dev, `src/server/http/handler.ts` phân biệt lỗi khi đọc phiên, cập nhật bộ đếm và gọi service. Tên thao tác lấy từ hợp đồng API. Phản hồi công khai vẫn qua `errorResponse`.

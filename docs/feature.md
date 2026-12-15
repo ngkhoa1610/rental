@@ -203,3 +203,9 @@ Dùng utility Tailwind cho bố cục, khoảng cách và kiểu chữ lặp l�
 UAT ở 390 px và 1440 px: mở trang chủ, danh mục, tra lịch và giao diện Admin. Kiểm tra phím Tab, vòng focus, cuộn ngang và chế độ giảm chuyển động.
 
 Phạm vi toàn bộ UI gồm layout gốc, khu khách, Admin, trang lỗi, các sheet và trang xem trước. Dùng utility trực tiếp cho phần tử và tái sử dụng các mẫu Tailwind cho nhiều nơi. Đối chiếu bố cục trước/sau trên fixture cô lập, ở 390 px và 1440 px, gồm cả menu, bảng Admin và biểu mẫu thuê.
+
+## Chẩn đoán lỗi API khi phát triển
+
+Khi đọc danh mục hoặc phiên gặp lỗi ngoài dự kiến, chỉ ghi thao tác, bước xử lý và mã lỗi đã lọc ở terminal dev. Giữ nguyên phản hồi HTTP và giới hạn yêu cầu.
+
+**UAT** Mô phỏng mất kết nối ở bước ghi bộ đếm cho cả hai GET. Kiểm tra HTTP 503, log đúng bước và không lộ URL, cookie hay chi tiết truy vấn. Khôi phục kết nối giả lập và kiểm tra HTTP 200.

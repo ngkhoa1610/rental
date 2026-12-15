@@ -289,3 +289,7 @@ Với một thay đổi giao diện sau này, mở route liên quan hoặc `/lay
 Tailwind v4 dùng plugin PostCSS trong `postcss.config.mjs`. Chạy `npm.cmd run build` để biên dịch cả các utility trong JSX và các định nghĩa `@utility` và `@apply` trong `src/app/styles/`, sau đó chạy `npm.cmd run test:smoke`.
 
 Để kiểm tra lại trên bản build mặc định bằng Chrome và fixture SQL cô lập, dùng Playwright đã cài theo mục tài khoản kiểm thử, đặt `RENTAL_BUILD_DIR=.next` và `RENTAL_TEST_DB_ENGINE=pglite` rồi chạy `npm.cmd run test:integration -- scripts/http-browser-test.mjs`. Bài kiểm tra dùng hai viewport 390 px và 1440 px, mở FAQ bằng bàn phím trong chế độ giảm chuyển động, kiểm tra sản phẩm và bố cục hàng bộ lọc Admin.
+
+## Xử lý 503 đồng thời ở products và session
+
+Xem log `[rental-api]` trong terminal dev. Nếu lỗi ở `rateLimit`, kiểm tra kết nối PostgreSQL trước khi kiểm tra quyền ghi trên `RateLimitBucket`. Nếu kết nối bị đóng trước xác thực, đối chiếu trạng thái database, External Database URL và danh sách IP được phép trong Render Dashboard. Giữ `sslmode=verify-full`. Không chạy migration để xử lý lỗi kết nối.

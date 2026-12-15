@@ -71,6 +71,8 @@ export async function handleRentalRequest(
   path: string[],
   database?: PrismaClient,
 ): Promise<Response> {
+  let operation: OperationName | undefined;
+  let stage = "database";
   try {
     const relative = "/" + path.join("/");
     const scope =
@@ -115,14 +117,17 @@ export async function handleRentalRequest(
         {},
         503,
       );
+    operation = found[0];
     const db = database ?? getDatabase();
-    const [operation] = found;
+    stage = "sessionContext";
     const context = await sessionContext(db, request, scope);
     if (request.method !== "GET") {
       verifyOrigin(request);
       if (operation !== "availability.quote") verifyCsrf(request, context);
     }
+    stage = "rateLimit";
     await rateLimit(db, request, context, operation);
+    stage = "input";
     let input: unknown;
     if (request.method === "GET") {
       const search = new URL(request.url).searchParams;
@@ -144,6 +149,7 @@ export async function handleRentalRequest(
         input = { ...input, idempotencyKey: key };
     }
     const validated = parseInput(operation, input);
+    stage = "service";
     const data = await createServiceApi(db, context).call(operation, validated);
     if (operation === "session.logout")
       return new Response(null, {
@@ -156,6 +162,22 @@ export async function handleRentalRequest(
     if (data === undefined) return new Response(null, { status: 204, headers });
     return Response.json({ data }, { headers });
   } catch (error) {
+    if (
+      process.env.NODE_ENV === "development" &&
+      operation &&
+      !(error instanceof ApiError)
+    ) {
+      // Never log request data, driver messages, stacks or Prisma metadata.
+      const code =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        /^P\d{4}$/.test(error.code)
+          ? error.code
+          : error instanceof Error &&
+              error.message.includes("Connection terminated unexpectedly")
+            ? "CONNECTION_TERMINATED"
+            : "UNEXPECTED";
+      console.error("[rental-api]", { operation, stage, code });
+    }
     return errorResponse(error);
   }
 }
