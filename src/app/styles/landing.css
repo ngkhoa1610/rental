@@ -763,6 +763,17 @@
   }
 }
 
+@keyframes store-policy-title-in {
+  from {
+    transform: translateX(-28px);
+    clip-path: inset(-0.25em 100% -0.25em 0);
+  }
+  to {
+    transform: translateX(0);
+    clip-path: inset(-0.25em -0.1em);
+  }
+}
+
 @keyframes store-policy-copy-in {
   from {
     opacity: 0;
@@ -777,7 +788,8 @@
   @media (prefers-reduced-motion: no-preference) {
     &:has(.store-landing-accent-line[data-visible="true"]) {
       & > h2 {
-        animation: store-policy-copy-in 800ms var(--accent-ease) 120ms backwards;
+        animation: store-policy-title-in 800ms var(--accent-ease) 120ms
+          backwards;
       }
 
       & > p {

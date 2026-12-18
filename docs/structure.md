@@ -151,4 +151,4 @@ Tiêu đề quy trình thuê và dòng phụ hero dùng chung quy tắc in hoa v
 
 `vi.json` lưu điểm xuống dòng của tiêu đề FAQ. `FaqText` tách riêng tên Elmee để áp dụng ánh sáng trong tiêu đề.
 
-`LandingAccentLine` theo dõi từng đường nhấn bằng `IntersectionObserver`. Trong `landing.css`, nhãn Chính sách dùng chung trạng thái và thời gian chuyển động với đường nhấn. Quãng đường di chuyển bằng chiều rộng hàng trừ chiều rộng nhãn và khoảng cách giữa hai phần. Khi đường nhấn có `data-visible="true"`, tiêu đề và mô tả dùng `store-policy-copy-in` trong 800 ms với độ trễ tương ứng 120 ms và 240 ms. Cả cụm dùng chung `--accent-ease`.
+`LandingAccentLine` theo dõi từng đường nhấn bằng `IntersectionObserver`. Trong `landing.css`, nhãn Chính sách dùng chung trạng thái và thời gian chuyển động với đường nhấn. Quãng đường di chuyển bằng chiều rộng hàng trừ chiều rộng nhãn và khoảng cách giữa hai phần. Khi đường nhấn có `data-visible="true"`, tiêu đề dùng `store-policy-title-in` để trượt vào 28 px và mở vùng hiển thị từ trái sang phải. Mô tả dùng `store-policy-copy-in`. Cả hai chạy trong 800 ms, lần lượt trễ 120 ms và 240 ms. Cả cụm dùng chung `--accent-ease`.
