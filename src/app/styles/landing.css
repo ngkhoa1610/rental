@@ -96,6 +96,8 @@
   );
   --store-landing-text-indent: 0.25rem;
   --store-landing-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  --store-landing-column-gap: clamp(2.5rem, 5vw, 5rem);
+  --store-landing-text-inset: 2rem;
   --accent-ease: cubic-bezier(0.22, 0.65, 0.32, 1);
   --accent-intro: 900ms var(--accent-ease);
   --store-landing-section-padding: clamp(3rem, 6vw, 5.5rem);
@@ -123,6 +125,27 @@
 
   & :is(.store-landing-process, .store-landing-faq) {
     @apply py-(--store-landing-section-padding) px-(--store-landing-inset);
+  }
+
+  @media (min-width: 1024px) {
+    & :is(.store-landing-five-no, .store-landing-faq, .store-landing-promos) {
+      grid-template-columns: var(--store-landing-columns);
+      column-gap: 0;
+      padding-inline: 0;
+    }
+
+    & :is(.store-landing-five-no, .store-landing-faq) {
+      align-items: center;
+
+      & > :first-child {
+        margin-inline: var(--store-landing-inset)
+          var(--store-landing-column-gap);
+      }
+
+      & > :last-child {
+        margin-inline-end: var(--store-landing-inset);
+      }
+    }
   }
 
   & :is(.store-landing-process, .store-landing-faq, .store-landing-feature) h2 {
@@ -299,7 +322,7 @@
 
   @media (min-width: 1024px) {
     @apply h-full;
-    padding-inline-end: clamp(2.5rem, 5vw, 5rem);
+    padding-inline-end: var(--store-landing-column-gap);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -621,7 +644,7 @@
 
 /* Editorial dark-scrim caption over fashion photography */
 @utility store-hero-card {
-  @apply absolute inset-x-0 bottom-0 z-2 flex flex-col gap-3 px-8 pb-7 pt-28;
+  @apply absolute inset-x-0 bottom-0 z-2 flex flex-col gap-3 px-(--store-landing-text-inset) pb-7 pt-28;
   color: #fffaf0;
   background: linear-gradient(
     to top,
@@ -753,21 +776,6 @@
     @apply mt-0 max-w-full text-foreground leading-[1.2] tracking-normal;
     font-size: min(9.85cqi, clamp(1.85rem, 3.2vw, 2.75rem));
   }
-
-  @media (min-width: 1024px) {
-    grid-template-columns: var(--store-landing-columns);
-    column-gap: 0;
-    padding-inline: 0;
-    align-items: center;
-
-    & > .store-landing-five-no-aside {
-      margin-inline: var(--store-landing-inset) clamp(2.5rem, 5vw, 5rem);
-    }
-
-    & > .store-landing-five-no-list {
-      margin-inline-end: var(--store-landing-inset);
-    }
-  }
 }
 
 @utility store-landing-five-no-aside {
@@ -855,6 +863,14 @@
 
   @media (min-width: 640px) {
     grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  }
+
+  @media (min-width: 1024px) {
+    /* Offset the original 2.5rem number column and 1.25rem gap as a pair. */
+    & > :is(.store-landing-five-no-num, .store-landing-five-no-body) {
+      position: relative;
+      inset-inline-start: calc(var(--store-landing-text-inset) - 3.75rem);
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -1007,11 +1023,6 @@
   background: var(--store-surface-linen, #f3ede4);
   color: var(--foreground);
 
-  @media (min-width: 1024px) {
-    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
-    align-items: center;
-  }
-
   & .store-faq-list {
     @apply flex flex-col;
     border-top: 1px solid var(--store-landing-hairline);
@@ -1058,6 +1069,18 @@
   & .store-faq-list details > :not(summary) {
     @apply m-0 mb-5 pl-4 text-[0.9rem] leading-[1.75] text-muted-foreground;
     border-left: 1.5px solid var(--primary);
+  }
+
+  @media (min-width: 1024px) {
+    & .store-faq-list summary,
+    & .store-faq-list details > p {
+      padding-inline-start: var(--store-landing-text-inset);
+    }
+
+    & .store-faq-list details > p {
+      border-left: 0;
+      box-shadow: inset 1.5px 0 var(--primary);
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -1118,10 +1141,6 @@
   @apply grid grid-cols-1;
   background: var(--card, #fffefb);
   color: var(--foreground);
-
-  @media (min-width: 1024px) {
-    grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr);
-  }
 }
 
 @utility store-landing-feature {
@@ -1139,7 +1158,7 @@
   }
 
   @media (min-width: 1024px) {
-    padding-inline-end: clamp(2.5rem, 4.5vw, 4.5rem);
+    padding-inline-end: var(--store-landing-column-gap);
   }
 }
 
@@ -1188,8 +1207,12 @@
   }
 
   @media (min-width: 1024px) {
-    padding-inline-start: clamp(2.5rem, 5vw, 4.5rem);
-    border-inline-start: 1px solid var(--store-landing-hairline);
+    padding-inline-start: var(--store-landing-text-inset);
+    box-shadow: inset 1px 0 var(--store-landing-hairline);
+
+    & .store-landing-offer-head h3 svg {
+      margin-inline-start: calc(-17px - 0.625rem);
+    }
   }
 }
 

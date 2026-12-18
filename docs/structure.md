@@ -141,7 +141,7 @@ Trong trang chủ, `landing.css` giới hạn Sofia Sans VN Bold cho tiêu đề
 
 `theme.css` đồng bộ màu và chuyển động của biểu tượng và chữ trên liên kết `store-header-brand` ở đầu và cuối trang.
 
-Từ 1024 px, hero và Chính sách dùng chung `--store-landing-columns` theo tỷ lệ 45/55 trên toàn chiều rộng. Lề của Chính sách nằm trong từng cột. Trong `landing.css`, hàng nhãn Chính sách và đường nhấn Ưu đãi rộng 95% cột tương ứng. Đường Chính sách chiếm phần còn lại cạnh nhãn. Khối giới thiệu chính sách căn trái, lưới chính sách căn số và biểu tượng giữa khối nội dung, bỏ cột biểu tượng trên điện thoại.
+Từ 1024 px, hero, Chính sách, FAQ và Ưu đãi dùng `--store-landing-columns` theo tỷ lệ 45/55. Mốc chữ bên phải cách mép cột `--store-landing-text-inset` (2 rem), bằng lề chữ trên ảnh hero. Số và nội dung Chính sách dịch cùng nhau, giữ nguyên cột số 2,5 rem và khoảng cách 1,25 rem. `--store-landing-column-gap` giữ khoảng trống ở cuối cột trái. Trong `landing.css`, hàng nhãn Chính sách và đường nhấn Ưu đãi rộng 95% cột tương ứng. Đường Chính sách chiếm phần còn lại cạnh nhãn. Khối giới thiệu chính sách căn trái, lưới chính sách căn số và biểu tượng giữa khối nội dung, bỏ cột biểu tượng trên điện thoại.
 
 Tiêu đề Chính sách dùng cỡ chữ theo chiều rộng cột. Khi Sofia Sans VN chưa tải, trình duyệt ưu tiên Arial Bold cục bộ với `size-adjust: 88%`. Tiêu đề có thể xuống dòng nếu font dự phòng quá rộng.
 
