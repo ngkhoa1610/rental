@@ -865,14 +865,6 @@
     grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   }
 
-  @media (min-width: 1024px) {
-    /* Offset the original 2.5rem number column and 1.25rem gap as a pair. */
-    & > :is(.store-landing-five-no-num, .store-landing-five-no-body) {
-      position: relative;
-      inset-inline-start: calc(var(--store-landing-text-inset) - 3.75rem);
-    }
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     &[data-visible="false"] {
       opacity: 0;
