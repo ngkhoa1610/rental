@@ -25,7 +25,7 @@ export function FiveNoPolicyList({ children }: { children: ReactNode }) {
           target.style.setProperty("--row-delay", `${start - now}ms`);
           target.dataset.visible = "true";
           observer.unobserve(target);
-          nextStart = start + 130;
+          nextStart = start + 100;
         }
       },
       { threshold },

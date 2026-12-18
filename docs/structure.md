@@ -145,7 +145,7 @@ Trong `landing.css`, hàng nhãn Chính sách và đường nhấn Ưu đãi r�
 
 Tiêu đề Chính sách dùng cỡ chữ theo chiều rộng cột. Khi Sofia Sans VN chưa tải, trình duyệt ưu tiên Arial Bold cục bộ với `size-adjust: 88%`. Tiêu đề có thể xuống dòng nếu font dự phòng quá rộng.
 
-`FiveNoPolicyList` dùng một `IntersectionObserver` cho năm dòng do server dựng. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 130 ms giữa các lần bắt đầu. Trong `landing.css`, `store-five-no-in` đưa cả dòng lên 18 px trong 740 ms khi người dùng cho phép chuyển động.
+`FiveNoPolicyList` dùng một `IntersectionObserver` cho năm dòng do server dựng. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 100 ms giữa các lần bắt đầu. Tiêu đề và từng dòng dùng chung `--policy-start` (160 ms) và `--policy-duration` (750 ms). Mỗi dòng trượt lên 18 px.
 
 Tiêu đề quy trình thuê và dòng phụ hero dùng chung quy tắc in hoa và giãn chữ trong `landing.css`.
 

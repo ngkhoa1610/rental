@@ -234,7 +234,7 @@ Hàng “Cam kết từ Elmee” và đường nhấn Ưu đãi chiếm 95% chi�
 
 Trong cột giới thiệu Chính sách, tiêu đề mở từ trái sang phải theo đường nhấn, mô tả trượt nhẹ từ trái vào và hiện dần. Tiêu đề hiện trong 750 ms, mô tả trong 950 ms. Mô tả bắt đầu sau tiêu đề 200 ms. Cuộn đến khối này, kiểm tra tiêu đề hiện trước mô tả, cả hai dừng đúng lề trái và giữ nguyên khi cuộn trở lại. Khi giảm chuyển động, chữ hiện ngay.
 
-Các dòng 01–05 hiện dần từ dưới lên khi vào màn hình. Khi cuộn nhanh để thấy nhiều dòng cùng lúc, kiểm tra các dòng bắt đầu cách nhau 130 ms theo thứ tự. Khi cuộn chậm trên điện thoại, mỗi dòng chờ đến lúc vào màn hình. Cuộn lại để xác nhận hiệu ứng chỉ chạy một lần. Khi giảm chuyển động, danh sách hiện ngay.
+Các dòng 01–05 hiện dần từ dưới lên khi vào màn hình. Khi cả khối vào màn hình cùng lúc, kiểm tra dòng 01 bắt đầu cùng tiêu đề, các dòng kế tiếp cách nhau 100 ms và dòng 05 kết thúc cùng mô tả. Khi cuộn chậm trên điện thoại, mỗi dòng chờ đến lúc vào màn hình. Cuộn lại để xác nhận hiệu ứng chỉ chạy một lần. Khi giảm chuyển động, danh sách hiện ngay.
 
 Dùng Bold cho bốn tiêu đề phần, tên danh mục, dòng phụ dưới ELMEE, nhãn Cam kết từ Elmee, tiêu đề cấp ba của chính sách, quy trình và ưu đãi, cùng câu hỏi FAQ. Tiêu đề chính sách và tên Elmee trong tiêu đề FAQ dùng Sofia Sans VN. Chỉ ELMEE ở hero, dòng trên logo và chữ Nàng ở FAQ dùng Funky Bird. Giữ nguyên font hero ELMEE, logo, văn bản mô tả, câu trả lời, nút và giá.
 

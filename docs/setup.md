@@ -319,6 +319,6 @@ Kiểm tra tiêu đề CÁCH THUÊ ĐỒ và liên kết xem chính sách ở m�
 
 Kiểm tra hai dòng tiêu đề FAQ và vệt sáng trên chữ Elmee khi bật và tắt giảm chuyển động.
 
-Tải trang chủ, chờ 2 giây rồi cuộn đến Chính sách. Trên desktop, kiểm tra năm dòng hiện nối tiếp từ dưới lên. Trên điện thoại, dừng sau dòng đầu rồi cuộn tiếp để kiểm tra các dòng phía dưới vẫn có intro. Thử cuộn lại và bật giảm chuyển động.
+Tải trang chủ, chờ 2 giây rồi cuộn đến Chính sách. Trên desktop, cuộn để thấy đồng thời cả hai cột. Kiểm tra dòng 01 bắt đầu cùng tiêu đề, dòng 03 cùng mô tả và dòng 05 dừng cùng mô tả ở 1,31 giây. Trên điện thoại, dừng sau dòng đầu rồi cuộn tiếp để kiểm tra các dòng phía dưới vẫn có intro. Thử cuộn lại và bật giảm chuyển động.
 
 Trên điện thoại và máy tính, tải lại trang chủ rồi cuộn đến Chính sách và Ưu đãi. Kiểm tra chữ “Cam kết từ Elmee” di chuyển cùng đầu đường nhấn, tiêu đề hiện lần lượt từ chữ CHÍNH đến chữ KHÔNG, mô tả trượt vào và hiện dần sau tiêu đề 200 ms. Kiểm tra dấu tiếng Việt và chữ KHÔNG ở cuối dòng không bị cắt khi hiệu ứng kết thúc. Tiêu đề dừng ở 0,91 giây, đường nhấn mở hết sau 1,04 giây và mô tả dừng ở 1,31 giây. Đường Ưu đãi mở ngược chiều trong 0,9 giây. Cuộn lại để kiểm tra hiệu ứng không lặp và bật giảm chuyển động để kiểm tra chữ và đường nhấn hiện ngay.
