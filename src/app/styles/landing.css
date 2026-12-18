@@ -178,6 +178,14 @@
 @utility store-landing-section-reveal {
   @apply w-full;
 
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-reveal-state]:not([data-reveal-immediate], :focus-within):has(
+        > .store-landing-five-no
+      ) {
+      transition-duration: 480ms, 780ms;
+    }
+  }
+
   & > section {
     border-top: 1px solid var(--store-landing-hairline);
   }
@@ -732,6 +740,7 @@
 }
 
 @utility store-landing-five-no {
+  --accent-intro: 1040ms var(--accent-ease);
   @apply grid gap-[clamp(2rem,4vw,4rem)] items-start px-(--store-landing-inset);
   padding-block: var(--store-landing-section-padding);
   background: var(--store-surface-linen, #f3ede4);
@@ -768,11 +777,11 @@
   @media (prefers-reduced-motion: no-preference) {
     &:has(.store-landing-accent-line[data-visible="true"]) {
       & > h2 {
-        animation: store-policy-copy-in 700ms var(--accent-ease) 100ms backwards;
+        animation: store-policy-copy-in 800ms var(--accent-ease) 120ms backwards;
       }
 
       & > p {
-        animation: store-policy-copy-in 700ms var(--accent-ease) 200ms backwards;
+        animation: store-policy-copy-in 800ms var(--accent-ease) 240ms backwards;
       }
     }
   }
@@ -798,7 +807,7 @@
     & > [data-visible="true"] + span {
       transition:
         transform var(--accent-intro),
-        opacity 450ms ease-out;
+        opacity 520ms ease-out;
     }
   }
 }
@@ -829,7 +838,7 @@
     }
 
     &[data-visible="true"] {
-      animation: store-five-no-in 640ms var(--accent-ease) var(--row-delay)
+      animation: store-five-no-in 740ms var(--accent-ease) var(--row-delay)
         backwards;
     }
 

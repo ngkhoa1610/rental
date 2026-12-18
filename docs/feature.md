@@ -230,11 +230,11 @@ UAT ở 390, 768 và 1440 px. Kiểm tra dòng dưới logo và các tiêu đề
 
 ## Thử Sofia Sans VN cho tiêu đề trang chủ
 
-Hàng “Cam kết từ Elmee” và đường nhấn Ưu đãi chiếm 95% chiều rộng khối tiêu đề. Trong 900 ms, chữ cam kết đi theo đầu đường Chính sách từ trái sang phải, còn đường Ưu đãi mở từ phải sang trái. Cuộn đến từng khối trên màn hình hẹp và rộng, kiểm tra chữ không chồng đường và hiệu ứng không lặp khi quay lại. Khi giảm chuyển động, cả hai hiện ngay ở vị trí cuối.
+Hàng “Cam kết từ Elmee” và đường nhấn Ưu đãi chiếm 95% chiều rộng khối tiêu đề. Chữ cam kết đi theo đầu đường Chính sách từ trái sang phải trong 1.040 ms. Đường Ưu đãi vẫn mở từ phải sang trái trong 900 ms. Cuộn đến từng khối trên màn hình hẹp và rộng, kiểm tra chữ không chồng đường và hiệu ứng không lặp khi quay lại. Khi giảm chuyển động, cả hai hiện ngay ở vị trí cuối.
 
 Trong cột giới thiệu Chính sách, tiêu đề và mô tả lần lượt hiện dần từ trái sang phải cùng nhịp đường nhấn. Cuộn đến khối này, kiểm tra tiêu đề hiện trước mô tả, cả hai dừng đúng lề trái và giữ nguyên khi cuộn trở lại. Khi giảm chuyển động, chữ hiện ngay.
 
-Các dòng 01–05 hiện dần từ dưới lên khi vào màn hình. Khi cuộn nhanh để thấy nhiều dòng cùng lúc, kiểm tra các dòng bắt đầu cách nhau 110 ms theo thứ tự. Khi cuộn chậm trên điện thoại, mỗi dòng chờ đến lúc vào màn hình. Cuộn lại để xác nhận hiệu ứng chỉ chạy một lần. Khi giảm chuyển động, danh sách hiện ngay.
+Các dòng 01–05 hiện dần từ dưới lên khi vào màn hình. Khi cuộn nhanh để thấy nhiều dòng cùng lúc, kiểm tra các dòng bắt đầu cách nhau 130 ms theo thứ tự. Khi cuộn chậm trên điện thoại, mỗi dòng chờ đến lúc vào màn hình. Cuộn lại để xác nhận hiệu ứng chỉ chạy một lần. Khi giảm chuyển động, danh sách hiện ngay.
 
 Dùng Bold cho bốn tiêu đề phần, tên danh mục, dòng phụ dưới ELMEE, nhãn Cam kết từ Elmee, tiêu đề cấp ba của chính sách, quy trình và ưu đãi, cùng câu hỏi FAQ. Tiêu đề chính sách và tên Elmee trong tiêu đề FAQ dùng Sofia Sans VN. Chỉ ELMEE ở hero, dòng trên logo và chữ Nàng ở FAQ dùng Funky Bird. Giữ nguyên font hero ELMEE, logo, văn bản mô tả, câu trả lời, nút và giá.
 

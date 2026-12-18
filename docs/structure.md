@@ -145,10 +145,10 @@ Trong `landing.css`, hàng nhãn Chính sách và đường nhấn Ưu đãi r�
 
 Tiêu đề Chính sách dùng cỡ chữ theo chiều rộng cột. Khi Sofia Sans VN chưa tải, trình duyệt ưu tiên Arial Bold cục bộ với `size-adjust: 88%`. Tiêu đề có thể xuống dòng nếu font dự phòng quá rộng.
 
-`FiveNoPolicyList` dùng một `IntersectionObserver` cho năm dòng do server dựng. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 110 ms giữa các lần bắt đầu. Trong `landing.css`, `store-five-no-in` đưa cả dòng lên 18 px trong 640 ms khi người dùng cho phép chuyển động.
+`FiveNoPolicyList` dùng một `IntersectionObserver` cho năm dòng do server dựng. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 130 ms giữa các lần bắt đầu. Trong `landing.css`, `store-five-no-in` đưa cả dòng lên 18 px trong 740 ms khi người dùng cho phép chuyển động.
 
 Tiêu đề quy trình thuê và dòng phụ hero dùng chung quy tắc in hoa và giãn chữ trong `landing.css`.
 
 `vi.json` lưu điểm xuống dòng của tiêu đề FAQ. `FaqText` tách riêng tên Elmee để áp dụng ánh sáng trong tiêu đề.
 
-`LandingAccentLine` theo dõi từng đường nhấn bằng `IntersectionObserver`. Trong `landing.css`, nhãn Chính sách dùng chung trạng thái và thời gian chuyển động với đường nhấn. Quãng đường di chuyển bằng chiều rộng hàng trừ chiều rộng nhãn và khoảng cách giữa hai phần. Khi đường nhấn có `data-visible="true"`, tiêu đề và mô tả dùng `store-policy-copy-in` với độ trễ tương ứng 100 ms và 200 ms. Cả cụm dùng chung `--accent-ease`.
+`LandingAccentLine` theo dõi từng đường nhấn bằng `IntersectionObserver`. Trong `landing.css`, nhãn Chính sách dùng chung trạng thái và thời gian chuyển động với đường nhấn. Quãng đường di chuyển bằng chiều rộng hàng trừ chiều rộng nhãn và khoảng cách giữa hai phần. Khi đường nhấn có `data-visible="true"`, tiêu đề và mô tả dùng `store-policy-copy-in` trong 800 ms với độ trễ tương ứng 120 ms và 240 ms. Cả cụm dùng chung `--accent-ease`.
