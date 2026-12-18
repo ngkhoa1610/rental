@@ -23,7 +23,10 @@ export function CategoryTags({
             key={index}
             className="store-tag"
             aria-hidden="true"
-            style={{ top: lineDrop((start + index + 0.5) / lineLength) }}
+            style={{
+              top: lineDrop((start + index + 0.5) / lineLength),
+              animationDelay: `${40 + (start + index) * 10}ms`,
+            }}
           >
             <span data-letter={letter} />
           </span>

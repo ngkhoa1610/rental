@@ -134,7 +134,7 @@ Trong môi trường dev, `src/server/http/handler.ts` phân biệt lỗi khi đ
 Bản thử Funky Bird khai báo font ở `src/app/styles/theme.css` cho dòng trên logo. Trang chủ tách từng chữ ELMEE trong hero và giữ tên truy cập chung cho tiêu đề. Trong `landing.css`, các hiệu ứng `store-letter-*` dùng thứ tự chữ để đặt nhịp hiện và nghiêng. Hiệu ứng rê chuột chỉ chạy trên thiết bị có con trỏ chính xác. Font trong `landing.css` áp dụng cho ELMEE ở hero và các từ “nàng” mà `rental-faq.tsx` tách sau khi dịch, chỉ trong trang chủ.
 
 Các danh mục trong hero giữ nguyên tên cho trình đọc màn hình. Mỗi chữ hiển thị dùng hai mặt thẻ CSS và nét kẹp CSS trên dây cong `src/assets/category-line.svg`.
-`category-tags.tsx` là Server Component. CSS chỉ lật thẻ khi rê chuột và không bật giảm chuyển động.
+`category-tags.tsx` là Server Component. Vị trí ký tự trên dây xác định độ trễ intro, mỗi vị trí cách nhau 10 ms. Trong `landing.css`, `store-tag-enter` chạy trên thẻ ngoài trong 580 ms. Phần tử bên trong xử lý lật khi rê chuột. Cả hai hiệu ứng đều tắt khi giảm chuyển động.
 
 `landing.css` định nghĩa bóng chữ ELMEE và hiệu ứng cho chữ Nàng. Chỉ tiêu đề FAQ ghi đè `--store-nang-peak` để nhún rõ hơn.
 Trong trang chủ, `landing.css` giới hạn Sofia Sans VN Bold cho tiêu đề h2, tiêu đề phụ và nhãn. Trong h2, chỉ chữ Nàng dùng Funky Bird. Không áp dụng font này lên vùng nội dung cha.

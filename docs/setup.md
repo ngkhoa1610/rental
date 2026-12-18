@@ -303,7 +303,7 @@ Xem log `[rental-api]` trong terminal dev. Nếu lỗi ở `rateLimit`, kiểm t
 
 Bản thử cục bộ dùng `src/assets/FunkyBird.otf` (PERSONAL USE ONLY). Kiểm tra giấy phép web thương mại trước khi phát hành. Mở `/` và `/rental-guide` để so sánh FAQ. Tải lại trang, chờ 4 giây để xem chữ E đầu tiên nghiêng, rồi rê chuột lên từng chữ. Bật giảm chuyển động và kiểm tra lại.
 
-Ở 320 px và desktop, kiểm tra bốn tên danh mục trên cùng một dòng, các nét kẹp chạm dây và thẻ cuối không bị cắt. Rê chuột qua từng thẻ để xem mặt sau và kiểm tra chữ không bị ngược.
+Ở 320 px và desktop, tải lại trang để xem thẻ hiện lần lượt cùng ELMEE, dòng phụ, mô tả và nút. Kiểm tra bốn tên danh mục trên cùng một dòng, các nét kẹp chạm dây và thẻ cuối không bị cắt. Rê chuột trong và sau intro để xem mặt sau và kiểm tra chữ không bị ngược. Bật giảm chuyển động rồi tải lại để kiểm tra cả cụm hiện ngay.
 Bấm rồi rời chuột, kiểm tra thẻ lật về chậm hơn và không giữ mặt sau.
 
 Lướt nhanh qua hàng thẻ, mở ba câu trả lời FAQ và kiểm tra chữ Nàng đứng thẳng, không có nháy kép ở tiêu đề, sáng nhẹ, không cắt dấu. Quan sát một chu kỳ 6 giây để kiểm tra chữ ở tiêu đề nhún rõ hơn trong câu trả lời và chỉ lặp lại ở tiêu đề.

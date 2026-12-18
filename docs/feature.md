@@ -218,6 +218,8 @@ CI phải chạy được hai lần khởi tạo liên tiếp trên PostgreSQL t
 
 ## Thử font Funky Bird trên trang chủ
 
+Khi tải trang, các thẻ danh mục hiện lần lượt từ trái sang phải và khẽ đung đưa ở điểm kẹp, cùng nhịp với ELMEE và nội dung bên trái hero. Tải lại trên điện thoại và máy tính để kiểm tra intro chỉ chạy một lần, không làm xê dịch bố cục và vẫn lật được thẻ khi rê chuột. Khi bật giảm chuyển động, toàn bộ nội dung hiện ngay.
+
 Tăng nhẹ độ co giãn của ELMEE và góc nghiêng lên 3,5°. Giữ bốn tên danh mục trên một dòng, cách nhau bằng dấu chấm như cũ. Mỗi chữ cái nằm trên một thẻ viền mờ với nét kẹp ngắn trên dây võng nhẹ. Tăng chiều cao 2 px, tăng chiều rộng và khoảng cách tối đa 1 px theo chỗ trống. Rê chuột để lật riêng thẻ đó, mặt sau giữ chữ đúng chiều. Thẻ chỉ lật khi rê chuột, 100 ms khi vào và 600 ms khi rời. Bấm không đổi trạng thái hoặc chuyển trang.
 
 UAT ở 320, 390, 768 và 1440 px. Kiểm tra cả bốn tên trên một dòng, dấu tiếng Việt, khoảng cách từ và thứ tự đọc. Lướt nhanh qua nhiều chữ và kiểm tra thẻ tự lật về chậm hơn. Bấm không giữ thẻ. Kiểm tra thẻ đứng yên khi chạm hoặc giảm chuyển động.
