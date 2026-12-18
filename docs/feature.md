@@ -232,6 +232,8 @@ UAT ở 390, 768 và 1440 px. Kiểm tra dòng dưới logo và các tiêu đề
 
 Hàng “Cam kết từ Elmee” và đường nhấn Ưu đãi chiếm 95% chiều rộng khối tiêu đề. Trong 900 ms, chữ cam kết đi theo đầu đường Chính sách từ trái sang phải, còn đường Ưu đãi mở từ phải sang trái. Cuộn đến từng khối trên màn hình hẹp và rộng, kiểm tra chữ không chồng đường và hiệu ứng không lặp khi quay lại. Khi giảm chuyển động, cả hai hiện ngay ở vị trí cuối.
 
+Trong cột giới thiệu Chính sách, tiêu đề và mô tả lần lượt hiện dần từ trái sang phải cùng nhịp đường nhấn. Cuộn đến khối này, kiểm tra tiêu đề hiện trước mô tả, cả hai dừng đúng lề trái và giữ nguyên khi cuộn trở lại. Khi giảm chuyển động, chữ hiện ngay.
+
 Dùng Bold cho bốn tiêu đề phần, tên danh mục, dòng phụ dưới ELMEE, nhãn Cam kết từ Elmee, tiêu đề cấp ba của chính sách, quy trình và ưu đãi, cùng câu hỏi FAQ. Tiêu đề chính sách và tên Elmee trong tiêu đề FAQ dùng Sofia Sans VN. Chỉ ELMEE ở hero, dòng trên logo và chữ Nàng ở FAQ dùng Funky Bird. Giữ nguyên font hero ELMEE, logo, văn bản mô tả, câu trả lời, nút và giá.
 
 UAT ở 320, 390, 768, 1024 và 1440 px. Xác nhận bốn danh mục trên một dòng, đủ dấu tiếng Việt, kiểm tra riêng font của từng phần trong tiêu đề chính sách và FAQ. Mở từng câu trả lời và so sánh font nội dung trước và sau.

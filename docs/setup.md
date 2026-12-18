@@ -319,4 +319,4 @@ Kiểm tra tiêu đề CÁCH THUÊ ĐỒ và liên kết xem chính sách ở m�
 
 Kiểm tra hai dòng tiêu đề FAQ và vệt sáng trên chữ Elmee khi bật và tắt giảm chuyển động.
 
-Trên điện thoại và máy tính, tải lại trang chủ rồi cuộn đến Chính sách và Ưu đãi. Kiểm tra chữ “Cam kết từ Elmee” di chuyển cùng đầu đường nhấn, đường Ưu đãi mở ngược chiều và cả hai hiện ngay khi bật giảm chuyển động.
+Trên điện thoại và máy tính, tải lại trang chủ rồi cuộn đến Chính sách và Ưu đãi. Kiểm tra chữ “Cam kết từ Elmee” di chuyển cùng đầu đường nhấn, tiêu đề và mô tả lần lượt trượt nhẹ sang phải. Mô tả dừng khi đường nhấn mở hết. Đường Ưu đãi mở ngược chiều. Cuộn lại để kiểm tra hiệu ứng không lặp và bật giảm chuyển động để kiểm tra chữ và đường nhấn hiện ngay.
