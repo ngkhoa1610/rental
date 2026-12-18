@@ -777,11 +777,11 @@
   @media (prefers-reduced-motion: no-preference) {
     &:has(.store-landing-accent-line[data-visible="true"]) {
       & > :is(h2, p) {
-        animation: store-policy-copy-in 800ms var(--accent-ease) 120ms backwards;
+        animation: store-policy-copy-in 950ms var(--accent-ease) 160ms backwards;
       }
 
       & > p {
-        animation-delay: 240ms;
+        animation-delay: 360ms;
       }
     }
   }
