@@ -95,6 +95,7 @@
     calc((100cqw - var(--page-width, 1200px)) / 2)
   );
   --store-landing-text-indent: 0.25rem;
+  --store-landing-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   --accent-ease: cubic-bezier(0.22, 0.65, 0.32, 1);
   --accent-intro: 900ms var(--accent-ease);
   --store-landing-section-padding: clamp(3rem, 6vw, 5.5rem);
@@ -288,7 +289,7 @@
   color: var(--foreground);
 
   @media (min-width: 1024px) {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-columns: var(--store-landing-columns);
     min-height: clamp(36rem, 80svh, 48rem);
   }
 }
@@ -754,8 +755,18 @@
   }
 
   @media (min-width: 1024px) {
-    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+    grid-template-columns: var(--store-landing-columns);
+    column-gap: 0;
+    padding-inline: 0;
     align-items: center;
+
+    & > .store-landing-five-no-aside {
+      margin-inline: var(--store-landing-inset) clamp(2.5rem, 5vw, 5rem);
+    }
+
+    & > .store-landing-five-no-list {
+      margin-inline-end: var(--store-landing-inset);
+    }
   }
 }
 

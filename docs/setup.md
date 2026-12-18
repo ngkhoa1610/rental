@@ -311,7 +311,7 @@ Bản thử dùng `src/assets/sofia-sans-vn-bold.ttf`. Kiểm tra quyền sử d
 
 Kiểm tra logo đầu và cuối trang bằng chuột và Tab, cả khi bật giảm chuyển động.
 
-Kiểm tra nhãn, tiêu đề và mô tả chính sách thẳng lề trái. Hàng nhãn và đường nhấn Ưu đãi đều rộng 95% cột tương ứng. Đường Chính sách mờ ở đầu trái và cách nhãn 0,625 rem, đường Ưu đãi mờ ở đầu phải. Ở độ rộng 390 px, kiểm tra số 03 nằm giữa khối tiêu đề và mô tả và phần mô tả thẳng cột với tiêu đề.
+Kiểm tra nhãn, tiêu đề và mô tả chính sách thẳng lề trái. Ở 1024, 1280, 1440 và 1920 px, so sánh mép trái ảnh hero với đầu đường kẻ trên dòng 01. Hàng nhãn và đường nhấn Ưu đãi đều rộng 95% cột tương ứng. Đường Chính sách mờ ở đầu trái và cách nhãn 0,625 rem, đường Ưu đãi mờ ở đầu phải. Ở độ rộng 390 px, kiểm tra số 03 nằm giữa khối tiêu đề và mô tả và phần mô tả thẳng cột với tiêu đề.
 
 Ở 320 px và tại điểm chuyển sang hai cột 1024 px, chặn `sofia-sans-vn-bold.ttf` rồi tải lại trang. Kiểm tra tiêu đề Chính sách không tràn cột và trang không cuộn ngang. Bỏ chặn và tải lại để xác nhận tiêu đề vẫn trên một dòng với Sofia Sans VN.
 
