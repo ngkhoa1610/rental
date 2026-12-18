@@ -145,10 +145,10 @@ Từ 1024 px, hero, Chính sách, FAQ và Ưu đãi dùng `--store-landing-colum
 
 Tiêu đề Chính sách dùng cỡ chữ theo chiều rộng cột. Khi Sofia Sans VN chưa tải, trình duyệt ưu tiên Arial Bold cục bộ với `size-adjust: 88%`. Tiêu đề có thể xuống dòng nếu font dự phòng quá rộng.
 
-`FiveNoPolicyList` dùng một `IntersectionObserver` cho năm dòng do server dựng. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 100 ms giữa các lần bắt đầu. Tiêu đề và từng dòng dùng chung `--policy-start` (160 ms) và `--policy-duration` (750 ms). Mỗi dòng trượt lên 18 px.
+`FiveNoPolicyList` dùng một `IntersectionObserver` cho năm dòng do server dựng. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 100 ms giữa các lần bắt đầu. Tiêu đề và từng dòng dùng chung `--section-title-start` (160 ms) và `--section-title-duration` (750 ms). Mỗi dòng trượt lên 18 px.
 
-Tiêu đề quy trình thuê và dòng phụ hero dùng chung quy tắc in hoa và giãn chữ trong `landing.css`.
+Tiêu đề quy trình thuê và Chính sách dùng chung kiểu chữ và `--section-title-intro` trong `landing.css`. Quy trình thuê lấy giới hạn cỡ chữ theo chiều rộng cột Chính sách, giữ liên kết hướng dẫn bên phải và bắt đầu hiệu ứng khi `ScrollReveal` hiện phần này.
 
 `vi.json` lưu điểm xuống dòng của tiêu đề FAQ. `FaqText` tách riêng tên Elmee để áp dụng ánh sáng trong tiêu đề.
 
-`LandingAccentLine` theo dõi từng đường nhấn bằng `IntersectionObserver`. Trong `landing.css`, nhãn Chính sách dùng chung trạng thái và thời gian chuyển động với đường nhấn. Quãng đường di chuyển bằng chiều rộng hàng trừ chiều rộng nhãn và khoảng cách giữa hai phần. Khi đường nhấn có `data-visible="true"`, tiêu đề dùng `store-policy-title-in` để trượt vào 28 px và mở `clip-path` từ trái sang phải. Mô tả dùng `store-policy-copy-in` để trượt vào 14 px và hiện dần. Tiêu đề chạy trong 750 ms sau 160 ms chờ, mô tả chạy trong 950 ms sau 360 ms chờ. Cả cụm dùng chung `--accent-ease`.
+`LandingAccentLine` theo dõi từng đường nhấn bằng `IntersectionObserver`. Trong `landing.css`, nhãn Chính sách dùng chung trạng thái và thời gian chuyển động với đường nhấn. Quãng đường di chuyển bằng chiều rộng hàng trừ chiều rộng nhãn và khoảng cách giữa hai phần. Khi đường nhấn có `data-visible="true"`, tiêu đề dùng `store-section-title-in` để trượt vào 28 px và mở `clip-path` từ trái sang phải. Mô tả dùng `store-policy-copy-in` để trượt vào 14 px và hiện dần. Tiêu đề chạy trong 750 ms sau 160 ms chờ, mô tả chạy trong 950 ms sau 360 ms chờ. Cả cụm dùng chung `--accent-ease`.

@@ -100,6 +100,10 @@
   --store-landing-text-inset: 2rem;
   --accent-ease: cubic-bezier(0.22, 0.65, 0.32, 1);
   --accent-intro: 900ms var(--accent-ease);
+  --section-title-start: 160ms;
+  --section-title-duration: 750ms;
+  --section-title-intro: store-section-title-in var(--section-title-duration)
+    var(--accent-ease) var(--section-title-start) backwards;
   --store-landing-section-padding: clamp(3rem, 6vw, 5.5rem);
   --store-landing-hairline: color-mix(
     in srgb,
@@ -148,14 +152,16 @@
     }
   }
 
-  & :is(.store-landing-process, .store-landing-faq, .store-landing-feature) h2 {
+  & :is(.store-landing-faq, .store-landing-feature) h2 {
     @apply mt-0 text-foreground;
     @apply text-[clamp(1.9rem,3.4vw,2.95rem)] leading-[1.2] tracking-normal text-balance;
   }
 
-  & .store-landing-five-no h2 {
+  & :is(.store-landing-five-no, .store-landing-process) h2 {
+    @apply mt-0 max-w-full text-foreground leading-[1.2] tracking-normal uppercase;
     font-family:
       "Sofia Sans VN", "Sofia Sans VN Fallback", system-ui, sans-serif;
+    font-size: min(var(--title-limit, 9.85cqi), clamp(1.85rem, 3.2vw, 2.75rem));
   }
 
   & .store-landing-faq-intro h2 {
@@ -163,7 +169,7 @@
     white-space: pre-line;
   }
 
-  & :is(.store-landing-subtitle, .store-landing-process h2) {
+  & .store-landing-subtitle {
     text-transform: uppercase;
     letter-spacing: 0.16em;
   }
@@ -765,17 +771,10 @@
 
 @utility store-landing-five-no {
   --accent-intro: 1040ms var(--accent-ease);
-  --policy-start: 160ms;
-  --policy-duration: 750ms;
   @apply grid gap-[clamp(2rem,4vw,4rem)] items-start px-(--store-landing-inset);
   padding-block: var(--store-landing-section-padding);
   background: var(--store-surface-linen, #f3ede4);
   color: var(--foreground);
-
-  & h2 {
-    @apply mt-0 max-w-full text-foreground leading-[1.2] tracking-normal;
-    font-size: min(9.85cqi, clamp(1.85rem, 3.2vw, 2.75rem));
-  }
 }
 
 @utility store-landing-five-no-aside {
@@ -784,7 +783,7 @@
   }
 }
 
-@keyframes store-policy-title-in {
+@keyframes store-section-title-in {
   from {
     transform: translateX(-28px);
     clip-path: inset(-0.25em 100% -0.25em 0);
@@ -809,8 +808,7 @@
   @media (prefers-reduced-motion: no-preference) {
     &:has(.store-landing-accent-line[data-visible="true"]) {
       & > h2 {
-        animation: store-policy-title-in var(--policy-duration)
-          var(--accent-ease) var(--policy-start) backwards;
+        animation: var(--section-title-intro);
       }
 
       & > p {
@@ -871,8 +869,9 @@
     }
 
     &[data-visible="true"] {
-      animation: store-five-no-in var(--policy-duration) var(--accent-ease)
-        calc(var(--policy-start) + var(--row-delay)) backwards;
+      animation: store-five-no-in var(--section-title-duration)
+        var(--accent-ease) calc(var(--section-title-start) + var(--row-delay))
+        backwards;
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -930,6 +929,22 @@
 @utility store-landing-process {
   background: var(--card, #fffefb);
   color: var(--foreground);
+
+  /* Match the policy title's column while keeping the guide link on the right. */
+  --title-limit: calc((100cqw - 2 * var(--store-landing-inset)) * 0.0985);
+
+  @media (min-width: 1024px) {
+    --title-limit: calc(
+      (45cqw - var(--store-landing-inset) - var(--store-landing-column-gap)) *
+        0.0985
+    );
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal-state="visible"]:not([data-reveal-immediate]) > & h2 {
+      animation: var(--section-title-intro);
+    }
+  }
 
   & .store-section-heading {
     @apply flex flex-wrap items-end justify-between gap-4 pb-6 mb-[clamp(2rem,4vw,3.25rem)];
