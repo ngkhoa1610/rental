@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { FiveNoPolicyList } from "./five-no-policy-list";
 import { LandingAccentLine } from "./landing-accent-line";
 import { Gift, Scale, ShieldCheck, Sparkles, Truck } from "lucide-react";
 
@@ -60,16 +60,12 @@ export function FiveNoPolicySection() {
         </div>
       </div>
 
-      <ol className="store-landing-five-no-list" role="list">
-        {FIVE_NO_ITEMS.map((item, idx) => {
+      <FiveNoPolicyList>
+        {FIVE_NO_ITEMS.map((item) => {
           const Icon = item.icon;
 
           return (
-            <li
-              key={item.number}
-              style={{ "--item-index": idx } as CSSProperties}
-              className="store-landing-five-no-card"
-            >
+            <li key={item.number} className="store-landing-five-no-card">
               <span className="store-landing-five-no-num">{item.number}</span>
 
               <span className="store-landing-five-no-icon" aria-hidden="true">
@@ -83,7 +79,7 @@ export function FiveNoPolicySection() {
             </li>
           );
         })}
-      </ol>
+      </FiveNoPolicyList>
     </section>
   );
 }

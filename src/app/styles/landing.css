@@ -727,11 +727,7 @@
 @keyframes store-five-no-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(18px);
   }
 }
 
@@ -828,8 +824,14 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    animation: store-five-no-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(var(--item-index, 0) * 65ms);
+    &[data-visible="false"] {
+      opacity: 0;
+    }
+
+    &[data-visible="true"] {
+      animation: store-five-no-in 640ms var(--accent-ease) var(--row-delay)
+        backwards;
+    }
 
     @media (hover: hover) and (pointer: fine) {
       &:hover {
