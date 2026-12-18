@@ -232,7 +232,7 @@ UAT ở 390, 768 và 1440 px. Kiểm tra dòng dưới logo và các tiêu đề
 
 Hàng “Cam kết từ Elmee” và đường nhấn Ưu đãi chiếm 95% chiều rộng khối tiêu đề. Chữ cam kết đi theo đầu đường Chính sách từ trái sang phải trong 1.040 ms. Đường Ưu đãi vẫn mở từ phải sang trái trong 900 ms. Cuộn đến từng khối trên màn hình hẹp và rộng, kiểm tra chữ không chồng đường và hiệu ứng không lặp khi quay lại. Khi giảm chuyển động, cả hai hiện ngay ở vị trí cuối.
 
-Trong cột giới thiệu Chính sách, tiêu đề và mô tả cùng trượt nhẹ từ trái vào và hiện dần toàn bộ chữ. Mỗi phần hiện trong 950 ms. Mô tả bắt đầu sau tiêu đề 200 ms. Cuộn đến khối này, kiểm tra tiêu đề hiện trước mô tả, cả hai dừng đúng lề trái và giữ nguyên khi cuộn trở lại. Khi giảm chuyển động, chữ hiện ngay.
+Trong cột giới thiệu Chính sách, tiêu đề mở từ trái sang phải theo đường nhấn, mô tả trượt nhẹ từ trái vào và hiện dần. Tiêu đề hiện trong 750 ms, mô tả trong 950 ms. Mô tả bắt đầu sau tiêu đề 200 ms. Cuộn đến khối này, kiểm tra tiêu đề hiện trước mô tả, cả hai dừng đúng lề trái và giữ nguyên khi cuộn trở lại. Khi giảm chuyển động, chữ hiện ngay.
 
 Các dòng 01–05 hiện dần từ dưới lên khi vào màn hình. Khi cuộn nhanh để thấy nhiều dòng cùng lúc, kiểm tra các dòng bắt đầu cách nhau 130 ms theo thứ tự. Khi cuộn chậm trên điện thoại, mỗi dòng chờ đến lúc vào màn hình. Cuộn lại để xác nhận hiệu ứng chỉ chạy một lần. Khi giảm chuyển động, danh sách hiện ngay.
 

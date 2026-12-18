@@ -763,6 +763,17 @@
   }
 }
 
+@keyframes store-policy-title-in {
+  from {
+    transform: translateX(-28px);
+    clip-path: inset(-0.25em 100% -0.25em 0);
+  }
+  to {
+    transform: translateX(0);
+    clip-path: inset(-0.25em -0.1em);
+  }
+}
+
 @keyframes store-policy-copy-in {
   from {
     opacity: 0;
@@ -776,12 +787,13 @@
 
   @media (prefers-reduced-motion: no-preference) {
     &:has(.store-landing-accent-line[data-visible="true"]) {
-      & > :is(h2, p) {
-        animation: store-policy-copy-in 950ms var(--accent-ease) 160ms backwards;
+      & > h2 {
+        animation: store-policy-title-in 750ms var(--accent-ease) 160ms
+          backwards;
       }
 
       & > p {
-        animation-delay: 360ms;
+        animation: store-policy-copy-in 950ms var(--accent-ease) 360ms backwards;
       }
     }
   }
