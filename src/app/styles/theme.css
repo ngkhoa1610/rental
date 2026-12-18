@@ -1,4 +1,13 @@
+@font-face {
+  font-family: "Funky Bird";
+  src: url("../../assets/FunkyBird.otf") format("opentype");
+  font-display: swap;
+  /* The trial font renders a license notice in place of digits. */
+  unicode-range: U+0000-002F, U+003A-10FFFF;
+}
+
 :root {
+  --store-font-display: "Funky Bird", Georgia, serif;
   --store-paper-background: #fdfaf6;
 }
 
@@ -106,7 +115,7 @@
 
 @utility store-theme {
   @apply bg-(color:--store-paper-background);
---store-paper-background: #faf7f2;
+  --store-paper-background: #faf7f2;
   --store-surface-linen: #f3ede4;
   --store-surface-sand: #ebe1d4;
   --store-primary-soft: #f6ebe8;
@@ -150,6 +159,28 @@
 
   & .store-header-brand {
     @apply min-h-[44px] gap-2;
+
+    &:is(:hover, :focus-visible) {
+      --chrome-fg: #ffe9ae;
+      --chrome-muted: var(--chrome-fg);
+      --brand-dash: var(--chrome-fg);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      & > *,
+      & .store-header-logo,
+      & .store-header-wordmark > *,
+      & .store-header-title > * {
+        transition:
+          translate 200ms ease,
+          color 200ms ease,
+          background-color 200ms ease;
+      }
+
+      &:is(:hover, :focus-visible) > * {
+        translate: 0 -1px;
+      }
+    }
   }
 
   /* Logo & chữ thương hiệu dùng chung cho cả Header và Footer */
@@ -160,11 +191,13 @@
     box-shadow: none;
   }
 
-  & :is(.home-header, .home-footer) .group:hover .store-header-logo {
-    background-color: #ffe9ae;
+  & :is(.home-header, .home-footer) .store-header-logo {
+    background-color: var(--chrome-fg);
   }
 
-  & :is(.home-header, .home-footer) :is(
+  &
+    :is(.home-header, .home-footer)
+    :is(
       .store-header-wordmark,
       .store-header-title,
       .store-header-name,
@@ -174,15 +207,14 @@
   }
 
   & :is(.home-header, .home-footer) .store-header-dash {
-    color: color-mix(in srgb, var(--chrome-fg) 55%, transparent);
+    color: var(
+      --brand-dash,
+      color-mix(in srgb, var(--chrome-fg) 55%, transparent)
+    );
   }
 
   & :is(.home-header, .home-footer) .store-header-subline {
     color: var(--chrome-muted);
-  }
-
-  & :is(.home-header, .home-footer) .group:hover .store-header-subline {
-    color: var(--chrome-fg);
   }
 
   & :is(.home-header, .home-footer) .store-header-rule {
@@ -229,7 +261,11 @@
     box-shadow: 0 0 0 2px var(--primary);
   }
 
-  & .home-header .store-header-actions a[aria-current="page"] .store-header-status-dot {
+  &
+    .home-header
+    .store-header-actions
+    a[aria-current="page"]
+    .store-header-status-dot {
     box-shadow: 0 0 0 2px var(--chrome-fg);
   }
 
@@ -340,13 +376,9 @@
 @utility store-header-logo {
   @apply flex-none w-[29px] h-[37px];
   background-color: #fffaf0; /* Thay bằng mã màu bạn muốn, vd: #ffe9ae */
-  -webkit-mask: url("../../assets/logo_main.png") center -24px / 175px auto no-repeat;
+  -webkit-mask: url("../../assets/logo_main.png") center -24px / 175px auto
+    no-repeat;
   mask: url("../../assets/logo_main.png") center -24px / 175px auto no-repeat;
-  transition: transform 0.2s ease, background-color 0.2s ease;
-
-  .group:hover & {
-    transform: translateY(-1px);
-  }
 
   &.is-compact {
     @apply w-[29px] h-[37px];
@@ -371,10 +403,10 @@
 
 @utility store-header-title {
   @apply inline-flex items-center gap-[0.34em] leading-none text-primary;
-  font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
-  font-size: clamp(0.92rem, 1.4vw, 1.15rem);
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-family: var(--store-font-display);
+  font-size: clamp(1.1rem, 1.65vw, 1.35rem);
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
 @utility store-header-name {
@@ -395,11 +427,6 @@
   font-size: clamp(0.54rem, 0.7vw, 0.62rem);
   letter-spacing: 0.2em;
   color: color-mix(in srgb, var(--foreground) 72%, transparent);
-  transition: color 0.2s ease;
-
-  .group:hover & {
-    @apply text-primary;
-  }
 }
 
 @utility store-header-rule {

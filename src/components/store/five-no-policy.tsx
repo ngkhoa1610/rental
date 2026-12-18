@@ -1,11 +1,6 @@
 import type { CSSProperties } from "react";
-import {
-  Gift,
-  Scale,
-  ShieldCheck,
-  Sparkles,
-  Truck,
-} from "lucide-react";
+import { LandingAccentLine } from "./landing-accent-line";
+import { Gift, Scale, ShieldCheck, Sparkles, Truck } from "lucide-react";
 
 const FIVE_NO_ITEMS = [
   {
@@ -32,8 +27,7 @@ const FIVE_NO_ITEMS = [
   {
     number: "04",
     title: "Không tính tiền phụ kiện áo dài",
-    description:
-      "Thuê áo dài tại Elmee được tặng FREE 2 phụ kiện nhỏ đi kèm.",
+    description: "Thuê áo dài tại Elmee được tặng FREE 2 phụ kiện nhỏ đi kèm.",
     icon: Gift,
   },
   {
@@ -54,11 +48,14 @@ export function FiveNoPolicySection() {
     >
       <div className="store-landing-five-no-aside">
         <div className="store-landing-five-no-intro">
-          <span className="store-landing-five-no-kicker">Cam kết từ Elmee</span>
-          <h2 id="five-no-heading">ELMEE - CHÍNH SÁCH 5 KHÔNG</h2>
+          <span className="store-landing-five-no-kicker">
+            <LandingAccentLine />
+            <span>Cam kết từ Elmee</span>
+          </span>
+          <h2 id="five-no-heading">CHÍNH SÁCH 5 KHÔNG</h2>
           <p className="store-landing-five-no-lead">
-            Mỗi chiếc váy hay tà áo dài trao tay đều đi kèm sự minh bạch và thoải
-            mái để nàng an tâm diện đẹp trong mọi khoảnh khắc.
+            Mỗi chiếc váy hay tà áo dài trao tay đều đi kèm sự minh bạch và
+            thoải mái để nàng an tâm diện đẹp trong mọi khoảnh khắc.
           </p>
         </div>
       </div>

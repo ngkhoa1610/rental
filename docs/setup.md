@@ -300,3 +300,23 @@ Xem log `[rental-api]` trong terminal dev. Nếu lỗi ở `rateLimit`, kiểm t
 - Sau khi push workflow lên GitHub, tạo Environment tên `render` trong Settings → Environments, giới hạn nhánh triển khai ở `main`. Đặt secret `DATABASE_URL` của environment bằng External Database URL có `sslmode=verify-full`. Cấu hình reviewer nếu cần. Không đưa URL vào YAML hoặc input. Runner cần có quyền kết nối tới Render.
 - Pull request và push vào main chỉ kiểm tra trên PostgreSQL tạm. Để nâng cấp DB chung, xác nhận đúng đích và backup, vào Actions → Database → Run workflow, chọn main và bật `migrate_render`. Migration credentials_auth xóa phiên cũ nếu chưa áp dụng. Không bật tùy chọn này nếu chỉ muốn kiểm tra CI.
 - Khi thay DB, cập nhật riêng URL ở môi trường chạy ứng dụng và secret GitHub. Workflow không triển khai web, không chuyển dữ liệu cũ và không tạo tài khoản. Sau khi ứng dụng nạp lại cấu hình, kiểm tra `/api/v1/products` và `/api/v1/session` trả 200.
+
+Bản thử cục bộ dùng `src/assets/FunkyBird.otf` (PERSONAL USE ONLY). Kiểm tra giấy phép web thương mại trước khi phát hành. Mở `/` và `/rental-guide` để so sánh FAQ. Tải lại trang, chờ 4 giây để xem chữ E đầu tiên nghiêng, rồi rê chuột lên từng chữ. Bật giảm chuyển động và kiểm tra lại.
+
+Ở 320 px và desktop, kiểm tra bốn tên danh mục trên cùng một dòng, các nét kẹp chạm dây và thẻ cuối không bị cắt. Rê chuột qua từng thẻ để xem mặt sau và kiểm tra chữ không bị ngược.
+Bấm rồi rời chuột, kiểm tra thẻ lật về chậm hơn và không giữ mặt sau.
+
+Lướt nhanh qua hàng thẻ, mở ba câu trả lời FAQ và kiểm tra chữ Nàng đứng thẳng, không có nháy kép ở tiêu đề, sáng nhẹ, không cắt dấu. Quan sát một chu kỳ 6 giây để kiểm tra chữ ở tiêu đề nhún rõ hơn trong câu trả lời và chỉ lặp lại ở tiêu đề.
+Bản thử dùng `src/assets/sofia-sans-vn-bold.ttf`. Kiểm tra quyền sử dụng web trước khi phát hành và kiểm tra font của bốn tiêu đề phần và tiêu đề phụ so với đoạn nội dung ngay dưới. Kiểm tra tiêu đề chính sách và Elmee ở tiêu đề FAQ đều dùng Sofia Sans VN.
+
+Kiểm tra logo đầu và cuối trang bằng chuột và Tab, cả khi bật giảm chuyển động.
+
+Kiểm tra nhãn, tiêu đề và mô tả chính sách thẳng lề trái. Hàng nhãn và đường nhấn Ưu đãi đều rộng 95% cột tương ứng. Đường Chính sách mờ ở đầu trái và cách nhãn 0,625 rem, đường Ưu đãi mờ ở đầu phải. Ở độ rộng 390 px, kiểm tra số 03 nằm giữa khối tiêu đề và mô tả và phần mô tả thẳng cột với tiêu đề.
+
+Ở 320 px và tại điểm chuyển sang hai cột 1024 px, chặn `sofia-sans-vn-bold.ttf` rồi tải lại trang. Kiểm tra tiêu đề Chính sách không tràn cột và trang không cuộn ngang. Bỏ chặn và tải lại để xác nhận tiêu đề vẫn trên một dòng với Sofia Sans VN.
+
+Kiểm tra tiêu đề CÁCH THUÊ ĐỒ và liên kết xem chính sách ở màn hình hẹp và rộng.
+
+Kiểm tra hai dòng tiêu đề FAQ và vệt sáng trên chữ Elmee khi bật và tắt giảm chuyển động.
+
+Trên điện thoại và máy tính, tải lại trang chủ rồi cuộn đến Chính sách và Ưu đãi. Kiểm tra chữ “Cam kết từ Elmee” di chuyển cùng đầu đường nhấn, đường Ưu đãi mở ngược chiều và cả hai hiện ngay khi bật giảm chuyển động.

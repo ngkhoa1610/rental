@@ -1,3 +1,17 @@
+@font-face {
+  font-family: "Sofia Sans VN";
+  src: url("../../assets/sofia-sans-vn-bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sofia Sans VN Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 700;
+  size-adjust: 88%;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:has(.store-landing) {
     @apply scroll-smooth;
@@ -11,14 +25,83 @@
   }
 }
 
+@keyframes store-nang-bounce {
+  0%,
+  18%,
+  100% {
+    transform: none;
+  }
+  4% {
+    transform: scale(1.025, 0.965);
+  }
+  9% {
+    transform: var(
+      --store-nang-peak,
+      translateY(-0.065em) rotate(-2deg) scale(1.035)
+    );
+  }
+  14% {
+    transform: scale(1.01, 0.985);
+  }
+}
+
 @utility store-landing {
+  &
+    :is(
+      h2,
+      .store-landing-categories,
+      .store-landing-subtitle,
+      .store-landing-five-no-kicker,
+      .store-landing-five-no h3,
+      .store-landing-process h3,
+      .store-landing-offers h3,
+      .store-landing-faq summary
+    ) {
+    font-family: "Sofia Sans VN", system-ui, sans-serif;
+    font-weight: 700;
+  }
+
+  & .store-faq-nang {
+    font-family: var(--store-font-display);
+    font-weight: 400;
+    letter-spacing: normal;
+    display: inline-block;
+    transform-origin: center bottom;
+    font-size: 1.61em;
+    line-height: 1;
+    color: var(--primary);
+    text-shadow:
+      0 0 0.09em #fff8e8,
+      0 0 0.28em rgb(226 135 116 / 38%);
+  }
+
+  & .store-faq-list .store-faq-nang {
+    font-size: 1.45em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & .store-landing-faq-intro .store-faq-nang {
+      --store-nang-peak: translateY(-0.1em) rotate(-3deg) scale(1.05);
+      animation: store-nang-bounce 6s ease-in-out infinite;
+    }
+
+    & details[open] .store-faq-nang {
+      animation: store-nang-bounce 6s ease-in-out 150ms;
+    }
+  }
+
   --store-landing-inset: max(
     var(--page-gutter, clamp(1rem, 3vw, 2rem)),
     calc((100cqw - var(--page-width, 1200px)) / 2)
   );
   --store-landing-text-indent: 0.25rem;
+  --accent-intro: 900ms cubic-bezier(0.22, 0.65, 0.32, 1);
   --store-landing-section-padding: clamp(3rem, 6vw, 5.5rem);
-  --store-landing-hairline: color-mix(in srgb, var(--foreground) 13%, transparent);
+  --store-landing-hairline: color-mix(
+    in srgb,
+    var(--foreground) 13%,
+    transparent
+  );
 
   @apply grid gap-0 pb-0;
   background: var(--store-paper-background, #faf7f2);
@@ -42,8 +125,22 @@
 
   & :is(.store-landing-process, .store-landing-faq, .store-landing-feature) h2 {
     @apply mt-0 text-foreground;
-    font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
-    @apply text-[clamp(1.9rem,3.4vw,2.95rem)] font-normal leading-[1.12] tracking-[-0.02em] text-balance;
+    @apply text-[clamp(1.9rem,3.4vw,2.95rem)] leading-[1.2] tracking-normal text-balance;
+  }
+
+  & .store-landing-five-no h2 {
+    font-family:
+      "Sofia Sans VN", "Sofia Sans VN Fallback", system-ui, sans-serif;
+  }
+
+  & .store-landing-faq-intro h2 {
+    font-size: clamp(1.6rem, 2.85vw, 2.48rem);
+    white-space: pre-line;
+  }
+
+  & :is(.store-landing-subtitle, .store-landing-process h2) {
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -94,6 +191,40 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes store-letter-enter {
+  from {
+    opacity: 0;
+    transform: scale(1.06, 0.86);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.97, 1.07);
+  }
+  80% {
+    transform: scale(1.02, 0.975);
+  }
+}
+
+@keyframes store-letter-tilt {
+  0%,
+  6%,
+  100% {
+    rotate: 0deg;
+  }
+  3% {
+    rotate: -3.5deg;
+  }
+}
+
+@keyframes store-letter-bounce {
+  30% {
+    scale: 1.055 0.93;
+  }
+  65% {
+    scale: 0.975 1.07;
   }
 }
 
@@ -151,22 +282,38 @@
     & .store-landing-copy-top {
       animation: store-hero-enter 560ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
     }
-    & .store-landing-brand-title {
-      animation: store-hero-enter 640ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+    & .store-landing-brand-title > span {
+      display: inline-block;
+      transform-origin: 50% 84%;
+      animation:
+        store-letter-enter 680ms ease-in-out calc(100ms + var(--letter) * 90ms)
+          backwards,
+        store-letter-tilt 25s ease-in-out calc(4s + var(--letter) * 5s) infinite,
+        var(--letter-hover, none) 520ms ease-in-out;
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          --letter-hover: store-letter-bounce;
+        }
+      }
     }
     & .store-landing-subtitle {
-      animation: store-hero-enter 620ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+      animation: store-hero-enter 620ms cubic-bezier(0.22, 1, 0.36, 1) 200ms
+        both;
     }
     & .store-landing-desc {
-      animation: store-hero-enter 640ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
+      animation: store-hero-enter 640ms cubic-bezier(0.22, 1, 0.36, 1) 280ms
+        both;
     }
     & .store-landing-copy-bot {
-      animation: store-hero-enter 660ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
+      animation: store-hero-enter 660ms cubic-bezier(0.22, 1, 0.36, 1) 360ms
+        both;
     }
   }
 }
 
 @utility store-landing-copy-top {
+  container-type: inline-size;
   @apply relative pb-4 mb-[clamp(1.5rem,2.8vw,2.25rem)];
 
   &::after {
@@ -186,17 +333,94 @@
 }
 
 @utility store-landing-categories {
-  @apply flex flex-wrap items-center gap-y-1.5 gap-x-0 m-0 p-0 list-none text-[0.72rem] font-[650] uppercase text-primary;
-  letter-spacing: 0.12em;
+  @apply m-0 flex list-none items-center p-0 font-[650] text-primary;
+  --tag-extra: clamp(0.2px, (100cqi - 31.8em) / 72, 1px);
+  position: relative;
+  width: max-content;
+  font-size: min(0.72rem, 2.95cqi);
+  padding-bottom: 5px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 7px;
+    background: currentColor;
+    opacity: 0.24;
+    mask: url("../../assets/category-line.svg") center / 100% 100% no-repeat;
+  }
 
   & li {
     @apply inline-flex items-center whitespace-nowrap;
+    gap: calc(0.05em + var(--tag-extra));
   }
 
   & li:not(:last-child)::after {
     content: "·";
-    @apply mx-[clamp(0.45rem,0.8vw,0.7rem)] font-bold;
-    color: color-mix(in srgb, var(--primary) 45%, transparent);
+    margin-inline: 0.34em;
+    translate: 0 3px;
+    color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+}
+
+@utility store-tag-space {
+  width: 0.28em;
+}
+
+@utility store-tag {
+  position: relative;
+  perspective: 10em;
+  padding-block: 0.35em;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 50%;
+    width: 1px;
+    height: calc(0.35em + 3px);
+    background: currentColor;
+    opacity: 0.38;
+    border-radius: 1px;
+  }
+
+  & > span {
+    display: grid;
+    transform-style: preserve-3d;
+  }
+
+  & > span::before,
+  & > span::after {
+    content: attr(data-letter);
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    min-width: 0.6em;
+    height: calc(1.52em + 2px);
+    padding-inline: calc(0.075em + var(--tag-extra) / 2);
+    line-height: 1;
+    border-radius: 0.18em;
+    background: color-mix(in srgb, var(--primary) 3%, transparent);
+    box-shadow: inset 0 0 0 0.5px
+      color-mix(in srgb, var(--primary) 14%, transparent);
+    backface-visibility: hidden;
+  }
+
+  & > span::after {
+    transform: rotateY(180deg);
+    background: var(--primary);
+    color: #fffaf4;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    & > span {
+      transition: transform 600ms ease-in-out;
+    }
+
+    &:hover > span {
+      transform: rotateY(-180deg);
+      transition: transform 100ms cubic-bezier(0.12, 0.8, 0.32, 1);
+    }
   }
 }
 
@@ -206,19 +430,18 @@
 
 @utility store-landing-brand-title {
   @apply m-0 text-primary uppercase;
-  font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
+  font-family: var(--store-font-display);
   font-size: clamp(3.4rem, 7vw, 6.2rem);
+  text-shadow: 0 0.055em 0.105em rgb(85 12 12 / 23%);
   font-weight: 400;
   line-height: 0.92;
   letter-spacing: 0.03em;
 }
 
 @utility store-landing-subtitle {
-  @apply mt-3.5 text-foreground uppercase;
+  @apply mt-3.5 text-foreground;
   padding-inline-start: var(--store-landing-text-indent);
   font-size: clamp(0.8rem, 1.05vw, 0.92rem);
-  font-weight: 600;
-  letter-spacing: 0.16em;
   line-height: 1.5;
 }
 
@@ -254,7 +477,8 @@
 
   & .home-cta {
     @apply relative overflow-hidden;
-    box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--primary) 72%, transparent);
+    box-shadow: 0 14px 28px -16px
+      color-mix(in srgb, var(--primary) 72%, transparent);
 
     &::after {
       content: "";
@@ -321,7 +545,8 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    animation: store-hero-media-in 800ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+    animation: store-hero-media-in 800ms cubic-bezier(0.22, 1, 0.36, 1) 140ms
+      both;
   }
 }
 
@@ -353,7 +578,12 @@
   @apply absolute inset-4 z-1 rounded-[4px] pointer-events-none;
   border: 1px solid color-mix(in srgb, #fffaf0 58%, transparent);
   mask-image: linear-gradient(to bottom, black 0%, black 55%, transparent 92%);
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 55%, transparent 92%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    black 55%,
+    transparent 92%
+  );
 
   @media (max-width: 639px) {
     @apply inset-3;
@@ -492,9 +722,8 @@
   color: var(--foreground);
 
   & h2 {
-    @apply mt-0 text-foreground;
-    font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
-    @apply text-[clamp(1.85rem,3.2vw,2.75rem)] font-normal leading-[1.12] tracking-[-0.02em] text-balance;
+    @apply mt-0 max-w-full text-foreground leading-[1.2] tracking-normal;
+    font-size: min(9.85cqi, clamp(1.85rem, 3.2vw, 2.75rem));
   }
 
   @media (min-width: 1024px) {
@@ -510,20 +739,37 @@
 }
 
 @utility store-landing-five-no-intro {
-  @apply grid gap-4;
+  @apply grid justify-items-start gap-3 text-left;
+  container-type: inline-size;
 }
 
 @utility store-landing-five-no-kicker {
-  @apply inline-flex items-center gap-2.5 w-fit text-[0.72rem] font-[700] uppercase tracking-[0.16em] text-primary;
+  @apply flex items-center w-[95%] text-[0.72rem] font-[700] uppercase tracking-[0.16em] text-primary;
+  container-type: inline-size;
+  --label-gap: 0.625rem;
+  gap: var(--label-gap);
 
-  &::before {
-    content: "";
-    @apply inline-block w-6 h-[1.5px] bg-primary;
+  & > span:last-child {
+    @apply shrink-0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* The line fills the row minus the label and its gap. */
+    & > [data-visible="false"] + span {
+      transform: translateX(calc(100% + var(--label-gap) - 100cqi));
+      opacity: 0;
+    }
+
+    & > [data-visible="true"] + span {
+      transition:
+        transform var(--accent-intro),
+        opacity 450ms ease-out;
+    }
   }
 }
 
 @utility store-landing-five-no-lead {
-  @apply m-0 max-w-[38ch] text-[0.94rem] leading-[1.75] text-muted-foreground;
+  @apply m-0 max-w-[42ch] text-pretty text-[0.94rem] leading-[1.75] text-muted-foreground;
 }
 
 @utility store-landing-five-no-list {
@@ -532,13 +778,15 @@
 }
 
 @utility store-landing-five-no-card {
-  @apply grid items-baseline gap-x-5 gap-y-1.5 py-5 text-left;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  @apply grid items-center gap-x-3 py-5 text-left sm:gap-x-5;
+  grid-template-columns: 2rem minmax(0, 1fr);
   background: transparent;
   border-bottom: 1px solid var(--store-landing-hairline);
-  transition:
-    padding-inline-start 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease;
+  transition: border-color 220ms ease;
+
+  @media (min-width: 640px) {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     animation: store-five-no-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -546,8 +794,11 @@
 
     @media (hover: hover) and (pointer: fine) {
       &:hover {
-        padding-inline-start: 0.5rem;
-        border-bottom-color: color-mix(in srgb, var(--primary) 45%, transparent);
+        border-bottom-color: color-mix(
+          in srgb,
+          var(--primary) 45%,
+          transparent
+        );
 
         & .store-landing-five-no-num {
           color: var(--primary);
@@ -564,14 +815,16 @@
 
 @utility store-landing-five-no-num {
   font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
-  @apply text-[clamp(1.5rem,2.2vw,2rem)] font-normal leading-none tabular-nums min-w-[2.4rem];
+  @apply text-[clamp(1.5rem,2.2vw,2rem)] font-normal leading-none tabular-nums text-center;
   color: color-mix(in srgb, var(--primary) 45%, transparent);
   transition: color 220ms ease;
 }
 
 @utility store-landing-five-no-icon {
   @apply order-3 hidden sm:inline-flex items-center justify-center self-center text-muted-foreground opacity-45;
-  transition: color 220ms ease, opacity 220ms ease;
+  transition:
+    color 220ms ease,
+    opacity 220ms ease;
 
   & svg {
     @apply w-[18px] h-[18px] stroke-[1.5];
@@ -654,7 +907,9 @@
 
 @utility store-landing-step-icon {
   @apply inline-flex items-center justify-center text-muted-foreground opacity-50;
-  transition: color 220ms ease, opacity 220ms ease;
+  transition:
+    color 220ms ease,
+    opacity 220ms ease;
 
   & svg {
     @apply w-[18px] h-[18px] stroke-[1.5];
@@ -737,6 +992,35 @@
   }
 }
 
+@keyframes store-faq-glint {
+  from {
+    background-position: 100% 50%;
+  }
+  28%,
+  to {
+    background-position: 0% 50%;
+  }
+}
+
+@utility store-faq-brand {
+  color: var(--primary);
+
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    @supports (background-clip: text) {
+      background-image: linear-gradient(
+        110deg,
+        var(--primary) 40%,
+        #ba675e 50%,
+        var(--primary) 60%
+      );
+      background-size: 260% 100%;
+      background-clip: text;
+      color: transparent;
+      animation: store-faq-glint 6s ease-in-out 1.1s infinite;
+    }
+  }
+}
+
 @utility store-landing-faq-intro {
   @apply grid gap-4;
 
@@ -784,9 +1068,40 @@
   }
 }
 
-@utility store-landing-feature-rule {
-  @apply block w-9 h-[1.5px] mb-5;
-  background: var(--primary);
+@utility store-landing-accent-line {
+  @apply block h-[1.5px];
+
+  .store-landing-five-no-kicker > & {
+    @apply flex-1;
+  }
+
+  .store-landing-feature-inner > & {
+    @apply mb-5 w-[95%];
+    --fade-direction: to right;
+    --reveal-origin: right;
+  }
+
+  &::before {
+    content: "";
+    display: block;
+    height: 100%;
+    background: linear-gradient(
+      var(--fade-direction, to left),
+      var(--primary) 65%,
+      transparent
+    );
+    transform-origin: var(--reveal-origin, left) center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-visible="false"]::before {
+      transform: scaleX(0);
+    }
+
+    &[data-visible="true"]::before {
+      transition: transform var(--accent-intro);
+    }
+  }
 }
 
 @utility store-landing-offers {

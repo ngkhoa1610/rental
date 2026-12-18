@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { T } from "@/components/store/language-provider";
+import { LandingAccentLine } from "./landing-accent-line";
 
 const steps = [
   {
@@ -133,7 +134,7 @@ export function HomeRentalProcess() {
     >
       <div className="store-section-heading">
         <h2 id="rental-process-title">
-          <T>{"How to rent an outfit"}</T>
+          <T>{"How it works"}</T>
         </h2>
         <Link href="/rental-guide" className="store-text-link">
           <T>{"See the rental guide"}</T>
@@ -172,7 +173,7 @@ export function HomeRentalOffers() {
     >
       <div className="store-landing-feature">
         <div className="store-landing-feature-inner">
-          <span className="store-landing-feature-rule" aria-hidden="true" />
+          <LandingAccentLine />
           <h2 id="rental-offers-title">
             <T>{"Rental offers"}</T>
           </h2>

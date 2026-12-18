@@ -1,3 +1,4 @@
+import { translate } from "@/lib/language";
 import { T } from "./language-provider";
 import { ChevronDown } from "lucide-react";
 export const rentalFaqs = [
@@ -14,6 +15,29 @@ export const rentalFaqs = [
     "Add a fitting request to your booking. The store will confirm a time and suitable options before you visit.",
   ],
 ] as const;
+export function FaqText({
+  children,
+  heading = false,
+}: {
+  children: string;
+  heading?: boolean;
+}) {
+  return translate(children)
+    .split(heading ? /(\b(?:nàng|Elmee)\b)/iu : /(\bnàng\b)/iu)
+    .map((part, index) =>
+      index % 2 ? (
+        <span
+          className={part === "Elmee" ? "store-faq-brand" : "store-faq-nang"}
+          key={index}
+        >
+          {part}
+        </span>
+      ) : (
+        part
+      ),
+    );
+}
+
 export function RentalFaq() {
   return (
     <div className="store-faq-list">
@@ -24,7 +48,7 @@ export function RentalFaq() {
             <ChevronDown aria-hidden="true" />
           </summary>
           <p>
-            <T>{answer}</T>
+            <FaqText>{answer}</FaqText>
           </p>
         </details>
       ))}

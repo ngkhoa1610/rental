@@ -215,3 +215,31 @@ Khi đọc danh mục hoặc phiên gặp lỗi ngoài dự kiến, chỉ ghi th
 CI phải chạy được hai lần khởi tạo liên tiếp trên PostgreSQL tạm, sau đó kiểm tra phiên khách và danh mục trống. Chỉ cho phép chạy migration Render bằng thao tác thủ công trên main sau khi CI đạt.
 
 **UAT** Chạy workflow với tùy chọn migrate tắt. Hai GET phải trả 200 và bước Render phải được bỏ qua. Trên DB thử nghiệm thiếu RateLimitBucket, bước kiểm tra DB phải thất bại. Không tự seed dữ liệu.
+
+## Thử font Funky Bird trên trang chủ
+
+Tăng nhẹ độ co giãn của ELMEE và góc nghiêng lên 3,5°. Giữ bốn tên danh mục trên một dòng, cách nhau bằng dấu chấm như cũ. Mỗi chữ cái nằm trên một thẻ viền mờ với nét kẹp ngắn trên dây võng nhẹ. Tăng chiều cao 2 px, tăng chiều rộng và khoảng cách tối đa 1 px theo chỗ trống. Rê chuột để lật riêng thẻ đó, mặt sau giữ chữ đúng chiều. Thẻ chỉ lật khi rê chuột, 100 ms khi vào và 600 ms khi rời. Bấm không đổi trạng thái hoặc chuyển trang.
+
+UAT ở 320, 390, 768 và 1440 px. Kiểm tra cả bốn tên trên một dòng, dấu tiếng Việt, khoảng cách từ và thứ tự đọc. Lướt nhanh qua nhiều chữ và kiểm tra thẻ tự lật về chậm hơn. Bấm không giữ thẻ. Kiểm tra thẻ đứng yên khi chạm hoặc giảm chuyển động.
+
+Chỉ dùng Funky Bird cho dòng trên logo cửa hàng, ELMEE ở hero và riêng từ “Nàng” trong tiêu đề và câu trả lời FAQ trang chủ. Chữ “Nàng” giữ cỡ ban đầu ở tiêu đề khi thu nhỏ phần còn lại và lớn hơn chữ cùng dòng 45% ở câu trả lời, chữ đứng và có quầng sáng nhẹ. Tiêu đề FAQ bắt đầu bằng Nàng không có dấu nháy kép. Mỗi 6 giây, chữ Nàng ở tiêu đề nhún lên 0,1 em, nghiêng 3° và phóng to 5% ở đỉnh. Khi mở câu trả lời, chữ này chỉ nhún một lần với biên độ cũ. ELMEE có bóng đỏ sẫm lan nhẹ theo nét chữ. Từng chữ ELMEE hiện lần lượt và co giãn nhẹ. Khi đứng yên, mỗi lần chỉ một chữ nghiêng rồi trở lại. Rê chuột lên chữ nào thì riêng chữ đó nảy nhẹ.
+
+UAT ở 390, 768 và 1440 px. Kiểm tra dòng dưới logo và các tiêu đề khác giữ font cũ, mở FAQ bằng bàn phím, kiểm tra bảy từ “Nàng” và không tràn ngang. Kiểm tra lúc tải, lúc chờ và khi rê chuột qua từng chữ. Bật giảm chuyển động để xác nhận ELMEE và cả bảy từ Nàng đứng yên.
+
+## Thử Sofia Sans VN cho tiêu đề trang chủ
+
+Hàng “Cam kết từ Elmee” và đường nhấn Ưu đãi chiếm 95% chiều rộng khối tiêu đề. Trong 900 ms, chữ cam kết đi theo đầu đường Chính sách từ trái sang phải, còn đường Ưu đãi mở từ phải sang trái. Cuộn đến từng khối trên màn hình hẹp và rộng, kiểm tra chữ không chồng đường và hiệu ứng không lặp khi quay lại. Khi giảm chuyển động, cả hai hiện ngay ở vị trí cuối.
+
+Dùng Bold cho bốn tiêu đề phần, tên danh mục, dòng phụ dưới ELMEE, nhãn Cam kết từ Elmee, tiêu đề cấp ba của chính sách, quy trình và ưu đãi, cùng câu hỏi FAQ. Tiêu đề chính sách và tên Elmee trong tiêu đề FAQ dùng Sofia Sans VN. Chỉ ELMEE ở hero, dòng trên logo và chữ Nàng ở FAQ dùng Funky Bird. Giữ nguyên font hero ELMEE, logo, văn bản mô tả, câu trả lời, nút và giá.
+
+UAT ở 320, 390, 768, 1024 và 1440 px. Xác nhận bốn danh mục trên một dòng, đủ dấu tiếng Việt, kiểm tra riêng font của từng phần trong tiêu đề chính sách và FAQ. Mở từng câu trả lời và so sánh font nội dung trước và sau.
+
+Logo ở đầu và cuối trang cửa hàng dùng chung hiệu ứng cho biểu tượng và cả hai dòng chữ. Rê vào từng phần hoặc dùng Tab để kiểm tra cả cụm đổi sang vàng kem, nhích lên 1 px cùng lúc và trở về khi rời. Khi giảm chuyển động, chỉ đổi màu.
+
+Căn trái nhãn, tiêu đề và mô tả trong cột giới thiệu chính sách trên desktop và điện thoại. Hai đường nhấn dày 1,5 px, giữ màu đỏ đô trên 65% chiều dài. Đường Chính sách mờ dần về bên trái, đường Ưu đãi mờ dần về bên phải. Mỗi số 01–05 nằm giữa chiều cao của cả tiêu đề và mô tả tương ứng. Kiểm tra ở 320, 390 và 1440 px, kể cả khi xuống dòng hoặc rê chuột, các mục vẫn thẳng cột.
+
+Giữ tiêu đề CHÍNH SÁCH 5 KHÔNG trên một dòng với Sofia Sans VN. Khi font tải chậm hoặc bị chặn, tiêu đề phải nằm trong cột và không gây cuộn ngang. Kiểm tra ở 320–1440 px với cả hai trạng thái tải font.
+
+Hiển thị CÁCH THUÊ ĐỒ in hoa với kiểu giãn chữ của dòng phụ hero, giữ cỡ tiêu đề phần. Kiểm tra ở 320 px và desktop, liên kết hướng dẫn và chữ trong từng bước giữ nguyên.
+
+Tiêu đề FAQ gồm hai dòng “Nàng thắc mắc”, “để Elmee giải đáp”. Chỉ Elmee trong tiêu đề có vệt sáng lướt qua, vẫn dùng Sofia Sans VN. Ở 320–1440 px, kiểm tra đủ hai dòng, không cắt dấu, không đổi câu trả lời. Khi giảm chuyển động, Elmee giữ màu đỏ đô tĩnh.

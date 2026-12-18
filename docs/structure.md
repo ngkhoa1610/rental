@@ -130,3 +130,23 @@ Trong môi trường dev, `src/server/http/handler.ts` phân biệt lỗi khi đ
 ## Workflow database
 
 `.github/workflows/database.yml` kiểm tra migration bằng PostgreSQL tạm. `scripts/check-catalog.ts` kiểm tra bảng giới hạn yêu cầu, phiên và sản phẩm. `scripts/smoke-test.mjs --database` gọi hai API khách trên bản build với DB kiểm thử loopback. Job Render riêng chỉ nhận URL thật ở bước migration.
+
+Bản thử Funky Bird khai báo font ở `src/app/styles/theme.css` cho dòng trên logo. Trang chủ tách từng chữ ELMEE trong hero và giữ tên truy cập chung cho tiêu đề. Trong `landing.css`, các hiệu ứng `store-letter-*` dùng thứ tự chữ để đặt nhịp hiện và nghiêng. Hiệu ứng rê chuột chỉ chạy trên thiết bị có con trỏ chính xác. Font trong `landing.css` áp dụng cho ELMEE ở hero và các từ “nàng” mà `rental-faq.tsx` tách sau khi dịch, chỉ trong trang chủ.
+
+Các danh mục trong hero giữ nguyên tên cho trình đọc màn hình. Mỗi chữ hiển thị dùng hai mặt thẻ CSS và nét kẹp CSS trên dây cong `src/assets/category-line.svg`.
+`category-tags.tsx` là Server Component. CSS chỉ lật thẻ khi rê chuột và không bật giảm chuyển động.
+
+`landing.css` định nghĩa bóng chữ ELMEE và hiệu ứng cho chữ Nàng. Chỉ tiêu đề FAQ ghi đè `--store-nang-peak` để nhún rõ hơn.
+Trong trang chủ, `landing.css` giới hạn Sofia Sans VN Bold cho tiêu đề h2, tiêu đề phụ và nhãn. Trong h2, chỉ chữ Nàng dùng Funky Bird. Không áp dụng font này lên vùng nội dung cha.
+
+`theme.css` đồng bộ màu và chuyển động của biểu tượng và chữ trên liên kết `store-header-brand` ở đầu và cuối trang.
+
+Trong `landing.css`, hàng nhãn Chính sách và đường nhấn Ưu đãi rộng 95% cột tương ứng. Đường Chính sách chiếm phần còn lại cạnh nhãn. Khối giới thiệu chính sách căn trái, lưới chính sách căn số và biểu tượng giữa khối nội dung, bỏ cột biểu tượng trên điện thoại.
+
+Tiêu đề Chính sách dùng cỡ chữ theo chiều rộng cột. Khi Sofia Sans VN chưa tải, trình duyệt ưu tiên Arial Bold cục bộ với `size-adjust: 88%`. Tiêu đề có thể xuống dòng nếu font dự phòng quá rộng.
+
+Tiêu đề quy trình thuê và dòng phụ hero dùng chung quy tắc in hoa và giãn chữ trong `landing.css`.
+
+`vi.json` lưu điểm xuống dòng của tiêu đề FAQ. `FaqText` tách riêng tên Elmee để áp dụng ánh sáng trong tiêu đề.
+
+`LandingAccentLine` theo dõi từng đường nhấn bằng `IntersectionObserver`. Trong `landing.css`, nhãn Chính sách dùng chung trạng thái và thời gian chuyển động với đường nhấn. Quãng đường di chuyển bằng chiều rộng hàng trừ chiều rộng nhãn và khoảng cách giữa hai phần.

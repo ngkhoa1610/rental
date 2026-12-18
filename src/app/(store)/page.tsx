@@ -1,11 +1,12 @@
 import { FiveNoPolicySection } from "@/components/store/five-no-policy";
+import { CategoryTags } from "@/components/store/category-tags";
 import { HeroCarousel } from "@/components/store/hero-carousel";
 import {
   HomeRentalOffers,
   HomeRentalProcess,
 } from "@/components/store/home-rental-policy";
 import { T } from "@/components/store/language-provider";
-import { RentalFaq } from "@/components/store/rental-faq";
+import { FaqText, RentalFaq } from "@/components/store/rental-faq";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { ArrowRight, Shirt, TicketPercent } from "lucide-react";
 import type { Metadata } from "next";
@@ -30,6 +31,7 @@ export default function HomePage() {
     "ĐỒ ĐI BIỂN",
     "ĐỒ TỐT NGHIỆP",
   ] as const;
+  const categoryLine = heroCategories.join(" · ");
   return (
     <div className="store-home store-landing">
       <div className="store-landing-intro">
@@ -42,15 +44,32 @@ export default function HomePage() {
                 aria-label="Danh mục trang phục nổi bật"
               >
                 {heroCategories.map((category) => (
-                  <li key={category}>{category}</li>
+                  <CategoryTags
+                    key={category}
+                    category={category}
+                    start={categoryLine.indexOf(category)}
+                    lineLength={categoryLine.length}
+                  />
                 ))}
               </ul>
             </div>
 
             {/* MID: Title lớn & nội dung giới thiệu */}
             <div className="store-landing-copy-mid">
-              <h1 id="hero-title" className="store-landing-brand-title">
-                ELMEE
+              <h1
+                id="hero-title"
+                className="store-landing-brand-title"
+                aria-label="ELMEE"
+              >
+                {"ELMEE".split("").map((letter, index) => (
+                  <span
+                    key={index}
+                    aria-hidden="true"
+                    style={{ "--letter": index } as React.CSSProperties}
+                  >
+                    {letter}
+                  </span>
+                ))}
               </h1>
               <p className="store-landing-subtitle">
                 THUÊ ĐỒ BRAND CHÍNH HÃNG TẠI TP. HCM
@@ -71,7 +90,10 @@ export default function HomePage() {
                 </Link>
 
                 <a href="#uu-dai" className="home-cta-ghost">
-                  <TicketPercent className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <TicketPercent
+                    className="w-4 h-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>Sử dụng ưu đãi</span>
                 </a>
               </div>
@@ -95,7 +117,7 @@ export default function HomePage() {
         >
           <div className="store-landing-faq-intro">
             <h2 id="home-faq-title">
-              <T>{"Frequently asked questions"}</T>
+              <FaqText heading>{"Frequently asked questions"}</FaqText>
             </h2>
             <p className="store-landing-faq-lead">
               <T>
