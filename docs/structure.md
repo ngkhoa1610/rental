@@ -6,7 +6,7 @@ Trang chủ giữ các dải nền toàn chiều rộng và căn tiêu đề, n�
 
 Trang chủ dùng dải nền toàn chiều rộng với lề riêng cho nội dung bên trong.
 
-Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng. `src/components/layout/site-header.tsx` chứa biểu tượng Tài khoản và Giỏ thuê dùng chung, còn thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
+Menu chính và menu mở rộng dùng chung danh sách điều hướng trong `site-header.tsx`, gồm `/products` và `/accessories`. Nhãn dùng khóa tiếng Anh trong `src/lib/translations/vi.json`. Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng. `src/components/layout/site-header.tsx` chứa biểu tượng Tài khoản và Giỏ thuê dùng chung, còn thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
 
 CSS trang chủ dùng `src/assets/background_main.jpg` làm nền giấy chung và đặt các lớp màu nhẹ lên từng phần liền nhau trong phạm vi tuyến `/`. Header khu khách ghép biểu trưng từ `src/assets/logo_main.png` với tên và slogan. `src/app/styles/theme.css` định kiểu cụm này, nền hồng nhạt của header, nền đỏ đô đậm của footer, và màu đỏ đô chính `#660000` của khu khách.
 
@@ -131,12 +131,12 @@ Trong môi trường dev, `src/server/http/handler.ts` phân biệt lỗi khi đ
 
 `.github/workflows/database.yml` kiểm tra migration bằng PostgreSQL tạm. `scripts/check-catalog.ts` kiểm tra bảng giới hạn yêu cầu, phiên và sản phẩm. `scripts/smoke-test.mjs --database` gọi hai API khách trên bản build với DB kiểm thử loopback. Job Render riêng chỉ nhận URL thật ở bước migration.
 
-Bản thử Funky Bird khai báo font ở `src/app/styles/theme.css` cho dòng trên logo. Trang chủ tách từng chữ ELMEE trong hero và giữ tên truy cập chung cho tiêu đề. Trong `landing.css`, các hiệu ứng `store-letter-*` dùng thứ tự chữ để đặt nhịp hiện và nghiêng. Hiệu ứng rê chuột chỉ chạy trên thiết bị có con trỏ chính xác. Font trong `landing.css` áp dụng cho ELMEE ở hero và các từ “nàng” mà `rental-faq.tsx` tách sau khi dịch, chỉ trong trang chủ.
+Bản thử Funky Bird khai báo font ở `src/app/styles/theme.css` cho dòng trên logo. Trang chủ tách từng chữ ELMEE trong hero và giữ tên truy cập chung cho tiêu đề. Trong `landing.css`, các hiệu ứng `store-letter-*` dùng thứ tự chữ để đặt nhịp hiện và nghiêng. Hiệu ứng rê chuột chỉ chạy trên thiết bị có con trỏ chính xác. Font trong `landing.css` áp dụng cho ELMEE ở hero và chữ “Nàng” trong tiêu đề FAQ mà `rental-faq.tsx` tách sau khi dịch, chỉ trong trang chủ.
 
 Các danh mục trong hero giữ nguyên tên cho trình đọc màn hình. Mỗi chữ hiển thị dùng hai mặt thẻ CSS và nét kẹp CSS trên dây cong `src/assets/category-line.svg`.
 `category-tags.tsx` là Server Component. Vị trí ký tự trên dây xác định độ trễ intro, mỗi vị trí cách nhau 10 ms. Trong `landing.css`, `store-tag-enter` chạy trên thẻ ngoài trong 580 ms. Phần tử bên trong xử lý lật khi rê chuột. Cả hai hiệu ứng đều tắt khi giảm chuyển động.
 
-`landing.css` định nghĩa bóng chữ ELMEE và hiệu ứng cho chữ Nàng. Chỉ tiêu đề FAQ ghi đè `--store-nang-peak` để nhún rõ hơn.
+`landing.css` định nghĩa bóng chữ ELMEE và hiệu ứng cho chữ Nàng. Chỉ `FaqHeading` tách chữ Nàng và Elmee để tạo hiệu ứng trong tiêu đề.
 Trong trang chủ, `landing.css` giới hạn Sofia Sans VN Bold cho tiêu đề h2, tiêu đề phụ và nhãn. Trong h2, chỉ chữ Nàng dùng Funky Bird. Không áp dụng font này lên vùng nội dung cha.
 
 `theme.css` đồng bộ màu và chuyển động của biểu tượng và chữ trên liên kết `store-header-brand` ở đầu và cuối trang.
@@ -145,10 +145,10 @@ Từ 1024 px, hero, Chính sách, FAQ và Ưu đãi dùng `--store-landing-colum
 
 Tiêu đề Chính sách dùng cỡ chữ theo chiều rộng cột. Khi Sofia Sans VN chưa tải, trình duyệt ưu tiên Arial Bold cục bộ với `size-adjust: 88%`. Tiêu đề có thể xuống dòng nếu font dự phòng quá rộng.
 
-`StaggeredList`, `StaggeredOffers` và `StaggeredFaq` dùng chung `useStaggeredItems` để theo dõi các dòng Chính sách, bước thuê, thẻ ưu đãi và câu hỏi FAQ trang chủ. Tiêu đề và mô tả Ưu đãi dùng trạng thái data-visible của đường nhấn để mở từ phải sang trái. Mỗi danh sách có một `IntersectionObserver`. Mục nhận focus hiện ngay. `RentalFaq` chỉ bật hiệu ứng khi nhận prop `staggered`. Hiệu ứng `store-list-item-in` chỉ áp dụng cho các mục trực tiếp của danh sách. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 100 ms giữa các lần bắt đầu. Tiêu đề và từng dòng dùng chung `--section-title-start` (160 ms) và `--section-title-duration` (750 ms). Mỗi dòng trượt lên 18 px.
+`StaggeredList`, `StaggeredOffers` và `StaggeredFaq` dùng chung `useStaggeredItems` để theo dõi các dòng Chính sách, bước thuê, thẻ ưu đãi và câu hỏi FAQ trang chủ. Tiêu đề và mô tả Ưu đãi dùng trạng thái data-visible của đường nhấn để mở từ phải sang trái. Mỗi danh sách có một `IntersectionObserver`. Mục nhận focus hiện ngay. `RentalFaq` chỉ bật hiệu ứng khi nhận prop `staggered`. Hiệu ứng `store-list-item-in` chỉ áp dụng cho các mục trực tiếp của danh sách. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 65 ms giữa các lần bắt đầu. Tiêu đề và từng dòng dùng chung `--section-title-start` (60 ms). Mỗi dòng trượt lên 12 px trong 480 ms. Khi mở trực tiếp #uu-dai, nội dung hiện ngay.
 
-Tiêu đề quy trình thuê và Chính sách dùng chung kiểu chữ và `--section-title-intro` trong `landing.css`. Riêng tiêu đề quy trình thuê dùng màu chữ `--primary`. Quy trình thuê lấy giới hạn cỡ chữ theo chiều rộng cột Chính sách, giữ liên kết hướng dẫn bên phải và bắt đầu hiệu ứng khi `ScrollReveal` hiện phần này.
+Tiêu đề quy trình thuê và Chính sách dùng chung kiểu chữ và `--section-title-intro` trong `landing.css`. Riêng tiêu đề quy trình thuê dùng màu chữ `--primary`. Quy trình thuê lấy giới hạn cỡ chữ theo chiều rộng cột Chính sách, giữ liên kết hướng dẫn bên phải và bắt đầu hiệu ứng khi `ScrollReveal` báo phần này vào màn hình. Quy trình và FAQ dùng `triggerOnly` để giữ nền và nút tĩnh. Chính sách và Ưu đãi chỉ theo dõi đường nhấn và danh sách.
 
-`vi.json` lưu điểm xuống dòng của tiêu đề FAQ. `FaqText` tách riêng tên Elmee để áp dụng ánh sáng trong tiêu đề.
+`vi.json` lưu điểm xuống dòng của tiêu đề FAQ. `FaqHeading` tách riêng tên Elmee để áp dụng ánh sáng trong tiêu đề.
 
-`LandingAccentLine` theo dõi từng đường nhấn bằng `IntersectionObserver`. Trong `landing.css`, nhãn Chính sách dùng chung trạng thái và thời gian chuyển động với đường nhấn. Quãng đường di chuyển bằng chiều rộng hàng trừ chiều rộng nhãn và khoảng cách giữa hai phần. Khi đường nhấn có `data-visible="true"`, tiêu đề dùng `store-section-title-in` để trượt vào 28 px và mở `clip-path` từ trái sang phải. Mô tả dùng `store-section-copy-in` để trượt vào 14 px và hiện dần. Tiêu đề chạy trong 750 ms sau 160 ms chờ, mô tả chạy trong 950 ms sau 360 ms chờ. Cả cụm dùng chung `--accent-ease`.
+`LandingAccentLine` theo dõi từng đường nhấn bằng `IntersectionObserver`. Trong `landing.css`, nhãn Chính sách dùng chung trạng thái và thời gian chuyển động với đường nhấn. Quãng đường di chuyển bằng chiều rộng hàng trừ chiều rộng nhãn và khoảng cách giữa hai phần. Khi đường nhấn có `data-visible="true"`, tiêu đề dùng `store-section-title-in` để trượt vào 28 px và mở `clip-path` từ trái sang phải. Mô tả dùng `store-section-copy-in` để trượt vào 14 px và hiện dần. Tiêu đề chạy trong 650 ms sau 60 ms chờ, mô tả chạy trong 550 ms sau 260 ms chờ. Cả cụm dùng chung `--accent-ease`.

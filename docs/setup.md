@@ -10,6 +10,8 @@ Kiểm tra ba ảnh banner, nút tạm dừng và chuyển ảnh. Ở 390, 768 v
 
 Khi nghiệm thu chuyển động, cuộn đến quy trình thuê, thử các nút bằng bàn phím, bật giảm chuyển động và đối chiếu header với trang danh mục.
 
+Kiểm tra sáu mục menu ở 901, 980, 1024 và 1120 px. Đảm bảo không che logo hoặc nút tài khoản, mở “Thuê phụ kiện” cả trên điện thoại. Chạy `node scripts/check-translations.mjs (git ls-files "*.tsx" "*.jsx")` trong PowerShell để kiểm tra các khóa tĩnh.
+
 Để nghiệm thu trang chủ Elmee, chạy `npm run dev` với PostgreSQL phát triển đã cấu hình rồi mở `/`. Kiểm tra ranh giới các phần và thứ tự infographic ở 390, 768 và 1440 px. Dùng bàn phím để mở `/products`, `/availability` và liên kết `#uu-dai`. Bật giảm chuyển động để kiểm tra thao tác. Đối chiếu nội dung với mục [Trang chủ và chính sách thuê Elmee](feature.md#trang-chủ-và-chính-sách-thuê-elmee).
 
 Tài liệu này dành cho người nhận bàn giao chưa biết dự án. Bạn có thể xem giao diện mẫu ngay mà không có database. Để nhận đơn thật, cần thêm PostgreSQL, cấu hình đăng nhập, dữ liệu sản phẩm và chính sách giá được cửa hàng duyệt. Staff xác nhận và cập nhật đơn; thanh toán nằm ngoài ứng dụng.
@@ -306,7 +308,7 @@ Bản thử cục bộ dùng `src/assets/FunkyBird.otf` (PERSONAL USE ONLY). Ki�
 Ở 320 px và desktop, tải lại trang để xem thẻ hiện lần lượt cùng ELMEE, dòng phụ, mô tả và nút. Kiểm tra bốn tên danh mục trên cùng một dòng, các nét kẹp chạm dây và thẻ cuối không bị cắt. Rê chuột trong và sau intro để xem mặt sau và kiểm tra chữ không bị ngược. Bật giảm chuyển động rồi tải lại để kiểm tra cả cụm hiện ngay.
 Bấm rồi rời chuột, kiểm tra thẻ lật về chậm hơn và không giữ mặt sau.
 
-Lướt nhanh qua hàng thẻ, mở ba câu trả lời FAQ và kiểm tra chữ Nàng đứng thẳng, không có nháy kép ở tiêu đề, sáng nhẹ, không cắt dấu. Quan sát một chu kỳ 6 giây để kiểm tra chữ ở tiêu đề nhún rõ hơn trong câu trả lời và chỉ lặp lại ở tiêu đề.
+Lướt nhanh qua hàng thẻ, mở ba câu trả lời FAQ và kiểm tra chữ Nàng đứng thẳng, không có nháy kép ở tiêu đề, sáng nhẹ, không cắt dấu. Quan sát một chu kỳ 10 giây để kiểm tra chỉ chữ Nàng ở tiêu đề nhún, các câu trả lời giữ kiểu chữ thường.
 Bản thử dùng `src/assets/sofia-sans-vn-bold.ttf`. Kiểm tra quyền sử dụng web trước khi phát hành và kiểm tra font của bốn tiêu đề phần và tiêu đề phụ so với đoạn nội dung ngay dưới. Kiểm tra tiêu đề chính sách và Elmee ở tiêu đề FAQ đều dùng Sofia Sans VN.
 
 Kiểm tra logo đầu và cuối trang bằng chuột và Tab, cả khi bật giảm chuyển động.
@@ -315,10 +317,12 @@ Kiểm tra nhãn, tiêu đề và mô tả chính sách thẳng lề trái. Ở 
 
 Ở 320 px và tại điểm chuyển sang hai cột 1024 px, chặn `sofia-sans-vn-bold.ttf` rồi tải lại trang. Kiểm tra tiêu đề Chính sách không tràn cột và trang không cuộn ngang. Bỏ chặn và tải lại để xác nhận tiêu đề vẫn trên một dòng với Sofia Sans VN.
 
-Cuộn từ Chính sách đến CÁCH THUÊ ĐỒ ở màn hình hẹp và rộng. Kiểm tra hai tiêu đề có cùng cỡ chữ, giãn chữ bình thường và mở từ trái sang phải trong 750 ms. Cuộn chậm trên điện thoại rồi cuộn nhanh trên desktop để kiểm tra sáu bước chạy theo thứ tự 01–06, từ trái sang phải rồi xuống hàng. Cuộn lại để xác nhận hiệu ứng không lặp. Kiểm tra CÁCH THUÊ ĐỒ có màu đỏ đô đồng nhất và chữ vẫn rõ trong chế độ tương phản cao. Dùng Tab để kiểm tra liên kết hướng dẫn và bật giảm chuyển động để kiểm tra tiêu đề hiện ngay.
+Cuộn từ Chính sách đến CÁCH THUÊ ĐỒ ở màn hình hẹp và rộng. Kiểm tra hai tiêu đề có cùng cỡ chữ, giãn chữ bình thường và mở từ trái sang phải trong 650 ms. Cuộn chậm trên điện thoại rồi cuộn nhanh trên desktop để kiểm tra sáu bước chạy theo thứ tự 01–06, từ trái sang phải rồi xuống hàng. Cuộn lại để xác nhận hiệu ứng không lặp. Kiểm tra CÁCH THUÊ ĐỒ có màu đỏ đô đồng nhất và chữ vẫn rõ trong chế độ tương phản cao. Dùng Tab để kiểm tra liên kết hướng dẫn và bật giảm chuyển động để kiểm tra tiêu đề hiện ngay.
 
 Cuộn tới FAQ trang chủ. Kiểm tra thứ tự tiêu đề, mô tả và ba câu hỏi, cả khi bật và tắt giảm chuyển động. Kiểm tra nhịp nhún của Nàng và vệt sáng trên Elmee. Dùng Tab và Enter để mở, đóng câu hỏi trong lúc intro chạy. So sánh với FAQ tại /rental-guide, nơi không áp dụng intro.
 
-Tải trang chủ, chờ 2 giây rồi cuộn đến Chính sách. Trên desktop, cuộn để thấy đồng thời cả hai cột. Kiểm tra dòng 01 bắt đầu cùng tiêu đề, dòng 03 cùng mô tả và dòng 05 dừng cùng mô tả ở 1,31 giây. Trên điện thoại, dừng sau dòng đầu rồi cuộn tiếp để kiểm tra các dòng phía dưới vẫn có intro. Thử cuộn lại và bật giảm chuyển động.
+Bấm từng nút “Lướt xem tủ đồ” và xác nhận /products mở được. Thử chọn lại ảnh hero sau 6 giây và kiểm tra đồng hồ chạy lại từ đầu trong 7 giây. Bấm “Sử dụng ưu đãi” và kiểm tra nội dung đã rõ khi dừng cuộn.
 
-Trên điện thoại và máy tính, tải lại trang chủ rồi cuộn đến Chính sách và Ưu đãi. Kiểm tra chữ “Cam kết từ Elmee” di chuyển cùng đầu đường nhấn, tiêu đề hiện lần lượt từ chữ CHÍNH đến chữ KHÔNG, mô tả trượt vào và hiện dần sau tiêu đề 200 ms. Kiểm tra dấu tiếng Việt và chữ KHÔNG ở cuối dòng không bị cắt khi hiệu ứng kết thúc. Tiêu đề dừng ở 0,91 giây, đường nhấn mở hết sau 1,04 giây và mô tả dừng ở 1,31 giây. Đường Ưu đãi mở từ phải sang trái trong 0,9 giây. Kiểm tra tiêu đề và mô tả theo cùng hướng sau 160 ms và 360 ms. Ba thẻ trượt lên lần lượt, nút cuối danh sách vẫn dùng được bằng bàn phím. Cuộn lại để kiểm tra hiệu ứng không lặp và bật giảm chuyển động để kiểm tra chữ và đường nhấn hiện ngay.
+Tải trang chủ, chờ 2 giây rồi cuộn đến Chính sách. Trên desktop, cuộn để thấy đồng thời cả hai cột. Kiểm tra dòng 01 bắt đầu cùng tiêu đề, các dòng cách nhau 65 ms và dòng 05 dừng ở 0,8 giây nếu cùng vào màn hình. Trên điện thoại, dừng sau dòng đầu rồi cuộn tiếp để kiểm tra các dòng phía dưới vẫn có intro. Thử cuộn lại và bật giảm chuyển động.
+
+Trên điện thoại và máy tính, tải lại trang chủ rồi cuộn đến Chính sách và Ưu đãi. Kiểm tra chữ “Cam kết từ Elmee” di chuyển cùng đầu đường nhấn, tiêu đề hiện lần lượt từ chữ CHÍNH đến chữ KHÔNG, mô tả trượt vào và hiện dần sau tiêu đề 200 ms. Kiểm tra dấu tiếng Việt và chữ KHÔNG ở cuối dòng không bị cắt khi hiệu ứng kết thúc. Tiêu đề dừng ở 0,71 giây, đường nhấn mở hết sau 1,04 giây và mô tả dừng ở 0,81 giây. Đường Ưu đãi mở từ phải sang trái trong 0,9 giây. Kiểm tra tiêu đề và mô tả theo cùng hướng sau 60 ms và 260 ms. Ba thẻ trượt lên lần lượt, nút cuối danh sách vẫn dùng được bằng bàn phím. Cuộn lại để kiểm tra hiệu ứng không lặp và bật giảm chuyển động để kiểm tra chữ và đường nhấn hiện ngay.

@@ -9,7 +9,7 @@ export default function ProductNotFound() {
         description="Liên kết có thể đã thay đổi hoặc trang phục hiện không còn được công khai."
       />
       <EmptyState title="Find something else worth wearing.">
-        <T>{"Quay về danh mục để xem các trang phục đang được công khai."}</T>
+        <T>{"Return to the catalogue to see published outfits."}</T>
       </EmptyState>
     </>
   );

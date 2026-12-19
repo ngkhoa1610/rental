@@ -16,15 +16,9 @@ export const rentalFaqs = [
     "Add a fitting request to your booking. The store will confirm a time and suitable options before you visit.",
   ],
 ] as const;
-export function FaqText({
-  children,
-  heading = false,
-}: {
-  children: string;
-  heading?: boolean;
-}) {
+export function FaqHeading({ children }: { children: string }) {
   return translate(children)
-    .split(heading ? /(\b(?:nàng|Elmee)\b)/iu : /(\bnàng\b)/iu)
+    .split(/(\b(?:nàng|Elmee)\b)/iu)
     .map((part, index) =>
       index % 2 ? (
         <span
@@ -46,9 +40,7 @@ export function RentalFaq({ staggered = false }: { staggered?: boolean }) {
         <T>{question}</T>
         <ChevronDown aria-hidden="true" />
       </summary>
-      <p>
-        <FaqText>{answer}</FaqText>
-      </p>
+      <p>{translate(answer)}</p>
     </details>
   ));
   return staggered ? (

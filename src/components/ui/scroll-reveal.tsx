@@ -8,6 +8,7 @@ interface ScrollRevealProps {
   className?: string;
   delay?: number;
   distance?: number;
+  triggerOnly?: boolean;
 }
 
 export function ScrollReveal({
@@ -15,6 +16,7 @@ export function ScrollReveal({
   className,
   delay = 0,
   distance = 10,
+  triggerOnly = false,
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -69,7 +71,11 @@ export function ScrollReveal({
   } as CSSProperties;
 
   return (
-    <div ref={ref} className={cn("scroll-reveal", className)} style={style}>
+    <div
+      ref={ref}
+      className={triggerOnly ? className : cn("scroll-reveal", className)}
+      style={triggerOnly ? undefined : style}
+    >
       {children}
     </div>
   );

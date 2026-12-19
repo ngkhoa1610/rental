@@ -6,7 +6,7 @@ import {
   HomeRentalProcess,
 } from "@/components/store/home-rental-policy";
 import { T } from "@/components/store/language-provider";
-import { FaqText, RentalFaq } from "@/components/store/rental-faq";
+import { FaqHeading, RentalFaq } from "@/components/store/rental-faq";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { ArrowRight, Shirt, TicketPercent } from "lucide-react";
 import type { Metadata } from "next";
@@ -84,7 +84,7 @@ export default function HomePage() {
             {/* BOT: Cụm nút hành động */}
             <div className="store-landing-copy-bot">
               <div className="store-landing-actions">
-                <Link href="/catalog" className="home-cta">
+                <Link href="/products" className="home-cta">
                   <span>Lướt xem tủ đồ</span>
                   <Shirt className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </Link>
@@ -103,26 +103,26 @@ export default function HomePage() {
           <HeroCarousel />
         </section>
       </div>
-      <ScrollReveal className="store-landing-section-reveal" distance={12}>
+      <div className="store-landing-section-reveal">
         <FiveNoPolicySection />
-      </ScrollReveal>
-      <ScrollReveal className="store-landing-section-reveal" distance={12}>
+      </div>
+      <ScrollReveal className="store-landing-section-reveal" triggerOnly>
         <HomeRentalProcess />
       </ScrollReveal>
 
-      <ScrollReveal className="store-landing-section-reveal" distance={8}>
+      <ScrollReveal className="store-landing-section-reveal" triggerOnly>
         <section
           className="store-home-section store-home-faq store-landing-faq"
           aria-labelledby="home-faq-title"
         >
           <div className="store-landing-faq-intro">
             <h2 id="home-faq-title">
-              <FaqText heading>{"Frequently asked questions"}</FaqText>
+              <FaqHeading>{"Frequently asked questions"}</FaqHeading>
             </h2>
             <p className="store-landing-faq-lead">
               <T>
                 {
-                  "Tổng hợp những thắc mắc phổ biến về đặt cọc, thử đồ tận nơi, giao nhận và chính sách hoàn trả tại Elmee."
+                  "Common questions about deposits, in-person fittings, delivery and returns at Elmee."
                 }
               </T>
             </p>
@@ -138,9 +138,9 @@ export default function HomePage() {
         </section>
       </ScrollReveal>
 
-      <ScrollReveal className="store-landing-section-reveal" distance={10}>
+      <div className="store-landing-section-reveal">
         <HomeRentalOffers />
-      </ScrollReveal>
+      </div>
     </div>
   );
 }

@@ -28,7 +28,7 @@ export function SiteFooter() {
           <p className="max-w-[34ch] [margin:18px_0] text-[14px] text-muted-foreground">
             <T>
               {
-                "Thuê đồ thiết kế & local brand chính hãng tại TP. HCM — minh bạch, thoải mái và vừa vặn cho mọi khoảnh khắc của nàng."
+                "Rent authentic designer and local brand outfits in Ho Chi Minh City — transparent, comfortable and tailored to every moment."
               }
             </T>
           </p>
@@ -40,27 +40,27 @@ export function SiteFooter() {
 
         <nav aria-label="Khám phá Elmee">
           <h2>
-            <T>{"Khám phá"}</T>
+            <T>{"Explore"}</T>
           </h2>
           <ul>
             <li>
               <Link href="/">
-                <T>{"Trang chủ"}</T>
+                <T>{"Homepage"}</T>
               </Link>
             </li>
             <li>
-              <Link href="/catalog">
-                <T>{"Tủ đồ Elmee"}</T>
+              <Link href="/products">
+                <T>{"Rent clothing"}</T>
               </Link>
             </li>
             <li>
               <Link href="/#uu-dai">
-                <T>{"Ưu đãi thuê đồ"}</T>
+                <T>{"Rental offers"}</T>
               </Link>
             </li>
             <li>
               <Link href="/#chinh-sach-5-khong">
-                <T>{"Chính sách 5 Không"}</T>
+                <T>{"Five No policy"}</T>
               </Link>
             </li>
           </ul>
@@ -68,22 +68,22 @@ export function SiteFooter() {
 
         <nav aria-label="Thông tin trước khi thuê">
           <h2>
-            <T>{"Trước khi thuê"}</T>
+            <T>{"Before renting"}</T>
           </h2>
           <ul>
             <li>
               <Link href="/availability">
-                <T>{"Xem lịch trống"}</T>
+                <T>{"See the availability calendar"}</T>
               </Link>
             </li>
             <li>
               <Link href="/rental-guide">
-                <T>{"Hướng dẫn chọn size & thuê đồ"}</T>
+                <T>{"Sizing and rental guide"}</T>
               </Link>
             </li>
             <li>
               <Link href="/feedback">
-                <T>{"Feedback khách hàng"}</T>
+                <T>{"Customer feedback"}</T>
               </Link>
             </li>
           </ul>
@@ -91,22 +91,22 @@ export function SiteFooter() {
 
         <nav aria-label="Chính sách Elmee">
           <h2>
-            <T>{"Chính sách"}</T>
+            <T>{"Policies"}</T>
           </h2>
           <ul>
             <li>
               <Link href="/#rental-process">
-                <T>{"Quy trình thuê đồ"}</T>
+                <T>{"Rental process"}</T>
               </Link>
             </li>
             <li>
               <Link href="/policies/contract">
-                <T>{"Hợp đồng thuê đồ"}</T>
+                <T>{"Rental agreement"}</T>
               </Link>
             </li>
             <li>
               <Link href="/policies/privacy">
-                <T>{"Chính sách bảo mật"}</T>
+                <T>{"Privacy policy"}</T>
               </Link>
             </li>
           </ul>

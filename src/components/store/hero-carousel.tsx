@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { FashionImage } from "@/components/ui/fashion-image";
 import { useLanguage } from "./language-provider";
 
-const SLIDE_DURATION_MS = 5000;
+const SLIDE_DURATION_MS = 7000;
 
 const looks = [
   {
@@ -45,6 +45,7 @@ const looks = [
 export function HeroCarousel() {
   const { t } = useLanguage();
   const [index, setIndex] = useState(0);
+  const [selection, setSelection] = useState(0);
   const activeLook = looks[index];
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export function HeroCarousel() {
       preference.removeEventListener("change", updateTimer);
       document.removeEventListener("visibilitychange", updateTimer);
     };
-  }, []);
+  }, [selection]);
 
   return (
     <div
@@ -118,7 +119,11 @@ export function HeroCarousel() {
           </div>
         </div>
 
-        <div className="store-hero-progress" role="tablist" aria-label="Chọn mẫu trang phục">
+        <div
+          className="store-hero-progress"
+          role="tablist"
+          aria-label="Chọn mẫu trang phục"
+        >
           {looks.map((look, i) => (
             <button
               key={look.image}
@@ -126,14 +131,18 @@ export function HeroCarousel() {
               role="tab"
               aria-selected={i === index}
               aria-label={`Xem mẫu ${t(look.label)}`}
-              onClick={() => setIndex(i)}
+              onClick={() => {
+                setIndex(i);
+                // Restart both the timer and progress even on reselect.
+                setSelection((n) => n + 1);
+              }}
               className="store-hero-progress-segment"
               data-state={
                 i < index ? "done" : i === index ? "active" : "upcoming"
               }
             >
               <span
-                key={i === index ? `bar-${index}` : `idle-${i}`}
+                key={i === index ? `bar-${index}-${selection}` : `idle-${i}`}
                 className="store-hero-progress-fill"
                 style={{ animationDuration: `${SLIDE_DURATION_MS}ms` }}
               />

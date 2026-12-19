@@ -366,10 +366,10 @@ test("header marks the product business route active and exposes no feature URLs
     assert.doesNotMatch(link.getAttribute("href"), /search|[?#]/);
 });
 
-test("mobile menu has one clothing link and Escape returns focus", async () => {
+test("mobile menu marks accessories active and Escape returns focus", async () => {
   const user = userEvent.setup();
   render(
-    <App>
+    <App pathname="/accessories">
       <SiteHeader />
     </App>,
   );
@@ -378,6 +378,11 @@ test("mobile menu has one clothing link and Escape returns focus", async () => {
   });
   await user.click(trigger);
   const menu = screen.getByRole("navigation", { name: t("More navigation") });
+  const accessories = within(menu).getByRole("link", {
+    name: t("Rent accessories"),
+  });
+  assert.equal(accessories.getAttribute("href"), "/accessories");
+  assert.equal(accessories.getAttribute("aria-current"), "page");
   assert.equal(
     within(menu).getAllByRole("link", { name: t("Rent clothing") }).length,
     1,

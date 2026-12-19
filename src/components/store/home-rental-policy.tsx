@@ -2,14 +2,11 @@ import Link from "next/link";
 import {
   ArrowRight,
   CalendarCheck,
-  Camera,
   ClipboardCheck,
-  Crown,
   Gift,
   PackageCheck,
   RotateCcw,
   Shirt,
-  Sparkles,
   Truck,
   Users,
 } from "lucide-react";
@@ -91,11 +88,11 @@ const offers = [
     badge: "-20%",
     icon: CalendarCheck,
     featured: true,
-    title: <T>{"Giảm giá thuê T2 – T6"}</T>,
+    title: <T>{"Monday to Friday rental discount"}</T>,
     copy: (
       <T>
         {
-          "Giảm trực tiếp 20% khi đặt lịch thuê từ thứ Hai đến thứ Sáu ngay trên web — áp dụng tự động, không cần nhập mã."
+          "Get 20% off Monday to Friday rentals automatically when booking on the website. No code required."
         }
       </T>
     ),
@@ -103,11 +100,11 @@ const offers = [
   {
     badge: "0đ",
     icon: Users,
-    title: <T>{"Cọc 0đ cho HSSV"}</T>,
+    title: <T>{"No deposit for students"}</T>,
     copy: (
       <T>
         {
-          "Dành cho học sinh, sinh viên đang theo học tại TP.HCM. Chỉ cần mang thẻ HSSV kèm lịch học và CCCD."
+          "For students in Ho Chi Minh City. Bring your student ID, class schedule and citizen ID."
         }
       </T>
     ),
@@ -115,11 +112,11 @@ const offers = [
   {
     badge: "3 món",
     icon: Gift,
-    title: <T>{"Phụ kiện miễn phí"}</T>,
+    title: <T>{"Free accessories"}</T>,
     copy: (
       <T>
         {
-          "Tặng kèm sạc dự phòng, hắt sáng và quạt mini cho mọi đơn thuê đặt trực tiếp trên web."
+          "Get a power bank, reflector and mini fan with every rental booked directly on the website."
         }
       </T>
     ),
@@ -205,7 +202,7 @@ export function HomeRentalOffers() {
         </StaggeredOffers>
 
         <div className="store-landing-offers-footer">
-          <Link href="/catalog" className="home-cta">
+          <Link href="/products" className="home-cta">
             <T>{"Explore the wardrobe"}</T>
             <ArrowRight aria-hidden="true" />
           </Link>

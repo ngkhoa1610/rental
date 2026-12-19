@@ -26,7 +26,7 @@ function useStaggeredItems<T extends HTMLElement>() {
           target.style.setProperty("--row-delay", `${start - now}ms`);
           target.dataset.visible = "true";
           observer.unobserve(target);
-          nextStart = start + 100;
+          nextStart = start + 65;
         }
       },
       { threshold },

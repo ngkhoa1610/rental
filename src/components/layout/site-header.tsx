@@ -7,6 +7,7 @@ import Link from "next/link";
 import {
   CalendarDays,
   ChevronRight,
+  Handbag,
   House,
   Menu,
   MessageSquare,
@@ -32,6 +33,7 @@ import { useRentalApi } from "@/components/store/api-provider";
 const navigation = [
   { label: "Home", href: "/", icon: House },
   { label: "Rent clothing", href: "/products", icon: Shirt },
+  { label: "Rent accessories", href: "/accessories", icon: Handbag },
   { label: "Check available dates", href: "/availability", icon: CalendarDays },
   { label: "Size & rental guide", href: "/rental-guide", icon: Ruler },
   { label: "Feedback", href: "/feedback", icon: MessageSquare },
@@ -50,37 +52,6 @@ export function SiteHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  function ElmeeMonogram() {
-  return (
-    <svg
-      viewBox="0 0 36 36"
-      className="size-[26px] text-primary"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M18 3.5L31 18L18 32.5L5 18L18 3.5Z"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeOpacity="0.38"
-      />
-      <text
-        x="18"
-        y="22.5"
-        textAnchor="middle"
-        fill="currentColor"
-        style={{
-          fontFamily: 'Georgia, "Times New Roman", serif',
-          fontSize: "15px",
-          fontWeight: 700,
-          letterSpacing: "0.04em",
-        }}
-      >
-        E
-      </text>
-    </svg>
-  );
-}
   return (
     <>
       <header
@@ -88,19 +59,19 @@ export function SiteHeader() {
         data-scrolled={scrolled ? "true" : undefined}
       >
         <div className="home-container home-header-inner">
-        <Link href="/" className="home-brand store-header-brand group">
-          <span className="store-header-logo" aria-hidden="true" />
-          <span className="store-header-wordmark">
-            <span className="store-header-title">
-              <span className="store-header-name">ELMEE</span>
-              <span className="store-header-dash" aria-hidden="true">
-                -
+          <Link href="/" className="home-brand store-header-brand group">
+            <span className="store-header-logo" aria-hidden="true" />
+            <span className="store-header-wordmark">
+              <span className="store-header-title">
+                <span className="store-header-name">ELMEE</span>
+                <span className="store-header-dash" aria-hidden="true">
+                  -
+                </span>
+                <span className="store-header-tagline">THUÊ LÀ MÊ</span>
               </span>
-              <span className="store-header-tagline">THUÊ LÀ MÊ</span>
+              <span className="store-header-subline">LOCAL BRAND FASHION</span>
             </span>
-            <span className="store-header-subline">LOCAL BRAND FASHION</span>
-          </span>
-        </Link>
+          </Link>
 
           <nav className="home-desktop-nav" aria-label={t("Main navigation")}>
             {navigation.map((item) => (
@@ -196,7 +167,7 @@ function MobileNav() {
           aria-hidden="true"
         />
 
-       <SheetHeader className="p-0 pr-12">
+        <SheetHeader className="p-0 pr-12">
           <div className="flex items-center gap-2.5">
             <span className="store-header-logo is-compact" aria-hidden="true" />
             <div className="store-header-wordmark">
@@ -228,11 +199,7 @@ function MobileNav() {
 
         <nav className="home-sheet-links" aria-label={t("More navigation")}>
           {navigation.map(({ label, href, icon: Icon }) => (
-            <NavLink
-              key={href}
-              href={href}
-              onClick={() => setOpen(false)}
-            >
+            <NavLink key={href} href={href} onClick={() => setOpen(false)}>
               <span className="home-sheet-link-main">
                 <Icon className="size-[18px] shrink-0" aria-hidden="true" />
                 <span>

@@ -6,7 +6,7 @@ Rà lại hệ thống khoảng cách giữa các phần và bố cục banner t
 
 Các dải nền trang chủ chạy sát hai mép. Chữ và nút dùng lề nội dung. Kiểm tra hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px để xác nhận hình ảnh tới mép, nội dung dễ đọc và trang không cuộn ngang.
 
-Banner trang chủ luân phiên ba ảnh trang phục minh họa và có điều khiển dừng, chuyển ảnh. Header khu khách hiển thị hai biểu tượng riêng Tài khoản và Giỏ thuê cho cả khách và người đã đăng nhập. Hai biểu tượng dẫn đến `/account` và `/cart`, có tên truy cập tiếng Việt và luôn hiển thị trên điện thoại và desktop. Các tiện ích cá nhân tiếp tục xuất hiện khi có phiên khách.
+Banner trang chủ luân phiên ba ảnh trang phục minh họa và có nút chọn từng ảnh. Header khu khách hiển thị hai biểu tượng riêng Tài khoản và Giỏ thuê cho cả khách và người đã đăng nhập. Hai biểu tượng dẫn đến `/account` và `/cart`, có tên truy cập tiếng Việt và luôn hiển thị trên điện thoại và desktop. Các tiện ích cá nhân tiếp tục xuất hiện khi có phiên khách.
 
 Nghiệm thu header tại `/` ở 390, 768 và 1440 px. Kiểm tra cả hai biểu tượng dùng nét đỏ đô của theme. Dùng Tab và Enter để mở từng liên kết, kiểm tra viền focus, vùng chạm tối thiểu 44 × 44 px, giao diện khi bật giảm chuyển động và sự hiện diện của hai biểu tượng trước và sau đăng nhập.
 
@@ -21,6 +21,8 @@ Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra biểu trưng hiển thị tr�
 **Quy tắc.** Trang chủ trình bày ba ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với các chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).
 
 **Bố cục.** Trang chủ luân phiên ba ảnh minh họa và trình bày quy trình theo infographic sáu bước. Danh sách và thẻ sản phẩm nằm ở trang danh mục; nút xem mẫu dẫn đến `/products`, nút tra lịch dẫn đến `/availability`.
+
+Menu chính và menu mở rộng trên điện thoại có đúng một liên kết “Thuê phụ kiện” đến `/accessories`. Mở một trang phục và kiểm tra chỉ “Tủ đồ Elmee” được đánh dấu đang xem. Chuyển qua Phụ kiện và kiểm tra trạng thái chuyển đúng mục. Kiểm tra các nhãn và nội dung tiếng Việt giữ nguyên sau khi chuyển sang khóa dịch tiếng Anh.
 
 **UAT.** Ở 390, 768 và 1440 px, kiểm tra ranh giới giữa các phần, thứ tự và nội dung sáu bước, ba ưu đãi và bố cục khi bật giảm chuyển động. Dùng bàn phím mở danh mục, tra lịch và liên kết ưu đãi. Trang chủ không hiển thị thẻ sản phẩm hay biểu mẫu tra lịch.
 
@@ -224,19 +226,19 @@ Tăng nhẹ độ co giãn của ELMEE và góc nghiêng lên 3,5°. Giữ bốn
 
 UAT ở 320, 390, 768 và 1440 px. Kiểm tra cả bốn tên trên một dòng, dấu tiếng Việt, khoảng cách từ và thứ tự đọc. Lướt nhanh qua nhiều chữ và kiểm tra thẻ tự lật về chậm hơn. Bấm không giữ thẻ. Kiểm tra thẻ đứng yên khi chạm hoặc giảm chuyển động.
 
-Chỉ dùng Funky Bird cho dòng trên logo cửa hàng, ELMEE ở hero và riêng từ “Nàng” trong tiêu đề và câu trả lời FAQ trang chủ. Chữ “Nàng” giữ cỡ ban đầu ở tiêu đề khi thu nhỏ phần còn lại và lớn hơn chữ cùng dòng 45% ở câu trả lời, chữ đứng và có quầng sáng nhẹ. Tiêu đề FAQ bắt đầu bằng Nàng không có dấu nháy kép. Mỗi 6 giây, chữ Nàng ở tiêu đề nhún lên 0,1 em, nghiêng 3° và phóng to 5% ở đỉnh. Khi mở câu trả lời, chữ này chỉ nhún một lần với biên độ cũ. ELMEE có bóng đỏ sẫm lan nhẹ theo nét chữ. Từng chữ ELMEE hiện lần lượt và co giãn nhẹ. Khi đứng yên, mỗi lần chỉ một chữ nghiêng rồi trở lại. Rê chuột lên chữ nào thì riêng chữ đó nảy nhẹ.
+Chỉ dùng Funky Bird cho dòng trên logo cửa hàng, ELMEE ở hero và riêng từ “Nàng” trong tiêu đề FAQ trang chủ. Chữ “Nàng” giữ cỡ ban đầu ở tiêu đề khi thu nhỏ phần còn lại, chữ đứng và có quầng sáng nhẹ. Tiêu đề FAQ bắt đầu bằng Nàng không có dấu nháy kép. Mỗi 10 giây, vệt sáng lướt qua Elmee và chữ Nàng ở tiêu đề nhún lên 0,1 em, nghiêng 3° và phóng to 5% ở đỉnh. Trong câu hỏi và câu trả lời, từ này dùng kiểu chữ của văn bản xung quanh và không có hiệu ứng riêng. ELMEE có bóng đỏ sẫm lan nhẹ theo nét chữ. Từng chữ ELMEE hiện lần lượt và co giãn nhẹ. Khi đứng yên, mỗi lần chỉ một chữ nghiêng rồi trở lại. Rê chuột lên chữ nào thì riêng chữ đó nảy nhẹ.
 
-UAT ở 390, 768 và 1440 px. Kiểm tra dòng dưới logo và các tiêu đề khác giữ font cũ, mở FAQ bằng bàn phím, kiểm tra bảy từ “Nàng” và không tràn ngang. Kiểm tra lúc tải, lúc chờ và khi rê chuột qua từng chữ. Bật giảm chuyển động để xác nhận ELMEE và cả bảy từ Nàng đứng yên.
+UAT ở 390, 768 và 1440 px. Kiểm tra dòng dưới logo và các tiêu đề khác giữ font cũ, mở FAQ bằng bàn phím, kiểm tra chỉ “Nàng” ở tiêu đề có kiểu chữ riêng và không tràn ngang. Kiểm tra lúc tải, lúc chờ và khi rê chuột qua từng chữ. Bật giảm chuyển động để xác nhận ELMEE và chữ Nàng ở tiêu đề đứng yên.
 
 ## Thử Sofia Sans VN cho tiêu đề trang chủ
 
 Hàng “Cam kết từ Elmee” và đường nhấn Ưu đãi chiếm 95% chiều rộng khối tiêu đề. Chữ cam kết đi theo đầu đường Chính sách từ trái sang phải trong 1.040 ms. Đường Ưu đãi vẫn mở từ phải sang trái trong 900 ms. Cuộn đến từng khối trên màn hình hẹp và rộng, kiểm tra chữ không chồng đường và hiệu ứng không lặp khi quay lại. Khi giảm chuyển động, cả hai hiện ngay ở vị trí cuối.
 
-Trong cột giới thiệu Chính sách, tiêu đề mở từ trái sang phải theo đường nhấn, mô tả trượt nhẹ từ trái vào và hiện dần. Tiêu đề hiện trong 750 ms, mô tả trong 950 ms. Mô tả bắt đầu sau tiêu đề 200 ms. Cuộn đến khối này, kiểm tra tiêu đề hiện trước mô tả, cả hai dừng đúng lề trái và giữ nguyên khi cuộn trở lại. Khi giảm chuyển động, chữ hiện ngay.
+Trong cột giới thiệu Chính sách, tiêu đề mở từ trái sang phải theo đường nhấn, mô tả trượt nhẹ từ trái vào và hiện dần. Tiêu đề hiện trong 650 ms, mô tả trong 550 ms. Mô tả bắt đầu sau tiêu đề 200 ms. Cuộn đến khối này, kiểm tra tiêu đề hiện trước mô tả, cả hai dừng đúng lề trái và giữ nguyên khi cuộn trở lại. Khi giảm chuyển động, chữ hiện ngay.
 
-Các dòng 01–05 hiện dần từ dưới lên khi vào màn hình. Khi cả khối vào màn hình cùng lúc, kiểm tra dòng 01 bắt đầu cùng tiêu đề, các dòng kế tiếp cách nhau 100 ms và dòng 05 kết thúc cùng mô tả. Khi cuộn chậm trên điện thoại, mỗi dòng chờ đến lúc vào màn hình. Cuộn lại để xác nhận hiệu ứng chỉ chạy một lần. Khi giảm chuyển động, danh sách hiện ngay.
+Các dòng 01–05 hiện dần từ dưới lên khi vào màn hình. Khi cả khối vào màn hình cùng lúc, kiểm tra dòng 01 bắt đầu cùng tiêu đề, các dòng kế tiếp cách nhau 65 ms và dòng 05 kết thúc sau 800 ms. Khi cuộn chậm trên điện thoại, mỗi dòng chờ đến lúc vào màn hình. Cuộn lại để xác nhận hiệu ứng chỉ chạy một lần. Khi giảm chuyển động, danh sách hiện ngay.
 
-Dùng Bold cho bốn tiêu đề phần, tên danh mục, dòng phụ dưới ELMEE, nhãn Cam kết từ Elmee, tiêu đề cấp ba của chính sách, quy trình và ưu đãi, cùng câu hỏi FAQ. Tiêu đề chính sách và tên Elmee trong tiêu đề FAQ dùng Sofia Sans VN. Chỉ ELMEE ở hero, dòng trên logo và chữ Nàng ở FAQ dùng Funky Bird. Giữ nguyên font hero ELMEE, logo, văn bản mô tả, câu trả lời, nút và giá.
+Dùng Bold cho bốn tiêu đề phần, tên danh mục, dòng phụ dưới ELMEE, nhãn Cam kết từ Elmee, tiêu đề cấp ba của chính sách, quy trình và ưu đãi, cùng câu hỏi FAQ. Tiêu đề chính sách và tên Elmee trong tiêu đề FAQ dùng Sofia Sans VN. Chỉ ELMEE ở hero, dòng trên logo và chữ Nàng ở tiêu đề FAQ dùng Funky Bird. Giữ nguyên font hero ELMEE, logo, văn bản mô tả, câu trả lời, nút và giá.
 
 UAT ở 320, 390, 768, 1024 và 1440 px. Xác nhận bốn danh mục trên một dòng, đủ dấu tiếng Việt, kiểm tra riêng font của từng phần trong tiêu đề chính sách và FAQ. Mở từng câu trả lời và so sánh font nội dung trước và sau.
 
@@ -246,10 +248,12 @@ Căn trái nhãn, tiêu đề và mô tả trong cột giới thiệu chính sá
 
 Giữ tiêu đề CHÍNH SÁCH 5 KHÔNG trên một dòng với Sofia Sans VN. Khi font tải chậm hoặc bị chặn, tiêu đề phải nằm trong cột và không gây cuộn ngang. Kiểm tra ở 320–1440 px với cả hai trạng thái tải font.
 
-Tiêu đề CÁCH THUÊ ĐỒ dùng cùng kiểu chữ in hoa, cỡ chữ, khoảng cách chữ và hiệu ứng mở từ trái sang phải với CHÍNH SÁCH 5 KHÔNG. Toàn bộ tiêu đề CÁCH THUÊ ĐỒ dùng một màu đỏ đô. Khi cuộn tới, sáu bước 01–06 lần lượt trượt nhẹ lên và hiện dần như các dòng Chính sách. Kiểm tra các bước cùng vào màn hình bắt đầu cách nhau 100 ms, không lặp khi cuộn lại và hiện ngay khi bật giảm chuyển động. So sánh hai tiêu đề ở 320 px và desktop, kiểm tra chữ vẫn rõ khi bật tương phản cao. Kiểm tra liên kết hướng dẫn và nội dung các bước giữ nguyên, chữ hiện ngay khi bật giảm chuyển động.
+Tiêu đề CÁCH THUÊ ĐỒ dùng cùng kiểu chữ in hoa, cỡ chữ, khoảng cách chữ và hiệu ứng mở từ trái sang phải với CHÍNH SÁCH 5 KHÔNG. Toàn bộ tiêu đề CÁCH THUÊ ĐỒ dùng một màu đỏ đô. Khi cuộn tới, sáu bước 01–06 lần lượt trượt nhẹ lên và hiện dần như các dòng Chính sách. Kiểm tra các bước cùng vào màn hình bắt đầu cách nhau 65 ms, không lặp khi cuộn lại và hiện ngay khi bật giảm chuyển động. So sánh hai tiêu đề ở 320 px và desktop, kiểm tra chữ vẫn rõ khi bật tương phản cao. Kiểm tra liên kết hướng dẫn và nội dung các bước giữ nguyên, chữ hiện ngay khi bật giảm chuyển động.
 
-Trên trang chủ, tiêu đề và mô tả Ưu đãi xuất hiện từ phải sang trái theo đường nhấn. Khi cuộn tới phần này, kiểm tra ba thẻ trượt lên theo thứ tự, cách nhau 100 ms nếu cùng vào màn hình. Cuộn lại để xác nhận hiệu ứng chỉ chạy một lần. Khi bật giảm chuyển động, toàn bộ nội dung hiện ngay.
+Trên trang chủ, tiêu đề và mô tả Ưu đãi xuất hiện từ phải sang trái theo đường nhấn. Khi cuộn tới phần này, kiểm tra ba thẻ trượt lên theo thứ tự, cách nhau 65 ms nếu cùng vào màn hình. Cuộn lại để xác nhận hiệu ứng chỉ chạy một lần. Khi bật giảm chuyển động, toàn bộ nội dung hiện ngay.
 
-Trên trang chủ, tiêu đề FAQ mở từ trái sang phải, mô tả trượt vào sau 200 ms. Ba câu hỏi trượt lên theo thứ tự khi vào màn hình, lệch 100 ms nếu xuất hiện cùng lúc. Cuộn lại để kiểm tra intro không lặp. Dùng Tab trong lúc hiệu ứng chạy để xác nhận câu hỏi được chọn hiện ngay. Giữ nguyên FAQ trang hướng dẫn thuê đồ.
+Trang chủ chỉ chạy intro trên từng thành phần, giữ nền và nút hiển thị ổn định. Bấm “Sử dụng ưu đãi” để kiểm tra nội dung hiện ngay khi tới đích. Thử cả hai nút “Lướt xem tủ đồ” ở hero và Ưu đãi, xác nhận mở /products. Chọn ảnh hero gần cuối chu kỳ và kiểm tra ảnh đã chọn được giữ đủ 7 giây. Khi giảm chuyển động, ảnh chỉ đổi theo thao tác của khách.
+
+Trên trang chủ, tiêu đề FAQ mở từ trái sang phải, mô tả trượt vào sau 200 ms. Ba câu hỏi trượt lên theo thứ tự khi vào màn hình, lệch 65 ms nếu xuất hiện cùng lúc. Cuộn lại để kiểm tra intro không lặp. Dùng Tab trong lúc hiệu ứng chạy để xác nhận câu hỏi được chọn hiện ngay. Giữ nguyên FAQ trang hướng dẫn thuê đồ.
 
 Tiêu đề FAQ gồm hai dòng “Nàng thắc mắc”, “để Elmee giải đáp”. Chỉ Elmee trong tiêu đề có vệt sáng lướt qua, vẫn dùng Sofia Sans VN. Ở 320–1440 px, kiểm tra đủ hai dòng, không cắt dấu, không đổi câu trả lời. Khi giảm chuyển động, Elmee giữ màu đỏ đô tĩnh.

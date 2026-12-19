@@ -35,10 +35,7 @@
     transform: scale(1.025, 0.965);
   }
   9% {
-    transform: var(
-      --store-nang-peak,
-      translateY(-0.065em) rotate(-2deg) scale(1.035)
-    );
+    transform: translateY(-0.1em) rotate(-3deg) scale(1.05);
   }
   14% {
     transform: scale(1.01, 0.985);
@@ -75,18 +72,9 @@
       0 0 0.28em rgb(226 135 116 / 38%);
   }
 
-  & .store-faq-list .store-faq-nang {
-    font-size: 1.45em;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     & .store-landing-faq-intro .store-faq-nang {
-      --store-nang-peak: translateY(-0.1em) rotate(-3deg) scale(1.05);
-      animation: store-nang-bounce 6s ease-in-out infinite;
-    }
-
-    & details[open] .store-faq-nang {
-      animation: store-nang-bounce 6s ease-in-out 150ms;
+      animation: store-nang-bounce 10s ease-in-out infinite;
     }
   }
 
@@ -100,11 +88,11 @@
   --store-landing-text-inset: 2rem;
   --accent-ease: cubic-bezier(0.22, 0.65, 0.32, 1);
   --accent-intro: 900ms var(--accent-ease);
-  --section-title-start: 160ms;
-  --section-title-duration: 750ms;
+  --section-title-start: 60ms;
+  --section-title-duration: 650ms;
   --section-title-intro: store-section-title-in var(--section-title-duration)
     var(--accent-ease) var(--section-title-start) backwards;
-  --section-copy-intro: store-section-copy-in 950ms var(--accent-ease) 360ms
+  --section-copy-intro: store-section-copy-in 550ms var(--accent-ease) 260ms
     backwards;
   --store-landing-section-padding: clamp(3rem, 6vw, 5.5rem);
   --store-landing-hairline: color-mix(
@@ -213,14 +201,6 @@
 
 @utility store-landing-section-reveal {
   @apply w-full;
-
-  @media (prefers-reduced-motion: no-preference) {
-    &[data-reveal-state]:not([data-reveal-immediate], :focus-within):has(
-        > .store-landing-five-no
-      ) {
-      transition-duration: 480ms, 780ms;
-    }
-  }
 
   & > section {
     border-top: 1px solid var(--store-landing-hairline);
@@ -770,7 +750,7 @@
 @keyframes store-list-item-in {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(12px);
   }
 }
 
@@ -781,9 +761,8 @@
     }
 
     & > [data-visible="true"] {
-      animation: store-list-item-in var(--section-title-duration)
-        var(--accent-ease) calc(var(--section-title-start) + var(--row-delay))
-        backwards;
+      animation: store-list-item-in 480ms var(--accent-ease)
+        calc(var(--section-title-start) + var(--row-delay)) backwards;
     }
   }
 }
@@ -828,6 +807,10 @@
   container-type: inline-size;
 
   @media (prefers-reduced-motion: no-preference) {
+    &:has(.store-landing-accent-line[data-visible="false"]) > :is(h2, p) {
+      opacity: 0;
+    }
+
     &:has(.store-landing-accent-line[data-visible="true"]) {
       & > h2 {
         animation: var(--section-title-intro);
@@ -953,6 +936,10 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    [data-reveal-state="pending"] > & h2 {
+      opacity: 0;
+    }
+
     [data-reveal-state="visible"]:not([data-reveal-immediate]) > & h2 {
       animation: var(--section-title-intro);
     }
@@ -1133,7 +1120,7 @@
       background-size: 260% 100%;
       background-clip: text;
       color: transparent;
-      animation: store-faq-glint 6s ease-in-out 1.1s infinite;
+      animation: store-faq-glint 10s ease-in-out 1.8s infinite;
     }
   }
 }
@@ -1142,6 +1129,10 @@
   @apply grid gap-4;
 
   @media (prefers-reduced-motion: no-preference) {
+    [data-reveal-state="pending"] & > :is(h2, p) {
+      opacity: 0;
+    }
+
     [data-reveal-state="visible"]:not([data-reveal-immediate]) & {
       & > h2 {
         animation: var(--section-title-intro);
@@ -1172,6 +1163,18 @@
   @apply grid grid-cols-1;
   background: var(--card, #fffefb);
   color: var(--foreground);
+
+  /* Direct navigation should land on readable offers, even before observation. */
+  &:target {
+    --section-title-intro: none;
+    --section-copy-intro: none;
+
+    & .store-landing-feature-inner > :is(h2, p),
+    & .store-staggered-list > li[data-visible] {
+      opacity: 1;
+      animation: none;
+    }
+  }
 }
 
 @utility store-landing-feature {
@@ -1180,7 +1183,7 @@
   color: var(--foreground);
 
   @media (prefers-reduced-motion: no-preference) {
-    & .store-landing-accent-line[data-visible="false"] ~ :is(h2, p) {
+    & :where(.store-landing-accent-line[data-visible="false"]) ~ :is(h2, p) {
       opacity: 0;
     }
 
