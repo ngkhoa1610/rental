@@ -147,7 +147,7 @@ Tiêu đề Chính sách dùng cỡ chữ theo chiều rộng cột. Khi Sofia S
 
 `FiveNoPolicyList` dùng một `IntersectionObserver` cho năm dòng do server dựng. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 100 ms giữa các lần bắt đầu. Tiêu đề và từng dòng dùng chung `--section-title-start` (160 ms) và `--section-title-duration` (750 ms). Mỗi dòng trượt lên 18 px.
 
-Tiêu đề quy trình thuê và Chính sách dùng chung kiểu chữ và `--section-title-intro` trong `landing.css`. Riêng tiêu đề quy trình thuê dùng dải màu từ `--primary` đến màu pha với `--blossom`, với màu chữ dự phòng là `--primary`. Quy trình thuê lấy giới hạn cỡ chữ theo chiều rộng cột Chính sách, giữ liên kết hướng dẫn bên phải và bắt đầu hiệu ứng khi `ScrollReveal` hiện phần này.
+Tiêu đề quy trình thuê và Chính sách dùng chung kiểu chữ và `--section-title-intro` trong `landing.css`. Riêng tiêu đề quy trình thuê dùng màu chữ `--primary`. Quy trình thuê lấy giới hạn cỡ chữ theo chiều rộng cột Chính sách, giữ liên kết hướng dẫn bên phải và bắt đầu hiệu ứng khi `ScrollReveal` hiện phần này.
 
 `vi.json` lưu điểm xuống dòng của tiêu đề FAQ. `FaqText` tách riêng tên Elmee để áp dụng ánh sáng trong tiêu đề.
 

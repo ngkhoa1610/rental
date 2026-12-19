@@ -315,7 +315,7 @@ Kiểm tra nhãn, tiêu đề và mô tả chính sách thẳng lề trái. Ở 
 
 Ở 320 px và tại điểm chuyển sang hai cột 1024 px, chặn `sofia-sans-vn-bold.ttf` rồi tải lại trang. Kiểm tra tiêu đề Chính sách không tràn cột và trang không cuộn ngang. Bỏ chặn và tải lại để xác nhận tiêu đề vẫn trên một dòng với Sofia Sans VN.
 
-Cuộn từ Chính sách đến CÁCH THUÊ ĐỒ ở màn hình hẹp và rộng. Kiểm tra hai tiêu đề có cùng cỡ chữ, giãn chữ bình thường và mở từ trái sang phải trong 750 ms. Kiểm tra màu đỏ đô chuyển sang đỏ hồng trên CÁCH THUÊ ĐỒ và chữ vẫn rõ trong chế độ tương phản cao. Dùng Tab để kiểm tra liên kết hướng dẫn và bật giảm chuyển động để kiểm tra tiêu đề hiện ngay.
+Cuộn từ Chính sách đến CÁCH THUÊ ĐỒ ở màn hình hẹp và rộng. Kiểm tra hai tiêu đề có cùng cỡ chữ, giãn chữ bình thường và mở từ trái sang phải trong 750 ms. Kiểm tra CÁCH THUÊ ĐỒ có màu đỏ đô đồng nhất và chữ vẫn rõ trong chế độ tương phản cao. Dùng Tab để kiểm tra liên kết hướng dẫn và bật giảm chuyển động để kiểm tra tiêu đề hiện ngay.
 
 Kiểm tra hai dòng tiêu đề FAQ và vệt sáng trên chữ Elmee khi bật và tắt giảm chuyển động.
 
