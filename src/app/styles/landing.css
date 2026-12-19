@@ -765,14 +765,28 @@
   transform: scaleX(0);
 }
 
-/* ==================== SECTION 2: 5 KHÔNG (EDITORIAL RULED LIST) ==================== */
-@keyframes store-five-no-in {
+@keyframes store-list-item-in {
   from {
     opacity: 0;
     transform: translateY(18px);
   }
 }
 
+@utility store-staggered-list {
+  @media (prefers-reduced-motion: no-preference) {
+    & > li[data-visible="false"] {
+      opacity: 0;
+    }
+
+    & > li[data-visible="true"] {
+      animation: store-list-item-in var(--section-title-duration)
+        var(--accent-ease) calc(var(--section-title-start) + var(--row-delay))
+        backwards;
+    }
+  }
+}
+
+/* ==================== SECTION 2: 5 KHÔNG (EDITORIAL RULED LIST) ==================== */
 @utility store-landing-five-no {
   --accent-intro: 1040ms var(--accent-ease);
   @apply grid gap-[clamp(2rem,4vw,4rem)] items-start px-(--store-landing-inset);
@@ -868,16 +882,6 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    &[data-visible="false"] {
-      opacity: 0;
-    }
-
-    &[data-visible="true"] {
-      animation: store-five-no-in var(--section-title-duration)
-        var(--accent-ease) calc(var(--section-title-start) + var(--row-delay))
-        backwards;
-    }
-
     @media (hover: hover) and (pointer: fine) {
       &:hover {
         border-bottom-color: color-mix(

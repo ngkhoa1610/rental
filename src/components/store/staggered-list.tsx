@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-export function FiveNoPolicyList({ children }: { children: ReactNode }) {
+export function StaggeredList({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className: string;
+}) {
   const ref = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -39,7 +45,7 @@ export function FiveNoPolicyList({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <ol ref={ref} className="store-landing-five-no-list" role="list">
+    <ol ref={ref} className={`store-staggered-list ${className}`} role="list">
       {children}
     </ol>
   );

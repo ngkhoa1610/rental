@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { T } from "@/components/store/language-provider";
 import { LandingAccentLine } from "./landing-accent-line";
+import { StaggeredList } from "./staggered-list";
 
 const steps = [
   {
@@ -141,7 +142,7 @@ export function HomeRentalProcess() {
           <ArrowRight aria-hidden="true" />
         </Link>
       </div>
-      <ol className="store-landing-timeline" role="list">
+      <StaggeredList className="store-landing-timeline">
         {steps.map(({ icon: Icon, title, copy }, index) => (
           <li key={index} className="store-landing-step-card">
             <div className="store-landing-step-top" aria-hidden="true">
@@ -158,7 +159,7 @@ export function HomeRentalProcess() {
             </div>
           </li>
         ))}
-      </ol>
+      </StaggeredList>
     </section>
   );
 }

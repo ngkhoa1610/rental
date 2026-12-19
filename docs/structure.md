@@ -145,7 +145,7 @@ Từ 1024 px, hero, Chính sách, FAQ và Ưu đãi dùng `--store-landing-colum
 
 Tiêu đề Chính sách dùng cỡ chữ theo chiều rộng cột. Khi Sofia Sans VN chưa tải, trình duyệt ưu tiên Arial Bold cục bộ với `size-adjust: 88%`. Tiêu đề có thể xuống dòng nếu font dự phòng quá rộng.
 
-`FiveNoPolicyList` dùng một `IntersectionObserver` cho năm dòng do server dựng. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 100 ms giữa các lần bắt đầu. Tiêu đề và từng dòng dùng chung `--section-title-start` (160 ms) và `--section-title-duration` (750 ms). Mỗi dòng trượt lên 18 px.
+`StaggeredList` dùng một `IntersectionObserver` cho mỗi danh sách do server dựng, gồm năm dòng Chính sách hoặc sáu bước Cách thuê đồ. Hiệu ứng `store-list-item-in` chỉ áp dụng cho các mục trực tiếp của danh sách. Khi ít nhất 20% diện tích dòng nằm trong màn hình, trình duyệt bắt đầu hiệu ứng và ngừng theo dõi dòng đó. Biến `--row-delay` giữ khoảng cách tối thiểu 100 ms giữa các lần bắt đầu. Tiêu đề và từng dòng dùng chung `--section-title-start` (160 ms) và `--section-title-duration` (750 ms). Mỗi dòng trượt lên 18 px.
 
 Tiêu đề quy trình thuê và Chính sách dùng chung kiểu chữ và `--section-title-intro` trong `landing.css`. Riêng tiêu đề quy trình thuê dùng màu chữ `--primary`. Quy trình thuê lấy giới hạn cỡ chữ theo chiều rộng cột Chính sách, giữ liên kết hướng dẫn bên phải và bắt đầu hiệu ứng khi `ScrollReveal` hiện phần này.
 

@@ -1,4 +1,4 @@
-import { FiveNoPolicyList } from "./five-no-policy-list";
+import { StaggeredList } from "./staggered-list";
 import { LandingAccentLine } from "./landing-accent-line";
 import { Gift, Scale, ShieldCheck, Sparkles, Truck } from "lucide-react";
 
@@ -60,7 +60,7 @@ export function FiveNoPolicySection() {
         </div>
       </div>
 
-      <FiveNoPolicyList>
+      <StaggeredList className="store-landing-five-no-list">
         {FIVE_NO_ITEMS.map((item) => {
           const Icon = item.icon;
 
@@ -79,7 +79,7 @@ export function FiveNoPolicySection() {
             </li>
           );
         })}
-      </FiveNoPolicyList>
+      </StaggeredList>
     </section>
   );
 }
