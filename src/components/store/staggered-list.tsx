@@ -2,14 +2,8 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-export function StaggeredList({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className: string;
-}) {
-  const ref = useRef<HTMLOListElement>(null);
+function useStaggeredItems<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
 
   useEffect(() => {
     const list = ref.current;
@@ -24,7 +18,8 @@ export function StaggeredList({
         for (const { target, intersectionRatio } of entries) {
           if (
             intersectionRatio < threshold ||
-            !(target instanceof HTMLLIElement)
+            !(target instanceof HTMLElement) ||
+            target.dataset.visible !== "false"
           )
             continue;
           const start = Math.max(now, nextStart);
@@ -41,12 +36,43 @@ export function StaggeredList({
       row.setAttribute("data-visible", "false");
       observer.observe(row);
     }
-    return () => observer.disconnect();
+    const revealFocusedItem = () => {
+      const item = list.querySelector<HTMLElement>(":scope > :focus-within");
+      if (!item) return;
+      observer.unobserve(item);
+      item.dataset.visible = "immediate";
+    };
+    list.addEventListener("focusin", revealFocusedItem);
+    revealFocusedItem();
+    return () => {
+      list.removeEventListener("focusin", revealFocusedItem);
+      observer.disconnect();
+    };
   }, []);
 
+  return ref;
+}
+
+export function StaggeredList({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className: string;
+}) {
+  const ref = useStaggeredItems<HTMLOListElement>();
   return (
     <ol ref={ref} className={`store-staggered-list ${className}`} role="list">
       {children}
     </ol>
+  );
+}
+
+export function StaggeredFaq({ children }: { children: ReactNode }) {
+  const ref = useStaggeredItems<HTMLDivElement>();
+  return (
+    <div ref={ref} className="store-faq-list store-staggered-list">
+      {children}
+    </div>
   );
 }

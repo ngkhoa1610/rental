@@ -1,5 +1,6 @@
 import { translate } from "@/lib/language";
 import { T } from "./language-provider";
+import { StaggeredFaq } from "./staggered-list";
 import { ChevronDown } from "lucide-react";
 export const rentalFaqs = [
   [
@@ -38,20 +39,21 @@ export function FaqText({
     );
 }
 
-export function RentalFaq() {
-  return (
-    <div className="store-faq-list">
-      {rentalFaqs.map(([question, answer]) => (
-        <details key={question}>
-          <summary>
-            <T>{question}</T>
-            <ChevronDown aria-hidden="true" />
-          </summary>
-          <p>
-            <FaqText>{answer}</FaqText>
-          </p>
-        </details>
-      ))}
-    </div>
+export function RentalFaq({ staggered = false }: { staggered?: boolean }) {
+  const questions = rentalFaqs.map(([question, answer]) => (
+    <details key={question}>
+      <summary>
+        <T>{question}</T>
+        <ChevronDown aria-hidden="true" />
+      </summary>
+      <p>
+        <FaqText>{answer}</FaqText>
+      </p>
+    </details>
+  ));
+  return staggered ? (
+    <StaggeredFaq>{questions}</StaggeredFaq>
+  ) : (
+    <div className="store-faq-list">{questions}</div>
   );
 }

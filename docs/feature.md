@@ -248,4 +248,6 @@ Giữ tiêu đề CHÍNH SÁCH 5 KHÔNG trên một dòng với Sofia Sans VN. K
 
 Tiêu đề CÁCH THUÊ ĐỒ dùng cùng kiểu chữ in hoa, cỡ chữ, khoảng cách chữ và hiệu ứng mở từ trái sang phải với CHÍNH SÁCH 5 KHÔNG. Toàn bộ tiêu đề CÁCH THUÊ ĐỒ dùng một màu đỏ đô. Khi cuộn tới, sáu bước 01–06 lần lượt trượt nhẹ lên và hiện dần như các dòng Chính sách. Kiểm tra các bước cùng vào màn hình bắt đầu cách nhau 100 ms, không lặp khi cuộn lại và hiện ngay khi bật giảm chuyển động. So sánh hai tiêu đề ở 320 px và desktop, kiểm tra chữ vẫn rõ khi bật tương phản cao. Kiểm tra liên kết hướng dẫn và nội dung các bước giữ nguyên, chữ hiện ngay khi bật giảm chuyển động.
 
+Trên trang chủ, tiêu đề FAQ mở từ trái sang phải, mô tả trượt vào sau 200 ms. Ba câu hỏi trượt lên theo thứ tự khi vào màn hình, lệch 100 ms nếu xuất hiện cùng lúc. Cuộn lại để kiểm tra intro không lặp. Dùng Tab trong lúc hiệu ứng chạy để xác nhận câu hỏi được chọn hiện ngay. Giữ nguyên FAQ trang hướng dẫn thuê đồ.
+
 Tiêu đề FAQ gồm hai dòng “Nàng thắc mắc”, “để Elmee giải đáp”. Chỉ Elmee trong tiêu đề có vệt sáng lướt qua, vẫn dùng Sofia Sans VN. Ở 320–1440 px, kiểm tra đủ hai dòng, không cắt dấu, không đổi câu trả lời. Khi giảm chuyển động, Elmee giữ màu đỏ đô tĩnh.

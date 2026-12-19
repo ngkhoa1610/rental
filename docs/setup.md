@@ -317,7 +317,7 @@ Kiểm tra nhãn, tiêu đề và mô tả chính sách thẳng lề trái. Ở 
 
 Cuộn từ Chính sách đến CÁCH THUÊ ĐỒ ở màn hình hẹp và rộng. Kiểm tra hai tiêu đề có cùng cỡ chữ, giãn chữ bình thường và mở từ trái sang phải trong 750 ms. Cuộn chậm trên điện thoại rồi cuộn nhanh trên desktop để kiểm tra sáu bước chạy theo thứ tự 01–06, từ trái sang phải rồi xuống hàng. Cuộn lại để xác nhận hiệu ứng không lặp. Kiểm tra CÁCH THUÊ ĐỒ có màu đỏ đô đồng nhất và chữ vẫn rõ trong chế độ tương phản cao. Dùng Tab để kiểm tra liên kết hướng dẫn và bật giảm chuyển động để kiểm tra tiêu đề hiện ngay.
 
-Kiểm tra hai dòng tiêu đề FAQ và vệt sáng trên chữ Elmee khi bật và tắt giảm chuyển động.
+Cuộn tới FAQ trang chủ. Kiểm tra thứ tự tiêu đề, mô tả và ba câu hỏi, cả khi bật và tắt giảm chuyển động. Kiểm tra nhịp nhún của Nàng và vệt sáng trên Elmee. Dùng Tab và Enter để mở, đóng câu hỏi trong lúc intro chạy. So sánh với FAQ tại /rental-guide, nơi không áp dụng intro.
 
 Tải trang chủ, chờ 2 giây rồi cuộn đến Chính sách. Trên desktop, cuộn để thấy đồng thời cả hai cột. Kiểm tra dòng 01 bắt đầu cùng tiêu đề, dòng 03 cùng mô tả và dòng 05 dừng cùng mô tả ở 1,31 giây. Trên điện thoại, dừng sau dòng đầu rồi cuộn tiếp để kiểm tra các dòng phía dưới vẫn có intro. Thử cuộn lại và bật giảm chuyển động.
 

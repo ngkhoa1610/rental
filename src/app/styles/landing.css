@@ -104,6 +104,8 @@
   --section-title-duration: 750ms;
   --section-title-intro: store-section-title-in var(--section-title-duration)
     var(--accent-ease) var(--section-title-start) backwards;
+  --section-copy-intro: store-section-copy-in 950ms var(--accent-ease) 360ms
+    backwards;
   --store-landing-section-padding: clamp(3rem, 6vw, 5.5rem);
   --store-landing-hairline: color-mix(
     in srgb,
@@ -774,11 +776,11 @@
 
 @utility store-staggered-list {
   @media (prefers-reduced-motion: no-preference) {
-    & > li[data-visible="false"] {
+    & > [data-visible="false"] {
       opacity: 0;
     }
 
-    & > li[data-visible="true"] {
+    & > [data-visible="true"] {
       animation: store-list-item-in var(--section-title-duration)
         var(--accent-ease) calc(var(--section-title-start) + var(--row-delay))
         backwards;
@@ -812,7 +814,7 @@
   }
 }
 
-@keyframes store-policy-copy-in {
+@keyframes store-section-copy-in {
   from {
     opacity: 0;
     transform: translateX(-14px);
@@ -830,7 +832,7 @@
       }
 
       & > p {
-        animation: store-policy-copy-in 950ms var(--accent-ease) 360ms backwards;
+        animation: var(--section-copy-intro);
       }
     }
   }
@@ -1136,6 +1138,18 @@
 
 @utility store-landing-faq-intro {
   @apply grid gap-4;
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal-state="visible"]:not([data-reveal-immediate]) & {
+      & > h2 {
+        animation: var(--section-title-intro);
+      }
+
+      & > p {
+        animation: var(--section-copy-intro);
+      }
+    }
+  }
 
   @media (min-width: 1024px) {
     @apply self-center;

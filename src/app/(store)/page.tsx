@@ -134,7 +134,7 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <RentalFaq />
+          <RentalFaq staggered />
         </section>
       </ScrollReveal>
 
