@@ -18,11 +18,11 @@ Header khu khách dùng menu chữ cho điều hướng desktop, gồm cả mụ
 
 Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra biểu trưng hiển thị trọn vẹn, hai dòng chữ nằm sát cạnh biểu trưng và cả cụm nhận focus như một liên kết về `/`. Kiểm tra các nền nối sát nhau, vân giấy hiện nhẹ, chữ dễ đọc và trang không cuộn ngang. Dùng bàn phím mở một câu hỏi và liên kết tới ưu đãi khi bật giảm chuyển động.
 
-**Quy tắc.** Trang chủ trình bày năm ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với năm chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).
+**Quy tắc.** Trang chủ trình bày ba ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với các chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).
 
 **Bố cục.** Trang chủ luân phiên ba ảnh minh họa và trình bày quy trình theo infographic sáu bước. Danh sách và thẻ sản phẩm nằm ở trang danh mục; nút xem mẫu dẫn đến `/products`, nút tra lịch dẫn đến `/availability`.
 
-**UAT.** Ở 390, 768 và 1440 px, kiểm tra ranh giới giữa các phần, thứ tự và nội dung sáu bước, năm ưu đãi và bố cục khi bật giảm chuyển động. Dùng bàn phím mở danh mục, tra lịch và liên kết ưu đãi. Trang chủ không hiển thị thẻ sản phẩm hay biểu mẫu tra lịch.
+**UAT.** Ở 390, 768 và 1440 px, kiểm tra ranh giới giữa các phần, thứ tự và nội dung sáu bước, ba ưu đãi và bố cục khi bật giảm chuyển động. Dùng bàn phím mở danh mục, tra lịch và liên kết ưu đãi. Trang chủ không hiển thị thẻ sản phẩm hay biểu mẫu tra lịch.
 
 ## Lưu ảnh sản phẩm trên dịch vụ storage
 
@@ -247,6 +247,8 @@ Căn trái nhãn, tiêu đề và mô tả trong cột giới thiệu chính sá
 Giữ tiêu đề CHÍNH SÁCH 5 KHÔNG trên một dòng với Sofia Sans VN. Khi font tải chậm hoặc bị chặn, tiêu đề phải nằm trong cột và không gây cuộn ngang. Kiểm tra ở 320–1440 px với cả hai trạng thái tải font.
 
 Tiêu đề CÁCH THUÊ ĐỒ dùng cùng kiểu chữ in hoa, cỡ chữ, khoảng cách chữ và hiệu ứng mở từ trái sang phải với CHÍNH SÁCH 5 KHÔNG. Toàn bộ tiêu đề CÁCH THUÊ ĐỒ dùng một màu đỏ đô. Khi cuộn tới, sáu bước 01–06 lần lượt trượt nhẹ lên và hiện dần như các dòng Chính sách. Kiểm tra các bước cùng vào màn hình bắt đầu cách nhau 100 ms, không lặp khi cuộn lại và hiện ngay khi bật giảm chuyển động. So sánh hai tiêu đề ở 320 px và desktop, kiểm tra chữ vẫn rõ khi bật tương phản cao. Kiểm tra liên kết hướng dẫn và nội dung các bước giữ nguyên, chữ hiện ngay khi bật giảm chuyển động.
+
+Trên trang chủ, tiêu đề và mô tả Ưu đãi xuất hiện từ phải sang trái theo đường nhấn. Khi cuộn tới phần này, kiểm tra ba thẻ trượt lên theo thứ tự, cách nhau 100 ms nếu cùng vào màn hình. Cuộn lại để xác nhận hiệu ứng chỉ chạy một lần. Khi bật giảm chuyển động, toàn bộ nội dung hiện ngay.
 
 Trên trang chủ, tiêu đề FAQ mở từ trái sang phải, mô tả trượt vào sau 200 ms. Ba câu hỏi trượt lên theo thứ tự khi vào màn hình, lệch 100 ms nếu xuất hiện cùng lúc. Cuộn lại để kiểm tra intro không lặp. Dùng Tab trong lúc hiệu ứng chạy để xác nhận câu hỏi được chọn hiện ngay. Giữ nguyên FAQ trang hướng dẫn thuê đồ.
 

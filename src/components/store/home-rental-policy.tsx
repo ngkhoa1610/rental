@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { T } from "@/components/store/language-provider";
 import { LandingAccentLine } from "./landing-accent-line";
-import { StaggeredList } from "./staggered-list";
+import { StaggeredList, StaggeredOffers } from "./staggered-list";
 
 const steps = [
   {
@@ -185,7 +185,7 @@ export function HomeRentalOffers() {
       </div>
 
       <div className="store-landing-offers">
-        <ul role="list">
+        <StaggeredOffers>
           {offers.map(({ badge, icon: Icon, featured, title, copy }, index) => (
             <li
               key={index}
@@ -202,7 +202,7 @@ export function HomeRentalOffers() {
               <p>{copy}</p>
             </li>
           ))}
-        </ul>
+        </StaggeredOffers>
 
         <div className="store-landing-offers-footer">
           <Link href="/catalog" className="home-cta">

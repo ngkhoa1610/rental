@@ -805,8 +805,10 @@
 
 @keyframes store-section-title-in {
   from {
-    transform: translateX(-28px);
-    clip-path: inset(-0.25em 100% -0.25em 0);
+    transform: translateX(var(--title-offset, -28px));
+    clip-path: inset(
+      -0.25em var(--title-right, 100%) -0.25em var(--title-left, 0)
+    );
   }
   to {
     transform: translateX(0);
@@ -817,7 +819,7 @@
 @keyframes store-section-copy-in {
   from {
     opacity: 0;
-    transform: translateX(-14px);
+    transform: translateX(var(--copy-offset, -14px));
   }
 }
 
@@ -1176,6 +1178,24 @@
   @apply py-[clamp(2.75rem,5.5vw,5rem)] px-(--store-landing-inset) flex flex-col justify-center;
   background: transparent;
   color: var(--foreground);
+
+  @media (prefers-reduced-motion: no-preference) {
+    & .store-landing-accent-line[data-visible="false"] ~ :is(h2, p) {
+      opacity: 0;
+    }
+
+    & .store-landing-accent-line[data-visible="true"] ~ h2 {
+      --title-offset: 28px;
+      --title-right: 0;
+      --title-left: 100%;
+      animation: var(--section-title-intro);
+    }
+
+    & .store-landing-accent-line[data-visible="true"] ~ p {
+      --copy-offset: 14px;
+      animation: var(--section-copy-intro);
+    }
+  }
 
   & h2 {
     color: var(--foreground);

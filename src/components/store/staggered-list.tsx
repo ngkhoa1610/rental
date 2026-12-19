@@ -68,6 +68,15 @@ export function StaggeredList({
   );
 }
 
+export function StaggeredOffers({ children }: { children: ReactNode }) {
+  const ref = useStaggeredItems<HTMLUListElement>();
+  return (
+    <ul ref={ref} className="store-staggered-list" role="list">
+      {children}
+    </ul>
+  );
+}
+
 export function StaggeredFaq({ children }: { children: ReactNode }) {
   const ref = useStaggeredItems<HTMLDivElement>();
   return (
