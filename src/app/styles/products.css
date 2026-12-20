@@ -19,6 +19,15 @@
   }
 }
 
+@keyframes store-standee-sparkle {
+  35% {
+    transform: rotate(-12deg) scale(0.68);
+  }
+  70% {
+    transform: rotate(12deg) scale(1.3);
+  }
+}
+
 @keyframes store-cat-enter {
   from {
     opacity: 0;
@@ -184,23 +193,47 @@
   }
   @media (min-width: 960px) {
     & .store-cat-standees {
-      /* Leave headroom for zoom while keeping the shared base behind the bar. */
       clip-path: inset(-10% 0 0);
+      transform-origin: 50% 100%;
     }
   }
   @media (min-width: 960px) and (hover: hover) and (pointer: fine) {
-    & .store-cat-standee > :is(image, use) {
-      pointer-events: visiblePainted;
+    & .store-cat-standees {
+      pointer-events: auto;
     }
-    & .store-cat-standee:hover {
-      z-index: 1;
+    & .store-cat-standees > svg {
+      pointer-events: none;
+    }
+    & .store-cat-standees:hover .store-standee-dots {
+      opacity: 0.46;
+    }
+    & .store-cat-standees:hover .store-standee-star {
+      fill: #ffda73;
+      filter: drop-shadow(0 0 3px #ffbf52);
     }
     @media (prefers-reduced-motion: no-preference) {
-      & .store-cat-standee {
-        transition: transform 200ms ease-out;
+      & .store-cat-standees,
+      & .store-standee-rays {
+        transition: transform 240ms ease-out;
       }
-      & .store-cat-standee:hover {
-        transform: translateX(-50%) rotate(var(--tilt)) scale(1.09);
+      & .store-cat-standees:hover {
+        transform: scale(1.065);
+      }
+      & .store-standee-rays {
+        transform-origin: 50% 100%;
+      }
+      & .store-cat-standees:hover .store-standee-rays {
+        transform: scale(1.035, 1.08);
+      }
+      & .store-standee-star {
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      & .store-cat-standees:hover .store-standee-star {
+        animation: store-standee-sparkle 460ms ease-out;
+      }
+      & .store-cat-standees:hover .store-standee-star + .store-standee-star {
+        animation-delay: 110ms;
       }
     }
   }

@@ -51,24 +51,37 @@ function CatalogStandees() {
           </pattern>
         </defs>
         <path
+          className="store-standee-dots"
           d="M12 202 Q36 82 180 51 Q321 73 348 202Z"
           fill="url(#store-comic-dots)"
           opacity=".28"
         />
         <g fill="currentColor">
           <path
+            className="store-standee-rays"
             d="M62 82 15 51 20 44Z M54 94 12 84 14 78Z M73 68 49 27 56 24Z
                    M299 78 341 41 347 48Z M310 89 353 75 354 82Z M286 64 302 22 310 26Z"
           />
-          <path d="M116 8 Q119 26 133 27 Q119 29 116 46 Q114 29 99 27 Q114 25 116 8Z" />
+          <path
+            className="store-standee-star"
+            d="M116 8 Q119 26 133 27 Q119 29 116 46 Q114 29 99 27 Q114 25 116 8Z"
+          />
         </g>
-        <path
+        <g
           fill="#f8c567"
           stroke="currentColor"
           strokeWidth="2"
           strokeLinejoin="round"
-          d="M240 12 245 27 260 31 245 36 240 51 235 36 220 31 235 27Z M29 133 32 142 42 145 32 148 29 158 26 148 16 145 26 142Z"
-        />
+        >
+          <path
+            className="store-standee-star"
+            d="M240 12 245 27 260 31 245 36 240 51 235 36 220 31 235 27Z"
+          />
+          <path
+            className="store-standee-star"
+            d="M29 133 32 142 42 145 32 148 29 158 26 148 16 145 26 142Z"
+          />
+        </g>
       </svg>
       {models.map(({ name, viewBox, outline, stroke }) => {
         const id = `store-${name}`;
