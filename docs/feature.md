@@ -26,6 +26,8 @@ Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra biểu trưng hiển thị tr�
 
 **Bố cục.** Trang chủ luân phiên ba ảnh minh họa và trình bày quy trình theo infographic sáu bước. Danh sách và thẻ sản phẩm nằm ở trang danh mục; nút xem mẫu dẫn đến `/products`, nút tra lịch dẫn đến `/availability`.
 
+Thử nghiệm `/products` từ 960 px đặt tìm kiếm, sắp xếp, danh mục, dịp mặc và bộ sưu tập ở cột trái bám khi cuộn trong danh sách. Hiện đồng thời cả ba nhóm, dùng nút sắp xếp trực tiếp và không tạo vùng cuộn riêng. Ở 1366 × 768, chọn kết hợp nhiều nhóm và bấm lần nữa để bỏ chọn. Màn hình nhỏ dùng nút mở bộ lọc. Tra lịch vẫn nằm trên danh sách. Kiểm tra cuộn đến cuối, lọc không có kết quả, xóa lọc và mở đóng bằng bàn phím mà không đổi URL.
+
 Thẻ sản phẩm trong danh sách và kết quả tra lịch trên `/products` có bóng nhẹ bao cả ảnh và thông tin. Kiểm tra ở 390 và 1440 px để xác nhận bóng không bị cắt, tiêu điểm bàn phím vẫn rõ và thẻ không dịch chuyển khi rê chuột.
 
 Trên `/products`, từ 960 px đặt ba standee lệch chân, mẫu giữa đứng thẳng và hai mẫu ngoài nghiêng nhẹ sang hai bên, với nét nhấn truyện tranh phía trên nút kiểm tra lịch thuê. Dưới 960 px giữ một standee Soleil bên phải tiêu đề. Ảnh chỉ để trang trí. Rê chuột vào cụm để phóng nhẹ cả ba ảnh cùng lúc, bung tia và làm sao lấp lánh. Di chuyển giữa các ảnh không đổi lớp hoặc kích hoạt lại hiệu ứng. Rời cụm để trở về bố cục ban đầu. Khi bật giảm chuyển động, chỉ đổi màu và độ đậm của họa tiết. Ở 320, 390, 768, 959, 960 và 1440 px, kiểm tra ảnh không che chữ, không gây cuộn ngang và không cản thao tác mở lịch bằng chuột hoặc bàn phím. Giữ nguyên tìm kiếm, lọc, sắp xếp, phân trang và lưu yêu thích.
