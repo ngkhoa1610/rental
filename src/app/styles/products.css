@@ -169,14 +169,17 @@
       drop-shadow(2px 4px 4px rgb(76 29 25 / 12%));
   }
   & .store-muse-dress {
-    --tilt: -29deg;
+    --tilt: -9deg;
+    left: 32%;
+    height: 94%;
   }
   & .store-soleil-top {
-    --tilt: 32deg;
-    height: 97%;
+    --tilt: 9deg;
+    left: 68%;
+    height: 93%;
   }
   & .store-luna-set {
-    --tilt: 1deg;
+    --tilt: 0deg;
     height: 101%;
   }
   @media (min-width: 960px) {
