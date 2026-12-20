@@ -113,12 +113,43 @@
       clamp(1.1rem, 2.2vw, 1.75rem);
   }
   & .store-cat-hero-inner {
-    max-width: 44rem;
-    margin-bottom: clamp(1.15rem, 2vw, 1.65rem);
+    --standee-gap: clamp(1.15rem, 2vw, 1.65rem);
+    position: relative;
+    padding-right: 36%;
+    margin-bottom: var(--standee-gap);
+  }
+  & .store-cat-standee {
+    position: absolute;
+    bottom: calc(-1 * var(--standee-gap));
+    right: 24%;
+    transform: translateX(50%);
+    height: calc(100% + var(--standee-gap) + 1rem);
+    width: auto;
+    max-width: 36%;
+    pointer-events: none;
+    filter: drop-shadow(4px 3px 5px rgb(76 29 25 / 12%));
+  }
+  & .store-cat-booking-dock {
+    position: relative;
+  }
+  @media (max-width: 959px) {
+    & .store-cat-standee {
+      right: 0;
+      transform: none;
+    }
+  }
+  @media (max-width: 639px) {
+    & .store-cat-hero-inner {
+      padding-right: 37%;
+    }
+    & .store-cat-standee {
+      right: max(-4%, -0.875rem);
+      max-width: 45%;
+    }
   }
   & .store-page-heading {
     margin: 0;
-    max-width: 100%;
+    max-width: 44rem;
   }
   & .store-page-heading .store-overline {
     display: inline-flex;
@@ -145,6 +176,11 @@
     letter-spacing: -0.015em;
     text-transform: uppercase;
     color: var(--primary);
+  }
+  @media (max-width: 639px) {
+    & .store-page-heading h1 {
+      font-size: clamp(1.125rem, 5.7vw, 1.75rem);
+    }
   }
   & .store-page-heading > p:last-child {
     margin: 0;
@@ -361,7 +397,9 @@
     background: var(--surface);
     color: var(--foreground);
     font-size: 0.85rem;
-    transition: border-color 150ms ease, background-color 150ms ease;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
   }
   & .store-search-input-wrap input:hover,
   & .store-search-input-wrap input:focus {
@@ -417,7 +455,9 @@
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
-    transition: border-color 150ms ease, background-color 150ms ease;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
   }
   & .store-filter-toggle:hover,
   & .store-filter-toggle[aria-expanded="true"] {
@@ -636,7 +676,9 @@
     font-weight: 600;
     opacity: 0;
     transform: translateY(6px);
-    transition: opacity 180ms ease, transform 180ms ease;
+    transition:
+      opacity 180ms ease,
+      transform 180ms ease;
     pointer-events: none;
   }
   @media (hover: hover) and (pointer: fine) {
