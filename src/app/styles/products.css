@@ -1,3 +1,24 @@
+@keyframes store-standee-fan {
+  from {
+    transform: translateX(-50%) rotate(0deg) scale(0.55);
+    opacity: 0;
+  }
+  72% {
+    transform: translateX(-50%) rotate(calc(var(--tilt) * 1.09)) scale(1.035);
+    opacity: 1;
+  }
+}
+@keyframes store-standee-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
 @keyframes store-cat-enter {
   from {
     opacity: 0;
@@ -128,26 +149,49 @@
     overflow: hidden;
     pointer-events: none;
   }
+  & .store-standee-burst {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--primary);
+    transform-origin: 50% 100%;
+  }
   & .store-cat-standee {
     position: absolute;
-    bottom: 0;
-    width: auto;
+    left: 50%;
+    bottom: -8%;
     height: 100%;
-    filter: drop-shadow(4px 3px 5px rgb(76 29 25 / 12%));
+    width: auto;
+    transform-origin: 50% 100%;
+    transform: translateX(-50%) rotate(var(--tilt));
+    filter: drop-shadow(2px 2px 0 var(--primary))
+      drop-shadow(2px 4px 4px rgb(76 29 25 / 12%));
   }
   & .store-muse-dress {
-    left: 27%;
-    height: 96%;
-    transform: translate(-50%, 4%) rotate(-7deg);
+    --tilt: -32deg;
   }
   & .store-soleil-top {
-    left: 76%;
-    transform: translate(-50%, 3%) rotate(5deg);
+    --tilt: 30deg;
+    height: 97%;
   }
   & .store-luna-set {
-    left: 49%;
-    height: 82%;
-    transform: translate(-50%, 2%) rotate(-2deg);
+    --tilt: -3deg;
+    height: 104%;
+  }
+  @media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
+    & .store-cat-standee {
+      animation: store-standee-fan 540ms ease-out backwards;
+    }
+    & .store-soleil-top {
+      animation-delay: 65ms;
+    }
+    & .store-luna-set {
+      animation-delay: 120ms;
+    }
+    & .store-standee-burst {
+      animation: store-standee-pop 340ms 340ms ease-out backwards;
+    }
   }
   & .store-cat-booking-dock {
     position: relative;
@@ -159,9 +203,13 @@
     }
     & .store-soleil-top {
       left: 0;
+      bottom: 0;
+      height: 100%;
+      filter: drop-shadow(4px 3px 5px rgb(76 29 25 / 12%));
       max-width: 100%;
       transform: none;
     }
+    & .store-standee-burst,
     & .store-muse-dress,
     & .store-luna-set {
       display: none;
