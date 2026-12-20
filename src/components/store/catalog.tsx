@@ -1,10 +1,10 @@
 "use client";
+
+import { useMemo, useRef, useState } from "react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useCatalogData } from "./catalog-data";
 import { T, useLanguage } from "@/components/store/language-provider";
-
 import { translate } from "@/lib/language";
-import { useRef, useState } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/store/page-heading";
 import { ProductCard } from "@/components/store/product-card";
@@ -20,222 +20,315 @@ import {
   type CatalogFilters,
 } from "@/lib/catalog";
 
-const filterFields = [
-  {
-    name: "category",
-    label: "Category",
-    options: categories,
-    emptyLabel: "All categories",
-  },
-  {
-    name: "occasion",
-    label: "Occasion",
-    options: occasions,
-    emptyLabel: "Every occasion",
-  },
-  {
-    name: "collection",
-    label: "Collection",
-    options: [],
-    emptyLabel: "All collections",
-  },
-] as const;
+const normalizeSearch = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
 
-/** Search, draft filters, applied chips and results share one local owner. */
 export function Catalog() {
   const { t } = useLanguage();
   const { products } = useCatalogData();
-  const [draft, setDraft] =
-    useState<Record<keyof CatalogFilters, string>>(emptyCatalogFilters);
-  const [filters, setFilters] = useState(emptyCatalogFilters);
+  const [filters, setFilters] = useState<CatalogFilters>(emptyCatalogFilters);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [page, setPage] = useState(1);
-  const applyButton = useRef<HTMLButtonElement>(null);
+
   const searchInput = useRef<HTMLInputElement>(null);
-  const activeFilters = activeCatalogFilters(filters);
-  // Keep canonical filters stable and make Vietnamese search work without accents.
-  const normalizeSearch = (value: string) =>
-    value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/đ/g, "d")
-      .replace(/Đ/g, "D")
-      .toLowerCase();
-  const queryWords = normalizeSearch(filters.query)
-    .split(/\s+/)
-    .filter(Boolean);
-  const results = filterProducts(products, { ...filters, query: "" }).filter(
-    (product) => {
-      const terms = [
-        product.name,
-        product.description,
-        product.category,
-        product.collection,
-        ...product.occasions,
-      ];
-      const searchText = normalizeSearch(
-        terms.flatMap((term) => [term, translate(term)]).join(" "),
-      );
-      return queryWords.every((word) => searchText.includes(word));
-    },
+  const galleryTopRef = useRef<HTMLDivElement>(null);
+
+  const isVi = t("Category") !== "Category";
+  const labelText = (en: string, vi: string) => {
+    const translated = t(en);
+    return translated === en && isVi ? vi : translated;
+  };
+
+  const collections = useMemo(
+    () => [...new Set(products.map((p) => p.collection).filter(Boolean))],
+    [products],
   );
+
+  const activeFilters = useMemo(() => activeCatalogFilters(filters), [filters]);
+  const extraFilterCount = activeFilters.filter(
+    ({ key }) => key === "occasion" || key === "collection",
+  ).length;
+
+  const results = useMemo(() => {
+    const queryWords = normalizeSearch(filters.query)
+      .split(/\s+/)
+      .filter(Boolean);
+
+    return filterProducts(products, { ...filters, query: "" }).filter(
+      (product) => {
+        if (!queryWords.length) return true;
+        const terms = [
+          product.name,
+          product.description,
+          product.category,
+          product.collection,
+          ...product.occasions,
+        ];
+        const searchText = normalizeSearch(
+          terms.flatMap((term) => [term, translate(term)]).join(" "),
+        );
+        return queryWords.every((word) => searchText.includes(word));
+      },
+    );
+  }, [products, filters]);
+
   const pageCount = Math.max(1, Math.ceil(results.length / catalogPageSize));
   const currentPage = Math.min(page, pageCount);
   const pageResults = results.slice(
     (currentPage - 1) * catalogPageSize,
     currentPage * catalogPageSize,
   );
-  const advancedCount = activeFilters.filter(
-    ({ key }) => key !== "query",
-  ).length;
-  const edited = Object.entries(draft).some(
-    ([key, value]) => value !== filters[key as keyof CatalogFilters],
-  );
 
-  function updateDraft(key: keyof CatalogFilters, value: string) {
-    setDraft((current) => ({ ...current, [key]: value }));
-  }
-
-  function applyFilters(next: CatalogFilters) {
-    setFilters(next);
-    setDraft(next);
+  function updateFilter<K extends keyof CatalogFilters>(
+    key: K,
+    value: CatalogFilters[K],
+  ) {
+    setFilters((current) =>
+      normalizeCatalogFilters({ ...current, [key]: value }),
+    );
     setPage(1);
   }
 
+  function resetAllFilters() {
+    setFilters(emptyCatalogFilters);
+    setPage(1);
+    searchInput.current?.focus();
+  }
+
+  function goToPage(nextPage: number) {
+    setPage(nextPage);
+    galleryTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
-    <>
-      <form
-        className="store-filter-form"
-        aria-label={t("Find looks")}
-        onSubmit={(event) => {
-          event.preventDefault();
-          applyFilters(normalizeCatalogFilters(draft));
-        }}
-      >
-        <div className="store-search-field [&>div]:relative [&>div]:mt-2 [&_svg]:absolute [&_svg]:top-[0.85rem] [&_svg]:left-[0.85rem] [&_svg]:w-4.5 [&_svg]:h-4.5 [&_svg]:text-[color:var(--home-muted)] w-[min(100%,20rem)] [@media(max-width:639px)]:col-span-full">
-          <label htmlFor="catalog-query">
-            <T>{"Search looks"}</T>
-          </label>
-          <div>
-            <Search aria-hidden="true" />
+    <div className="store-catalog-shell" ref={galleryTopRef}>
+      <h2 id="store-catalog-heading" className="sr-only">
+        <T>{"All looks"}</T>
+      </h2>
+
+      <div className="store-cat-bar">
+        <div
+          className="store-cat-tabs"
+          role="tablist"
+          aria-label={t("Category")}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={filters.category === ""}
+            className={`store-cat-tab ${filters.category === "" ? "is-active" : ""}`}
+            onClick={() => updateFilter("category", "")}
+          >
+            <T>{"All looks"}</T>
+          </button>
+          {categories.map((category) => {
+            const active = filters.category === category;
+            return (
+              <button
+                key={category}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`store-cat-tab ${active ? "is-active" : ""}`}
+                onClick={() => updateFilter("category", active ? "" : category)}
+              >
+                <T>{category}</T>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="store-cat-controls">
+          <div className="store-search-input-wrap">
+            <Search className="store-search-icon" aria-hidden="true" />
             <input
               ref={searchInput}
               id="catalog-query"
               type="search"
-              value={draft.query}
-              onChange={(event) => updateDraft("query", event.target.value)}
+              value={filters.query}
+              onChange={(event) => updateFilter("query", event.target.value)}
               maxLength={120}
-              placeholder={t("Try Muse or wedding guest")}
+              placeholder={labelText("Search looks…", "Tìm mẫu, dịp mặc…")}
+              aria-label={t("Search looks")}
               autoComplete="off"
             />
-          </div>
-        </div>
-        <details className="store-filter-disclosure">
-          <summary>
-            <SlidersHorizontal aria-hidden="true" />
-            <T>{"Filters & sort"}</T>
-            {advancedCount > 0 && (
-              <span className="ml-auto text-[color:var(--home-muted)] font-normal">
-                {advancedCount}
-                <T>{" active"}</T>
-              </span>
-            )}
-          </summary>
-          <div className="store-filter-grid">
-            {filterFields.map(({ name, label, options, emptyLabel }) => (
-              <label key={name}>
-                <T>{label}</T>
-                <select
-                  aria-label={t(label)}
-                  value={draft[name]}
-                  onChange={(event) => updateDraft(name, event.target.value)}
-                >
-                  <option value="">
-                    <T>{emptyLabel}</T>
-                  </option>
-                  {(name === "collection"
-                    ? [...new Set(products.map((p) => p.collection))]
-                    : options
-                  ).map((option) => (
-                    <option key={option} value={option}>
-                      <T>{option}</T>
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            <label>
-              <T>{"Sort by"}</T>
-              <select
-                value={draft.sort}
-                onChange={(event) => updateDraft("sort", event.target.value)}
+            {filters.query && (
+              <button
+                type="button"
+                className="store-search-clear"
+                aria-label={labelText("Clear search", "Xóa từ khóa")}
+                onClick={() => {
+                  updateFilter("query", "");
+                  searchInput.current?.focus();
+                }}
               >
-                {sortOptions.map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    <T>{label}</T>
-                  </option>
-                ))}
-              </select>
-            </label>
+                <X aria-hidden="true" />
+              </button>
+            )}
           </div>
-        </details>
-        <Button ref={applyButton} type="submit" className="home-cta-ghost">
-          <T>{"Apply filters"}</T>
-        </Button>
-        <p
-          className="text-[color:var(--home-muted)] text-[0.8125rem] [&:empty]:absolute [@media(max-width:639px)]:col-span-full min-[640px]:col-span-full"
-          role="status"
-          aria-live="polite"
-        >
-          {edited && <T>{"Filters changed. Apply to update your results."}</T>}
-        </p>
-      </form>
-      {activeFilters.length > 0 && (
-        <div className="store-active-filters" aria-label={t("Applied filters")}>
-          <ul>
-            {activeFilters.map(({ key, label, value }) => (
-              <li key={key}>
-                <button
-                  type="button"
-                  aria-label={t("Remove {label}: {value}", {
-                    label: t(label),
-                    value: key === "query" ? value : t(value),
-                  })}
-                  onClick={() => {
-                    applyFilters({
-                      ...filters,
-                      [key]: emptyCatalogFilters[key],
-                    });
-                    applyButton.current?.focus();
-                  }}
-                >
-                  <span>
-                    <T>{label}</T>: {key === "query" ? value : t(value)}
-                  </span>
-                  <X aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
+
           <button
             type="button"
-            className="store-text-link"
-            onClick={() => {
-              applyFilters(emptyCatalogFilters);
-              searchInput.current?.focus();
-            }}
+            className="store-filter-toggle"
+            aria-expanded={drawerOpen}
+            aria-controls="catalog-filter-tray"
+            onClick={() => setDrawerOpen((open) => !open)}
           >
-            <T>{"Clear filters"}</T>
+            <SlidersHorizontal aria-hidden="true" />
+            <span>{labelText("Filters", "Bộ lọc")}</span>
+            {extraFilterCount > 0 && (
+              <span className="store-filter-badge">{extraFilterCount}</span>
+            )}
           </button>
+
+          <select
+            className="store-sort-select"
+            aria-label={t("Sort by")}
+            value={filters.sort}
+            onChange={(event) => updateFilter("sort", event.target.value)}
+          >
+            {sortOptions.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {t(label)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {drawerOpen && (
+        <div id="catalog-filter-tray" className="store-filter-tray">
+          <div className="store-filter-tray-grid">
+            <div className="store-filter-tray-group">
+              <p className="store-tray-label">
+                <T>{"Occasion"}</T>
+              </p>
+              <div
+                className="store-chip-group"
+                role="group"
+                aria-label={t("Occasion")}
+              >
+                {occasions.map((occasion) => {
+                  const active = filters.occasion === occasion;
+                  return (
+                    <button
+                      key={occasion}
+                      type="button"
+                      className={`store-filter-chip ${active ? "is-active" : ""}`}
+                      aria-pressed={active}
+                      onClick={() =>
+                        updateFilter("occasion", active ? "" : occasion)
+                      }
+                    >
+                      <T>{occasion}</T>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {collections.length > 0 && (
+              <div className="store-filter-tray-group">
+                <p className="store-tray-label">
+                  <T>{"Collection"}</T>
+                </p>
+                <div
+                  className="store-chip-group"
+                  role="group"
+                  aria-label={t("Collection")}
+                >
+                  {collections.map((collection) => {
+                    const active = filters.collection === collection;
+                    return (
+                      <button
+                        key={collection}
+                        type="button"
+                        className={`store-filter-chip ${active ? "is-active" : ""}`}
+                        aria-pressed={active}
+                        onClick={() =>
+                          updateFilter("collection", active ? "" : collection)
+                        }
+                      >
+                        <T>{collection}</T>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="store-filter-tray-footer">
+            {extraFilterCount > 0 ? (
+              <button
+                type="button"
+                className="store-inline-reset"
+                onClick={() =>
+                  setFilters((current) => ({
+                    ...current,
+                    occasion: "",
+                    collection: "",
+                  }))
+                }
+              >
+                <T>{"Clear filters"}</T>
+              </button>
+            ) : (
+              <span />
+            )}
+            <button
+              type="button"
+              className="store-tray-done"
+              onClick={() => setDrawerOpen(false)}
+            >
+              {labelText("Done", "Xong")}
+            </button>
+          </div>
         </div>
       )}
-      <div className="store-results-heading flex flex-wrap items-baseline justify-between gap-2 mb-6">
-        <p role="status">
-          {results.length} <T>{results.length === 1 ? "look" : "looks"}</T>
-          {filters.query
-            ? t(" for “{query}”", { query: filters.query })
-            : t(" to explore")}
+
+      <div className="store-meta-strip">
+        <p role="status" aria-live="polite" className="store-results-count">
+          <strong>{results.length}</strong>{" "}
+          <T>{results.length === 1 ? "look" : "looks"}</T>
         </p>
+
+        {activeFilters.length > 0 && (
+          <div
+            className="store-cat-active-chips"
+            aria-label={t("Applied filters")}
+          >
+            {activeFilters.map(({ key, label, value }) => (
+              <button
+                key={key}
+                type="button"
+                className="store-active-chip"
+                aria-label={t("Remove {label}: {value}", {
+                  label: t(label),
+                  value: key === "query" ? value : t(value),
+                })}
+                onClick={() => updateFilter(key, emptyCatalogFilters[key])}
+              >
+                <span>{key === "query" ? `“${value}”` : t(value)}</span>
+                <X aria-hidden="true" />
+              </button>
+            ))}
+            <button
+              type="button"
+              className="store-inline-reset"
+              onClick={resetAllFilters}
+            >
+              <T>{"Clear filters"}</T>
+            </button>
+          </div>
+        )}
       </div>
+
       {results.length ? (
         <>
           <div className="store-product-grid">
@@ -243,29 +336,30 @@ export function Catalog() {
               <ProductCard key={product.slug} product={product} />
             ))}
           </div>
+
           {pageCount > 1 && (
             <nav
-              className="flex justify-center items-center flex-wrap gap-3 [margin:2rem_0] [&>span]:min-w-26 [&>span]:text-center [&>span]:text-[0.875rem] [&>span]:text-muted-foreground"
+              className="store-cat-pagination"
               aria-label={t("Catalog pages")}
             >
               <Button
                 type="button"
                 variant="outline"
                 disabled={currentPage === 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                onClick={() => goToPage(Math.max(1, currentPage - 1))}
               >
                 <T>{"Previous"}</T>
               </Button>
               <span aria-live="polite">
-                Trang {currentPage} / {pageCount}
+                {isVi
+                  ? `Trang ${currentPage} / ${pageCount}`
+                  : `Page ${currentPage} / ${pageCount}`}
               </span>
               <Button
                 type="button"
                 variant="outline"
                 disabled={currentPage === pageCount}
-                onClick={() =>
-                  setPage((current) => Math.min(pageCount, current + 1))
-                }
+                onClick={() => goToPage(Math.min(pageCount, currentPage + 1))}
               >
                 <T>{"Next"}</T>
               </Button>
@@ -277,7 +371,10 @@ export function Catalog() {
           title={
             activeFilters.length > 0
               ? t("No looks match just yet.")
-              : "Chưa có trang phục trong danh mục"
+              : labelText(
+                  "No looks in the catalog yet.",
+                  "Chưa có trang phục trong danh mục",
+                )
           }
           showAction={false}
         >
@@ -288,10 +385,10 @@ export function Catalog() {
               }
             </T>
           ) : (
-            "Bạn có thể quay lại sau."
+            labelText("Please check back later.", "Bạn có thể quay lại sau.")
           )}
         </EmptyState>
       )}
-    </>
+    </div>
   );
 }

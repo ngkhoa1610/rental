@@ -1,5 +1,11 @@
 # SETUP — bắt đầu từ số 0 đến khi chạy cửa hàng
 
+## Nạp mẫu cho danh sách sản phẩm
+
+Chạy `npm.cmd run db:seed:products` để xem trước mà không kết nối DB. Để ghi, đặt `SEED_DATABASE_URL` trong môi trường hoặc `.env` trỏ tới PostgreSQL phát triển đã migrate, sau đó chạy `npm.cmd run db:seed:products -- --apply`. Kiểm tra đúng đích trước khi ghi vì dữ liệu mẫu được công khai. Không dùng DB cửa hàng. Để xem tại `/products`, ứng dụng cần kết nối cùng DB phát triển qua `DATABASE_URL`.
+
+Script không tự migrate hay lấy `DATABASE_URL` làm đích mặc định. Kiểm tra độc lập bằng `node --test tests/integration/seed-products.test.mjs`.
+
 Kiểm tra chuyển tiếp giữa các phần trang chủ trên desktop và điện thoại. Thử mở câu hỏi thường gặp và dùng nút điều khiển banner bằng bàn phím.
 
 Khi nghiệm thu trang chủ, kiểm tra banner, các bước thuê, FAQ và ưu đãi ở 390, 768 và 1440 px. Thử các nút bằng bàn phím và bật chế độ giảm chuyển động.
@@ -9,6 +15,8 @@ Mở trang chủ ở 390, 768 và 1440 px. Kiểm tra nền hồng nhạt `#f4e6
 Kiểm tra ba ảnh banner, nút tạm dừng và chuyển ảnh. Ở 390, 768 và 1440 px, dùng Tab và Enter trên hai biểu tượng Tài khoản và Giỏ thuê trong header để mở `/account` và `/cart`. Kiểm tra viền focus và lặp lại trước khi đăng nhập, sau đăng nhập và sau đăng xuất.
 
 Khi nghiệm thu chuyển động, cuộn đến quy trình thuê, thử các nút bằng bàn phím, bật giảm chuyển động và đối chiếu header với trang danh mục.
+
+Mở `/products` ở 320, 390, 768, 960 và 1440 px. Kiểm tra tra lịch, mở bộ lọc, tìm kiếm không dấu và phân trang bằng bàn phím. Đối chiếu thẻ sản phẩm ở danh sách với kết quả tra lịch và trang chi tiết.
 
 Kiểm tra sáu mục menu ở 901, 980, 1024 và 1120 px. Đảm bảo không che logo hoặc nút tài khoản, mở “Thuê phụ kiện” cả trên điện thoại. Chạy `node scripts/check-translations.mjs (git ls-files "*.tsx" "*.jsx")` trong PowerShell để kiểm tra các khóa tĩnh.
 

@@ -1,8 +1,10 @@
-import { T } from "@/components/store/language-provider";
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { T, useLanguage } from "@/components/store/language-provider";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { FashionImage } from "@/components/ui/fashion-image";
-import Link from "next/link";
-import type { ReactNode } from "react";
 import { WishlistButton } from "@/components/store/selection-actions";
 import { formatPrice, type Product } from "@/lib/catalog";
 
@@ -45,37 +47,53 @@ export function ProductCardLayout({
   availability?: string;
   saveControl?: ReactNode;
 }) {
+  const { t } = useLanguage();
+  const isVi = t("Category") !== "Category";
+
   const image = (
     <FashionImage
       src={product.image}
       alt={product.imageAlt}
       fill
-      sizes="(max-width: 639px) 100vw, (max-width: 1023px) 45vw, 350px"
+      sizes="(max-width: 359px) 100vw, (max-width: 767px) 48vw, 32vw"
     />
   );
+
   return (
-    <ScrollReveal>
+    <ScrollReveal className="h-full">
       <article className="store-product-card">
         <div className="store-card-media">
           {href ? (
-            <Link href={href} aria-label={`View ${product.name}`} tabIndex={-1}>
+            <Link
+              href={href}
+              aria-label={isVi ? `Xem ${product.name}` : `View ${product.name}`}
+              tabIndex={-1}
+            >
               {image}
+              <span className="store-card-hover-cta" aria-hidden="true">
+                <T>{"View available dates"}</T> ↗
+              </span>
             </Link>
           ) : (
             image
           )}
+
+          {availability && (
+            <span className="store-card-badge">
+              <T>{availability}</T>
+            </span>
+          )}
           {saveControl}
         </div>
+
         <div className="store-card-meta">
-          <div>
-            <p className="store-overline">
-              <T>{product.collection}</T>
-            </p>
-            <h2>
-              {href ? <Link href={href}>{product.name}</Link> : product.name}
-            </h2>
-          </div>
-          <p className="store-price text-[0.9375rem] [&_strong]:block [&_strong]:font-[650] [&_span]:block [&_span]:text-[color:var(--home-muted)] [&_span]:text-[0.8125rem] [&_span]:mt-[0.3rem]">
+          <p className="store-overline">
+            <T>{product.collection}</T>
+          </p>
+          <h2>
+            {href ? <Link href={href}>{product.name}</Link> : product.name}
+          </h2>
+          <p className="store-price">
             <strong>{formatPrice(product.price)}</strong>
             <span>
               / {product.rentalDays}
@@ -83,22 +101,6 @@ export function ProductCardLayout({
             </span>
           </p>
         </div>
-        {(availability || href) && (
-          <div className="store-card-booking">
-            {availability && (
-              <p className="store-card-status available">
-                <T>{availability}</T>
-              </p>
-            )}
-            {href && (
-              <div>
-                <Link href={href} className="store-text-link">
-                  <T>{"View available dates"}</T> ↗
-                </Link>
-              </div>
-            )}
-          </div>
-        )}
       </article>
     </ScrollReveal>
   );

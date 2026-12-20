@@ -1,13 +1,15 @@
 "use client";
-import { useCatalogData } from "./catalog-data";
+
 import { useRef, useState } from "react";
+import { CalendarDays, ChevronDown, Loader2, X } from "lucide-react";
+import { useCatalogData } from "./catalog-data";
 import { Button } from "@/components/ui/button";
 import { categories, type Product } from "@/lib/catalog";
 import { rentalDateError } from "@/lib/rental-dates";
 import { ApiError } from "@/lib/api/contracts";
 import { useRentalApi, useApiAction } from "./api-provider";
 import { useLanguage } from "./language-provider";
-import { RentalDateFields } from "./rental-date-fields";
+import { RentalDateFields, getRentalDayCount } from "./rental-date-fields";
 import { ProductCard } from "./product-card";
 import { BookingDrawer } from "./booking-drawer";
 
@@ -15,132 +17,228 @@ type Result = {
   product: Product;
   status: "available" | "unavailable" | "error";
 };
+
 export function QuickBooking({
   showHeading = true,
+  variant = "default",
 }: {
   showHeading?: boolean;
+  variant?: "default" | "bar";
 }) {
   const { t } = useLanguage();
   const { products } = useCatalogData();
   const { api, draft, setDraft } = useRentalApi();
   const { busy, error, run } = useApiAction();
   const [category, setCategory] = useState("");
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [checked, setChecked] = useState<{
     key: string;
     results: Result[];
   } | null>(null);
   const region = useRef<HTMLDivElement>(null);
+
+  const isVi = t("Category") !== "Category";
+  const labelText = (en: string, vi: string) => {
+    const translated = t(en);
+    return translated === en && isVi ? vi : translated;
+  };
+
   const key = JSON.stringify([draft.pickupDate, draft.returnDate, category]);
   const result =
     !busy && !error && checked?.key === key ? checked.results : null;
+  const availableResults =
+    result?.filter((r) => r.status === "available") ?? [];
+  const dayCount = getRentalDayCount(draft.pickupDate, draft.returnDate);
+  const isBar = variant === "bar";
+
   return (
-    <div className="store-quick-booking" id="quick-booking" tabIndex={-1}>
+    <div
+      className={isBar ? "store-quick-bar" : "store-quick-booking"}
+      id="quick-booking"
+      tabIndex={-1}
+    >
       {showHeading && (
         <h2 className="mb-3 text-[clamp(1.125rem,2vw,1.375rem)] font-[650]">
-          Tra lịch thuê
+          {t("Check available dates")}
         </h2>
       )}
-      <form
-        aria-label="Tra lịch thuê"
-        aria-busy={busy}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run(async () => {
-            const invalid = rentalDateError(draft);
-            if (invalid) throw new Error(invalid);
-            const items = products.filter(
-              (p) => !category || p.category === category,
-            );
-            const results = await Promise.all(
-              items.map(async (product): Promise<Result> => {
-                try {
-                  await api.call("availability.quote", {
-                    items: [{ productSlug: product.slug, quantity: 1 }],
-                    pickupDate: draft.pickupDate,
-                    returnDate: draft.returnDate,
-                  });
-                  return { product, status: "available" };
-                } catch (failure) {
-                  if (
-                    failure instanceof ApiError &&
-                    failure.code === "UNAVAILABLE"
-                  )
-                    return { product, status: "unavailable" };
-                  if (
-                    failure instanceof ApiError &&
-                    failure.code === "POLICY_REQUIRED"
-                  )
-                    throw failure;
-                  return { product, status: "error" };
-                }
-              }),
-            );
-            setChecked({ key, results });
-            requestAnimationFrame(() => region.current?.focus());
-          });
-        }}
-        className="store-quick-form"
+
+      {isBar && (
+        <button
+          type="button"
+          className="store-quick-bar-mobile-trigger"
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen((open) => !open)}
+        >
+          <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+          <span className="store-quick-bar-mobile-text">
+            <strong>{t("Check available dates")}</strong>
+            {dayCount && (
+              <span>
+                {draft.pickupDate} → {draft.returnDate} ({dayCount}
+                {t(" days")})
+              </span>
+            )}
+          </span>
+          <ChevronDown
+            className={`size-4 shrink-0 transition-transform ${mobileOpen ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+        </button>
+      )}
+
+      <div
+        className={
+          isBar
+            ? `store-quick-bar-shell ${mobileOpen ? "is-open" : ""}`
+            : undefined
+        }
       >
-        <RentalDateFields
-          dates={draft}
-          disabled={busy}
-          onChange={(dates) =>
-            setDraft((previous) => ({ ...previous, ...dates }))
-          }
-        />
-        <label>
-          {t("Category")}
-          <select
-            value={category}
+        <form
+          aria-label={t("Check available dates")}
+          aria-busy={busy}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              const invalid = rentalDateError(draft);
+              if (invalid) throw new Error(invalid);
+              const items = products.filter(
+                (p) => !category || p.category === category,
+              );
+              const results = await Promise.all(
+                items.map(async (product): Promise<Result> => {
+                  try {
+                    await api.call("availability.quote", {
+                      items: [{ productSlug: product.slug, quantity: 1 }],
+                      pickupDate: draft.pickupDate,
+                      returnDate: draft.returnDate,
+                    });
+                    return { product, status: "available" };
+                  } catch (failure) {
+                    if (
+                      failure instanceof ApiError &&
+                      failure.code === "UNAVAILABLE"
+                    )
+                      return { product, status: "unavailable" };
+                    if (
+                      failure instanceof ApiError &&
+                      failure.code === "POLICY_REQUIRED"
+                    )
+                      throw failure;
+                    return { product, status: "error" };
+                  }
+                }),
+              );
+              setChecked({ key, results });
+              requestAnimationFrame(() => region.current?.focus());
+            });
+          }}
+          className={isBar ? "store-quick-bar-form" : "store-quick-form"}
+        >
+          <RentalDateFields
+            dates={draft}
             disabled={busy}
-            onChange={(e) => setCategory(e.target.value)}
+            compact={isBar}
+            onChange={(dates) =>
+              setDraft((previous) => ({ ...previous, ...dates }))
+            }
+          />
+
+          <label className={isBar ? "store-bar-field" : undefined}>
+            <span>{t("Category")}</span>
+            <select
+              value={category}
+              disabled={busy}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="">{t("All categories")}</option>
+              {[...categories, "Accessories"].map((value) => (
+                <option key={value} value={value}>
+                  {t(value)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <Button
+            type="submit"
+            className={`home-cta ${isBar ? "store-bar-submit" : ""}`}
+            disabled={busy}
           >
-            <option value="">{t("All categories")}</option>
-            {[...categories, "Accessories"].map((value) => (
-              <option key={value} value={value}>
-                {t(value)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Button type="submit" className="home-cta" disabled={busy}>
-          {t("Check availability")}
-        </Button>
-      </form>
-      {busy && (
-        <p role="status" className="store-api-hint">
-          {t("Checking dates…")}
+            {busy ? (
+              <>
+                <Loader2
+                  className="mr-2 size-4 animate-spin"
+                  aria-hidden="true"
+                />
+                {t("Checking dates…")}
+              </>
+            ) : (
+              t("Check availability")
+            )}
+          </Button>
+        </form>
+      </div>
+
+      {isBar && (
+        <p
+          className={`store-quick-bar-footnote ${mobileOpen ? "is-open" : ""}`}
+        >
+          {dayCount
+            ? isVi
+              ? `Đã chọn ${dayCount} ngày thuê · ${t("Same-day and next-day returns are welcome. Pickup cannot be in the past.")}`
+              : `${dayCount} rental days selected · ${t("Same-day and next-day returns are welcome. Pickup cannot be in the past.")}`
+            : t(
+                "Same-day and next-day returns are welcome. Pickup cannot be in the past.",
+              )}
         </p>
       )}
+
       {error && (
-        <p role="alert" className="store-api-error">
+        <p role="alert" className="store-api-error mt-3">
           {t(error)}
         </p>
       )}
+
       {result && (
         <div ref={region} tabIndex={-1} className="store-quick-results">
-          <p role="status">
-            {t("{count} looks available for your dates", {
-              count: result.filter((r) => r.status === "available").length,
-            })}
-          </p>
+          <div className="store-quick-results-header">
+            <div>
+              <p className="store-overline">
+                {labelText("Availability results", "Kết quả tra lịch")}
+              </p>
+              <p role="status" className="store-quick-results-title">
+                {t("{count} looks available for your dates", {
+                  count: availableResults.length,
+                })}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="store-quick-results-close"
+              onClick={() => setChecked(null)}
+            >
+              <X className="size-4" aria-hidden="true" />
+              <span>{labelText("Close", "Đóng")}</span>
+            </button>
+          </div>
+
           {result.some((r) => r.status === "error") && (
-            <p role="alert">
+            <p role="alert" className="store-api-error mb-4">
               {t("Some dates could not be checked. Try again before booking.")}
             </p>
           )}
-          {!result.some((r) => r.status === "available") && (
-            <p>
+
+          {!availableResults.length ? (
+            <p className="store-api-hint">
               {t(
                 "Try different dates or another category. No item is reserved yet.",
               )}
             </p>
-          )}
-          <div className="store-product-grid">
-            {result
-              .filter((r) => r.status === "available")
-              .map(({ product }) => (
-                <div key={product.slug}>
+          ) : (
+            <div className="store-product-grid">
+              {availableResults.map(({ product }) => (
+                <div key={product.slug} className="store-quick-result-item">
                   <ProductCard
                     product={product}
                     availability="Available for selected dates"
@@ -148,7 +246,8 @@ export function QuickBooking({
                   <BookingDrawer slugs={[product.slug]} />
                 </div>
               ))}
-          </div>
+            </div>
+          )}
         </div>
       )}
     </div>

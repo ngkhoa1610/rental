@@ -1,10 +1,14 @@
 # Structure — bản đồ dự án Rental Store
 
+`scripts/seed-products.ts` lấy riêng danh sách sản phẩm từ `src/components/layout-preview/fixtures.json`. Prisma tạo sản phẩm công khai với tồn kho mẫu là 1 và một ảnh bìa cho mỗi bản ghi mới trong cùng transaction. Slug trùng được bỏ qua, không thay đổi sản phẩm hoặc ảnh hiện có. Lệnh chỉ chạy thủ công và không nằm trong bước deploy.
+
 CSS trang chủ dùng nền và khoảng cách để phân nhóm nội dung.
 
 Trang chủ giữ các dải nền toàn chiều rộng và căn tiêu đề, nút cùng trục nội dung theo kích thước màn hình.
 
 Trang chủ dùng dải nền toàn chiều rộng với lề riêng cho nội dung bên trong.
+
+Bố cục danh sách `/products` dùng `.store-cat` trong `src/app/styles/products.css`. Chỉ trang danh sách gắn `.store-cat-collection`. Các trang khác giữ nguyên kiểu mặc định của Catalog, QuickBooking và ProductCard.
 
 Menu chính và menu mở rộng dùng chung danh sách điều hướng trong `site-header.tsx`, gồm `/products` và `/accessories`. Nhãn dùng khóa tiếng Anh trong `src/lib/translations/vi.json`. Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng. `src/components/layout/site-header.tsx` chứa biểu tượng Tài khoản và Giỏ thuê dùng chung, còn thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
 

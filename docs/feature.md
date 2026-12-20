@@ -1,5 +1,9 @@
 # Feature — website làm được gì và dữ liệu đi đâu
 
+## Sản phẩm mẫu cho /products
+
+Chỉ nạp sản phẩm và ảnh minh họa vào DB phát triển hoặc thử nghiệm. Không nạp tài khoản, đơn hay chính sách giá. Kiểm tra trên DB trống đã migrate, chạy hai lần phải có đúng sáu sản phẩm công khai và sáu ảnh. Sửa một sản phẩm rồi chạy lại để kiểm tra dữ liệu đã sửa được giữ nguyên.
+
 Trang chủ phân tách các phần bằng nền và khoảng cách. Kiểm tra ranh giới hero, quy trình, FAQ và ưu đãi ở 390, 768 và 1440 px.
 
 Rà lại hệ thống khoảng cách giữa các phần và bố cục banner trang chủ. Kiểm tra hình ảnh, thứ tự thao tác, tiêu đề và liên kết ở 390, 768 và 1440 px.
@@ -21,6 +25,8 @@ Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra biểu trưng hiển thị tr�
 **Quy tắc.** Trang chủ trình bày ba ưu đãi và sáu bước thuê theo tài liệu Elmee cung cấp. Phạm vi này thay thế giới hạn cũ về việc hiển thị khối ưu đãi trên trang chủ đối với các chương trình Elmee đã cung cấp. Mỗi đơn áp dụng một chương trình ưu đãi tốt nhất. Elmee xác nhận điều kiện, đặt cọc, thanh toán và hoàn cọc ngoài website. Khách vẫn xem mẫu, tra lịch và gửi yêu cầu qua luồng hiện có. Yêu cầu đang chờ không giữ tồn. Nguồn tham khảo bố cục và điều hướng là [FAO Camera](https://faocamera.vn/).
 
 **Bố cục.** Trang chủ luân phiên ba ảnh minh họa và trình bày quy trình theo infographic sáu bước. Danh sách và thẻ sản phẩm nằm ở trang danh mục; nút xem mẫu dẫn đến `/products`, nút tra lịch dẫn đến `/availability`.
+
+Trên `/products`, phần giới thiệu và tra lịch nằm cạnh nhau ở màn hình rộng, xếp dọc trên điện thoại. Giữ tra lịch mở mặc định, tìm kiếm, lọc, sắp xếp, phân trang và lưu yêu thích như cũ. Kiểm tra ở 320, 390, 768 và 1440 px với danh sách có và không có kết quả. Đối chiếu trang chủ, chi tiết và `/availability` để xác nhận kiểu mới chỉ áp dụng cho danh sách trang phục.
 
 Menu chính và menu mở rộng trên điện thoại có đúng một liên kết “Thuê phụ kiện” đến `/accessories`. Mở một trang phục và kiểm tra chỉ “Tủ đồ Elmee” được đánh dấu đang xem. Chuyển qua Phụ kiện và kiểm tra trạng thái chuyển đúng mục. Kiểm tra các nhãn và nội dung tiếng Việt giữ nguyên sau khi chuyển sang khóa dịch tiếng Anh.
 

@@ -1,9 +1,10 @@
-@keyframes store-cat-dates-enter {
+@keyframes store-cat-enter {
   from {
-    opacity: 0.95;
-    transform: translateY(4px);
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
+
 @utility store-pdp {
   --pdp-ink: var(--foreground);
   --pdp-paper: var(--background);
@@ -17,44 +18,6 @@
   --pdp-sticky-top: 7.5rem;
   @media (max-width: 959px) {
     @apply pb-[calc(5rem_+_env(safe-area-inset-bottom,0px))];
-  }
-}
-@utility store-cat {
-  --pdp-ink: var(--foreground);
-  --pdp-paper: var(--background);
-  --pdp-muted: var(--muted-foreground);
-  --pdp-line: var(--border);
-  --pdp-tint: var(--muted);
-  --pdp-radius: var(--radius-lg);
-  --pdp-gap: clamp(1.25rem, 3vw, 3rem);
-  --pdp-section: clamp(3rem, 7vw, 6rem);
-  /* .home-header is sticky and wraps on small screens; tune if the header height changes */
-  --pdp-sticky-top: 7.5rem;
-
-  & .store-filter-form .store-search-field {
-    @apply w-full;
-  }
-  &
-    :is(.store-cat-dates, .store-filter-form)
-    :is(summary, input, select, button):focus-visible {
-    outline: 2px solid var(--ring);
-    @apply outline-offset-[3px];
-  }
-  & .store-filter-disclosure summary {
-    @apply px-3;
-  }
-  @media (max-width: 639px) {
-    & .store-filter-form:not(:has(.store-filter-disclosure[open])) {
-      @apply grid-cols-2;
-    }
-    & .store-filter-form > :is(.store-filter-disclosure, button) {
-      @apply w-full;
-    }
-  }
-  @media (min-width: 640px) {
-    & .store-filter-form:not(:has(.store-filter-disclosure[open])) {
-      @apply grid-cols-[minmax(0,1fr)_auto_auto];
-    }
   }
 }
 @utility store-pdp-chips {
@@ -93,7 +56,6 @@
   & p {
     @apply m-0;
   }
-
   & summary:focus-visible {
     outline: 2px solid currentColor;
     @apply outline-offset-[3px];
@@ -119,66 +81,808 @@
     }
   }
 }
-@utility store-cat-top {
-  @apply grid gap-4 mb-[clamp(1.5rem,3vw,2.5rem)];
+
+/* ====== PRODUCTS CATALOG PAGE (MINIMAL EDITORIAL) ====== */
+.store-main:has(> .store-cat) {
+  width: 100%;
+  padding: 0;
+}
+
+@utility store-cat {
+  --cat-inset: max(var(--page-gutter), (100% - var(--page-width)) / 2);
+  --cat-linen: var(--store-surface-linen, var(--muted));
+  --cat-rule: color-mix(in srgb, var(--primary) 14%, transparent);
+  --cat-soft: color-mix(in srgb, var(--primary) 6%, transparent);
+  --cat-type: "Sofia Sans VN", system-ui, sans-serif;
+  padding-bottom: clamp(4rem, 7vw, 6.5rem);
+
+  & :is(.store-page-heading h1, .store-card-meta h2, .store-tray-label) {
+    font-family: var(--cat-type);
+  }
+
+  & :is(input, select, button, a):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* 1. HERO GỌN + CONCIERGE BAR THANH MẢNH */
+  & .store-cat-hero {
+    background: var(--cat-linen);
+    border-bottom: 1px solid var(--cat-rule);
+    padding: clamp(1.5rem, 3.2vw, 2.75rem) var(--cat-inset)
+      clamp(1.1rem, 2.2vw, 1.75rem);
+  }
+  & .store-cat-hero-inner {
+    max-width: 44rem;
+    margin-bottom: clamp(1.15rem, 2vw, 1.65rem);
+  }
   & .store-page-heading {
-    @apply mb-0;
+    margin: 0;
+    max-width: 100%;
+  }
+  & .store-page-heading .store-overline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--primary);
+    font-family: var(--cat-type);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  & .store-page-heading .store-overline::before {
+    content: "";
+    width: 1.5rem;
+    height: 1px;
+    background: currentColor;
   }
   & .store-page-heading h1 {
-    margin-block: 0 0.5rem;
+    margin: 0.5rem 0 0.45rem;
+    font-size: clamp(1.75rem, 3.6vw, 3rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    text-transform: uppercase;
+    color: var(--primary);
   }
-}
-@utility store-cat-dates {
-  --store-cat-inset: clamp(0.875rem, 2vw, 1.5rem);
-  border: 1px solid var(--pdp-line);
-  @apply rounded-(--pdp-radius);
-  background: var(--card);
-  & > summary {
-    @apply flex items-center gap-2.5 min-h-11 p-[0.625rem_var(--store-cat-inset)] rounded-[calc(var(--pdp-radius)_-_1px)] text-primary font-[650] cursor-pointer list-none;
+  & .store-page-heading > p:last-child {
+    margin: 0;
+    max-width: 48ch;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
   }
-  & > summary:focus-visible {
-    background: var(--secondary);
+
+  /* Quick Booking Bar */
+  & .store-quick-bar-mobile-trigger {
+    display: none;
+  }
+  & .store-quick-bar-shell {
+    background: var(--surface);
+    border: 1px solid var(--cat-rule);
+    border-radius: 0.875rem;
+    padding: 0.45rem;
+    box-shadow: 0 14px 32px -24px
+      color-mix(in srgb, var(--primary) 34%, transparent);
+  }
+  & .store-quick-bar-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: stretch;
+  }
+  & .store-bar-field {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    padding: 0.35rem 0.95rem;
+    min-width: 0;
+    position: relative;
+  }
+  & .store-bar-field:not(:first-child)::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 1px;
+    background: var(--cat-rule);
+  }
+  & .store-bar-field span {
+    font-family: var(--cat-type);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+  & .store-bar-field :is(input, select) {
+    width: 100%;
+    min-width: 0;
+    height: 1.85rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--foreground);
+    cursor: pointer;
+  }
+  & .store-bar-field :is(input, select):focus-visible {
+    outline: none;
+  }
+  & .store-bar-field:focus-within {
+    background: var(--cat-soft);
+    border-radius: 0.55rem;
+  }
+  & .store-bar-submit {
+    min-height: 2.85rem;
+    padding-inline: 1.35rem;
+    border-radius: 0.6rem;
+    font-family: var(--cat-type);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    align-self: stretch;
+    margin: 0.1rem 0 0.1rem 0.35rem;
+  }
+  & .store-quick-bar-footnote {
+    margin: 0.55rem 0 0;
+    padding: 0 0.35rem;
+    font-size: 0.78rem;
+    color: var(--muted-foreground);
+  }
+
+  /* Quick Booking Results */
+  & .store-quick-results {
+    margin-top: 1.25rem;
+    padding: clamp(1rem, 2.2vw, 1.5rem);
+    background: var(--surface);
+    border: 1px solid var(--cat-rule);
+    border-radius: 0.875rem;
+    animation: store-cat-enter 180ms ease-out;
+  }
+  & .store-quick-results-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--cat-rule);
+  }
+  & .store-quick-results-title {
+    margin: 0.15rem 0 0;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    color: var(--foreground);
+  }
+  & .store-quick-results-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--cat-rule);
+    background: transparent;
+    color: var(--foreground);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  & .store-quick-results-close:hover {
+    background: var(--cat-soft);
+    border-color: var(--primary);
+  }
+  & .store-quick-result-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  /* 2. THANH CÔNG CỤ 1 HÀNG (TABS + SEARCH / FILTER / SORT) */
+  & .store-cat-collection {
+    padding: clamp(1.25rem, 2.5vw, 2.25rem) var(--cat-inset) 0;
+  }
+  & .store-cat-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    border-bottom: 1px solid var(--cat-rule);
+    padding-bottom: 0.65rem;
+  }
+  & .store-cat-tabs {
+    display: flex;
+    align-items: center;
+    gap: 1.35rem;
+    overflow-x: auto;
+    min-width: 0;
+    scrollbar-width: none;
+  }
+  & .store-cat-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  & .store-cat-tab {
+    position: relative;
+    flex: none;
+    border: 0;
+    background: transparent;
+    padding: 0.55rem 0;
+    font-family: var(--cat-type);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+  & .store-cat-tab:hover {
+    color: var(--foreground);
+  }
+  & .store-cat-tab.is-active {
+    color: var(--primary);
+    font-weight: 700;
+  }
+  & .store-cat-tab.is-active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.7rem;
+    height: 2px;
+    background: var(--primary);
+  }
+
+  /* Cụm Search + Filter + Sort tối giản */
+  & .store-cat-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+  }
+  & .store-search-input-wrap {
+    position: relative;
+    width: 15.5rem;
+    transition: width 180ms ease;
+  }
+  & .store-search-input-wrap:focus-within {
+    width: 18rem;
+  }
+  & .store-search-input-wrap input {
+    width: 100%;
+    height: 38px;
+    padding: 0 2rem 0 2.15rem;
+    border-radius: 999px;
+    border: 1px solid var(--cat-rule);
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 0.85rem;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  & .store-search-input-wrap input:hover,
+  & .store-search-input-wrap input:focus {
+    border-color: var(--primary);
+  }
+  & .store-search-icon {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+  & .store-search-clear {
+    position: absolute;
+    right: 0.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+  }
+  & .store-search-clear:hover {
+    background: var(--cat-soft);
+    color: var(--foreground);
+  }
+  & .store-search-clear svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  & .store-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    height: 38px;
+    padding-inline: 0.95rem;
+    border-radius: 999px;
+    border: 1px solid var(--cat-rule);
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  & .store-filter-toggle:hover,
+  & .store-filter-toggle[aria-expanded="true"] {
+    border-color: var(--primary);
+    background: var(--cat-soft);
+    color: var(--primary);
+  }
+  & .store-filter-toggle svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+  & .store-filter-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    padding-inline: 0.3rem;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground, #fff);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  & .store-sort-select {
+    height: 38px;
+    padding: 0 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--cat-rule);
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  & .store-sort-select:hover,
+  & .store-sort-select:focus {
+    border-color: var(--primary);
+  }
+
+  /* 3. KHAY LỌC MỞ GỌN (ĐÓNG MẶC ĐỊNH) */
+  & .store-filter-tray {
+    margin-top: 0.85rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: 0.85rem;
+    border: 1px solid var(--cat-rule);
+    background: color-mix(in srgb, var(--cat-linen) 55%, var(--surface));
+    animation: store-cat-enter 160ms ease-out;
+  }
+  & .store-filter-tray-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 2rem;
+  }
+  & .store-tray-label {
+    margin: 0 0 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  & .store-chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  & .store-filter-chip {
+    padding: 0.38rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--cat-rule);
+    background: var(--surface);
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 140ms ease;
+  }
+  & .store-filter-chip:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  & .store-filter-chip.is-active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-foreground, #fff);
+  }
+  & .store-filter-tray-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--cat-rule);
+  }
+  & .store-tray-done {
+    padding: 0.4rem 1.1rem;
+    border-radius: 999px;
+    border: 0;
+    background: var(--primary);
+    color: var(--primary-foreground, #fff);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* 4. DÒNG TRẠNG THÁI MẢNH (SỐ LƯỢNG + ACTIVE CHIPS) */
+  & .store-meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    margin: 1rem 0 1.25rem;
+    min-height: 1.75rem;
+  }
+  & .store-results-count {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--muted-foreground);
+  }
+  & .store-results-count strong {
+    color: var(--foreground);
+    font-weight: 700;
+  }
+  & .store-cat-active-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  & .store-active-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--cat-rule);
+    background: var(--cat-linen);
+    color: var(--foreground);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  & .store-active-chip:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  & .store-active-chip svg {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+  & .store-inline-reset {
+    border: 0;
+    background: transparent;
+    padding: 0.2rem 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  /* 5. FULL-WIDTH LOOKBOOK GRID (3 CỘT CÂN ĐỐI) & CARD */
+  & .store-product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(1.15rem, 2.2vw, 2rem);
+    row-gap: clamp(2rem, 3.2vw, 3rem);
+    align-items: stretch;
+  }
+  & .store-product-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  & .store-card-media {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    border-radius: 0.625rem;
+    overflow: hidden;
+    background: var(--cat-linen);
+  }
+  & .store-card-media > a {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  & .store-card-media img {
+    object-fit: cover;
+    transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    & .store-product-card:hover .store-card-media img {
+      transform: scale(1.04);
+    }
+  }
+  & .store-card-hover-cta {
+    position: absolute;
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(10px);
+    color: var(--foreground);
+    font-size: 0.78rem;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 180ms ease, transform 180ms ease;
+    pointer-events: none;
   }
   @media (hover: hover) and (pointer: fine) {
-    & > summary:hover {
-      background: var(--secondary);
+    & .store-product-card:hover .store-card-hover-cta,
+    & .store-product-card:focus-within .store-card-hover-cta {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
-  & > summary::-webkit-details-marker {
-    @apply hidden;
+  & .store-card-badge {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    color: var(--success, #2e6b4e);
+    font-size: 0.6875rem;
+    font-weight: 700;
   }
-  & > summary svg {
-    @apply w-4.5 h-4.5 flex-none;
-  }
-  & > summary::after {
+  & .store-card-badge::before {
     content: "";
-    @apply w-[0.55rem] h-[0.55rem] flex-none ms-auto;
-    border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0;
-    transform: rotate(45deg);
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
   }
-  &[open] > summary::after {
-    transform: rotate(225deg);
+  & .store-card-media .store-save-button {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    z-index: 2;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+    backdrop-filter: blur(8px);
+    color: var(--primary);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
   }
-  @media (prefers-reduced-motion: no-preference) {
-    & > summary::after {
-      transition: transform 160ms ease-out;
+  & .store-card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.8rem 0.1rem 0;
+    flex: 1;
+  }
+  & .store-card-meta .store-overline {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--muted-foreground);
+  }
+  & .store-card-meta h2 {
+    margin: 0;
+    font-size: clamp(0.975rem, 1.25vw, 1.125rem);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--foreground);
+  }
+  & .store-card-meta h2 a {
+    text-decoration: none;
+  }
+  & .store-card-meta h2 a:hover {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  & .store-card-meta .store-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3rem;
+    margin: auto 0 0;
+    padding-top: 0.35rem;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & .store-card-meta .store-price strong {
+    color: var(--primary);
+    font-weight: 700;
+  }
+  & .store-card-meta .store-price span {
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+  }
+
+  /* Pagination */
+  & .store-cat-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: clamp(2.5rem, 4vw, 3.5rem);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--cat-rule);
+  }
+  & .store-cat-pagination span {
+    min-width: 7.5rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+
+  /* 6. RESPONSIVE */
+  @media (max-width: 959px) {
+    & .store-cat-bar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.75rem;
+      border-bottom: 0;
+      padding-bottom: 0;
     }
-    &[open] > .store-cat-dates-body {
-      animation: store-cat-dates-enter 180ms ease-out;
+    & .store-cat-tabs {
+      border-bottom: 1px solid var(--cat-rule);
+      padding-bottom: 0.35rem;
     }
-    & .home-cta:active:not(:disabled, [aria-disabled="true"]) {
-      transform: translateY(1px);
+    & .store-cat-tab.is-active::after {
+      bottom: -0.4rem;
+    }
+    & .store-cat-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      width: 100%;
+    }
+    & .store-search-input-wrap,
+    & .store-search-input-wrap:focus-within {
+      width: 100%;
+    }
+    & .store-filter-tray-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Quick booking thu gọn trên mobile */
+    & .store-quick-bar-mobile-trigger {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--cat-rule);
+      background: var(--surface);
+      color: var(--primary);
+      text-align: left;
+      cursor: pointer;
+    }
+    & .store-quick-bar-mobile-text {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      gap: 0.1rem;
+    }
+    & .store-quick-bar-mobile-text strong {
+      font-family: var(--cat-type);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    & .store-quick-bar-mobile-text span {
+      font-size: 0.76rem;
+      color: var(--muted-foreground);
+    }
+    & .store-quick-bar-shell {
+      display: none;
+      margin-top: 0.6rem;
+      padding: 0.75rem;
+    }
+    & .store-quick-bar-shell.is-open {
+      display: block;
+      animation: store-cat-enter 160ms ease-out;
+    }
+    & .store-quick-bar-footnote {
+      display: none;
+    }
+    & .store-quick-bar-footnote.is-open {
+      display: block;
+    }
+    & .store-quick-bar-form {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+    & .store-bar-field {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--cat-rule);
+      border-radius: 0.55rem;
+    }
+    & .store-bar-field::before {
+      display: none;
+    }
+    & .store-bar-field:nth-of-type(3),
+    & .store-bar-submit {
+      grid-column: 1 / -1;
+      margin-left: 0;
+      width: 100%;
     }
   }
-}
-@utility store-cat-dates-body {
-  @apply p-[0_var(--store-cat-inset)_var(--store-cat-inset)];
-  & > .store-quick-booking {
-    padding: 0.75rem 0 0;
-    border: 0;
-    border-top: 1px solid var(--border);
-    @apply rounded-none;
-    background: transparent;
+
+  @media (max-width: 767px) {
+    & .store-product-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 639px) {
+    & .store-cat-controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .store-search-input-wrap {
+      grid-column: 1 / -1;
+    }
+    & .store-sort-select {
+      width: 100%;
+      min-width: 0;
+    }
+    & .store-product-grid {
+      column-gap: 0.75rem;
+      row-gap: 1.5rem;
+    }
+    & .store-card-media .store-save-button {
+      top: 0.45rem;
+      right: 0.45rem;
+      width: 2rem;
+      height: 2rem;
+    }
+    & .store-card-badge {
+      top: 0.45rem;
+      left: 0.45rem;
+      font-size: 0.65rem;
+      padding: 0.2rem 0.45rem;
+    }
+  }
+
+  @media (max-width: 359px) {
+    & .store-product-grid,
+    & .store-quick-bar-form {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
