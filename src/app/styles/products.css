@@ -769,14 +769,29 @@
     flex-direction: column;
     height: 100%;
     border: 0;
-    border-radius: 0;
-    background: transparent;
+    border-radius: 0.625rem;
+    background: var(--surface);
     overflow: visible;
+    --card-shadow: color-mix(in srgb, var(--primary) 13%, transparent);
+    box-shadow:
+      0 2px 5px -2px var(--card-shadow),
+      0 8px 20px -8px var(--card-shadow);
+    @media (prefers-reduced-motion: no-preference) {
+      transition: box-shadow 200ms ease-out;
+    }
+    &:focus-within {
+      --card-shadow: color-mix(in srgb, var(--primary) 24%, transparent);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        --card-shadow: color-mix(in srgb, var(--primary) 24%, transparent);
+      }
+    }
   }
   & .store-card-media {
     position: relative;
     aspect-ratio: 3 / 4;
-    border-radius: 0.625rem;
+    border-radius: 0.625rem 0.625rem 0 0;
     overflow: hidden;
     background: var(--cat-linen);
   }
@@ -863,7 +878,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
-    padding: 0.8rem 0.1rem 0;
+    padding: clamp(0.625rem, 1.25vw, 1rem);
     flex: 1;
   }
   & .store-card-meta .store-overline {
