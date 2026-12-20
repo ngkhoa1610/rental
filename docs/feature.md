@@ -26,7 +26,7 @@ Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra biểu trưng hiển thị tr�
 
 **Bố cục.** Trang chủ luân phiên ba ảnh minh họa và trình bày quy trình theo infographic sáu bước. Danh sách và thẻ sản phẩm nằm ở trang danh mục; nút xem mẫu dẫn đến `/products`, nút tra lịch dẫn đến `/availability`.
 
-Trên `/products`, từ 960 px đặt ba standee chung gốc, xòe như nan quạt với nét nhấn truyện tranh phía trên nút kiểm tra lịch thuê. Dưới 960 px giữ một standee Soleil bên phải tiêu đề. Ảnh chỉ để trang trí. Khi bật giảm chuyển động, hiển thị ngay bố cục tĩnh. Ở 320, 390, 768, 959, 960 và 1440 px, kiểm tra ảnh không che chữ, không gây cuộn ngang và không cản thao tác mở lịch bằng chuột hoặc bàn phím. Giữ nguyên tìm kiếm, lọc, sắp xếp, phân trang và lưu yêu thích.
+Trên `/products`, từ 960 px đặt ba standee chung gốc, xòe như nan quạt với nét nhấn truyện tranh phía trên nút kiểm tra lịch thuê. Dưới 960 px giữ một standee Soleil bên phải tiêu đề. Ảnh chỉ để trang trí. Rê chuột lên từng người mẫu để phóng nhẹ và đưa ảnh đó ra trước. Rời ảnh để trở về bố cục ban đầu. Khi bật giảm chuyển động, chỉ đổi thứ tự lớp, không phóng ảnh. Ở 320, 390, 768, 959, 960 và 1440 px, kiểm tra ảnh không che chữ, không gây cuộn ngang và không cản thao tác mở lịch bằng chuột hoặc bàn phím. Giữ nguyên tìm kiếm, lọc, sắp xếp, phân trang và lưu yêu thích.
 
 Menu chính và menu mở rộng trên điện thoại có đúng một liên kết “Thuê phụ kiện” đến `/accessories`. Mở một trang phục và kiểm tra chỉ “Tủ đồ Elmee” được đánh dấu đang xem. Chuyển qua Phụ kiện và kiểm tra trạng thái chuyển đúng mục. Kiểm tra các nhãn và nội dung tiếng Việt giữ nguyên sau khi chuyển sang khóa dịch tiếng Anh.
 

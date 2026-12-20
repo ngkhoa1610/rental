@@ -146,7 +146,7 @@
     height: calc(100% + var(--standee-gap) + 1rem);
     aspect-ratio: 1.72;
     max-width: 36%;
-    overflow: hidden;
+    isolation: isolate;
     pointer-events: none;
   }
   & .store-standee-burst {
@@ -169,15 +169,37 @@
       drop-shadow(2px 4px 4px rgb(76 29 25 / 12%));
   }
   & .store-muse-dress {
-    --tilt: -32deg;
+    --tilt: -29deg;
   }
   & .store-soleil-top {
-    --tilt: 30deg;
+    --tilt: 32deg;
     height: 97%;
   }
   & .store-luna-set {
-    --tilt: -3deg;
-    height: 104%;
+    --tilt: 1deg;
+    height: 101%;
+  }
+  @media (min-width: 960px) {
+    & .store-cat-standees {
+      /* Leave headroom for zoom while keeping the shared base behind the bar. */
+      clip-path: inset(-10% 0 0);
+    }
+  }
+  @media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+    & .store-cat-standee > :is(image, use) {
+      pointer-events: visiblePainted;
+    }
+    & .store-cat-standee:hover {
+      z-index: 1;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      & .store-cat-standee {
+        transition: transform 200ms ease-out;
+      }
+      & .store-cat-standee:hover {
+        transform: translateX(-50%) rotate(var(--tilt)) scale(1.09);
+      }
+    }
   }
   @media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
     & .store-cat-standee {

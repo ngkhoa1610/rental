@@ -8,7 +8,7 @@ Trang chủ giữ các dải nền toàn chiều rộng và căn tiêu đề, n�
 
 Trang chủ dùng dải nền toàn chiều rộng với lề riêng cho nội dung bên trong.
 
-Bố cục danh sách `/products` dùng `.store-cat` trong `src/app/styles/products.css`. Cụm standee dùng ảnh Soleil, Luna và Muse trong `public/images/` với đường cắt SVG theo dáng người mẫu. Ba ảnh dùng chung tâm xoay ở đáy. SVG nền tạo chấm và tia trang trí. Khi đổi ảnh cần điều chỉnh đường cắt. Chỉ trang danh sách gắn `.store-cat-collection`. Các trang khác giữ nguyên kiểu mặc định của Catalog, QuickBooking và ProductCard.
+Bố cục danh sách `/products` dùng `.store-cat` trong `src/app/styles/products.css`. Cụm standee dùng ảnh Soleil, Luna và Muse trong `public/images/` với đường cắt SVG theo dáng người mẫu. Ba ảnh dùng chung tâm xoay ở đáy. Chỉ phần ảnh trong đường cắt SVG và viền nhận hover trên desktop có chuột. SVG nền tạo chấm và tia trang trí. Khi đổi ảnh cần điều chỉnh đường cắt. Chỉ trang danh sách gắn `.store-cat-collection`. Các trang khác giữ nguyên kiểu mặc định của Catalog, QuickBooking và ProductCard.
 
 Menu chính và menu mở rộng dùng chung danh sách điều hướng trong `site-header.tsx`, gồm `/products` và `/accessories`. Nhãn dùng khóa tiếng Anh trong `src/lib/translations/vi.json`. Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng. `src/components/layout/site-header.tsx` chứa biểu tượng Tài khoản và Giỏ thuê dùng chung, còn thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
 
