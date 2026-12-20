@@ -16,7 +16,7 @@ Kiểm tra ba ảnh banner, nút tạm dừng và chuyển ảnh. Ở 390, 768 v
 
 Khi nghiệm thu chuyển động, cuộn đến quy trình thuê, thử các nút bằng bàn phím, bật giảm chuyển động và đối chiếu header với trang danh mục.
 
-Mở `/products` ở 320, 390, 768, 960 và 1440 px. Kiểm tra standee nằm bên phải tiêu đề, mở lịch thuê, mở bộ lọc, tìm kiếm không dấu và phân trang bằng bàn phím. Đối chiếu thẻ sản phẩm ở danh sách với kết quả tra lịch và trang chi tiết.
+Mở `/products` ở 320, 390, 768, 960 và 1440 px. Kiểm tra chuyển từ một sang ba standee khi tăng chiều rộng từ 959 lên 960 px, xác nhận không che mặt người mẫu hoặc nút kiểm tra lịch, mở lịch thuê, mở bộ lọc, tìm kiếm không dấu và phân trang bằng bàn phím. Đối chiếu thẻ sản phẩm ở danh sách với kết quả tra lịch và trang chi tiết.
 
 Kiểm tra sáu mục menu ở 901, 980, 1024 và 1120 px. Đảm bảo không che logo hoặc nút tài khoản, mở “Thuê phụ kiện” cả trên điện thoại. Chạy `node scripts/check-translations.mjs (git ls-files "*.tsx" "*.jsx")` trong PowerShell để kiểm tra các khóa tĩnh.
 

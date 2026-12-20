@@ -118,31 +118,60 @@
     padding-right: 36%;
     margin-bottom: var(--standee-gap);
   }
-  & .store-cat-standee {
+  & .store-cat-standees {
     position: absolute;
     bottom: calc(-1 * var(--standee-gap));
-    right: 24%;
-    transform: translateX(50%);
+    right: 0;
     height: calc(100% + var(--standee-gap) + 1rem);
-    width: auto;
+    aspect-ratio: 1.72;
     max-width: 36%;
+    overflow: hidden;
     pointer-events: none;
+  }
+  & .store-cat-standee {
+    position: absolute;
+    bottom: 0;
+    width: auto;
+    height: 100%;
     filter: drop-shadow(4px 3px 5px rgb(76 29 25 / 12%));
+  }
+  & .store-muse-dress {
+    left: 27%;
+    height: 96%;
+    transform: translate(-50%, 4%) rotate(-7deg);
+  }
+  & .store-soleil-top {
+    left: 76%;
+    transform: translate(-50%, 3%) rotate(5deg);
+  }
+  & .store-luna-set {
+    left: 49%;
+    height: 82%;
+    transform: translate(-50%, 2%) rotate(-2deg);
   }
   & .store-cat-booking-dock {
     position: relative;
   }
   @media (max-width: 959px) {
-    & .store-cat-standee {
-      right: 0;
+    & .store-cat-standees {
+      aspect-ratio: 400/390;
+      overflow: visible;
+    }
+    & .store-soleil-top {
+      left: 0;
+      max-width: 100%;
       transform: none;
+    }
+    & .store-muse-dress,
+    & .store-luna-set {
+      display: none;
     }
   }
   @media (max-width: 639px) {
     & .store-cat-hero-inner {
       padding-right: 37%;
     }
-    & .store-cat-standee {
+    & .store-cat-standees {
       right: max(-4%, -0.875rem);
       max-width: 45%;
     }
