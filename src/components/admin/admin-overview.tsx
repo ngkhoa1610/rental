@@ -7,6 +7,8 @@ import {
   CalendarClock,
   ClipboardList,
   PackageCheck,
+  PackageX,
+  WashingMachine,
 } from "lucide-react";
 import { adminNavigation, can } from "@/lib/access";
 import type { RentalOrder } from "@/lib/api/contracts";
@@ -24,8 +26,10 @@ import {
 const queueIcons = {
   pending: ClipboardList,
   pickup: PackageCheck,
+  missed: PackageX,
   return: CalendarCheck,
   overdue: CalendarClock,
+  cleaning: WashingMachine,
 };
 
 export function AdminOverview() {
@@ -93,7 +97,7 @@ function DailyOrders({ orders }: { orders: RentalOrder[] }) {
           );
         })}
       </div>
-      <div className="admin-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,205px),1fr))] gap-[12px]">
+      <div className="admin-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-[12px]">
         {queues.map(({ key, label, empty, orders }) => (
           <section
             className="admin-surface admin-panel"
@@ -129,13 +133,13 @@ function DailyOrders({ orders }: { orders: RentalOrder[] }) {
                       ) : (
                         <time
                           dateTime={
-                            key === "pickup"
+                            key === "pickup" || key === "missed"
                               ? order.pickupDate
                               : order.returnDate
                           }
                         >
                           {formatOrderDate(
-                            key === "pickup"
+                            key === "pickup" || key === "missed"
                               ? order.pickupDate
                               : order.returnDate,
                           )}

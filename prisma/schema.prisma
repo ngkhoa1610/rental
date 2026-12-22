@@ -33,6 +33,7 @@ enum RentalStatus {
   confirmed
   renting
   returned
+  cleaning
   completed
   rejected
   cancelled

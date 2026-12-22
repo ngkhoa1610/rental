@@ -1,10 +1,21 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { ApiError, type RentalDates } from "@/lib/api/contracts";
-import { rentalDateError } from "@/lib/rental-dates";
+import { rentalDateError, rentalToday } from "@/lib/rental-dates";
 import type { DateRange, StockAllocation } from "./models";
 
 const DAY_MS = 86_400_000;
+/** Stands for "until staff say otherwise": nobody knows when the item is free again. */
+const OPEN_END = new Date("9999-12-31T00:00:00Z");
+const today = () => new Date(`${rentalToday()}T00:00:00Z`);
+
+/** Commitments that ended before today no longer limit stock or quantity. */
+export const fromToday = (range?: DateRange): DateRange => ({
+  pickupDate: new Date(
+    Math.max(today().getTime(), range?.pickupDate.getTime() ?? 0),
+  ),
+  returnDate: range?.returnDate ?? OPEN_END,
+});
 
 export function dateRange(input: RentalDates, now: Date): DateRange {
   const error = rentalDateError(input, now.getTime());
@@ -14,6 +25,19 @@ export function dateRange(input: RentalDates, now: Date): DateRange {
   if (returnDate.getTime() - pickupDate.getTime() > 366 * DAY_MS)
     throw new ApiError("VALIDATION", "Choose a range of at most 367 days.");
   return { pickupDate, returnDate };
+}
+/** A block that already started keeps its start date when staff extend or end it. */
+export function blockRange(
+  input: RentalDates,
+  now: Date,
+  startedOn?: string,
+): DateRange {
+  return dateRange(
+    input,
+    input.pickupDate === startedOn && startedOn < rentalToday(now.getTime())
+      ? new Date(`${startedOn}T00:00:00Z`)
+      : now,
+  );
 }
 /** Sweep-line peak: disjoint bookings must not be added as though simultaneous. */
 export function peakOccupancy(
@@ -42,6 +66,10 @@ export function peakOccupancy(
   }
   return peak;
 }
+/**
+ * What holds stock: confirmed and current rentals for their dates, manual blocks, and,
+ * with no end date, overdue rentals and items being cleaned or checked.
+ */
 export async function allocationSources(
   tx: Prisma.TransactionClient,
   productIds: readonly string[],
@@ -55,17 +83,24 @@ export async function allocationSources(
         returnDate: { gte: range.pickupDate },
       }
     : {};
+  const started = range ? { pickupDate: { lte: range.returnDate } } : {};
+  const now = today();
   const [lines, blocks] = await Promise.all([
     tx.orderLine.findMany({
       where: {
         productId: { in: [...productIds] },
         order: {
-          status: { in: ["confirmed", "renting"] },
           ...(excludeOrder ? { id: { not: excludeOrder } } : {}),
-          ...overlap,
+          OR: [
+            { status: { in: ["confirmed", "renting"] }, ...overlap },
+            { status: "renting", ...started, returnDate: { lt: now } },
+            { status: "cleaning", ...started },
+          ],
         },
       },
-      include: { order: { select: { pickupDate: true, returnDate: true } } },
+      include: {
+        order: { select: { status: true, pickupDate: true, returnDate: true } },
+      },
     }),
     tx.inventoryBlock.findMany({
       where: {
@@ -79,7 +114,12 @@ export async function allocationSources(
     reservations: lines.map((l) => ({
       productId: l.productId,
       quantity: l.quantity,
-      ...l.order,
+      pickupDate: l.order.pickupDate,
+      returnDate:
+        l.order.status === "cleaning" ||
+        (l.order.status === "renting" && l.order.returnDate < now)
+          ? OPEN_END
+          : l.order.returnDate,
     })),
     blocks,
   };

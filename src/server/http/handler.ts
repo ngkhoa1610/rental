@@ -13,11 +13,13 @@ import {
   readJson,
   tokenCookie,
 } from "./security";
+import { logFailure, type FailureContext } from "./failure-log";
 const headers = {
   "Cache-Control": "private, no-store",
   "X-Content-Type-Options": "nosniff",
 };
-export function errorResponse(error: unknown): Response {
+/** Server-side failures are logged here, so every route that answers with it is covered. */
+function errorResponse(error: unknown, context: FailureContext): Response {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (["P2002", "P2025", "P2034"].includes(error.code))
       error = new ApiError(
@@ -27,7 +29,8 @@ export function errorResponse(error: unknown): Response {
         409,
       );
   }
-  if (!(error instanceof ApiError))
+  if (!(error instanceof ApiError)) {
+    logFailure(error, context);
     return Response.json(
       {
         error: {
@@ -37,6 +40,7 @@ export function errorResponse(error: unknown): Response {
       },
       { status: 503, headers },
     );
+  }
   const status =
     error.status ||
     (
@@ -52,6 +56,7 @@ export function errorResponse(error: unknown): Response {
       } as Record<string, number>
     )[error.code] ||
     500;
+  if (status >= 500) logFailure(error, context);
   return Response.json(
     {
       error: { code: error.code, message: error.message, fields: error.fields },
@@ -65,15 +70,30 @@ export function errorResponse(error: unknown): Response {
     },
   );
 }
+/** Gives one request one id: on the response, and in the log line when it fails. */
+export async function traced(
+  context: FailureContext,
+  work: (
+    trace: FailureContext & { requestId: string },
+  ) => Response | Promise<Response>,
+): Promise<Response> {
+  const trace = { ...context, requestId: crypto.randomUUID() };
+  let response: Response;
+  try {
+    response = await work(trace);
+  } catch (error) {
+    response = errorResponse(error, trace);
+  }
+  response.headers.set("X-Request-Id", trace.requestId);
+  return response;
+}
 /** Injection is for in-process integration tests; no public test-login/bypass route exists. */
-export async function handleRentalRequest(
+export function handleRentalRequest(
   request: Request,
   path: string[],
   database?: PrismaClient,
 ): Promise<Response> {
-  let operation: OperationName | undefined;
-  let stage = "database";
-  try {
+  return traced({ stage: "database" }, async (trace) => {
     const relative = "/" + path.join("/");
     const scope =
       relative.startsWith("/admin/") || relative === "/admin"
@@ -110,6 +130,8 @@ export async function handleRentalRequest(
           },
         },
       );
+    const operation = found[0];
+    trace.operation = operation;
     if (!database && !process.env.DATABASE_URL)
       throw new ApiError(
         "POLICY_REQUIRED",
@@ -117,17 +139,19 @@ export async function handleRentalRequest(
         {},
         503,
       );
-    operation = found[0];
     const db = database ?? getDatabase();
-    stage = "sessionContext";
-    const context = await sessionContext(db, request, scope);
+    trace.stage = "sessionContext";
+    const context = {
+      ...(await sessionContext(db, request, scope)),
+      requestId: trace.requestId,
+    };
     if (request.method !== "GET") {
       verifyOrigin(request);
       if (operation !== "availability.quote") verifyCsrf(request, context);
     }
-    stage = "rateLimit";
+    trace.stage = "rateLimit";
     await rateLimit(db, request, context, operation);
-    stage = "input";
+    trace.stage = "input";
     let input: unknown;
     if (request.method === "GET") {
       const search = new URL(request.url).searchParams;
@@ -149,7 +173,7 @@ export async function handleRentalRequest(
         input = { ...input, idempotencyKey: key };
     }
     const validated = parseInput(operation, input);
-    stage = "service";
+    trace.stage = "service";
     const data = await createServiceApi(db, context).call(operation, validated);
     if (operation === "session.logout")
       return new Response(null, {
@@ -161,23 +185,5 @@ export async function handleRentalRequest(
       });
     if (data === undefined) return new Response(null, { status: 204, headers });
     return Response.json({ data }, { headers });
-  } catch (error) {
-    if (
-      process.env.NODE_ENV === "development" &&
-      operation &&
-      !(error instanceof ApiError)
-    ) {
-      // Never log request data, driver messages, stacks or Prisma metadata.
-      const code =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        /^P\d{4}$/.test(error.code)
-          ? error.code
-          : error instanceof Error &&
-              error.message.includes("Connection terminated unexpectedly")
-            ? "CONNECTION_TERMINATED"
-            : "UNEXPECTED";
-      console.error("[rental-api]", { operation, stage, code });
-    }
-    return errorResponse(error);
-  }
+  });
 }

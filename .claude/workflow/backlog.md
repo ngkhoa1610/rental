@@ -10,16 +10,16 @@ Lần đối chiếu source gần nhất: 22/12/2026, commit `001e7f4`.
 
 App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng một commit của `main`.
 
-| #   | Tiêu chí                                                                                                                            | Hiện tại                                                     |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| C1  | `npm run check` thoát mã 0; CI chạy cùng các cổng format, lint, test, test server, build, smoke và xanh                             | Cổng đã vào `main` (BL-01), tính theo CI của commit đang xét |
-| C2  | Khách đi hết luồng duyệt → tra lịch → đăng ký → gửi yêu cầu → thấy mã đơn "chờ duyệt" ở 390 và 1440 px, bằng chuột và bằng bàn phím | Chưa có bằng chứng trên trình duyệt: BL-04                   |
-| C3  | Staff duyệt, giao, nhận trả, hoàn tất đơn; quản lý sản phẩm, album, khóa lịch, khách, feedback, quyền                               | Chưa có bằng chứng trên trình duyệt: BL-04                   |
-| C4  | Đơn chờ không giữ tồn, đơn confirmed/renting giữ tồn, phiên khách không vào được Admin; có test tự động trong CI                    | Đã chạy trong CI (BL-03), tính theo CI của commit đang xét   |
-| C5  | Mọi liên kết nội bộ mở được trang có nội dung, không có 404                                                                         | Chưa: BL-06                                                  |
-| C6  | Mọi chữ khách thấy là tiếng Việt, gồm lỗi API và tiêu đề tab; không còn câu "bản trải nghiệm"                                       | Chưa: BL-05                                                  |
-| C7  | Liên hệ, giá, chính sách và font đã được chủ shop duyệt; báo giá chạy với cấu hình đã duyệt                                         | Chưa: BL-07 đến BL-09                                        |
-| C8  | Bản triển khai HTTPS với DB thật qua được C2 và C3                                                                                  | Chưa: BL-11                                                  |
+| #   | Tiêu chí                                                                                                                                                                                       | Hiện tại                                                     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| C1  | `npm run check` thoát mã 0; CI chạy cùng các cổng format, lint, test, test server, build, smoke và xanh                                                                                        | Cổng đã vào `main` (BL-01), tính theo CI của commit đang xét |
+| C2  | Khách đi hết luồng duyệt → tra lịch → đăng ký → gửi yêu cầu → thấy mã đơn "chờ duyệt" ở 390 và 1440 px, bằng chuột và bằng bàn phím                                                            | Chưa có bằng chứng trên trình duyệt: BL-04                   |
+| C3  | Staff duyệt, giao, nhận trả, hoàn tất đơn; quản lý sản phẩm, album, khóa lịch, khách, feedback, quyền                                                                                          | Chưa có bằng chứng trên trình duyệt: BL-04                   |
+| C4  | Đơn chờ và đơn đã trả không giữ tồn; đơn confirmed/renting giữ theo ngày, đơn thuê quá hạn và đơn cleaning giữ tới khi staff xử lý; phiên khách không vào được Admin; có test tự động trong CI | Test chạy trong CI ở job `integration` (BL-03)               |
+| C5  | Mọi liên kết nội bộ mở được trang có nội dung, không có 404                                                                                                                                    | Chưa: BL-06                                                  |
+| C6  | Mọi chữ khách thấy là tiếng Việt, gồm lỗi API và tiêu đề tab; không còn câu "bản trải nghiệm"                                                                                                  | Chưa: BL-05                                                  |
+| C7  | Liên hệ, giá, chính sách và font đã được chủ shop duyệt; báo giá chạy với cấu hình đã duyệt                                                                                                    | Chưa: BL-07 đến BL-09                                        |
+| C8  | Bản triển khai HTTPS với DB thật qua được C2 và C3                                                                                                                                             | Chưa: BL-11                                                  |
 
 ## 2. Hạng mục theo thứ tự ưu tiên
 
@@ -43,14 +43,17 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-16 | Danh mục không báo trống khi chưa tải xong             | `/products` hiện "0 trang phục" khi danh sách đang tải hoặc tải lỗi (QA vòng 3 của BL-02). `catalog-data.tsx:33-46` không xếp thứ tự các lần tải chồng nhau; vòng xoay chờ chưa theo chế độ giảm chuyển động. Trên `/availability`, phần đầu kết quả và nút "Đóng" chưa có kiểu, thiếu nhãn "Còn trống" (QA BL-15)                                                                                                                                 | `ready`                     |
 | BL-17 | Khách vãng lai dùng chung một hạn mức yêu cầu          | `security.ts:130-138`: khi `TRUST_PROXY_IP` không phải `true` (mặc định), mọi khách chưa đăng nhập có chung định danh `anonymous`. Cả cửa hàng cộng lại chỉ được 20 báo giá mỗi phút và 120 lần cho mỗi thao tác đọc. Bật biến này chỉ an toàn khi proxy đáng tin ghi đè `x-forwarded-for`, nên phụ thuộc nơi chạy ở BL-11                                                                                                                         | `needs-owner`               |
 | BL-18 | Test quyền cho từng thao tác Admin                     | Bỏ kiểm tra quyền trong `requirePermission` thì chỉ một test integration đỏ (ảnh Cloudinary), 14 test vẫn đạt. `rental-service.test.ts:372` chỉ thử thu hồi nhân viên; `auth-boundary.test.ts:47` chỉ thử hàm. Chưa có test nhân viên thiếu quyền gọi từng thao tác `admin.*`, nên gán sai quyền cho một thao tác có thể lọt                                                                                                                       | `ready`                     |
+| BL-20 | Admin xây lại, giai đoạn 1: đúng tồn và dễ chẩn đoán   | Trên `ad0b32c`: `stock.ts:63` chỉ giữ tồn tới ngày trả đã hẹn nên đồ trả muộn vẫn báo trống; `order-workflow.ts:14` không có bước giặt/kiểm; `admin-orders.tsx:44` bỏ sót đơn đã xác nhận quá ngày lấy; `admin-availability.tsx:360` bắt đổi ngày đầu của khóa đã chạy; `admin-service.ts:113` tính cả đơn và khóa đã qua khi giảm số lượng; `mappers.ts:34` làm hỏng cả danh sách vì một sản phẩm; `handler.ts:166` không ghi log ở production    | `in-progress`               |
 | BL-21 | Lời gọi "trang phục" cho phụ kiện ngoài trang chi tiết | Phụ kiện nằm chung `/products` nhưng `vi.json` vẫn gọi mọi món là trang phục: giỏ thuê (`Your selection`), yêu thích (`{count} saved looks`), trạng thái trống (`catalog.tsx:592`), mô tả trang. BL-05 đã dùng "sản phẩm" cho nhãn chung, nên phần còn lại dùng cùng từ. Gồm cả menu điện thoại (`site-header.tsx:181`)                                                                                                                            | `ready`                     |
 | BL-22 | Gửi đơn khi nhiều khách gửi cùng lúc                   | QA BL-05: trong 8 yêu cầu gần như đồng thời, một `POST /me/orders` trả 503. Chưa rõ nguyên nhân; cần tái hiện, kiểm retry giao dịch và giới hạn kết nối trước khi kết luận                                                                                                                                                                                                                                                                         | `ready`                     |
 
-Theo yêu cầu chủ shop ngày 22/12/2026, không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại. Trang hướng dẫn thuê và Góc feedback đã thiết kế lại xong ở PR 5.
+Theo yêu cầu chủ shop ngày 22/12/2026, không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại. Ngày 22/12/2026 chủ shop nói "Bắt đầu" cho giai đoạn 1, nên giới hạn này được gỡ riêng cho phạm vi BL-20. Phần Admin ngoài BL-20 vẫn chưa sửa. BL-13 thuộc luồng xây lại Admin, giai đoạn 2. Trang hướng dẫn thuê và Góc feedback đã thiết kế lại xong ở PR 5. Giai đoạn 2 gỡ miễn trừ `isFrozenAdmin` trong `tests/translations.test.mjs`.
 
-PR 9 đang mở dùng BL-20 và để trống BL-19, nên hạng mục mới ở đây bắt đầu từ BL-21.
+PR 9 (BL-20) đã vào `main` ngày 22/12/2026.
 
 Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15), PR 8 (BL-03).
+
+Mã BL-19 được bỏ trống có chủ ý để tránh trùng mã giữa hai luồng làm song song.
 
 ### BL-01: tiêu chí nghiệm thu
 
@@ -58,12 +61,14 @@ Phạm vi: `tests/`, `.github/workflows/database.yml`, định dạng các file 
 
 - **AC1.** `npm test` thoát mã 0, không có test lỗi, bị `skip`, `todo` hoặc bị xóa mà không có test thay thế.
 - **AC2.** Bản bàn giao ghi kết luận "test cũ" hay "sản phẩm sai" kèm lý do cho từng test:
-  1. lọc kết hợp và gỡ chip, không đổi URL hay lịch sử;
-  2. không có kết quả, chuỗi `<script>` chỉ hiện như chữ;
-  3. sắp xếp theo giá, mở lại trang thì về mặc định;
-  4. thao tác lặp lại không tạo điều hướng;
-  5. lọc tại chỗ, tìm tiếng Việt không dấu (`language-interactions.test.jsx`);
-  6. sáu mẫu mỗi trang, lọc xong về trang 1 (`language-interactions.test.jsx`).
+
+1.  lọc kết hợp và gỡ chip, không đổi URL hay lịch sử;
+2.  không có kết quả, chuỗi `<script>` chỉ hiện như chữ;
+3.  sắp xếp theo giá, mở lại trang thì về mặc định;
+4.  thao tác lặp lại không tạo điều hướng;
+5.  lọc tại chỗ, tìm tiếng Việt không dấu (`language-interactions.test.jsx`);
+6.  sáu mẫu mỗi trang, lọc xong về trang 1 (`language-interactions.test.jsx`).
+
 - **AC3.** Sáu hành vi trên vẫn được kiểm bằng thao tác của giao diện hiện tại (nút bấm có hiệu lực ngay, không có nút "Áp dụng bộ lọc"). Tiêu điểm bàn phím sau khi xóa bộ lọc vẫn được kiểm.
 - **AC4.** `npm run format:check` thoát mã 0, và vẫn đạt sau `npm run build`. Không thêm file vào `.prettierignore` để né lỗi. Diff của file chỉ định dạng không đổi hành vi.
 - **AC5.** Job `verify` chạy `format:check`, `lint`, `npm test`, `test:server` trên cả pull request và push vào `main`, không có `continue-on-error`. Một bước lỗi làm job đỏ.
@@ -172,6 +177,52 @@ Tiêu chí:
 - **AC10.** Trình duyệt ở 390 và 1440 px theo UAT: ghi lại tiêu đề tab của từng trang, không có chữ tiếng Anh ngoài danh sách được giữ, không tràn ngang, mở và đóng bảng liên hệ bằng bàn phím, tiêu điểm trở về nút mở.
 
 Giới hạn: tiêu đề Admin vẫn là "Quản trị Rental Store" cho tới khi xây lại; các trang Admin không có mô tả riêng nên nhận mô tả gốc mới, không hiện trên màn hình. Bong bóng kiểm tra form, nút chọn tệp và ô ngày do trình duyệt vẽ theo ngôn ngữ máy. Tên, mô tả và chữ thay ảnh của sản phẩm do shop nhập. PR 9 cũng sửa `vi.json`, `docs/` và file này nhưng không sửa file giao diện khách, nên chỉ cần gộp các dòng đó.
+
+### BL-20: tiêu chí nghiệm thu
+
+Quy tắc, nguồn quyết định và UAT: `docs/feature.md`, mục "Admin xây lại, giai đoạn 1". Thứ tự migration: `docs/setup.md`, mục "Đưa trạng thái giặt/kiểm đồ lên bản chạy thật".
+
+Phạm vi: `/admin`, `/admin/orders`, `/admin/availability`, `/admin/products`; phần đọc tồn, danh mục và đơn ở khu khách; contract `admin.orders.list`, `admin.orders.transition`, `admin.products.list`, `admin.products.save`, `admin.availability.save`, `catalog.list`, `catalog.get`; service `stock.ts`, `order-service.ts`, `admin-service.ts`, `admin-read-service.ts`, `mappers.ts`; bảng `RentalOrder` (enum `RentalStatus`), `OrderLine`, `InventoryBlock`, `Product`, `AuditEvent`; route mới `GET /api/health`.
+
+**Tồn kho và trạng thái đơn**
+
+- **AC1.** Đơn `renting` có ngày trả trước hôm nay (Asia/Ho_Chi_Minh) giữ tồn từ ngày nhận trở đi, không có ngày kết thúc: lịch khách, báo giá, gửi yêu cầu, duyệt đơn và lịch kho Admin đều tính như nhau. Đơn hẹn trả đúng hôm nay chưa quá hạn. Khi staff bấm "Đã nhận trả" (`returned`), tồn được nhả ngay ở lần đọc kế tiếp.
+- **AC2.** Các bước hợp lệ: `renting` → `returned` hoặc `cleaning`; `returned` → `completed` hoặc `cleaning`; `cleaning` → `completed`. Bước khác bị từ chối với `CONFLICT`. Đơn `cleaning` giữ tồn không có ngày kết thúc, `returned` và `completed` không giữ. Đơn `pending` vẫn không giữ gì.
+- **AC3.** Admin hiện nút hoặc lựa chọn theo việc đang làm: "Đã nhận trả", "Đã nhận trả, cần giặt/kiểm đồ", "Sẵn sàng cho thuê". Nhãn trạng thái là "Đang giặt/kiểm đồ".
+- **AC4.** Khách thấy "Đã trả" cho đơn `cleaning` ở nhãn đơn, tìm kiếm và "Cập nhật đơn". Lịch sử khách xem không có chữ "Đang giặt/kiểm đồ": bước `renting` → `cleaning` hiện "Đã trả", bước `returned` → `cleaning` không hiện. Admin vẫn thấy lịch sử đầy đủ.
+- **AC5.** Đơn `confirmed` chưa qua ngày trả mà lượng đang giữ làm thiếu đồ có cảnh báo nêu tên món, ở danh sách và chi tiết đơn Admin. Cảnh báo tự hết khi đủ đồ sau khi tải lại. Hệ thống không tự hủy hay đổi đơn. Khách không nhận cảnh báo này qua giao diện hay API.
+
+**Khách không đến lấy**
+
+- **AC6.** Nút "Khách không đến lấy" chỉ có ở đơn `confirmed` có ngày nhận trước hôm nay. Bấm nút hủy đơn, nhả ngày và ghi "Khách không đến lấy" vào lịch sử. Gửi thẳng API với đơn chưa quá ngày nhận, trạng thái khác, hoặc `status` khác `cancelled` bị từ chối và đơn không đổi. Không có tác vụ tự động hủy.
+- **AC7.** Đơn `cleaning` có hàng việc "Đang giặt/kiểm đồ". Các đơn quá ngày lấy có hàng việc riêng ở `/admin` và bộ lọc tương ứng ở `/admin/orders?queue=...`, số đếm hai nơi khớp nhau. Đơn đó không nằm cùng lúc ở "Nhận trả hôm nay". Khách đến muộn thì staff vẫn chuyển sang "Đang thuê" được.
+
+**Khóa lịch và số lượng**
+
+- **AC8.** Khóa đã bắt đầu được kéo dài, kết thúc sớm hoặc sửa lý do mà giữ ngày bắt đầu cũ, từ form `/admin/availability`. Khóa mới, hoặc khóa đổi sang ngày bắt đầu khác hay sản phẩm khác, không được bắt đầu trong quá khứ. Kéo dài đè lên lượng đang giữ vẫn bị từ chối.
+- **AC9.** Khóa và đơn đã kết thúc trước hôm nay không cản giảm số lượng. Đơn quá hạn và đơn `cleaning` vẫn cản. Sửa sản phẩm mà không giảm số lượng, và sửa khóa chỉ làm nhả tồn, luôn lưu được kể cả khi tồn đang thiếu.
+
+**Dữ liệu thiếu, log và kiểm tra sống**
+
+- **AC10.** Với một sản phẩm công khai có danh mục hoặc dịp mặc lạ, hoặc không có ảnh: `/products`, `/`, `/availability` và `catalog.list` vẫn hiện các sản phẩm khác, không hiện sản phẩm này; `/products/[slug]` và `catalog.get` trả không tìm thấy. `/admin/products` vẫn mở, đánh dấu "cần sửa", không vỡ ảnh. Form không tự chọn thay danh mục sai; staff chọn lại, lưu, rồi sản phẩm hiện trở lại.
+- **AC11.** Ở production, mỗi lỗi server (HTTP 5xx) của API ghi đúng một dòng JSON gồm thao tác, bước, mã lỗi và mã yêu cầu. Dòng log không có dữ liệu gửi lên, tên, số điện thoại, email, cookie, URL DB, câu lỗi gốc hay stack. Lỗi 4xx không ghi.
+- **AC12.** Mọi phản hồi do handler của ứng dụng tạo, thành công hay lỗi, của `/api/v1/*`, `/api/auth/*`, `/api/admin/auth/*`, `/api/health` và các tuyến tải/đọc ảnh có `X-Request-Id`. Với lỗi 5xx, mã này trùng mã trong log. Phương thức hoặc đường dẫn mà Next.js tự từ chối trước khi vào handler không tính.
+- **AC13.** `GET /api/health` trả 200 `{"status":"ok"}` khi DB dùng được và đã có migration; trả 503 `{"status":"unavailable"}` khi mất DB, thiếu cấu hình hoặc chưa áp dụng migration `20261223000000_order_cleaning_status`. Phản hồi không nêu nguyên nhân và không được cache.
+
+**Migration, test và nghiệm thu**
+
+- **AC14.** Chỉ có một migration mới, chỉ thêm giá trị enum. Chạy `db:default` hai lần trên PostgreSQL tạm đều đạt và dữ liệu cũ giữ nguyên. Không DB vận hành nào bị chạm.
+- **AC15.** Mỗi lỗi đã tái hiện có test tự động đỏ trên code cũ và xanh trên code mới: đồ quá hạn báo trống, khóa đã bắt đầu, giảm số lượng bị quá khứ cản, một sản phẩm làm hỏng danh sách, đơn quá ngày lấy bị sót, production không có log. Có thêm test cho AC2, AC4, AC6, AC12, AC13, ranh giới ngày Việt Nam, và phiên khách không gọi được thao tác Admin mới.
+- **AC16.** `format:check`, `lint`, `npm test`, `test:server`, `test:integration` (PostgreSQL tạm), `build`, `test:smoke` đạt. UAT trong `docs/feature.md` đạt ở 390 và 1440 px bằng chuột và bàn phím: không tràn ngang, focus thấy rõ, lỗi giữ nguyên dữ liệu đã nhập.
+
+Quy tắc phải giữ: kiểm quyền, Origin, CSRF, version, idempotency, khóa bản ghi và audit; một món cuối không được duyệt cho hai đơn; tiền và ảnh chụp liên hệ trên đơn không đổi; không thêm thanh toán.
+
+Giới hạn: sản phẩm thiếu dữ liệu bị ẩn nhưng vẫn báo giá được nếu khách đã có sẵn trong túi. Khóa lịch dài tối đa 367 ngày tính từ ngày bắt đầu ban đầu. Không gồm đặt lại mật khẩu qua email (giai đoạn 5, BL-12), phân trang (BL-13), thông báo cho khách hoặc tự hủy đơn. Đồ `cleaning` giữ tới khi staff bấm, nên quên bấm thì món đó tiếp tục báo hết. `test:integration` chưa chạy trong CI (BL-03), QA phải chạy tay và ghi kết quả. AC11 không tính lỗi khi server dựng trang, phần đó vẫn theo log của Next.js.
+
+Câu hỏi cho chủ shop, không chặn phần code:
+
+1. Bản công khai đang nối DB nào, và ai chạy migration trước khi merge (BL-11)? Câu này chặn việc merge, không chặn việc làm.
+2. Ghi chú staff nhập khi đổi trạng thái hiện cả cho khách, như trước nay. Có muốn tách ghi chú nội bộ không? Nếu có, làm thành hạng mục riêng.
 
 ## 3. Chỉ chủ shop cung cấp được
 

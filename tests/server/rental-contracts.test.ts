@@ -37,7 +37,7 @@ test("order mapper preserves customer snapshots and excludes internal payment le
         note: "Cash",
       },
     ],
-    secret: "must not leak",
+    secret: crypto.randomUUID(),
   } as unknown as OrderRecord;
   const dto = mapOrder(record);
   assert.equal(dto.contact.name, "Snapshot");
@@ -116,8 +116,23 @@ test("repository puts owner and publication conditions in SQL query and matches 
     visibility: "published",
   });
   await repository.allocations(["p"], { pickupDate: day, returnDate: day });
-  const where = (calls[2] as { where: { order: { status: unknown } } }).where;
-  assert.deepEqual(where.order.status, { in: ["confirmed", "renting"] });
+  // Overdue rentals and items being cleaned hold stock beyond their return date, so
+  // neither of those two branches may require returnDate to reach the asked range.
+  const { OR } = (
+    calls[2] as {
+      where: {
+        order: { OR: { status: unknown; returnDate?: { gte?: Date } }[] };
+      };
+    }
+  ).where.order;
+  assert.deepEqual(
+    OR.map(({ status }) => status),
+    [{ in: ["confirmed", "renting"] }, "renting", "cleaning"],
+  );
+  assert.deepEqual(
+    OR.map(({ returnDate }) => returnDate?.gte),
+    [day, undefined, undefined],
+  );
 });
 test("serializable retry reruns only transient transactions; row locks parameterize product IDs", async () => {
   let attempts = 0;
@@ -158,4 +173,31 @@ test("serializable retry reruns only transient transactions; row locks parameter
   } as unknown as Prisma.TransactionClient;
   await lockProducts(tx, ["z", "a'; DROP TABLE Product; --", "z"]);
   assert.deepEqual(values, ["a'; DROP TABLE Product; --", "z"]);
+});
+
+test("a rental becomes overdue at midnight in Vietnam, not in UTC", async (t) => {
+  const line = {
+    productId: "p",
+    quantity: 1,
+    order: {
+      status: "renting",
+      pickupDate: new Date("2030-06-01T00:00:00Z"),
+      returnDate: new Date("2030-06-02T00:00:00Z"),
+    },
+  };
+  const db = {
+    orderLine: { findMany: async () => [line] },
+    inventoryBlock: { findMany: async () => [] },
+  } as unknown as PrismaClient;
+  const heldUntil = async (now: string) => {
+    t.mock.timers.reset();
+    t.mock.timers.enable({ apis: ["Date"], now: Date.parse(now) });
+    const [hold] = await createRentalReadRepository(db).allocations(["p"], {
+      pickupDate: line.order.pickupDate,
+      returnDate: new Date("2030-07-01T00:00:00Z"),
+    });
+    return hold.returnDate.getUTCFullYear();
+  };
+  assert.equal(await heldUntil("2030-06-02T16:59:59Z"), 2030);
+  assert.equal(await heldUntil("2030-06-02T17:00:00Z"), 9999);
 });

@@ -5,13 +5,23 @@ import {
   type OrderMutation,
   type OperationName,
 } from "@/lib/api/contracts";
-import { orderTransitions, orderStatusLabels } from "@/lib/order-workflow";
+import {
+  isMissedPickup,
+  orderTransitions,
+  orderStatusLabels,
+} from "@/lib/order-workflow";
+import { rentalToday } from "@/lib/rental-dates";
 import { lockProducts } from "@/server/db/transaction";
 import type { Principal } from "@/server/auth/policy";
 import type { RentalServices, ServiceContext } from "./services";
 import { audit, mutation, requireVersion } from "./unit-of-work";
 import { orderRelations } from "./prisma-repository";
-import { mapOrder, rentalDate, summarizePayments } from "./mappers";
+import {
+  mapCustomerOrder,
+  mapOrder,
+  rentalDate,
+  summarizePayments,
+} from "./mappers";
 import { dateRange, requireStock } from "./stock";
 import { priceLines, type PricingConfiguration } from "./pricing";
 import type { OrderRecord } from "./models";
@@ -54,7 +64,7 @@ export function orderServices(
         order.lines.map((l) => l.productId),
       );
       await work(tx, actor, order);
-      return mapOrder(
+      return (actor.scope === "customer" ? mapCustomerOrder : mapOrder)(
         await tx.rentalOrder.update({
           where: { id: order.id, version: input.version },
           data: { version: { increment: 1 } },
@@ -209,6 +219,21 @@ export function orderServices(
               "CONFLICT",
               "Resolve the pending change request first.",
             );
+          if (
+            input.noShow &&
+            (input.status !== "cancelled" ||
+              !isMissedPickup(
+                {
+                  status: order.status,
+                  pickupDate: rentalDate(order.pickupDate),
+                },
+                rentalToday(ctx.now.getTime()),
+              ))
+          )
+            throw new ApiError(
+              "CONFLICT",
+              "Only a confirmed order past its pickup date can be closed as not picked up.",
+            );
           if (input.status === "confirmed") {
             dateRange(
               {
@@ -228,7 +253,9 @@ export function orderServices(
             actor,
             "order",
             order.id,
-            orderStatusLabels[input.status],
+            input.noShow
+              ? "Customer did not pick up"
+              : orderStatusLabels[input.status],
             input.note,
             order.id,
           );

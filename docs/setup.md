@@ -229,6 +229,21 @@ Khi thay secret/domain/DB hoặc giá, cần kiểm lại những flow tương �
 
 **UAT.** Từ bản clone sạch, sao chép `.env.example` thành `.env`, chạy `npm ci`, `npm run db:validate`, `npm run dev` và mở được `/layout-preview`. Điền DB phát triển, chạy `npm run db:default`, build rồi mở `/products`. `npm run test:security` không báo lỗ hổng.
 
+### Đưa trạng thái giặt/kiểm đồ lên bản chạy thật
+
+**Quy tắc.** Migration `20261223000000_order_cleaning_status` chỉ thêm giá trị `cleaning` vào enum `RentalStatus`, không sửa dòng dữ liệu nào. Phải áp dụng migration vào DB **trước** khi code mới được triển khai. Nếu code mới lên trước, tra lịch, báo giá và duyệt đơn sẽ lỗi 503. Đây là bước thủ công của chủ shop hoặc người giữ DB. Quá trình phát triển không chạm DB vận hành.
+
+1. Xác nhận bản công khai đang nối DB nào và sao lưu DB đó.
+2. **Trước khi merge**, lấy đúng commit đã duyệt về máy, đặt `DATABASE_URL` của DB đó trong `.env`, chạy `npm ci` rồi `npm run db:default`. Lệnh áp dụng mọi migration còn thiếu, nên chạy `npx prisma migrate status` trước để xem danh sách. Nếu `20261121090000_credentials_auth` cũng còn thiếu, các phiên đăng nhập cũ sẽ bị xóa.
+3. Mở lại bản đang chạy và kiểm tra danh mục, lịch. Code cũ vẫn chạy với enum mới khi chưa có đơn `cleaning`.
+4. Merge và triển khai code mới. Mở `/api/health`, phải trả 200 `{"status":"ok"}`. Nếu trả 503, kiểm tra DB và migration trước khi dùng Admin.
+
+Tùy chọn `migrate_render` trong GitHub Actions chỉ chạy từ `main`, tức là sau khi merge. Merge có thể tự triển khai web qua Vercel, nên chỉ dùng tùy chọn này khi đã tạm dừng tự triển khai production.
+
+**Quay lại bản cũ.** Code cũ không đọc được đơn `cleaning`. Trước khi quay lại, chuyển hết các đơn này sang hoàn tất trong Admin. Giữ nguyên giá trị enum trong DB.
+
+**UAT.** Trên PostgreSQL thử nghiệm chỉ có các migration cũ, chạy code mới: `/api/health` trả 503. Chạy `npm run db:default` hai lần: lần hai không có migration mới, `/api/health` trả 200 và số đơn, sản phẩm giữ nguyên.
+
 ## 11. Lỗi thường gặp
 
 | Biểu hiện                                 | Kiểm ngay                                                                                    |
@@ -329,7 +344,7 @@ Tailwind v4 dùng plugin PostCSS trong `postcss.config.mjs`. Chạy `npm.cmd run
 
 ## Xử lý 503 đồng thời ở products và session
 
-Xem log `[rental-api]` trong terminal dev. Nếu lỗi ở `rateLimit`, kiểm tra kết nối PostgreSQL trước khi kiểm tra quyền ghi trên `RateLimitBucket`. Nếu kết nối bị đóng trước xác thực, đối chiếu trạng thái database, External Database URL và danh sách IP được phép trong Render Dashboard. Giữ `sslmode=verify-full`. Không chạy migration để xử lý lỗi kết nối.
+Tìm dòng JSON có `"event":"rental-api-failure"` trong terminal dev, hoặc trong log của nơi chạy web ở production. Mã `requestId` trong dòng đó trùng với header `X-Request-Id` của phản hồi lỗi. Nếu lỗi ở `rateLimit`, kiểm tra kết nối PostgreSQL trước khi kiểm tra quyền ghi trên `RateLimitBucket`. Nếu kết nối bị đóng trước xác thực, đối chiếu trạng thái database, External Database URL và danh sách IP được phép trong Render Dashboard. Giữ `sslmode=verify-full`. Không chạy migration để xử lý lỗi kết nối.
 
 ## Cổng chất lượng trước khi merge
 
