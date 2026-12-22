@@ -47,6 +47,16 @@ const quote = (value: unknown) =>
   value.currency === "VND" &&
   money(value.total) &&
   list(value.lines, line);
+const availabilityCheck = (value: unknown) =>
+  record(value) &&
+  dates(value) &&
+  Number.isFinite(Date.parse(String(value.checkedAt))) &&
+  Array.isArray(value.items) &&
+  value.items.every(
+    (item) => record(item) && text(item.productSlug) && money(item.available),
+  ) &&
+  new Set(value.items.map((item) => item.productSlug)).size ===
+    value.items.length;
 const payment = (value: unknown) =>
   record(value) &&
   ["due", "collected", "refunded", "remaining"].every((key) =>
@@ -264,6 +274,9 @@ export function assertApiOutput(
         );
       break;
     }
+    case "availability.check":
+      valid = availabilityCheck(value);
+      break;
     case "availability.quote":
       valid = quote(value);
       break;

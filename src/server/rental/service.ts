@@ -193,6 +193,41 @@ export function createServiceApi(
         }),
       };
     },
+    "availability.check": async (input, ctx) => {
+      const range = dateRange(input, ctx.now);
+      // One snapshot, so stock and holds cannot come from different moments.
+      return db.$transaction(
+        async (tx) => {
+          const products = await tx.product.findMany({
+            where: { visibility: "published" },
+            select: { id: true, slug: true, quantity: true },
+            orderBy: { slug: "asc" },
+          });
+          const held = await allocations(
+            tx,
+            products.map(({ id }) => id),
+            range,
+          );
+          return {
+            pickupDate: input.pickupDate,
+            returnDate: input.returnDate,
+            checkedAt: ctx.now.toISOString(),
+            items: products.map(({ id, slug, quantity }) => ({
+              productSlug: slug,
+              available: Math.max(
+                0,
+                quantity -
+                  peakOccupancy(
+                    held.filter(({ productId }) => productId === id),
+                    range,
+                  ),
+              ),
+            })),
+          };
+        },
+        { isolationLevel: "RepeatableRead" },
+      );
+    },
     "availability.quote": async (input, ctx) =>
       serializable(db, async (tx) => {
         const actor = await authorize(tx, "availability.quote", ctx);

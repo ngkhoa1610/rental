@@ -20,6 +20,7 @@ export const apiRoutes: Partial<
   "session.logout": { method: "POST", path: "/session/logout" },
   "profile.update": { method: "PATCH", path: "/me/profile" },
   "availability.calendar": { method: "GET", path: "/availability/calendar" },
+  "availability.check": { method: "GET", path: "/availability/check" },
   "availability.quote": { method: "POST", path: "/availability/quotes" },
   "orders.create": { method: "POST", path: "/me/orders" },
   "orders.list": { method: "GET", path: "/me/orders" },

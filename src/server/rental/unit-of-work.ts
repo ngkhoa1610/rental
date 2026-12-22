@@ -38,6 +38,7 @@ const publicOperations = new Set<OperationName>([
   "catalog.list",
   "catalog.get",
   "availability.calendar",
+  "availability.check",
   "availability.quote",
   "session.get",
 ]);

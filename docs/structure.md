@@ -80,6 +80,8 @@ Form đăng ký và đăng nhập gửi JSON đến route xác thực theo khu. 
 
 `src/server/rental/stock.ts` sở hữu truy vấn các đơn đang giữ tồn, khóa kho và phép tính tồn theo ngày, gồm lượng giữ không có ngày kết thúc của đơn thuê quá hạn và đơn `cleaning`. `src/lib/order-workflow.ts` sở hữu các bước chuyển, nhãn cho staff và điều kiện quá ngày lấy. `mapCustomerOrder` trong `mappers.ts` đổi `cleaning` thành `returned` và bỏ ghi chú tình trạng đồ trước khi trả đơn cho khách. Adapter `prisma-repository.ts` dùng cùng truy vấn và chỉ trả các trường tồn theo hợp đồng của adapter. `services.ts` giữ các kiểu dùng để ghép handler, còn `repositories.ts` mô tả contract đọc đang được dùng.
 
+Thao tác công khai chỉ đọc `availability.check` đi từ `GET /api/v1/availability/check?pickupDate=&returnDate=` qua HTTP handler, `input.ts`, rồi `service.ts`. Service đọc sản phẩm công khai, đơn giữ tồn và khóa lịch trong một transaction `RepeatableRead`, tính bằng `dateRange`, `allocations` và `peakOccupancy`, trả số còn trống theo slug. Thao tác này không cần chính sách giá, không khóa sản phẩm và không ghi báo giá. Form tra lịch nhanh dùng thao tác này. Form thuê vẫn dùng `availability.quote`.
+
 Quy tắc tạo checkpoint Git nằm trong `AGENTS.md`. Hook tại `.githooks/pre-commit` gọi `scripts/check-staged-secrets.mjs` để kiểm tra dữ liệu staged. Xem mục Checkpoint Git trong `docs/setup.md` để bật hook trên một checkout.
 
 `AGENTS.md` giữ quy tắc làm việc và các quyết định nghiệp vụ hiện hành. `CLAUDE.md` nạp file này cho Claude Code. `.claude/settings.json` khai báo hai plugin ECC và pstack cùng mức hook của ECC. Cách cài nằm ở mục [Plugin Claude Code](setup.md#plugin-claude-code).
@@ -116,7 +118,7 @@ Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang
 
 `catalog.tsx` giữ bộ lọc cục bộ và dùng thanh tìm gọn trong `store.css`. Nền giấy `#FDFAF6` trong `theme.css` dùng chung cho trang khách và preview.
 
-`/products` ghép mục tra lịch `quick-booking.tsx` và danh mục `catalog.tsx` thành hai vùng độc lập. `products.css` đặt khung tra lịch ngang toàn vùng nội dung và áp dụng bố cục thanh lọc riêng cho danh mục. Tra lịch kiểm tra từng sản phẩm qua báo giá hiện có và hiển thị kết quả trong mục tra ngày. Danh mục dùng từ khóa, bộ lọc và sắp xếp cục bộ.
+`/products` ghép mục tra lịch `quick-booking.tsx` và danh mục `catalog.tsx` thành hai vùng độc lập. `products.css` đặt khung tra lịch ngang toàn vùng nội dung và áp dụng bố cục thanh lọc riêng cho danh mục. Tra lịch gửi một yêu cầu `availability.check` cho mọi sản phẩm công khai, lọc theo danh mục trên danh sách đã tải và hiển thị kết quả trong mục tra ngày. Danh mục dùng từ khóa, bộ lọc và sắp xếp cục bộ.
 
 `src/app/(store)/products/[slug]/page.tsx` nhận slug và đọc sản phẩm công khai qua `storefront.ts`. Hai tuyến dùng utility trực tiếp trong JSX và các utility cho biểu mẫu, mục thu gọn trong `src/app/styles/products.css`.
 
