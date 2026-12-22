@@ -11,6 +11,8 @@
 @import "./styles/theme.css";
 @import "./styles/landing.css";
 @import "./styles/products.css";
+@import "./styles/guide.css";
+@import "./styles/feedback.css";
 
 :root {
   --cta: #9a5262;

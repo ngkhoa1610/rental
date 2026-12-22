@@ -1,0 +1,222 @@
+@utility store-feedback {
+  @apply grid gap-[clamp(3.5rem,8vw,6rem)] pb-10;
+
+  & :is(h1, h2) {
+    font-family:
+      "Sofia Sans VN", "Sofia Sans VN Fallback", system-ui, sans-serif;
+    font-weight: 700;
+  }
+
+  & h2 {
+    @apply mb-8 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.2] text-primary;
+  }
+}
+
+/* The page title and its question sit in two chat bubbles. */
+@utility store-feedback-opening {
+  @apply grid justify-items-start gap-4 pt-6;
+
+  & h1 {
+    @apply rounded-[clamp(2rem,5vw,3.75rem)] rounded-bl-[0.5rem] bg-primary text-primary-foreground;
+    padding: 0.32em 0.55em 0.4em;
+    font-size: clamp(2.75rem, 11vw, 8.25rem);
+    line-height: 1.05;
+  }
+}
+
+@utility store-feedback-reply {
+  @apply justify-self-end rounded-[1.75rem] rounded-br-[0.4rem] px-6 py-4;
+  background: var(--accent);
+
+  & p {
+    @apply text-[clamp(1.125rem,2vw,1.5rem)] leading-[1.4] font-semibold;
+  }
+
+  & a {
+    @apply inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4;
+  }
+
+  @media (min-width: 768px) {
+    margin-inline-end: 6%;
+  }
+}
+
+/* Each photo carries its own stretch of cord, so any count and any wrap works. */
+@utility store-feedback-line {
+  @apply grid grid-cols-2 gap-y-10;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  }
+
+  & > li {
+    @apply relative px-2 pt-7 sm:px-4;
+  }
+
+  & > li::before {
+    content: "";
+    @apply absolute inset-x-0 -top-8 h-16 rounded-[50%];
+    border: 2px solid color-mix(in srgb, var(--primary) 45%, transparent);
+    clip-path: inset(50% 0 0);
+  }
+
+  & figure {
+    @apply relative bg-card p-2.5 pb-3;
+    rotate: var(--hang, -2deg);
+    transform-origin: 50% 0;
+    box-shadow: 0 12px 26px -16px rgb(57 20 16 / 45%);
+  }
+
+  /* Clip */
+  & figure::before {
+    content: "";
+    @apply absolute -top-3 left-1/2 z-1 h-7 w-3 -translate-x-1/2 rounded-[3px] bg-primary;
+  }
+
+  & > li:nth-child(3n + 2) {
+    --hang: 1.5deg;
+  }
+
+  & > li:nth-child(3n) {
+    --hang: -0.75deg;
+  }
+
+  & > li:nth-child(4n + 2) figure {
+    @apply mt-3;
+  }
+
+  & :is(img, figure > span) {
+    @apply block aspect-4/5 w-full object-cover object-[50%_20%];
+  }
+
+  & figcaption {
+    @apply pt-3 text-[0.9375rem] leading-[1.45] wrap-anywhere;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    & figure {
+      transition: rotate 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    & > li:hover figure {
+      rotate: calc(var(--hang, -2deg) * -1);
+    }
+  }
+}
+
+@utility store-feedback-chat {
+  columns: 3 18rem;
+  column-gap: 1.75rem;
+
+  & > li {
+    @apply mb-7 break-inside-avoid;
+  }
+}
+
+@utility store-feedback-bubble {
+  @apply rounded-[1.75rem] rounded-bl-[0.4rem] px-6 py-5;
+  width: 92%;
+  background: var(--store-surface-sand);
+
+  & p {
+    @apply text-[1.0625rem] leading-[1.65] whitespace-pre-wrap wrap-anywhere;
+  }
+
+  & img {
+    @apply mt-4 h-auto w-full rounded-[1rem];
+  }
+
+  & small {
+    @apply mt-3 block text-[0.875rem] font-semibold;
+  }
+
+  &:nth-child(3n + 2) {
+    @apply rounded-br-[0.4rem] rounded-bl-[1.75rem] bg-primary text-primary-foreground;
+    margin-inline-start: 8%;
+  }
+
+  &:nth-child(3n) {
+    background: var(--accent);
+  }
+}
+
+@utility store-feedback-shot {
+  rotate: -1deg;
+
+  &:nth-child(even) {
+    rotate: 1deg;
+  }
+
+  & img {
+    @apply h-auto w-full rounded-[1.25rem] border border-border;
+    box-shadow: 0 16px 32px -22px rgb(57 20 16 / 50%);
+  }
+}
+
+@utility store-feedback-empty {
+  @apply grid items-center gap-12;
+
+  & .store-feedback-line {
+    @apply grid-cols-3;
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: 3fr 2fr;
+  }
+
+  & figure > span {
+    @apply grid place-items-center bg-muted;
+  }
+
+  & figure svg {
+    @apply size-[28%] text-primary opacity-45;
+    stroke-width: 1.25;
+  }
+}
+
+@utility store-feedback-waiting {
+  @apply grid justify-items-start gap-4;
+
+  & p {
+    @apply max-w-[44ch] text-[1.0625rem] leading-[1.65];
+  }
+}
+
+@utility store-feedback-typing {
+  @apply inline-flex shrink-0 gap-1.5 rounded-[1.5rem] rounded-bl-[0.4rem] px-5 py-4;
+  background: var(--store-surface-sand);
+
+  & i {
+    @apply size-2.5 rounded-full bg-primary;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & i {
+      animation: store-feedback-dot 1.4s ease-in-out infinite;
+    }
+
+    & i:nth-child(2) {
+      animation-delay: 160ms;
+    }
+
+    & i:nth-child(3) {
+      animation-delay: 320ms;
+    }
+  }
+}
+
+@utility store-feedback-notice {
+  @apply rounded-[0.75rem] bg-muted px-4 py-3;
+}
+
+@keyframes store-feedback-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}

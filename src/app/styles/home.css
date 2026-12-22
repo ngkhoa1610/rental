@@ -66,41 +66,6 @@
     @apply text-[14px] text-muted-foreground leading-[1.8];
   }
 }
-@utility store-guide-panel {
-  @apply p-[28px];
-  border: 1px solid var(--border);
-  @apply rounded-[20px];
-  background: var(--card);
-  & > svg {
-    @apply text-primary mb-[12px];
-  }
-  & h2 {
-    @apply text-[24px] font-semibold mb-[12px];
-  }
-  & h3 {
-    @apply text-[18px] font-semibold;
-  }
-  & p,
-  & li {
-    @apply text-[14px] text-muted-foreground my-[12px];
-  }
-  & ul {
-    @apply pl-[20px];
-    list-style: disc;
-    @apply mb-[24px];
-  }
-  & table {
-    @apply w-full text-[13px] my-[20px] border-collapse;
-  }
-  & caption {
-    @apply text-left text-[11px] mb-[10px];
-  }
-  & td,
-  & th {
-    @apply text-left py-[12px] px-[8px];
-    border-bottom: 1px solid var(--border);
-  }
-}
 @utility store-accessory-grid {
   @apply grid grid-cols-3 gap-[20px] mb-[20px];
   & article {

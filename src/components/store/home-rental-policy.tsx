@@ -14,7 +14,7 @@ import { T } from "@/components/store/language-provider";
 import { LandingAccentLine } from "./landing-accent-line";
 import { StaggeredList, StaggeredOffers } from "./staggered-list";
 
-const steps = [
+export const rentalSteps = [
   {
     icon: Shirt,
     title: <T>{"Pick your look and dates"}</T>,
@@ -140,7 +140,7 @@ export function HomeRentalProcess() {
         </Link>
       </div>
       <StaggeredList className="store-landing-timeline">
-        {steps.map(({ icon: Icon, title, copy }, index) => (
+        {rentalSteps.map(({ icon: Icon, title, copy }, index) => (
           <li key={index} className="store-landing-step-card">
             <div className="store-landing-step-top" aria-hidden="true">
               <span className="store-landing-step-num">

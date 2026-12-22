@@ -1,10 +1,14 @@
-import Image from "next/image";
 import { connection } from "next/server";
+import {
+  feedbackChats,
+  feedbackMessages,
+  feedbackPhotos,
+} from "@/lib/feedback-wall";
 import { getDatabase } from "@/server/db/client";
-import { PageHeading } from "./page-heading";
-export async function PublishedReviews() {
-  await connection();
-  const reviews = await getDatabase().customerReview.findMany({
+import { FeedbackWall } from "./feedback-wall";
+
+function findPublishedReviews() {
+  return getDatabase().customerReview.findMany({
     where: {
       moderation: "approved",
       consentToPublish: true,
@@ -21,33 +25,26 @@ export async function PublishedReviews() {
     },
     orderBy: { createdAt: "desc" },
   });
+}
+
+export async function PublishedReviews() {
+  await connection();
+  let reviews: Awaited<ReturnType<typeof findPublishedReviews>> = [];
+  let reviewsFailed = false;
+  try {
+    reviews = await findPublishedReviews();
+  } catch (error) {
+    // Shop-supplied feedback does not depend on the database, so keep it visible.
+    console.error("Published reviews are unavailable.", error);
+    reviewsFailed = true;
+  }
   return (
-    <>
-      <PageHeading
-        title="Chuyện mặc đẹp của khách"
-        eyebrow="Feedback"
-        description="Đánh giá từ đơn thuê hoàn tất, được khách đồng ý công khai và cửa hàng duyệt."
-      />
-      {!reviews.length && <p role="status">Chưa có đánh giá được công khai.</p>}
-      <div className="store-product-grid">
-        {reviews.map((review) => (
-          <article className="store-api-panel" key={review.id}>
-            <p>Đã thuê · {review.rating}/5</p>
-            <p className="whitespace-pre-wrap">{review.story}</p>
-            {review.media.map((m) => (
-              <Image
-                key={m.storageKey}
-                src={"/media/" + m.storageKey}
-                alt={m.alt}
-                width={400}
-                height={500}
-                unoptimized
-                className="h-auto w-full"
-              />
-            ))}
-          </article>
-        ))}
-      </div>
-    </>
+    <FeedbackWall
+      photos={feedbackPhotos}
+      chats={feedbackChats}
+      messages={feedbackMessages}
+      reviews={reviews}
+      reviewsFailed={reviewsFailed}
+    />
   );
 }
