@@ -382,3 +382,10 @@ Bấm từng nút “Lướt xem tủ đồ” và xác nhận /products mở đ
 Tải trang chủ, chờ 2 giây rồi cuộn đến Chính sách. Trên desktop, cuộn để thấy đồng thời cả hai cột. Kiểm tra dòng 01 bắt đầu cùng tiêu đề, các dòng cách nhau 65 ms và dòng 05 dừng ở 0,8 giây nếu cùng vào màn hình. Trên điện thoại, dừng sau dòng đầu rồi cuộn tiếp để kiểm tra các dòng phía dưới vẫn có intro. Thử cuộn lại và bật giảm chuyển động.
 
 Trên điện thoại và máy tính, tải lại trang chủ rồi cuộn đến Chính sách và Ưu đãi. Kiểm tra chữ “Cam kết từ Elmee” di chuyển cùng đầu đường nhấn, tiêu đề hiện lần lượt từ chữ CHÍNH đến chữ KHÔNG, mô tả trượt vào và hiện dần sau tiêu đề 200 ms. Kiểm tra dấu tiếng Việt và chữ KHÔNG ở cuối dòng không bị cắt khi hiệu ứng kết thúc. Tiêu đề dừng ở 0,71 giây, đường nhấn mở hết sau 1,04 giây và mô tả dừng ở 0,81 giây. Đường Ưu đãi mở từ phải sang trái trong 0,9 giây. Kiểm tra tiêu đề và mô tả theo cùng hướng sau 60 ms và 260 ms. Ba thẻ trượt lên lần lượt, nút cuối danh sách vẫn dùng được bằng bàn phím. Cuộn lại để kiểm tra hiệu ứng không lặp và bật giảm chuyển động để kiểm tra chữ và đường nhấn hiện ngay.
+
+## Thêm feedback
+
+1. Che tên, ảnh đại diện, số điện thoại và địa chỉ của khách trong ảnh. Chỉ đăng khi khách đồng ý.
+2. Chép ảnh khách mặc đồ vào `src/assets/feedback/anh/`, ảnh chụp tin nhắn vào `src/assets/feedback/tin-nhan/`. Dùng file `.jpg`, `.png` hoặc `.webp`. Trang xếp theo tên file, ví dụ `01.jpg` đứng trước `02.jpg`.
+3. Muốn chép tin nhắn bằng chữ hoặc thêm chú thích cho ảnh, sửa `feedbackMessages` hoặc `captions` trong `src/lib/feedback-wall.ts` theo ví dụ ghi sẵn trong file.
+4. Chạy `npm run dev`, mở `/feedback` để kiểm tra, rồi commit và đưa lên như thay đổi khác. Ảnh mới chỉ xuất hiện trên website sau khi build lại.

@@ -126,6 +126,12 @@ Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh 
 
 `src/app/styles/theme.css` giữ màu nhấn `#660000` đã xác minh và nền giấy CSS tạm thời của khu khách. Root layout nạp các utility qua `globals.css`. Lớp `store-theme` giới hạn bảng màu trong khu khách. Các portal khách nhận token theo lớp của từng sheet. Phần khách trong preview dùng bộ màu này. Bảng Admin dùng token gốc. Font tiêu đề và tiêu đề phụ tiếp tục lấy từ CSS hiện tại trong khi chờ thông số và tài nguyên font Canva dùng được trên web.
 
+## Trang hướng dẫn thuê và Góc feedback
+
+`/rental-guide` lấy sáu bước từ `rentalSteps` trong `home-rental-policy.tsx` và câu hỏi từ `rental-faq.tsx`, nên sửa ở đó sẽ đổi cả trang chủ. Các mốc thời gian nằm trong `keyTerms` của trang. Kiểu dáng ở `src/app/styles/guide.css`.
+
+`/feedback` đọc đánh giá đã duyệt qua `src/server/rental/published-reviews.ts`. `published-reviews.tsx` truyền kết quả cùng nội dung của `src/lib/feedback-wall.ts` vào `feedback-wall.tsx`. File `feedback-wall.ts` liệt kê ảnh trong `src/assets/feedback/anh` và `src/assets/feedback/tin-nhan` khi build. Kiểu dáng ở `src/app/styles/feedback.css`.
+
 ## Nguồn thiết kế và phạm vi token
 
 Đi từ route trong `src/app` tới các component trong `src/components/store`, `src/components/admin`, `src/components/layout` và thành phần shadcn/Radix trong `src/components/ui`. Đối chiếu CSS toàn cục, CSS theo khu, token portal, và font ở `src/app/layout.tsx` trước khi đề xuất token mới.
