@@ -112,7 +112,6 @@ try {
   const pages = [
     ["/products", "A look for every plan."],
     ["/availability", "Lịch trống — Rental Store"],
-    ["/accessories", "Thuê phụ kiện — Rental Store"],
     ["/rental-guide", "Bảng size &amp; Quy định — Rental Store"],
     ["/wishlist", "Your favourites, together."],
     ["/cart", "Your next plans start here."],
@@ -159,6 +158,7 @@ try {
   pass("removed search feature route returns 404");
 
   for (const path of [
+    "/accessories",
     "/collections",
     "/lookbook",
     "/account/history",

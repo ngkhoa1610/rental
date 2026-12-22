@@ -172,7 +172,7 @@ export function QuickBooking({
               onChange={(e) => setCategory(e.target.value)}
             >
               <option value="">{t("All categories")}</option>
-              {[...categories, "Accessories"].map((value) => (
+              {categories.map((value) => (
                 <option key={value} value={value}>
                   {t(value)}
                 </option>
