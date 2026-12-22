@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { monthDates, rangeDates, shiftMonth } from "@/lib/rental-calendar";
 import { rentalToday } from "@/lib/rental-dates";
+import { errorText } from "@/lib/language";
 import type { AvailabilityMonth, RentalDates } from "@/lib/api/contracts";
 import { useRentalApi } from "./api-provider";
 import { useLanguage } from "./language-provider";
@@ -62,9 +63,7 @@ export function AvailabilityCalendar({
       })
       .catch((failure) => {
         if (active) {
-          setError(
-            failure instanceof Error ? failure.message : "Please retry.",
-          );
+          setError(errorText(failure));
           setLoaded(key);
         }
       });

@@ -18,14 +18,15 @@ import {
 } from "@/lib/api/contracts";
 import { createHttpApi } from "@/lib/api/http";
 import { actionSuccess } from "@/lib/action-feedback";
+import { errorText } from "@/lib/language";
 import { ActionNotice } from "./action-notice";
 
 function createRuntime(scope: "customer" | "admin") {
-  let csrfToken: string | null = null;
+  let csrf: string | null = null;
   return {
-    api: createHttpApi({ scope, getCsrfToken: () => csrfToken }),
+    api: createHttpApi({ scope, getCsrfToken: () => csrf }),
     setCsrf: (value: string | null) => {
-      csrfToken = value;
+      csrf = value;
     },
   };
 }
@@ -83,9 +84,7 @@ export function ApiProvider({
         if (version !== loadVersion.current) return false;
         runtime.setCsrf(null);
         setSession({ profile: null, csrfToken: null });
-        setSessionError(
-          error instanceof Error ? error.message : "Unable to load session.",
-        );
+        setSessionError(errorText(error));
         return false;
       } finally {
         if (version === loadVersion.current) setReady(true);
@@ -182,8 +181,7 @@ export function useApiAction() {
     try {
       await work();
     } catch (failure) {
-      if (mounted.current)
-        setError(failure instanceof Error ? failure.message : "Please retry.");
+      if (mounted.current) setError(errorText(failure));
     } finally {
       locked.current = false;
       if (mounted.current) setBusy(false);

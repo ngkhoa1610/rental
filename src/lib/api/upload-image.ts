@@ -1,3 +1,5 @@
+import { ApiError } from "./contracts";
+
 async function sendImage(
   path: string,
   file: File,
@@ -19,7 +21,12 @@ async function sendImage(
     }),
     result = await response.json().catch(() => null);
   if (!response.ok)
-    throw new Error(result?.error?.message ?? "Unable to upload photo.");
+    throw new ApiError(
+      "INVALID_RESPONSE",
+      result?.error?.message ?? "Unable to upload photo.",
+      {},
+      response.status,
+    );
   return result?.data;
 }
 

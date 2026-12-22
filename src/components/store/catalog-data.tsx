@@ -8,6 +8,7 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import type { Product } from "@/lib/catalog";
+import { errorText } from "@/lib/language";
 import { useRentalApi } from "./api-provider";
 import { useLanguage } from "./language-provider";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ export function CatalogDataProvider({
           setValue((p) => ({
             ...p,
             ready: false,
-            error: e instanceof Error ? e.message : "Unable to load products.",
+            error: errorText(e),
           }));
       }
     },
