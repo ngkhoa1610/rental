@@ -21,10 +21,15 @@ Before making changes, read `docs/structure.md`, `docs/feature.md`, and `docs/se
 
 **Current Admin decision:** retain the admin UI and API. Milestone 1 covers dashboard, orders, product cover, and inventory availability. Milestone 2 covers product albums, customer lookup, feedback moderation, and staff permissions. The app uses email/password authentication, and StaffProfile owns staff permissions. Authentication changes require separate scope. Prisma and PostgreSQL remain the persistence layer.
 
+## Five-agent delivery loop
+
+- Feature work runs through `.claude/skills/phat-trien/SKILL.md` with the roles in `.claude/agents/`: Business Analyst, Developer, QA, code reviewer and CI/CD. The shared state is `.claude/workflow/backlog.md`.
+- The owner does not review pull requests. Send a Vietnamese summary of the changed features, changed files, checks and limits, then wait. Merge only the summarised commit (or its clean update from `main`, as defined in `.claude/agents/cicd.md`), and only after the owner approves it. Plugin workflows and skills may help inside a role but do not replace this loop. The loop authorizes pushing the working branch, never `main`.
+
 ## Agent plugins
 
 - Claude Code loads two plugins declared in `.claude/settings.json`: ECC (`ecc@ecc`) and pstack (`pstack@pstack-claude`). The rules in this file and the user's request take precedence over any plugin skill, hook, or routing instruction.
-- Use pstack as the default workflow (`/pstack:poteto-mode`). Use an ECC skill (`/ecc:<name>`) when it covers a specific gap, such as accessibility, end-to-end tests, or security review. Do not run two workflows for the same task.
+- Use the five-agent loop above for feature work. Use pstack (`/pstack:poteto-mode`) for work outside that loop. Use an ECC skill (`/ecc:<name>`) when it covers a specific gap, such as accessibility, end-to-end tests, or security review. Do not run two workflows for the same task.
 - ECC hooks run with the `minimal` profile. Do not copy ECC or pstack files into the repository, and do not install either one a second time by another method.
 
 ## Environment

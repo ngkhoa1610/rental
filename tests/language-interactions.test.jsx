@@ -2,7 +2,13 @@ import "./dom-setup.mjs";
 import React from "react";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   LanguageProvider,
@@ -30,6 +36,19 @@ function CatalogView({ paginate = false }) {
   );
 }
 
+function filterChip(group, name) {
+  return within(screen.getByRole("group", { name: group })).getByRole(
+    "button",
+    { name },
+  );
+}
+function productCount(container) {
+  return within(container.querySelector(".store-product-grid")).getAllByRole(
+    "heading",
+    { level: 2 },
+  ).length;
+}
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -52,20 +71,19 @@ test("catalog filters stay local and Vietnamese search supports missing accents"
   const user = userEvent.setup();
   render(<CatalogView />);
   await screen.findByRole("heading", { name: dress.name });
-  await user.click(screen.getByText("Bộ lọc & sắp xếp"));
-  const category = screen.getByLabelText("Danh mục");
-  await user.selectOptions(category, "Sets");
-  await user.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
+  await user.click(filterChip("Danh mục", new RegExp(`^${translate("Sets")}`)));
   assert.ok(screen.getByRole("heading", { name: set.name }));
   assert.equal(screen.queryByRole("heading", { name: dress.name }), null);
-  await user.click(screen.getByRole("button", { name: "Xóa bộ lọc" }));
-  fireEvent.change(
-    screen.getByPlaceholderText("Thử Muse hoặc trang phục dự tiệc"),
-    {
-      target: { value: "dam midi sakura" },
-    },
+  await user.click(
+    within(screen.getByLabelText(translate("Applied filters"))).getByRole(
+      "button",
+      { name: "Xóa bộ lọc" },
+    ),
   );
-  await user.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
+  assert.ok(screen.getByRole("heading", { name: dress.name }));
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "dam midi sakura" },
+  });
   assert.ok(screen.getByRole("heading", { name: dress.name }));
   assert.equal(screen.queryByRole("heading", { name: set.name }), null);
 });
@@ -81,16 +99,16 @@ test("Vietnamese translation preserves spacing and interpolated values", () => {
 
 test("catalog pagination changes local results and returns to page one after filtering", async () => {
   const user = userEvent.setup();
-  render(<CatalogView paginate />);
+  const { container } = render(<CatalogView paginate />);
   await screen.findByText("Trang 1 / 2");
-  assert.equal(screen.getAllByRole("heading", { level: 2 }).length, 6);
+  assert.equal(productCount(container), 6);
   assert.equal(screen.getByText("Trang 1 / 2").textContent, "Trang 1 / 2");
   await user.click(screen.getByRole("button", { name: "Sau" }));
-  assert.equal(screen.getAllByRole("heading", { level: 2 }).length, 6);
+  assert.equal(productCount(container), 6);
   assert.equal(screen.getByText("Trang 2 / 2").textContent, "Trang 2 / 2");
-  await user.click(screen.getByText("Bộ lọc & sắp xếp"));
-  await user.selectOptions(screen.getByLabelText("Dịp mặc"), "Weekend");
-  await user.click(screen.getByRole("button", { name: "Áp dụng bộ lọc" }));
+  await user.click(
+    filterChip("Dịp mặc", new RegExp(`^${translate("Weekend")}`)),
+  );
   assert.equal(screen.getByText("Trang 1 / 2").textContent, "Trang 1 / 2");
-  assert.equal(screen.getAllByRole("heading", { level: 2 }).length, 6);
+  assert.equal(productCount(container), 6);
 });

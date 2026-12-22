@@ -65,6 +65,46 @@ afterEach(() => {
   routerCalls.length = 0;
 });
 
+// jsdom has no layout: report which filter controls the CSS shows per viewport.
+function mockCatalogLayout(context, { mobile }) {
+  context.mock.method(
+    window.Element.prototype,
+    "getClientRects",
+    function rects() {
+      const hidden = mobile
+        ? this.closest(".store-cat-sidebar:not(.is-open) .store-filter-tray")
+        : this.closest(".store-filter-toggle");
+      return hidden ? [] : [new window.DOMRect(0, 0, 10, 10)];
+    },
+  );
+}
+function filterChip(group, value) {
+  return within(screen.getByRole("group", { name: t(group) })).getByRole(
+    "button",
+    { name: new RegExp(`^${t(value)}\\s*\\d+$`) },
+  );
+}
+function removeChip(label, value) {
+  return screen.getByRole("button", {
+    name: t("Remove {label}: {value}", { label: t(label), value }),
+  });
+}
+function appliedFilters() {
+  return within(screen.getByLabelText(t("Applied filters")));
+}
+// Compare identity only: diffing two jsdom nodes on failure exhausts memory.
+function assertFocused(element) {
+  assert.ok(
+    document.activeElement === element,
+    `Focus is on ${document.activeElement?.outerHTML.slice(0, 80)}`,
+  );
+}
+function productNames(container) {
+  return within(container.querySelector(".store-product-grid"))
+    .getAllByRole("heading", { level: 2 })
+    .map((item) => item.textContent);
+}
+
 test("save and add stay in context, persist, and announce the action", async () => {
   const user = userEvent.setup();
   render(
@@ -229,47 +269,75 @@ test("image failure has an accessible fallback; changing source retries", () => 
   assert.equal(screen.getByRole("img", { name: "Sample set" }).tagName, "IMG");
 });
 
-test("catalog applies combined local filters and chips without URL or history changes", async () => {
+test("catalog applies combined local filters and chips without URL or history changes", async (context) => {
+  mockCatalogLayout(context, { mobile: false });
   const user = userEvent.setup();
   const initialUrl = window.location.href;
   const initialHistory = window.history.length;
+  const { container } = render(
+    <App>
+      <Catalog />
+    </App>,
+  );
+  await screen.findByRole("heading", { name: dress.name });
+  await user.type(screen.getByRole("searchbox"), "  date night  ");
+  assert.deepEqual(productNames(container), [dress.name, top.name]);
+  await user.click(filterChip("Category", "Dresses"));
+  assert.deepEqual(productNames(container), [dress.name]);
+  removeChip("Search", "date night").focus();
+  await user.keyboard("{Enter}");
+  assert.equal(
+    filterChip("Category", "Dresses").getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.equal(screen.getByRole("searchbox").value, "");
+  assertFocused(screen.getByRole("searchbox"));
+  appliedFilters()
+    .getByRole("button", { name: t("Clear filters") })
+    .focus();
+  await user.keyboard("{Enter}");
+  assert.deepEqual(productNames(container), [dress.name, set.name, top.name]);
+  assert.equal(
+    screen.queryByRole("button", { name: t("Clear filters") }),
+    null,
+  );
+  assertFocused(screen.getByRole("searchbox"));
+  assert.equal(routerCalls.length, 0);
+  assert.equal(window.location.href, initialUrl);
+  assert.equal(window.history.length, initialHistory);
+});
+
+test("removing filters keeps keyboard focus on a visible control", async (context) => {
+  mockCatalogLayout(context, { mobile: true });
+  const user = userEvent.setup();
   render(
     <App>
       <Catalog />
     </App>,
   );
-  await user.type(await screen.findByRole("searchbox"), "  wedding guest  ");
-  await user.click(await screen.findByText(t("Filters & sort")));
-  await user.selectOptions(screen.getByLabelText(t("Category")), "Dresses");
-  assert.ok(screen.getByRole("heading", { name: set.name }));
-  await user.click(
-    await screen.findByRole("button", { name: t("Apply filters") }),
-  );
-  assert.ok(screen.getByRole("heading", { name: dress.name }));
-  assert.equal(screen.queryByRole("heading", { name: set.name }), null);
-  await user.click(
-    screen.getByRole("button", {
-      name: t("Remove {label}: {value}", {
-        label: t("Search"),
-        value: "wedding guest",
-      }),
-    }),
-  );
-  assert.equal(screen.getByLabelText(t("Category")).value, "Dresses");
-  assert.equal(
-    document.activeElement,
-    screen.getByRole("button", { name: t("Apply filters") }),
-  );
-  await user.click(screen.getByRole("button", { name: t("Clear filters") }));
-  assert.ok(screen.getByRole("heading", { name: set.name }));
-  assert.equal(
-    screen.queryByRole("button", { name: t("Clear filters") }),
-    null,
-  );
-  assert.equal(document.activeElement, screen.getByRole("searchbox"));
-  assert.equal(routerCalls.length, 0);
-  assert.equal(window.location.href, initialUrl);
-  assert.equal(window.history.length, initialHistory);
+  await screen.findByRole("heading", { name: dress.name });
+  const toggle = screen.getByRole("button", {
+    name: new RegExp(`^${t("Filters & sort")}`),
+  });
+  await user.click(toggle);
+  await user.click(filterChip("Category", "Dresses"));
+  const category = within(screen.getByRole("group", { name: t("Category") }));
+  category.getByRole("button", { name: "Xóa" }).focus();
+  await user.keyboard("{Enter}");
+  assertFocused(filterChip("Category", "All looks"));
+  assert.equal(document.activeElement.getAttribute("aria-pressed"), "true");
+  await user.click(filterChip("Category", "Dresses"));
+  await user.click(filterChip("Occasion", "Wedding guest"));
+  await user.keyboard("{Escape}");
+  assertFocused(toggle);
+  removeChip("Category", t("Dresses")).focus();
+  await user.keyboard("{Enter}");
+  assertFocused(toggle);
+  appliedFilters()
+    .getByRole("button", { name: t("Clear filters") })
+    .focus();
+  await user.keyboard("{Enter}");
+  assertFocused(toggle);
 });
 
 test("catalog handles no matches and treats hostile input as text", async () => {
@@ -279,27 +347,19 @@ test("catalog handles no matches and treats hostile input as text", async () => 
       <Catalog />
     </App>,
   );
-  await user.type(
-    await screen.findByRole("searchbox"),
-    "<script>alert(1)</script>",
-  );
-  await user.click(
-    await screen.findByRole("button", { name: t("Apply filters") }),
-  );
+  await screen.findByRole("heading", { name: dress.name });
+  await user.type(screen.getByRole("searchbox"), "<script>alert(1)</script>");
   assert.ok(
     screen.getByRole("heading", { name: t("No looks match just yet.") }),
   );
-  assert.ok(
-    screen.getByRole("button", {
-      name: t("Remove {label}: {value}", {
-        label: t("Search"),
-        value: "<script>alert(1)</script>",
-      }),
-    }),
+  assert.equal(
+    removeChip("Search", "<script>alert(1)</script>").textContent,
+    "“<script>alert(1)</script>”",
   );
   assert.equal(container.querySelector("script"), null);
   assert.equal(
-    screen.getAllByRole("button", { name: t("Clear filters") }).length,
+    appliedFilters().getAllByRole("button", { name: t("Clear filters") })
+      .length,
     1,
   );
   assert.equal(routerCalls.length, 0);
@@ -312,30 +372,30 @@ test("local sort reorders results and remount starts with the default catalog", 
       <Catalog />
     </App>,
   );
-  await user.click(await screen.findByText(t("Filters & sort")));
-  await user.selectOptions(screen.getByLabelText(t("Sort by")), "price-asc");
+  await screen.findByRole("heading", { name: dress.name });
   await user.click(
-    await screen.findByRole("button", { name: t("Apply filters") }),
+    within(screen.getByRole("group", { name: t("Sort by") })).getByRole(
+      "button",
+      { name: t("Price: low to high") },
+    ),
   );
-  assert.deepEqual(
-    screen
-      .getAllByRole("heading", { level: 2 })
-      .map((item) => item.textContent),
-    [top.name, set.name, dress.name],
-  );
+  assert.deepEqual(productNames(view.container), [
+    top.name,
+    set.name,
+    dress.name,
+  ]);
   view.unmount();
-  render(
+  const next = render(
     <App>
       <Catalog />
     </App>,
   );
   await screen.findByRole("heading", { name: dress.name });
-  assert.deepEqual(
-    screen
-      .getAllByRole("heading", { level: 2 })
-      .map((item) => item.textContent),
-    [dress.name, set.name, top.name],
-  );
+  assert.deepEqual(productNames(next.container), [
+    dress.name,
+    set.name,
+    top.name,
+  ]);
   assert.equal(routerCalls.length, 0);
 });
 
@@ -394,18 +454,28 @@ test("mobile menu marks accessories active and Escape returns focus", async () =
 
 test("reapplying the same catalog state does not create redundant navigation", async () => {
   const user = userEvent.setup();
-  render(
+  const initialUrl = window.location.href;
+  const initialHistory = window.history.length;
+  const { container } = render(
     <App>
       <Catalog />
     </App>,
   );
-  await user.click(
-    await screen.findByRole("button", { name: t("Apply filters") }),
-  );
-  await user.click(
-    await screen.findByRole("button", { name: t("Apply filters") }),
-  );
+  await screen.findByRole("heading", { name: dress.name });
+  const before = productNames(container);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await user.click(filterChip("Category", "All looks"));
+    await user.click(
+      within(screen.getByRole("group", { name: t("Sort by") })).getByRole(
+        "button",
+        { name: t("Featured") },
+      ),
+    );
+  }
+  assert.deepEqual(productNames(container), before);
   assert.equal(routerCalls.length, 0);
+  assert.equal(window.location.href, initialUrl);
+  assert.equal(window.history.length, initialHistory);
 });
 
 test("landing section action respects reduced motion and keeps the URL unchanged", async (context) => {

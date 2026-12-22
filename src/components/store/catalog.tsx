@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import {
   ChevronDown,
   RotateCcw,
@@ -215,14 +221,19 @@ export function Catalog() {
     setPage(1);
   }
 
-  function resetAllFilters() {
-    setInputs(emptyCatalogFilters);
-    setPage(1);
+  // Nút vừa bấm sẽ biến mất, nên chuyển tiêu điểm tới điều khiển lọc đang hiển thị
+  function focusFilterControl() {
     if (searchInput.current?.getClientRects().length) {
       searchInput.current.focus();
     } else {
       toggle.current?.focus();
     }
+  }
+
+  function resetAllFilters() {
+    setInputs(emptyCatalogFilters);
+    setPage(1);
+    focusFilterControl();
   }
 
   function goToPage(nextPage: number) {
@@ -377,7 +388,15 @@ export function Catalog() {
                         <button
                           type="button"
                           className="store-group-clear"
-                          onClick={() => updateFilter(key, "")}
+                          onClick={(event) => {
+                            updateFilter(key, "");
+                            event.currentTarget
+                              .closest(".store-filter-group")
+                              ?.querySelector<HTMLButtonElement>(
+                                ".store-filter-chip",
+                              )
+                              ?.focus();
+                          }}
                         >
                           {labelText("Clear", "Xóa")}
                         </button>
@@ -506,7 +525,10 @@ export function Catalog() {
                     label: t(label),
                     value: key === "query" ? value : t(value),
                   })}
-                  onClick={() => updateFilter(key, emptyCatalogFilters[key])}
+                  onClick={() => {
+                    updateFilter(key, emptyCatalogFilters[key]);
+                    focusFilterControl();
+                  }}
                 >
                   <span>{key === "query" ? `“${value}”` : t(value)}</span>
                   <X aria-hidden="true" />
