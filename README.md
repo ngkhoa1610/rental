@@ -17,6 +17,6 @@ Mở `http://localhost:3000/layout-preview` để xem bố cục từ dữ liệ
 
 Các lệnh kiểm tra: `npm run db:validate`, `npm run format:check`, `npm run lint`, `npm test`, `npm run test:server`, `npm run build`, `npm run test:smoke`. `npm run check` thêm dependency audit; browser QA và rà soát bảo mật cần làm riêng. Đơn gửi online chỉ chờ duyệt, thanh toán và cọc được xác nhận offline.
 
-## Codex subagents
+## Claude Code
 
-Native Codex roles live under `.codex/agents/*.toml` (orchestrator, developer, tester, reviewer, debugger, designer). The main session delegates work with validated handoffs. See the [agent workflow and ECC skill mapping](.codex/README.md).
+Repo dùng Claude Code với hai plugin ECC và pstack, khai báo trong `.claude/settings.json`. Cách cài trên mỗi máy nằm ở mục [Plugin Claude Code](docs/setup.md#plugin-claude-code).

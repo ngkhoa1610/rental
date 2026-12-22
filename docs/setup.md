@@ -235,11 +235,7 @@ Chạy `npm run test:server` để kiểm tra contract truy vấn và `npm run t
 
 ## Checkpoint Git theo mốc
 
-Kiểm tra handoff và vai trò bằng `node --test tests/agent-protocol.test.mjs tests/codex-config.test.mjs`. Với tuyến sản phẩm, kiểm tra hai trang bằng `node scripts/check-translations.mjs 'src/app/(store)/products/page.tsx' 'src/app/(store)/products/[slug]/page.tsx'`. Lệnh đọc cụm chữ tĩnh trong `<T>` và báo vị trí khóa còn thiếu.
-
-Với thay đổi workflow Codex, kiểm tra bằng `node --test tests/agent-protocol.test.mjs tests/codex-config.test.mjs`. UAT: cả sửa một file và thay đổi liên tầng đều được phân công triển khai, kiểm thử độc lập và review. Tác vụ chỉ đọc được giao trực tiếp cho vai trò kiểm tra hoặc review phù hợp. Khi host thiếu khả năng phân vai, ghi BLOCKED cho bước tương ứng và tiếp tục các bước còn phân công được.
-
-Để kiểm tra tích hợp ECC, chạy `codex plugin list --json` và xác nhận `ecc@ecc` đang bật. Đối chiếu các khả năng của bản cài với [bảng tương thích](../.codex/README.md#codex-compatibility). Với UAT bàn giao thiết kế trong [feature.md](feature.md#tích-hợp-ecc-vào-workflow-codex), dùng fixture chứa đường dẫn đặc tả và các tiêu chí quan sát được. Kiểm tra cả ba task triển khai, kiểm thử và review bằng validator, rồi đối chiếu diff và kết quả độc lập. Với thay đổi chỉ thuộc workflow, chạy kiểm tra định dạng tài liệu thay đổi, protocol, cấu hình và phạm vi diff. Các kiểm tra browser, build và database áp dụng theo luồng ứng dụng bị ảnh hưởng.
+Với tuyến sản phẩm, kiểm tra hai trang bằng `node scripts/check-translations.mjs 'src/app/(store)/products/page.tsx' 'src/app/(store)/products/[slug]/page.tsx'`. Lệnh đọc cụm chữ tĩnh trong `<T>` và báo vị trí khóa còn thiếu.
 
 **Quy tắc giới hạn:** tạo commit cục bộ sau khi hoàn thành và kiểm tra một tính năng, bản sửa lỗi hoặc refactor có phạm vi rõ ràng. Chọn đúng file hoặc hunk của mốc. Kiểm tra dữ liệu staged để chặn file chứa credential và các mẫu secret nhận diện được.
 
@@ -286,15 +282,30 @@ Mở `/layout-preview` ở 1440 px và 390 px để kiểm màu nhấn `#660000`
 
 Đối chiếu font của tiêu đề chính và tiêu đề phụ sau khi có tên font, độ đậm và nguồn font được phép dùng trên web. Đối chiếu nền sau khi có mã màu và tài nguyên vân giấy gốc từ Canva.
 
-## Sử dụng Designer Agent
+## Plugin Claude Code
 
-Yêu cầu phiên Codex gốc: “Giao `designer/design` audit theme khu khách theo Canva này. Giữ bố cục và nêu mã màu, font đã xác minh, tài nguyên còn thiếu.” Đính kèm nguồn tham chiếu, các màn hình cần kiểm tra và phạm vi đọc. Để triển khai, nêu rõ file trình bày được phép sửa. Phiên gốc kiểm tra envelope và giao kiểm thử, review độc lập theo `AGENTS.md`.
+`.claude/settings.json` khai báo hai plugin:
 
-Chạy kiểm tra tích hợp cấu hình:
+| Plugin                 | Nguồn                                                                           | Dùng cho                                                                |
+| ---------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `ecc@ecc`              | [affaan-m/ECC](https://github.com/affaan-m/ECC)                                 | Bộ skill và agent theo chủ đề, gọi bằng `/ecc:<tên>`.                   |
+| `pstack@pstack-claude` | [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) | Quy trình lập kế hoạch, giao việc và kiểm chứng, `/pstack:poteto-mode`. |
+
+File cấu hình chỉ bật plugin, chưa tải plugin về máy. Trên mỗi bản clone, mở terminal tại thư mục repo và chạy một lần:
 
 ```sh
-node --test tests/agent-protocol.test.mjs tests/codex-config.test.mjs
+claude plugin marketplace add affaan-m/ECC
+claude plugin marketplace add michael-denyer/pstack-claude
+claude plugin install ecc@ecc --scope project
+claude plugin install pstack@pstack-claude --scope project
+claude plugin list
 ```
+
+Mở phiên Claude Code mới để nạp plugin. Phiên cloud không đọc marketplace khai báo trong repo; để dùng ở đó, thêm hai nguồn trên tại [claude.ai/customize/plugins](https://claude.ai/customize/plugins).
+
+`ECC_HOOK_PROFILE=minimal` tắt các hook chặn lần sửa đầu tiên của mỗi file và hook tự format hoặc typecheck sau mỗi lượt. Đổi thành `standard` trong `.claude/settings.json` nếu cần. Để tắt một plugin riêng trên máy mình, đặt plugin đó thành `false` trong `.claude/settings.local.json`.
+
+## Kiểm tra trực quan
 
 Với một thay đổi giao diện sau này, mở route liên quan hoặc `/layout-preview` trong môi trường phát triển. Kiểm tra 1440 px, 768 px và 390 px, thứ tự focus bằng bàn phím, tương phản, tiếng Việt có dấu, reduced motion và trạng thái liên quan. Ghi bằng chứng đã xem và điều kiện còn thiếu. Trang preview phục vụ kiểm hình thức. Kiểm nghiệp vụ dùng DB phát triển riêng theo hướng dẫn ở trên.
 

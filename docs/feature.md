@@ -53,15 +53,15 @@ Menu chính và menu mở rộng trên điện thoại có đúng một liên k�
 - **Quy tắc.** Làm rõ thứ tự xem trang phục, tra lịch và gửi yêu cầu bằng bố cục, phân cấp chữ, màu và khoảng cách của ELMEE. Giữ điểm vào, thao tác hiện có, bộ lọc cục bộ, điều kiện ngày và số lượng, báo giá, trạng thái đơn và giới hạn nghiệp vụ.
 - **UAT.** Ở 390 px, 768 px và 1440 px, kiểm tra bố cục trang chủ và danh mục, chiều rộng vùng tra lịch, khoảng cách điều khiển, chữ tiếng Việt và tiêu điểm bàn phím. Thử lọc danh mục, tra lịch cùng ngày với dữ liệu mẫu, mở chi tiết và tiếp tục theo luồng yêu cầu hiện có. Kiểm tra trạng thái trống/lỗi và chế độ giảm chuyển động.
 
-## Tích hợp ECC vào workflow Codex
+## Plugin ECC và pstack cho Claude Code
 
-- **Quy tắc:** Main Codex tiếp tục phân công theo sáu vai trò hiện có. ECC bổ trợ theo nhu cầu của từng nhiệm vụ. Đặc tả thiết kế được main duyệt trở thành tiêu chí nghiệm thu cho triển khai và kiểm tra độc lập. Phạm vi thay đổi là hướng dẫn và cấu hình agent của project.
-- **UAT cấu hình:** xác nhận Codex nhận diện ECC và sáu vai trò. Chạy kiểm tra protocol, rồi dùng fixture để chuyển `design.md` qua developer, tester và reviewer. Xác nhận validator từ chối tham chiếu ngoài phạm vi. Với tác vụ chỉ đọc, giao trực tiếp cho vai trò phù hợp. Đối chiếu diff để xác nhận phạm vi cấu hình.
+- **Quy tắc:** repo dùng Claude Code với hai plugin khai báo trong `.claude/settings.json`. Quy tắc trong `AGENTS.md` và yêu cầu của người dùng đứng trước hướng dẫn của plugin. Hook của ECC chạy ở mức `minimal`. Thay đổi này chỉ thuộc công cụ phát triển, không đổi hành vi website.
+- **UAT:** sau khi cài theo [setup.md](setup.md#plugin-claude-code), `claude plugin list` báo `ecc@ecc` và `pstack@pstack-claude` ở trạng thái enabled. Repo không còn tham chiếu tới vai trò, protocol hoặc validator của Codex.
 
-## Khôi phục tuyến sản phẩm và kiểm tra workflow Codex
+## Khôi phục tuyến sản phẩm
 
 - **Quy tắc:** `/products` hiển thị danh mục cùng công cụ tra lịch. `/products/[slug]` hiển thị chi tiết sản phẩm công khai hoặc trang không tìm thấy. Giữ các quy tắc thuê hiện hành khi khôi phục hai điểm vào.
-- **UAT:** mở danh mục, tra lịch và lọc trên trang, sau đó mở một sản phẩm công khai để xem ảnh, giá và form thuê. Mở slug không tồn tại để kiểm tra trang lỗi. Với workflow Codex, kiểm tra sáu vai trò, gửi handoff mẫu và xác nhận validator từ chối các đường dẫn sai phạm vi.
+- **UAT:** mở danh mục, tra lịch và lọc trên trang, sau đó mở một sản phẩm công khai để xem ảnh, giá và form thuê. Mở slug không tồn tại để kiểm tra trang lỗi.
 - **Điều hướng mobile:** thanh xem lịch trên trang chi tiết phải nằm trên thanh điều hướng dưới. Ở 390 và 768 px, bấm “Xem lịch trống” và xác nhận trang cuộn tới form thuê, đồng thời thanh điều hướng vẫn sử dụng được.
 
 Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. Tên bảng là model trong `prisma/schema.prisma`.
@@ -125,7 +125,7 @@ Database vận hành, chính sách giá và thông tin liên hệ thật chưa �
 
 Quy trình checkpoint trong `setup.md` chỉ áp dụng khi bàn giao thay đổi mã nguồn. Các luồng thuê, API và dữ liệu khách hàng giữ nguyên.
 
-Quy trình phân công Codex áp dụng cho công việc phát triển. Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin và API được giữ. Phạm vi đăng nhập bằng email và mật khẩu nằm ở cuối tài liệu.
+Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin và API được giữ. Phạm vi đăng nhập bằng email và mật khẩu nằm ở cuối tài liệu.
 
 ## Admin Mốc 1 — vận hành cửa hàng
 
@@ -185,12 +185,6 @@ Quy trình phân công Codex áp dụng cho công việc phát triển. Phạm v
 **Quy tắc giới hạn.** Áp dụng màu nhấn `#660000` đã xác minh cho khu khách. Nền giấy kem và vân giấy CSS là bản tạm trong lúc chờ thông số màu và tài nguyên nền từ Canva. Giữ font hiện tại đến khi xác định chính xác font và độ đậm của tiêu đề chính, tiêu đề phụ cùng nguồn font được phép dùng trên web. Giữ nguyên cấu trúc, nội dung, lề, khoảng cách, cỡ chữ, chiều cao dòng, ảnh và quy tắc thuê. Màu trạng thái tiếp tục biểu thị đúng kết quả nghiệp vụ.
 
 **UAT.** So sánh ở 1440 px và 390 px trên trang khách và `/layout-preview`. Kiểm chữ tiếng Việt có dấu, nền giấy, nút và focus, ảnh mở rộng, bảng lịch và drawer gửi yêu cầu. Bảng Admin trong preview và các tuyến Admin vẫn dùng màu gốc. Dùng bàn phím để mở và đóng drawer, kiểm focus và chế độ giảm chuyển động.
-
-## Vai trò Designer trong workflow Codex
-
-**Quy tắc giới hạn.** Giao việc về giao diện hoặc tương tác cho `designer/design` trước khi triển khai. Designer đọc màn hình và token hiện tại, dùng tài liệu người dùng cung cấp và nghiên cứu giao diện tham chiếu khi đề xuất hướng thiết kế đáng kể. Audit và đề xuất chỉ đọc. Khi đã được giao triển khai, Designer chỉ sửa file trình bày hoặc tài liệu thiết kế mà nhiệm vụ chỉ rõ. Tác vụ chỉ đổi theme giữ bố cục, thứ tự nội dung, lưới, kích thước chữ, điều hướng và hành vi thuê theo phạm vi ELMEE hiện hành.
-
-**UAT.** Giao một yêu cầu đổi theme ngắn với đường dẫn Canva và các file CSS được phép sửa. Kiểm tra Designer nêu mã màu và font đã xác minh, đánh dấu tài nguyên còn thiếu, mô tả cách kiểm tra trên desktop, tablet và mobile, và bàn giao qua envelope `designer/design`. Giao `tester` và `reviewer` xác minh độc lập. Nếu chỉ giao audit thì `changed_files` rỗng. Lần cấu hình vai trò này chỉ kiểm workflow, không triển khai thay đổi giao diện.
 
 ## Bố cục cửa hàng và quản trị
 
