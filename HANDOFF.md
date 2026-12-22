@@ -71,7 +71,7 @@ Mở `http://localhost:3000/layout-preview`. Tuyến này dùng [fixtures.json](
 
 ### Chạy nghiệp vụ trên DB phát triển
 
-1. Tạo PostgreSQL phát triển riêng. Checkout này thiếu `.env.example` được nhắc trong tài liệu, nên dùng mục 5 và 7 của [docs/setup.md](docs/setup.md) để tạo `.env` cục bộ. Các biến chính gồm `DATABASE_URL`, `APP_ORIGIN`, `AUTH_SECRET`, `RENTAL_PRICING_MODE` và `RENTAL_PRICING_VERSION`. Khai báo `PRODUCT_IMAGE_STORAGE_URL` nếu cần thử tải ảnh sản phẩm. Giữ secret trong môi trường server.
+1. Tạo PostgreSQL phát triển riêng. Sao chép `.env.example` thành `.env`, rồi điền theo mục 5 và 7 của [docs/setup.md](docs/setup.md). Các biến chính gồm `DATABASE_URL`, `APP_ORIGIN`, `AUTH_SECRET`, `RENTAL_PRICING_MODE` và `RENTAL_PRICING_VERSION`. Khai báo `PRODUCT_IMAGE_STORAGE_URL` nếu cần thử tải ảnh sản phẩm. Giữ secret trong môi trường server.
 2. Xác nhận URL trỏ tới DB phát triển rồi chạy `npm.cmd run db:migrate` để áp dụng lịch sử migration. `db:validate` kiểm schema cục bộ. `db:migrate` kết nối và thay đổi DB đích.
 3. Cấp owner bằng CLI `staff:provision` theo mục 6 của [docs/setup.md](docs/setup.md), đăng nhập `/admin/login`, tạo sản phẩm và công khai sản phẩm thử. Mở khu khách bằng một phiên khách riêng để thử báo giá, gửi đơn và theo dõi trạng thái.
 4. Khi chuẩn bị môi trường vận hành, xác minh origin HTTPS, cấu hình PostgreSQL, tài khoản nhân sự, chính sách giá và cọc đã duyệt, thông tin liên hệ, dữ liệu sản phẩm và nhà cung cấp lưu ảnh. Trạng thái triển khai thực tế cần bằng chứng từ môi trường đích.
