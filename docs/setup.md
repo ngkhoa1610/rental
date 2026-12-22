@@ -116,7 +116,7 @@ Nếu `DATABASE_URL` đổi sang DB khác, ứng dụng nhìn thấy dữ liệu
 
 DB phát triển mới sau migration chưa có tài khoản mặc định.
 
-Chuẩn bị bản production build bằng `npm run build` với `RENTAL_BUILD_DIR=.next-http`, Playwright kèm Chromium và DB test dùng `RENTAL_TEST_DB_ENGINE=pglite` hoặc `POSTGRES_BIN_DIR` đã cấu hình. Sau đó chạy `npm run test:integration -- scripts/http-browser-test.mjs` để tạo hai tài khoản dưới đây trong DB cô lập của bài kiểm thử HTTP/trình duyệt.
+Chuẩn bị bản production build bằng `npm run build` với `RENTAL_BUILD_DIR=.next-http`, Playwright kèm Chromium và DB test dùng `POSTGRES_BIN_DIR` đã cấu hình. Sau đó chạy `npm run test:integration -- scripts/http-browser-test.mjs` để tạo hai tài khoản dưới đây trong DB cô lập của bài kiểm thử HTTP/trình duyệt.
 
 | Vai trò          | Email                   | ID người dùng   | ID phiên  | Phạm vi phiên |
 | ---------------- | ----------------------- | --------------- | --------- | ------------- |
@@ -174,7 +174,7 @@ Trang xem trước chạy mà không cần DB hoặc secret. Tạo đơn cần P
 
 **Giá thật:** `src/server/rental/pricing.ts` tính số block bằng cách làm tròn lên số ngày thuê (tính cả ngày nhận/trả) chia `Product.rentalDays`, rồi nhân `Product.price` và số lượng. Owner cần duyệt đơn giá, độ dài block, cọc, giao nhận trước khi vận hành; đặt `per-block` và version không tự tạo mức cọc hay phí ship. Sản phẩm mới thường ở trạng thái draft; chỉ published xuất hiện ở catalog HTTP.
 
-**Biến dành cho test, không phải cấu hình shop:** `RENTAL_TEST_DB_ENGINE`, `POSTGRES_BIN_DIR`, `RENTAL_TEST_DATABASE_URL`, `RENTAL_QA_ORIGIN`, `RENTAL_QA_OUTPUT`, `PLAYWRIGHT_MODULE_PATH`, `CHROMIUM_EXECUTABLE_PATH`. Đừng trỏ integration test vào DB chứa dữ liệu khách.
+**Biến dành cho test, không phải cấu hình shop:** `POSTGRES_BIN_DIR`, `RENTAL_TEST_DATABASE_URL`, `RENTAL_QA_ORIGIN`, `RENTAL_QA_OUTPUT`, `PLAYWRIGHT_MODULE_PATH`, `CHROMIUM_EXECUTABLE_PATH`. Đừng trỏ integration test vào DB chứa dữ liệu khách.
 
 ## 8. Link, dịch vụ và thông tin liên hệ
 
@@ -245,7 +245,7 @@ Nếu cần biết một tính năng lưu gì và file nào xử lý, xem tiếp
 
 ## Kiểm tra refactor phần tồn
 
-Chạy `npm run test:server` để kiểm tra contract truy vấn và `npm run test:integration` với `RENTAL_TEST_DB_ENGINE=pglite` để kiểm thử trên fixture cô lập. Sau build, chạy `npm run test:smoke` để kiểm tra tuyến công khai và trang lỗi mà không kết nối DB. Với DB phát triển, tra lịch, gửi đơn và cập nhật bằng phiên admin riêng.
+Chạy `npm run test:server` để kiểm tra contract truy vấn và `npm run test:integration` với `POSTGRES_BIN_DIR` trỏ tới thư mục `bin` của PostgreSQL để kiểm thử trên fixture cô lập. Sau build, chạy `npm run test:smoke` để kiểm tra tuyến công khai và trang lỗi mà không kết nối DB. Với DB phát triển, tra lịch, gửi đơn và cập nhật bằng phiên admin riêng.
 
 ## Checkpoint Git theo mốc
 
@@ -325,7 +325,7 @@ Với một thay đổi giao diện sau này, mở route liên quan hoặc `/lay
 
 Tailwind v4 dùng plugin PostCSS trong `postcss.config.mjs`. Chạy `npm.cmd run build` để biên dịch cả các utility trong JSX và các định nghĩa `@utility` và `@apply` trong `src/app/styles/`, sau đó chạy `npm.cmd run test:smoke`.
 
-Để kiểm tra lại trên bản build mặc định bằng Chrome và fixture SQL cô lập, dùng Playwright đã cài theo mục tài khoản kiểm thử, đặt `RENTAL_BUILD_DIR=.next` và `RENTAL_TEST_DB_ENGINE=pglite` rồi chạy `npm.cmd run test:integration -- scripts/http-browser-test.mjs`. Bài kiểm tra dùng hai viewport 390 px và 1440 px, mở FAQ bằng bàn phím trong chế độ giảm chuyển động, kiểm tra sản phẩm và bố cục hàng bộ lọc Admin.
+Để kiểm tra lại trên bản build mặc định bằng Chrome và fixture SQL cô lập, dùng Playwright đã cài theo mục tài khoản kiểm thử, đặt `RENTAL_BUILD_DIR=.next` và `POSTGRES_BIN_DIR` rồi chạy `npm.cmd run test:integration -- scripts/http-browser-test.mjs`. Bài kiểm tra dùng hai viewport 390 px và 1440 px, mở FAQ bằng bàn phím trong chế độ giảm chuyển động, kiểm tra sản phẩm và bố cục hàng bộ lọc Admin.
 
 ## Xử lý 503 đồng thời ở products và session
 
@@ -336,6 +336,12 @@ Xem log `[rental-api]` trong terminal dev. Nếu lỗi ở `rateLimit`, kiểm t
 **Quy tắc giới hạn:** pull request và push vào `main` phải chạy format, lint, test giao diện và test server, cùng các bước DB, build và smoke hiện có. Một cổng lỗi làm CI đỏ. Khi test không khớp giao diện, xác định test cũ hay sản phẩm sai rồi sửa đúng bên. Không bỏ qua test, không nới quy tắc để qua cổng. Tìm, lọc, sắp xếp và phân trang ở `/products` giữ nguyên hành vi tại chỗ và không đổi URL. Migration Render vẫn chỉ chạy thủ công.
 
 **UAT:** chạy `npm run format:check`, `npm run lint`, `npm test`, `npm run test:server`, tất cả phải thoát mã 0. Chạy `npm run build` rồi chạy lại `npm run format:check`. Trên pull request, mở lượt chạy Database và xác nhận bốn cổng có trong job `verify`, còn job `render` được bỏ qua. Ở 390 px và 1440 px, mở `/products`, kết hợp từ khóa với danh mục, gỡ từng điều kiện, sắp xếp theo giá, xóa bộ lọc bằng bàn phím và xác nhận URL không đổi.
+
+## Test nghiệp vụ PostgreSQL trong CI
+
+**Quy tắc giới hạn:** pull request và push vào `main` chạy `npm run test:integration` trong job `integration`, song song với `verify`. Job dùng PostgreSQL có sẵn trên runner qua `POSTGRES_BIN_DIR`, tạo một cụm DB tạm và xóa sau khi chạy. Không dùng secret hay DB của shop. Thiếu PostgreSQL thì job đỏ, không bỏ qua và không chuyển sang PGlite. Test này không còn chạy với PGlite (`RENTAL_TEST_DB_ENGINE` đã gỡ) vì bộ mô phỏng trả lẫn kết quả giữa các truy vấn. Migration Render chỉ chạy khi cả `verify` và `integration` đạt. Khi quy tắc tồn kho hoặc quyền thay đổi có chủ đích, sửa quy tắc và test cùng lúc; không nới test để qua cổng.
+
+**UAT:** cài PostgreSQL, đặt `POSTGRES_BIN_DIR` tới thư mục có `initdb` và `postgres`, chạy `npm run test:integration` và xác nhận mọi test đạt, không có test bị bỏ qua. Bỏ biến hoặc trỏ sai thư mục rồi chạy lại, lệnh phải thoát mã khác 0. Trong một bản sao tạm của source, bỏ `"confirmed"` khỏi điều kiện giữ tồn ở `src/server/rental/stock.ts` rồi chạy lại, test duyệt đồng thời món cuối phải đỏ. Trên pull request, mở lượt chạy Database và xác nhận `integration` và `verify` cùng xanh, còn `render` được bỏ qua.
 
 ## Migration Render và GitHub Actions
 
