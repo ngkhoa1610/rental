@@ -18,7 +18,7 @@ Trang chủ dùng chuyển động nhẹ khi cuộn đến quy trình thuê và 
 
 ## Trang chủ và chính sách thuê Elmee
 
-Header khu khách dùng menu chữ cho điều hướng desktop, gồm cả mục Phụ kiện. Trên điện thoại, thanh điều hướng hiển thị nhãn dưới từng biểu tượng và menu mở rộng có mục Phụ kiện. Header và điều hướng điện thoại dùng nền hồng nhạt `#f4e6e2`, viền `#d6bcb6` và điểm nhấn đỏ đô `#660000`. Footer dùng nền đỏ đô đậm. Cụm biểu trưng ELMEE và THUÊ LÀ MÊ là liên kết về trang chủ. Trang `/` dùng `background_main.jpg` làm nền giấy chung dưới hero, quy trình, FAQ và ưu đãi.
+Header khu khách dùng menu chữ cho điều hướng desktop. Trên điện thoại, thanh điều hướng hiển thị nhãn dưới từng biểu tượng và có menu mở rộng. Header và điều hướng điện thoại dùng nền hồng nhạt `#f4e6e2`, viền `#d6bcb6` và điểm nhấn đỏ đô `#660000`. Footer dùng nền đỏ đô đậm. Cụm biểu trưng ELMEE và THUÊ LÀ MÊ là liên kết về trang chủ. Trang `/` dùng `background_main.jpg` làm nền giấy chung dưới hero, quy trình, FAQ và ưu đãi.
 
 Nghiệm thu ở 390, 768 và 1440 px. Kiểm tra biểu trưng hiển thị trọn vẹn, hai dòng chữ nằm sát cạnh biểu trưng và cả cụm nhận focus như một liên kết về `/`. Kiểm tra các nền nối sát nhau, vân giấy hiện nhẹ, chữ dễ đọc và trang không cuộn ngang. Dùng bàn phím mở một câu hỏi và liên kết tới ưu đãi khi bật giảm chuyển động.
 
@@ -34,7 +34,9 @@ Thẻ sản phẩm trong danh sách và kết quả tra lịch trên `/products`
 
 Trên `/products`, từ 960 px đặt ba standee lệch chân, mẫu giữa đứng thẳng và hai mẫu ngoài nghiêng nhẹ sang hai bên, với nét nhấn truyện tranh phía trên nút kiểm tra lịch thuê. Dưới 960 px giữ một standee Soleil bên phải tiêu đề. Ảnh chỉ để trang trí. Rê chuột vào cụm để phóng nhẹ cả ba ảnh cùng lúc, bung tia và làm sao lấp lánh. Di chuyển giữa các ảnh không đổi lớp hoặc kích hoạt lại hiệu ứng. Rời cụm để trở về bố cục ban đầu. Khi bật giảm chuyển động, chỉ đổi màu và độ đậm của họa tiết. Ở 320, 390, 768, 959, 960 và 1440 px, kiểm tra ảnh không che chữ, không gây cuộn ngang và không cản thao tác mở lịch bằng chuột hoặc bàn phím. Giữ nguyên tìm kiếm, lọc, sắp xếp, phân trang và lưu yêu thích.
 
-Menu chính và menu mở rộng trên điện thoại có đúng một liên kết “Thuê phụ kiện” đến `/accessories`. Mở một trang phục và kiểm tra chỉ “Tủ đồ Elmee” được đánh dấu đang xem. Chuyển qua Phụ kiện và kiểm tra trạng thái chuyển đúng mục. Kiểm tra các nhãn và nội dung tiếng Việt giữ nguyên sau khi chuyển sang khóa dịch tiếng Anh.
+**Phụ kiện là sản phẩm.** Phụ kiện dùng chung model `Product`, form Admin, giá, tồn kho và luồng thuê với trang phục, phân biệt bằng danh mục “Phụ kiện”. Khách xem và lọc phụ kiện trong `/products`. Trang `/accessories` đã gỡ và trả 404, không có mục menu hay liên kết trỏ tới. UAT: trong Admin tạo một sản phẩm thuộc danh mục Phụ kiện và công khai, mở `/products`, lọc Phụ kiện và thấy đúng sản phẩm đó, mở chi tiết rồi tra lịch theo danh mục Phụ kiện. Khi chưa có phụ kiện nào, mục lọc hiện mờ với số 0. Mở `/accessories` để kiểm tra trang không tìm thấy.
+
+Mở một trang phục và kiểm tra chỉ “Tủ đồ Elmee” được đánh dấu đang xem trong menu chính và menu mở rộng trên điện thoại. Kiểm tra các nhãn và nội dung tiếng Việt giữ nguyên sau khi chuyển sang khóa dịch tiếng Anh.
 
 **UAT.** Ở 390, 768 và 1440 px, kiểm tra ranh giới giữa các phần, thứ tự và nội dung sáu bước, ba ưu đãi và bố cục khi bật giảm chuyển động. Dùng bàn phím mở danh mục, tra lịch và liên kết ưu đãi. Trang chủ không hiển thị thẻ sản phẩm hay biểu mẫu tra lịch.
 
