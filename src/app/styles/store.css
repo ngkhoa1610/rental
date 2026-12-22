@@ -168,7 +168,6 @@
   & .store-price span {
     @apply mt-0;
   }
-  
 }
 @utility store-empty {
   @apply py-16 px-[1.5rem];
@@ -232,7 +231,7 @@
     @apply text-(color:--home-muted);
     @apply text-[0.9375rem] leading-[1.7] my-4;
   }
-  
+
   @apply static;
   border: 1px solid var(--border);
   background: var(--card);
@@ -499,7 +498,6 @@
   & .store-text-link {
     @apply text-[12px];
   }
-  
 }
 @utility store-card-status {
   @apply text-[11px] text-muted-foreground mt-[10px];

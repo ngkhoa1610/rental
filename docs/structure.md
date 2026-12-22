@@ -85,6 +85,10 @@ Quy tắc tạo checkpoint Git nằm trong `AGENTS.md`. Hook tại `.githooks/pr
 
 Main dùng bản đồ này để lần từ route qua contract, handler/service, dữ liệu và test cần thiết. TaskEnvelope chuyển đường dẫn và mục liên quan cho từng agent. Cập nhật bản đồ khi đường dẫn hoặc quyền sở hữu source thay đổi. [Bảng chọn kỹ năng ECC](../.codex/README.md#ecc-skill-selection) bổ sung cách phân công theo nhu cầu.
 
+## Vòng phát triển 5 agent
+
+`.claude/agents/` định nghĩa năm vai trò: Business Analyst, Developer, QA, Code Reviewer và CI/CD. `.claude/skills/phat-trien/SKILL.md` điều phối thứ tự làm việc và mẫu summary gửi chủ shop. `.claude/workflow/backlog.md` giữ tiêu chí hoàn thiện, hạng mục và trạng thái. Mở phiên Claude Code mới tại thư mục repo rồi gõ `/phat-trien` để chạy hạng mục kế tiếp. Thay đổi chỉ vào `main` sau khi chủ shop duyệt summary.
+
 ## Admin Mốc 1
 
 Đối chiếu trường vận hành với `prisma/schema.prisma`, sau đó kiểm tra trường đi qua biểu mẫu, contract và service trước khi ghi dữ liệu. Ma trận thao tác và UAT theo trường nằm ở `feature.md`. Tài liệu tham chiếu bố cục Mobbin và cách chạy kiểm tra nằm ở `setup.md`.
@@ -135,7 +139,7 @@ Trong môi trường dev, `src/server/http/handler.ts` phân biệt lỗi khi đ
 
 ## Workflow database
 
-`.github/workflows/database.yml` kiểm tra migration bằng PostgreSQL tạm. `scripts/check-catalog.ts` kiểm tra bảng giới hạn yêu cầu, phiên và sản phẩm. `scripts/smoke-test.mjs --database` gọi hai API khách trên bản build với DB kiểm thử loopback. Job Render riêng chỉ nhận URL thật ở bước migration.
+Job `verify` của `.github/workflows/database.yml` chạy format, lint, test giao diện và test server, rồi kiểm tra migration bằng PostgreSQL tạm. `scripts/check-catalog.ts` kiểm tra bảng giới hạn yêu cầu, phiên và sản phẩm. `scripts/smoke-test.mjs --database` gọi hai API khách trên bản build với DB kiểm thử loopback. Job Render riêng chỉ nhận URL thật ở bước migration.
 
 Bản thử Funky Bird khai báo font ở `src/app/styles/theme.css` cho dòng trên logo. Trang chủ tách từng chữ ELMEE trong hero và giữ tên truy cập chung cho tiêu đề. Trong `landing.css`, các hiệu ứng `store-letter-*` dùng thứ tự chữ để đặt nhịp hiện và nghiêng. Hiệu ứng rê chuột chỉ chạy trên thiết bị có con trỏ chính xác. Font trong `landing.css` áp dụng cho ELMEE ở hero và chữ “Nàng” trong tiêu đề FAQ mà `rental-faq.tsx` tách sau khi dịch, chỉ trong trang chủ.
 

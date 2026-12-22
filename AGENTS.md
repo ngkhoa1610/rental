@@ -21,6 +21,11 @@ Before making changes, read `docs/structure.md`, `docs/feature.md`, and `docs/se
 
 **Current Admin decision:** retain the admin UI and API. Milestone 1 covers dashboard, orders, product cover, and inventory availability. Milestone 2 covers product albums, customer lookup, feedback moderation, and staff permissions. The app uses email/password authentication, and StaffProfile owns staff permissions. Authentication changes require separate scope. Prisma and PostgreSQL remain the persistence layer.
 
+## Five-agent delivery loop
+
+- Feature work runs through `.claude/skills/phat-trien/SKILL.md` with the roles in `.claude/agents/`: Business Analyst, Developer, QA, code reviewer and CI/CD. The shared state is `.claude/workflow/backlog.md`.
+- The owner does not review pull requests. Send a Vietnamese summary of the changed features, changed files, checks and limits, then wait. Merge only the summarised commit (or its clean update from `main`, as defined in `.claude/agents/cicd.md`), and only after the owner approves it. Plugin workflows and skills may help inside a role but do not replace this loop. The loop authorizes pushing the working branch, never `main`.
+
 ## Environment
 - Windows + PowerShell: use `npm.cmd` and `node node_modules/<tool>/...`; do not assume `sed`/`grep` or a working Git shell inside the sandbox.
 - Read the relevant installed Next.js guide in `node_modules/next/dist/docs/` before changing framework code. Check deprecation notices for the project's installed version.

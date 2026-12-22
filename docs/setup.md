@@ -308,6 +308,12 @@ Tailwind v4 dùng plugin PostCSS trong `postcss.config.mjs`. Chạy `npm.cmd run
 
 Xem log `[rental-api]` trong terminal dev. Nếu lỗi ở `rateLimit`, kiểm tra kết nối PostgreSQL trước khi kiểm tra quyền ghi trên `RateLimitBucket`. Nếu kết nối bị đóng trước xác thực, đối chiếu trạng thái database, External Database URL và danh sách IP được phép trong Render Dashboard. Giữ `sslmode=verify-full`. Không chạy migration để xử lý lỗi kết nối.
 
+## Cổng chất lượng trước khi merge
+
+**Quy tắc giới hạn:** pull request và push vào `main` phải chạy format, lint, test giao diện và test server, cùng các bước DB, build và smoke hiện có. Một cổng lỗi làm CI đỏ. Khi test không khớp giao diện, xác định test cũ hay sản phẩm sai rồi sửa đúng bên. Không bỏ qua test, không nới quy tắc để qua cổng. Tìm, lọc, sắp xếp và phân trang ở `/products` giữ nguyên hành vi tại chỗ và không đổi URL. Migration Render vẫn chỉ chạy thủ công.
+
+**UAT:** chạy `npm run format:check`, `npm run lint`, `npm test`, `npm run test:server`, tất cả phải thoát mã 0. Chạy `npm run build` rồi chạy lại `npm run format:check`. Trên pull request, mở lượt chạy Database và xác nhận bốn cổng có trong job `verify`, còn job `render` được bỏ qua. Ở 390 px và 1440 px, mở `/products`, kết hợp từ khóa với danh mục, gỡ từng điều kiện, sắp xếp theo giá, xóa bộ lọc bằng bàn phím và xác nhận URL không đổi.
+
 ## Migration Render và GitHub Actions
 
 - Trên máy cá nhân, xác nhận đích trong `.env`, kiểm tra bản sao lưu nếu DB có dữ liệu, rồi chạy `npm.cmd run db:default`. Dùng `npm.cmd run db:verify` để chỉ kiểm tra DB. Hai lệnh cần Prisma Client đã tạo bằng `npm.cmd ci`.
