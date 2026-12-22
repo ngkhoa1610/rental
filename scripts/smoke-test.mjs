@@ -117,6 +117,7 @@ try {
     ["/cart", "Your next plans start here."],
     ["/account", "Your profile"],
     ["/account/orders", "Rental orders"],
+    ["/feedback", "Góc feedback — Elmee"],
     ["/admin", "RENTAL STORE"],
     ["/admin/login", "RENTAL STORE"],
     ["/admin/orders", "RENTAL STORE"],
