@@ -117,38 +117,33 @@ export function QuickBooking({
               const items = products.filter(
                 (p) => !category || p.category === category,
               );
-              let failed = 0;
-              const results = await Promise.all(
-                items.map(async (product): Promise<Result> => {
-                  try {
-                    await api.call("availability.quote", {
-                      items: [{ productSlug: product.slug, quantity: 1 }],
-                      pickupDate: draft.pickupDate,
-                      returnDate: draft.returnDate,
-                    });
-                    return { product, status: "available" };
-                  } catch (failure) {
-                    // UNAVAILABLE also covers rate limits and outages; only 409 is sold out.
-                    if (
-                      failure instanceof ApiError &&
-                      failure.code === "UNAVAILABLE" &&
-                      failure.status === 409
-                    )
-                      return { product, status: "unavailable" };
-                    if (
-                      failure instanceof ApiError &&
-                      (failure.code === "POLICY_REQUIRED" ||
-                        failure.status === 429 ||
-                        failure.status === 503)
-                    )
-                      throw failure;
-                    failed += 1;
-                    // Nothing was checked, so a count of available products would be false.
-                    if (failed === items.length) throw failure;
-                    return { product, status: "error" };
-                  }
-                }),
-              );
+              const available = new Map<string, number>();
+              if (items.length) {
+                const { pickupDate, returnDate } = draft;
+                const check = await api.call("availability.check", {
+                  pickupDate,
+                  returnDate,
+                });
+                if (
+                  check.pickupDate !== pickupDate ||
+                  check.returnDate !== returnDate
+                )
+                  throw new ApiError(
+                    "INVALID_RESPONSE",
+                    "The service response does not match the rental API contract.",
+                  );
+                for (const item of check.items)
+                  available.set(item.productSlug, item.available);
+              }
+              const results = items.map((product): Result => {
+                const units = available.get(product.slug);
+                // Missing from the response means unchecked, not sold out.
+                if (units === undefined) return { product, status: "error" };
+                return {
+                  product,
+                  status: units > 0 ? "available" : "unavailable",
+                };
+              });
               setChecked({ key, results });
               requestAnimationFrame(() => region.current?.focus());
             });

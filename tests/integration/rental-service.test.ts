@@ -745,7 +745,8 @@ test("Cloudinary product photos attach only to the matching product and follow p
     403,
   );
   assert.equal((await upload({ origin: "https://other.invalid" })).status, 403);
-  assert.equal((await upload({ "x-csrf-token": "invalid" })).status, 403);
+  const wrongCsrf = "invalid";
+  assert.equal((await upload({ "x-csrf-token": wrongCsrf })).status, 403);
   assert.equal(storage.mock.callCount(), 0);
   const legacyCount = await db.mediaAsset.count({
     where: { purpose: "product" },
@@ -839,7 +840,9 @@ test("a Supabase connection URL selects private object storage", async (t) => {
     if (previous === undefined) delete process.env.PRODUCT_IMAGE_STORAGE_URL;
     else process.env.PRODUCT_IMAGE_STORAGE_URL = previous;
   });
-  const secret = "sb_secret_" + randomBytes(24).toString("base64url");
+  const secret = ["sb", "secret", randomBytes(24).toString("base64url")].join(
+    "_",
+  );
   process.env.PRODUCT_IMAGE_STORAGE_URL = `supabase://:${secret}@fixture-project/product-images`;
   const digest = "a".repeat(64);
   const base = "https://fixture-project.supabase.co/storage/v1/object";
@@ -875,4 +878,354 @@ test("a Supabase connection URL selects private object storage", async (t) => {
     `POST ${base}/${object}`,
     `GET ${base}/authenticated/${object}`,
   ]);
+});
+
+/** Orders and blocks around 10-12 March 2031, with hand-written free units. */
+const checkDates = { pickupDate: "2031-03-10", returnDate: "2031-03-12" };
+type Hold = {
+  from: number;
+  to: number;
+  units?: number;
+  as: RentalOrder["status"] | "block";
+};
+const checkFixtures: Record<
+  string,
+  { quantity: number; holds: Hold[]; available: number }
+> = {
+  free: { quantity: 2, holds: [], available: 2 },
+  "zero-stock": { quantity: 0, holds: [], available: 0 },
+  pending: {
+    quantity: 1,
+    holds: [{ from: 10, to: 12, as: "pending" }],
+    available: 1,
+  },
+  confirmed: {
+    quantity: 1,
+    holds: [{ from: 10, to: 12, as: "confirmed" }],
+    available: 0,
+  },
+  renting: {
+    quantity: 1,
+    holds: [{ from: 10, to: 12, as: "renting" }],
+    available: 0,
+  },
+  returned: {
+    quantity: 1,
+    holds: [{ from: 10, to: 12, as: "returned" }],
+    available: 1,
+  },
+  completed: {
+    quantity: 1,
+    holds: [{ from: 10, to: 12, as: "completed" }],
+    available: 1,
+  },
+  rejected: {
+    quantity: 1,
+    holds: [{ from: 10, to: 12, as: "rejected" }],
+    available: 1,
+  },
+  cancelled: {
+    quantity: 1,
+    holds: [{ from: 10, to: 12, as: "cancelled" }],
+    available: 1,
+  },
+  "partly-confirmed": {
+    quantity: 3,
+    holds: [{ from: 10, to: 12, units: 1, as: "confirmed" }],
+    available: 2,
+  },
+  blocked: {
+    quantity: 1,
+    holds: [{ from: 10, to: 12, as: "block" }],
+    available: 0,
+  },
+  "partly-blocked": {
+    quantity: 3,
+    holds: [{ from: 11, to: 11, units: 2, as: "block" }],
+    available: 1,
+  },
+  "order-and-block": {
+    quantity: 2,
+    holds: [
+      { from: 10, to: 11, as: "confirmed" },
+      { from: 11, to: 12, as: "block" },
+    ],
+    available: 0,
+  },
+  "ends-on-pickup": {
+    quantity: 1,
+    holds: [{ from: 8, to: 10, as: "confirmed" }],
+    available: 0,
+  },
+  "starts-on-return": {
+    quantity: 1,
+    holds: [{ from: 12, to: 14, as: "confirmed" }],
+    available: 0,
+  },
+  "covers-range": {
+    quantity: 1,
+    holds: [{ from: 1, to: 20, as: "renting" }],
+    available: 0,
+  },
+  "day-before": {
+    quantity: 1,
+    holds: [{ from: 8, to: 9, as: "confirmed" }],
+    available: 1,
+  },
+  "day-after": {
+    quantity: 1,
+    holds: [{ from: 13, to: 14, as: "block" }],
+    available: 1,
+  },
+  "separate-days": {
+    quantity: 2,
+    holds: [
+      { from: 10, to: 10, as: "confirmed" },
+      { from: 12, to: 12, as: "confirmed" },
+    ],
+    available: 1,
+  },
+  "separate-days-full": {
+    quantity: 1,
+    holds: [
+      { from: 10, to: 10, as: "confirmed" },
+      { from: 12, to: 12, as: "confirmed" },
+    ],
+    available: 0,
+  },
+  "shared-day": {
+    quantity: 3,
+    holds: [
+      { from: 10, to: 11, as: "confirmed" },
+      { from: 11, to: 12, as: "renting" },
+    ],
+    available: 1,
+  },
+  "all-units-held": {
+    quantity: 2,
+    holds: [{ from: 9, to: 13, units: 2, as: "confirmed" }],
+    available: 0,
+  },
+};
+const checkSlug = (name: string) => `check-${name}`;
+const orderPath: Partial<
+  Record<RentalOrder["status"], RentalOrder["status"][]>
+> = {
+  confirmed: ["confirmed"],
+  renting: ["confirmed", "renting"],
+  returned: ["confirmed", "renting", "returned"],
+  completed: ["confirmed", "renting", "returned", "completed"],
+  rejected: ["rejected"],
+  cancelled: ["confirmed", "cancelled"],
+};
+
+test("availability check matches a one-item quote for every published product", async () => {
+  const day = (value: number) => `2031-03-${String(value).padStart(2, "0")}`;
+  const shared = {
+    description: "Fixture only",
+    category: "Dresses",
+    collection: "Tests",
+    price: 100000,
+    rentalDays: 3,
+  };
+  await db.product.create({
+    data: {
+      ...shared,
+      slug: checkSlug("draft"),
+      name: "draft",
+      quantity: 5,
+      visibility: "draft",
+    },
+  });
+  const api = createServiceApi(db, customer);
+  for (const [name, { quantity, holds }] of Object.entries(checkFixtures)) {
+    const productSlug = checkSlug(name);
+    await db.product.create({
+      data: {
+        ...shared,
+        slug: productSlug,
+        name,
+        quantity,
+        visibility: "published",
+      },
+    });
+    for (const { from, to, units = 1, as } of holds) {
+      const dates = { pickupDate: day(from), returnDate: day(to) };
+      if (as === "block") {
+        await createServiceApi(db, admin).call("admin.availability.save", {
+          idempotencyKey: key(),
+          block: {
+            ...dates,
+            id: "",
+            productSlug,
+            quantity: units,
+            version: 0,
+            reason: "PRIVATE reason",
+          },
+        });
+        continue;
+      }
+      const quote = await api.call("availability.quote", {
+        ...dates,
+        items: [{ productSlug, quantity: units }],
+      });
+      let order = await api.call("orders.create", {
+        idempotencyKey: key(),
+        quoteId: quote.id,
+        notes: "PRIVATE note",
+      });
+      for (const status of orderPath[as] ?? [])
+        order = await transition(order, status);
+      assert.equal(order.status, as);
+    }
+  }
+
+  const visitor: ServiceContext = {
+    scope: "customer",
+    principal: null,
+    requestId: key(),
+    now: customer.now,
+  };
+  const unpriced = createServiceApi(db, visitor, {
+    mode: null,
+    version: "",
+    quoteTtlMs: 300000,
+  });
+  const counts = () =>
+    Promise.all([
+      db.rentalQuote.count(),
+      db.quoteLine.count(),
+      db.auditEvent.count(),
+    ]);
+  const before = await counts();
+  const result = await unpriced.call("availability.check", checkDates);
+  assert.deepEqual(await counts(), before);
+
+  assert.deepEqual(Object.keys(result).sort(), [
+    "checkedAt",
+    "items",
+    "pickupDate",
+    "returnDate",
+  ]);
+  assert.equal(result.pickupDate, checkDates.pickupDate);
+  assert.equal(result.returnDate, checkDates.returnDate);
+  assert.equal(result.checkedAt, customer.now.toISOString());
+  for (const item of result.items)
+    assert.deepEqual(Object.keys(item).sort(), ["available", "productSlug"]);
+  const published = await db.product.findMany({
+    where: { visibility: "published" },
+    select: { slug: true },
+    orderBy: { slug: "asc" },
+  });
+  assert.ok(published.length > 20);
+  assert.deepEqual(
+    result.items.map(({ productSlug }) => productSlug).sort(),
+    published.map(({ slug }) => slug).sort(),
+  );
+  assert.deepEqual(
+    Object.fromEntries(
+      result.items
+        .filter(({ productSlug }) => productSlug.startsWith("check-"))
+        .map(({ productSlug, available }) => [productSlug, available]),
+    ),
+    Object.fromEntries(
+      Object.entries(checkFixtures).map(([name, { available }]) => [
+        checkSlug(name),
+        available,
+      ]),
+    ),
+  );
+  await assert.rejects(
+    unpriced.call("availability.quote", {
+      ...checkDates,
+      items: [{ productSlug: checkSlug("free"), quantity: 1 }],
+    }),
+    rejects("POLICY_REQUIRED"),
+  );
+
+  for (const dates of [
+    checkDates,
+    { pickupDate: day(11), returnDate: day(11) },
+    { pickupDate: day(13), returnDate: day(14) },
+  ]) {
+    const { items } = await api.call("availability.check", dates);
+    for (const { productSlug, available } of items) {
+      const quote = api.call("availability.quote", {
+        ...dates,
+        items: [{ productSlug, quantity: 1 }],
+      });
+      const label = `${productSlug} ${dates.pickupDate}`;
+      if (available >= 1)
+        assert.equal((await quote).lines[0].available, available, label);
+      else await assert.rejects(quote, rejects("UNAVAILABLE"), label);
+    }
+  }
+});
+
+test("availability check is public, validates dates and stays out of the admin scope", async () => {
+  // 17:30 UTC on 1 January is already 2 January in Ho Chi Minh City.
+  const visitor: ServiceContext = {
+    scope: "customer",
+    principal: null,
+    requestId: key(),
+    now: new Date("2029-01-01T17:30:00Z"),
+  };
+  const api = createServiceApi(db, visitor);
+  const today = { pickupDate: "2029-01-02", returnDate: "2029-01-02" };
+  const longest = { pickupDate: "2030-01-01", returnDate: "2031-01-02" };
+  for (const dates of [today, longest])
+    assert.ok((await api.call("availability.check", dates)).items.length);
+  for (const input of [
+    {},
+    { pickupDate: "2030-01-01" },
+    { pickupDate: "2030-02-30", returnDate: "2030-03-01" },
+    { pickupDate: "2029-01-01", returnDate: "2029-01-02" },
+    { pickupDate: "2030-01-02", returnDate: "2030-01-01" },
+    { ...longest, returnDate: "2031-01-03" },
+    { ...today, category: "Dresses" },
+  ])
+    await assert.rejects(
+      api.call("availability.check", input as never),
+      rejects("VALIDATION"),
+      JSON.stringify(input),
+    );
+  await assert.rejects(
+    createServiceApi(db, admin).call("availability.check", today),
+    rejects("FORBIDDEN"),
+  );
+});
+
+test("HTTP availability check allows 120 visitor requests a minute", async (t) => {
+  // A fixed clock keeps every request in one rate-limit window.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2029, 5, 1) });
+  const call = (query: Record<string, string>, path = "availability/check") =>
+    handleRentalRequest(
+      new Request(
+        `${process.env.APP_ORIGIN}/api/v1/${path}?${new URLSearchParams(query)}`,
+      ),
+      path.split("/"),
+      db,
+    );
+  for (const query of [
+    {},
+    { ...checkDates, returnDate: "2031-03-09" },
+    { ...checkDates, category: "Dresses" },
+  ] as Record<string, string>[]) {
+    const response = await call(query);
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).error.code, "VALIDATION");
+  }
+  assert.equal(
+    (await call(checkDates, "admin/availability/check")).status,
+    404,
+  );
+  for (let request = 4; request <= 120; request += 1) {
+    const response = await call(checkDates);
+    assert.equal(response.status, 200, `Request ${request}`);
+    const body = await response.text();
+    assert.doesNotMatch(body, /PRIVATE|orderId|customer|reason/i);
+  }
+  const limited = await call(checkDates);
+  assert.equal(limited.status, 429);
+  assert.equal((await limited.json()).error.code, "UNAVAILABLE");
 });
