@@ -89,11 +89,12 @@ export function AdminData<K extends ReadOperation>({
 
   const reload = (message = "") => {
     setNotice(message);
-    setTurn({ revision: revision + 1, quiet: false });
+    // From the latest turn: two saves can finish after the same render.
+    setTurn((turn) => ({ revision: turn.revision + 1, quiet: false }));
   };
   const replace = (data: Output<K>) => {
     setState((previous) => ({ data, answered: previous.answered }));
-    setTurn({ revision: revision + 1, quiet: true });
+    setTurn((turn) => ({ revision: turn.revision + 1, quiet: true }));
   };
   return (
     <div className="admin-data" aria-busy={loading}>

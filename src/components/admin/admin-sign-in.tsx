@@ -12,7 +12,7 @@ function signInError(status: number): string {
 }
 
 /** Signs in without leaving the page, so work kept on screen can continue. */
-export function AdminSignIn() {
+export function AdminSignIn({ onSignedIn }: { onSignedIn?: () => void }) {
   const { refreshSession, notify } = useAdmin();
   const { busy, error, run } = useApiAction();
   return (
@@ -42,6 +42,7 @@ export function AdminSignIn() {
           if (!(await refreshSession(true)))
             throw new Error("Không thể tải phiên tài khoản. Vui lòng thử lại.");
           notify("Signed in successfully.");
+          onSignedIn?.();
         });
       }}
     >

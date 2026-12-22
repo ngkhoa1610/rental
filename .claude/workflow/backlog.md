@@ -234,6 +234,8 @@ Giới hạn, nói rõ khi bàn giao:
 - Nội dung chưa lưu chỉ nằm trong tab đang mở. Phiên hết hạn rồi tải lại trang hoặc sang trang khác thì mất. Hỏi lại ở AC10 chưa gồm nút Back của trình duyệt.
 - Từ khóa tìm kiếm nằm trong URL, nên tên hoặc số điện thoại vừa tìm có thể còn trong lịch sử trình duyệt, liên kết đã gửi và log truy cập của nơi chạy web.
 - Hàng việc và tổng là số lúc tải, không tự cập nhật.
+- Đăng nhập từ trang bị chuyển hướng thì về đúng trang đó, nhưng không giữ bộ lọc hay đơn trong liên kết ban đầu.
+- Mở đơn từ Tổng quan rồi bấm Back thì focus về đầu trang Tổng quan, không về đúng dòng vừa bấm.
 
 Câu hỏi cho chủ shop: không có câu nào chặn hạng mục này.
 

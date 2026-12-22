@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Page } from "@/lib/api/contracts";
+import { isCalendarDate } from "@/lib/rental-dates";
 
 /**
  * Filters, page and opened record live in the URL. The update is shallow: the page is not
@@ -31,10 +32,19 @@ export function useAdminUrl() {
   return [params, setParams] as const;
 }
 
-/** The page number of a URL anyone can edit; anything else means the first page. */
+/** Values from a URL anyone can edit: what the API would refuse counts as not set. */
 export function pageParam(params: { get(name: string): string | null }) {
   const page = params.get("page") ?? "";
-  return /^[1-9]\d{0,3}$/.test(page) ? Number(page) : undefined;
+  return /^\d+$/.test(page) && Number(page)
+    ? Math.min(Number(page), 10000)
+    : undefined;
+}
+export function dateParam(
+  params: { get(name: string): string | null },
+  name: string,
+) {
+  const value = params.get(name) ?? "";
+  return isCalendarDate(value) ? value : "";
 }
 
 /**
@@ -83,6 +93,8 @@ export function AdminFilterInput({
           clearTimeout(timer.current);
           timer.current = setTimeout(apply, 300);
         }}
+        // Leaving the field, also to click a link, must not lose or delay the text.
+        onBlur={apply}
         onKeyDown={(event) => {
           if (event.key === "Enter") apply();
         }}

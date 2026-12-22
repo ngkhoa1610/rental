@@ -11,7 +11,8 @@ import { adminAccess } from "./admin-access";
  */
 export async function adminPage(href: string, content: ReactNode) {
   const access = await adminAccess(href, await headers());
-  if (access === "signed-out") redirect("/admin/login");
+  if (access === "signed-out")
+    redirect(`/admin/login?from=${encodeURIComponent(href)}`);
   if (access === "denied") return <AdminDenied />;
   if (access === "unavailable") return <AdminUnavailable />;
   return content;

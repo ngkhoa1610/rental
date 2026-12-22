@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/contracts";
 import { categories, occasions } from "@/lib/catalog";
 import { permissions } from "@/lib/access";
+import { isCalendarDate } from "@/lib/rental-dates";
 import { parseProductPhotoPath } from "@/server/storage/product-photos";
 const text = (max: number) => z.string().trim().min(1).max(max);
 const id = text(128);
@@ -19,14 +20,12 @@ const version = z.number().int().min(0).max(2147483646);
 const money = z.number().int().positive().max(2147483647);
 const note = text(1000);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-/** A real calendar day: PostgreSQL would answer an impossible one with an error. */
-const filterDate = date.refine((value) => {
-  const day = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value);
-});
+const filterDate = z.string().refine(isCalendarDate);
 /** Query strings carry text; ten thousand pages is far past any real list. */
 const page = z.coerce.number().int().min(1).max(10000).optional();
-const search = z.string().trim().max(100).optional();
+/** PostgreSQL text cannot hold a NUL character. */
+const plain = (value: string) => !value.includes("\0");
+const search = z.string().trim().max(100).refine(plain).optional();
 const orderStatus = z.enum([
   "pending",
   "confirmed",
@@ -205,9 +204,9 @@ export const inputSchemas = {
     dateKind: z.enum(["pickupDate", "returnDate"]).optional(),
     from: filterDate.optional(),
     to: filterDate.optional(),
-    customerId: id.optional(),
+    customerId: id.refine(plain).optional(),
   }),
-  "admin.orders.get": z.strictObject({ orderId: id }),
+  "admin.orders.get": z.strictObject({ orderId: id.refine(plain) }),
   "admin.orders.summary": empty,
   "admin.orders.transition": z.strictObject({
     ...order,

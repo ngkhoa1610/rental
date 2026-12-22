@@ -8,6 +8,11 @@ import { useApiAction } from "@/components/api-actions";
 import { useLanguage } from "@/components/store/language-provider";
 import { useAdmin } from "./admin-provider";
 import { AdminSignIn } from "./admin-sign-in";
+/** Where the server's redirect came from; only a known admin page is accepted. */
+function returnPath() {
+  const from = new URLSearchParams(window.location.search).get("from");
+  return adminNavigation.find(({ href }) => href === from)?.href ?? "/admin";
+}
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { t } = useLanguage();
@@ -24,17 +29,32 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const { busy, error, run } = useApiAction();
   const item = adminNavigation.find((item) => item.href === path);
   const signingIn = path === "/admin/login";
-  const ownerId = owner?.id ?? null;
-  const shownFor = useRef<string | null>(undefined);
+  const signedIn = Boolean(session.profile);
+  const access = owner && [owner.id, ...owner.permissions].join(" ");
+  const checkedFor = useRef<string | null>(undefined);
+  const content = useRef<HTMLDivElement>(null);
+  const interrupted = useRef(false);
   useEffect(() => {
     if (!ready) return;
-    const before = shownFor.current;
-    shownFor.current = ownerId;
-    if (before === undefined || before === ownerId || !ownerId) return;
-    // The server checked this page for someone else, or for nobody.
-    if (signingIn) router.replace("/admin");
-    else router.refresh();
-  }, [ownerId, ready, router, signingIn]);
+    const before = checkedFor.current;
+    checkedFor.current = access;
+    // The server checked this page for someone else, or before their access changed.
+    if (before !== undefined && access && before !== access && !signingIn)
+      router.refresh();
+  }, [access, ready, router, signingIn]);
+  useEffect(() => {
+    // The server found no session and sent staff here, so ask it again before believing
+    // the one this tab remembers.
+    if (signingIn) void refreshSession();
+  }, [refreshSession, signingIn]);
+  useEffect(() => {
+    if (!signedIn) interrupted.current = Boolean(owner);
+    else if (interrupted.current) {
+      interrupted.current = false;
+      content.current?.focus();
+    }
+  }, [owner, signedIn]);
+
   return (
     <div className="admin-workspace">
       <a className="home-skip" href="#admin-main">
@@ -99,34 +119,45 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         {!ready && <p role="status">{t("Loading account…")}</p>}
-        {ready && !session.profile && (signingIn || owner || !sessionError) && (
+        {ready && !signedIn && (signingIn || owner || !sessionError) && (
           <section className="admin-panel">
             <h2>{t("Admin sign in")}</h2>
             <p>
-              {owner
+              {owner && !signingIn
                 ? "Phiên đăng nhập đã hết hạn. Đăng nhập lại bằng cùng tài khoản để tiếp tục phần đang làm."
                 : t("A separate staff session is required.")}
             </p>
-            <AdminSignIn />
+            <AdminSignIn
+              onSignedIn={
+                signingIn ? () => router.replace(returnPath()) : undefined
+              }
+            />
           </section>
         )}
-        {owner &&
-          (signingIn ? (
-            session.profile && (
-              <Link className="store-text-link" href="/admin">
-                {t("Open overview")}
-              </Link>
-            )
-          ) : (
-            <div
-              className="grid gap-[20px] [&[hidden]]:hidden"
-              key={owner.id}
-              hidden={!session.profile}
-              inert={!session.profile}
-            >
-              {can(owner, item?.permission) ? children : <AdminDenied />}
-            </div>
-          ))}
+        {signingIn ? (
+          signedIn && (
+            <Link className="store-text-link" href="/admin">
+              {t("Open overview")}
+            </Link>
+          )
+        ) : (
+          // Rendered before the session is known, so the server's redirect to the
+          // sign-in page takes effect. Nothing loads or shows until staff are signed in.
+          <div
+            className="grid gap-[20px] [&[hidden]]:hidden"
+            key={owner?.id ?? "nobody"}
+            ref={content}
+            tabIndex={-1}
+            hidden={!signedIn}
+            inert={!signedIn}
+          >
+            {!owner || can(owner, item?.permission) ? (
+              children
+            ) : (
+              <AdminDenied />
+            )}
+          </div>
+        )}
       </main>
     </div>
   );
@@ -146,10 +177,18 @@ export function AdminDenied() {
 export function AdminUnavailable() {
   const { t } = useLanguage();
   const router = useRouter();
+  const { refreshSession } = useAdmin();
   return (
     <section role="alert" className="admin-panel">
       <p>{t("The service is temporarily unavailable. Please retry.")}</p>
-      <Button onClick={() => router.refresh()}>{t("Try again")}</Button>
+      <Button
+        onClick={() => {
+          void refreshSession();
+          router.refresh();
+        }}
+      >
+        {t("Try again")}
+      </Button>
     </section>
   );
 }

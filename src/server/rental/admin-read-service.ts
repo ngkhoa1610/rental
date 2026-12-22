@@ -125,17 +125,13 @@ function pageAt(requested: number | undefined, total: number) {
   const page = Math.min(requested ?? 1, last);
   return { page, pageSize: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE };
 }
-async function selectOrders(
+/** The rows staff see for these orders, in the given order. */
+async function summarize(
   tx: Prisma.TransactionClient,
-  condition: Prisma.Sql,
-  take: number,
-  skip = 0,
+  ids: string[],
 ): Promise<OrderSummary[]> {
-  const ids = await tx.$queryRaw<{ id: string }[]>(
-    Prisma.sql`SELECT "id" FROM "RentalOrder" WHERE ${condition} ORDER BY "createdAt" DESC, "id" DESC LIMIT ${take} OFFSET ${skip}`,
-  );
   const orders = await tx.rentalOrder.findMany({
-    where: { id: { in: ids.map(({ id }) => id) } },
+    where: { id: { in: ids } },
     select: {
       id: true,
       contactName: true,
@@ -145,23 +141,32 @@ async function selectOrders(
       status: true,
       lines: true,
     },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
   const conflicts = await stockConflicts(tx, orders);
-  return orders.map((order) => {
-    const stockConflict = conflicts.get(order.id);
-    return {
-      id: order.id,
-      contact: { name: order.contactName, phone: order.contactPhone },
-      pickupDate: rentalDate(order.pickupDate),
-      returnDate: rentalDate(order.returnDate),
-      status: order.status,
-      ...(stockConflict ? { stockConflict } : {}),
-    };
+  const byId = new Map(orders.map((order) => [order.id, order]));
+  return ids.flatMap((id) => {
+    const order = byId.get(id);
+    if (!order) return [];
+    const stockConflict = conflicts.get(id);
+    return [
+      {
+        id,
+        contact: { name: order.contactName, phone: order.contactPhone },
+        pickupDate: rentalDate(order.pickupDate),
+        returnDate: rentalDate(order.returnDate),
+        status: order.status,
+        ...(stockConflict ? { stockConflict } : {}),
+      },
+    ];
   });
 }
+const newestFirst = Prisma.sql`ORDER BY "createdAt" DESC, "id" DESC`;
 /** Counts and rows come from one moment, so a total never disagrees with its page. */
-const snapshot = { isolationLevel: "RepeatableRead" } as const;
+const snapshot = {
+  isolationLevel: "RepeatableRead",
+  maxWait: 5000,
+  timeout: 10000,
+} as const;
 /** Read-only admin views; authorization happens at the service boundary. */
 export function adminReadServices(
   db: PrismaClient,
@@ -337,8 +342,14 @@ export function adminReadServices(
           Prisma.sql`SELECT count(*)::int AS total FROM "RentalOrder" WHERE ${condition}`,
         );
         const { skip, ...position } = pageAt(input.page, total);
+        const ids = await tx.$queryRaw<{ id: string }[]>(
+          Prisma.sql`SELECT "id" FROM "RentalOrder" WHERE ${condition} ${newestFirst} LIMIT ${PAGE_SIZE} OFFSET ${skip}`,
+        );
         return {
-          items: await selectOrders(tx, condition, PAGE_SIZE, skip),
+          items: await summarize(
+            tx,
+            ids.map(({ id }) => id),
+          ),
           total,
           ...position,
         };
@@ -358,22 +369,42 @@ export function adminReadServices(
       }, snapshot),
     "admin.orders.summary": () =>
       db.$transaction(async (tx) => {
+        // Few round trips, whatever the distance between the app and its database.
         const today = rentalToday();
-        const queues = [];
-        for (const key of orderQueueKeys) {
-          const condition = queueCondition(key, today);
-          const [{ total }] = await tx.$queryRaw<{ total: number }[]>(
-            Prisma.sql`SELECT count(*)::int AS total FROM "RentalOrder" WHERE ${condition}`,
-          );
-          queues.push({
+        const [totals] = await tx.$queryRaw<Record<OrderQueueKey, number>[]>(
+          Prisma.sql`SELECT ${Prisma.join(
+            orderQueueKeys.map(
+              (key) =>
+                Prisma.sql`(count(*) FILTER (WHERE ${queueCondition(key, today)}))::int AS ${Prisma.raw(`"${key}"`)}`,
+            ),
+          )} FROM "RentalOrder"`,
+        );
+        const previews = await tx.$queryRaw<
+          { queue: OrderQueueKey; id: string }[]
+        >(
+          Prisma.join(
+            orderQueueKeys.map(
+              (key) =>
+                Prisma.sql`(SELECT ${key}::text AS queue, "id" FROM "RentalOrder" WHERE ${queueCondition(key, today)} ${newestFirst} LIMIT ${QUEUE_PREVIEW})`,
+            ),
+            " UNION ALL ",
+          ),
+        );
+        const orders = new Map(
+          (await summarize(tx, [...new Set(previews.map(({ id }) => id))])).map(
+            (order) => [order.id, order],
+          ),
+        );
+        return {
+          today,
+          queues: orderQueueKeys.map((key) => ({
             key,
-            total,
-            orders: total
-              ? await selectOrders(tx, condition, QUEUE_PREVIEW)
-              : [],
-          });
-        }
-        return { today, queues };
+            total: totals[key],
+            orders: previews
+              .filter(({ queue }) => queue === key)
+              .flatMap(({ id }) => orders.get(id) ?? []),
+          })),
+        };
       }, snapshot),
   };
 }

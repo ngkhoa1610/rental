@@ -1851,8 +1851,7 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
     SELECT o."id" || p."id", o."id", p."id", p."slug", p."name", 1, 100000, 1
     FROM "RentalOrder" o CROSS JOIN "Product" p
     WHERE o."id" LIKE 'bulk-%' AND p."id" LIKE 'bulk-%'`;
-  const total = await db.rentalOrder.count();
-  assert.ok(total >= 3200);
+  assert.ok((await db.rentalOrder.count()) >= 3200);
 
   const staff = await staffMember("bulk-reader", [
     "orders_manage",
@@ -1884,6 +1883,8 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
   ])
     assert.ok(session + (await size(path)) < 102_400, path);
 
+  // Picked up and returned on the same day: in both of today's queues.
+  await placed("bulk-1", 0, 0, "confirmed");
   const api = live(admin);
   const summary = await api.call("admin.orders.summary", undefined);
   assert.equal(summary.today, iso(0));
@@ -1915,21 +1916,23 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
     const queue = summary.queues[index];
     assert.equal(queue.key, key);
     assert.equal(queue.total, expected, key);
+    assert.ok(expected > 0, key);
     assert.ok(queue.orders.length === Math.min(4, expected), key);
     const list = await api.call("admin.orders.list", { queue: key });
     assert.equal(list.total, expected, key);
     assert.deepEqual(list.items.slice(0, 4), queue.orders, key);
   }
 
+  const all = await db.rentalOrder.count();
   const seen = new Set<string>();
   const first = await api.call("admin.orders.list", {});
-  for (let page = 1; page <= Math.ceil(total / 20); page += 1)
+  for (let page = 1; page <= Math.ceil(all / 20); page += 1)
     for (const { id } of (await api.call("admin.orders.list", { page })).items)
       seen.add(id);
-  assert.equal(first.total, total);
-  assert.equal(seen.size, total);
+  assert.equal(first.total, all);
+  assert.equal(seen.size, all);
   const past = await api.call("admin.orders.list", { page: 9999 });
-  assert.equal(past.page, Math.ceil(total / 20));
+  assert.equal(past.page, Math.ceil(all / 20));
   assert.ok(past.items.length);
 
   const target = await db.rentalOrder.findUniqueOrThrow({
@@ -1995,6 +1998,9 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
     { queue: "unknown" },
     { status: "unknown" },
     { from: "2030-02-30" },
+    { from: "0000-01-01" },
+    { query: "a\0" },
+    { customerId: "a\0" },
     { query: "x".repeat(101) },
     { extra: "1" },
   ])

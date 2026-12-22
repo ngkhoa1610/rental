@@ -93,6 +93,7 @@ export function AdminProvider({
         setSession(value);
         if (value.profile) setOwner(value.profile);
         setSessionError("");
+        setReady(true);
         return !requireProfile || Boolean(value.profile);
       } catch (error) {
         if (version !== loadVersion.current) return false;
@@ -100,9 +101,8 @@ export function AdminProvider({
         if (error instanceof ApiError && error.code === "UNAUTHENTICATED")
           endSession();
         else setSessionError(errorText(error));
-        return false;
-      } finally {
         setReady(true);
+        return false;
       }
     },
     [endSession, runtime],
@@ -133,10 +133,19 @@ export function AdminProvider({
       try {
         const value = await runtime.api.call(operation, input, options);
         if (message) notify(message);
+        setSessionError(""); // The service answers again.
         return value;
       } catch (error) {
-        if (error instanceof ApiError && error.code === "UNAUTHENTICATED")
+        if (error instanceof ApiError && error.code === "UNAUTHENTICATED") {
           endSession();
+          // Still true, and still useful, once the same person has signed in again.
+          throw new ApiError(
+            "UNAUTHENTICATED",
+            "Your session had ended, so this was not done. Sign in and try again.",
+            {},
+            error.status,
+          );
+        }
         if (error instanceof ApiError && error.code === "FORBIDDEN")
           await refreshSession();
         throw error;

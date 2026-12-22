@@ -23,6 +23,7 @@ import { AdminData } from "./admin-data";
 import {
   AdminFilterInput,
   AdminPager,
+  dateParam,
   pageParam,
   useAdminUrl,
 } from "./admin-list";
@@ -131,11 +132,7 @@ function OrderDetail({
       <Button variant="outline" disabled={action.busy} onClick={onClose}>
         <ArrowLeft aria-hidden="true" /> Về danh sách đơn
       </Button>
-      <AdminData
-        operation="admin.orders.get"
-        input={{ orderId }}
-        showRefresh={false}
-      >
+      <AdminData operation="admin.orders.get" input={{ orderId }}>
         {(order, _reload, replace) => (
           <OrderContent selected={order} action={action} onUpdated={replace} />
         )}
@@ -274,8 +271,8 @@ function OrderList({
   const queue = orderQueues.find(({ key }) => key === params.get("queue"))?.key;
   const dateKind =
     params.get("dateKind") === "returnDate" ? "returnDate" : "pickupDate";
-  const from = params.get("from") ?? "";
-  const to = params.get("to") ?? "";
+  const from = dateParam(params, "from");
+  const to = dateParam(params, "to");
   const filtered = Boolean(query || status || queue || from || to);
   const filter = (changes: Record<string, string>) =>
     setParams({ ...changes, page: undefined });

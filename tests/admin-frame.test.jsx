@@ -12,6 +12,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { AdminCustomers } from "../src/components/admin/admin-customers.tsx";
 import { AdminOrders } from "../src/components/admin/admin-orders.tsx";
 import { AdminProducts } from "../src/components/admin/admin-products.tsx";
@@ -398,6 +399,111 @@ test("an unexpected read failure shows Vietnamese text and keeps what is on scre
   );
   assert.ok(screen.getByRole("button", { name: "Mở đơn order-1" }));
   assert.equal(document.body.textContent.includes("PRIVATE"), false);
+});
+
+test("two saves that overlap both reload the list", async () => {
+  const review = (id) => ({
+    id,
+    orderId: `order-${id}`,
+    rating: 5,
+    story: `Story ${id}`,
+    consentToPublish: true,
+    mediaIds: [],
+    moderation: "pending",
+    moderationNote: "",
+    version: 1,
+  });
+  const items = { a: review("a"), b: review("b") };
+  const finish = {};
+  const runtime = adminRuntime(staffProfile(["reviews:moderate"]), {
+    "admin.reviews.list": () => pageOf(Object.values(items)),
+    "admin.reviews.moderate": ({ id }) =>
+      new Promise((resolve) => {
+        finish[id] = () => {
+          items[id] = { ...items[id], moderation: "rejected", version: 2 };
+          resolve(items[id]);
+        };
+      }),
+  });
+  const user = userEvent.setup();
+  render(
+    <AdminApp runtime={runtime} url="/admin/reviews">
+      <AdminReviews />
+    </AdminApp>,
+  );
+  await screen.findByText("Story a");
+  for (const index of [0, 1]) {
+    await user.selectOptions(
+      screen.getAllByLabelText("Quyết định")[index],
+      "rejected",
+    );
+    await user.type(screen.getAllByLabelText("Lý do")[index], "Không phù hợp");
+    await user.click(
+      screen.getAllByRole("button", { name: "Lưu quyết định" })[index],
+    );
+  }
+  await act(async () => finish.a());
+  await waitFor(() =>
+    assert.equal(screen.getAllByText(/· Đã từ chối$/).length, 1),
+  );
+  await act(async () => finish.b());
+  await waitFor(() =>
+    assert.equal(screen.getAllByText(/· Đã từ chối$/).length, 2),
+  );
+});
+
+test("the server's redirect shows the sign-in form even if this tab remembers a session", async (context) => {
+  context.mock.method(globalThis, "fetch", async () =>
+    Response.json({ ok: true }),
+  );
+  const runtime = adminRuntime(manager, {
+    "admin.orders.list": listOrders,
+  });
+  const replaced = context.mock.fn();
+  const user = userEvent.setup();
+  render(
+    <AdminApp
+      runtime={runtime}
+      url="/admin/orders"
+      router={{ replace: replaced }}
+    >
+      <AdminShell>
+        <AdminOrders />
+      </AdminShell>
+    </AdminApp>,
+  );
+  await screen.findByText("45 đơn");
+  runtime.state.profile = null;
+  // What a menu click does once the server has found no session.
+  await act(async () =>
+    window.history.pushState(
+      null,
+      "",
+      "/admin/login?from=%2Fadmin%2Fcustomers",
+    ),
+  );
+  fireEvent.change(await screen.findByLabelText("Email"), {
+    target: { value: "staff@test.invalid" },
+  });
+  fireEvent.change(screen.getByLabelText("Mật khẩu"), {
+    target: { value: crypto.randomUUID() },
+  });
+  assert.equal(screen.queryByText(/tiếp tục phần đang làm/), null);
+  runtime.state.profile = manager;
+  await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+  await waitFor(() => assert.equal(replaced.mock.callCount(), 1));
+  assert.deepEqual(replaced.mock.calls[0].arguments, ["/admin/customers"]);
+});
+
+test("a page renders before the session is known, so its server redirect can run", () => {
+  const html = renderToString(
+    <AdminApp runtime={adminRuntime(manager, {})} url="/admin/orders">
+      <AdminShell>
+        <p>Nội dung</p>
+      </AdminShell>
+    </AdminApp>,
+  );
+  assert.match(html, /<div[^>]* hidden=""[^>]*><p>Nội dung/);
 });
 
 test("someone with only retired permissions sees access denied", async () => {
