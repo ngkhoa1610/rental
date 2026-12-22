@@ -282,18 +282,14 @@ function OrderWorkspace({
                 order.id === updated.id ? updated : order,
               ),
             );
-            // This change can create or clear a shortage on other orders.
-            if (
-              updated.status === "cleaning" ||
-              orders.some(({ stockConflict }) => stockConflict)
-            )
-              void api.call("admin.orders.list", undefined).then(
-                (latest) => {
-                  // A later save makes this answer out of date.
-                  if (save === latestSave.current) setOrders(latest);
-                },
-                () => undefined, // The saved change is already shown.
-              );
+            // Any change can create or clear a shortage on other orders.
+            void api.call("admin.orders.list", undefined).then(
+              (latest) => {
+                // A later save makes this answer out of date.
+                if (save === latestSave.current) setOrders(latest);
+              },
+              () => undefined, // The saved change is already shown.
+            );
           }}
         />
         <h3>Lịch sử xử lý</h3>
@@ -618,6 +614,18 @@ function AdminOrderActions({
             <div className="admin-action-group">
               <Button
                 type="button"
+                variant="outline"
+                autoFocus // Holding Enter must not run into the irreversible action.
+                disabled={busy}
+                onClick={() => {
+                  keepFocus.current = true;
+                  setClosing(false);
+                }}
+              >
+                Giữ đơn
+              </Button>
+              <Button
+                type="button"
                 disabled={busy}
                 onClick={() =>
                   save({
@@ -628,18 +636,6 @@ function AdminOrderActions({
                 }
               >
                 Xác nhận hủy đơn
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                autoFocus // Holding Enter must not run into the irreversible action.
-                disabled={busy}
-                onClick={() => {
-                  keepFocus.current = true;
-                  setClosing(false);
-                }}
-              >
-                Giữ đơn
               </Button>
             </div>
           </div>

@@ -205,7 +205,12 @@ test("staff close a missed pickup only after confirming, and only on that order"
     returnDate: "2999-01-02",
   };
   const runtime = orderRuntime(
-    () => [orderFixture, upcoming],
+    () => [
+      submitted
+        ? { ...orderFixture, status: "cancelled", version: 3 }
+        : orderFixture,
+      upcoming,
+    ],
     (input) => {
       submitted = input;
       return { ...orderFixture, status: "cancelled", version: 3 };
@@ -296,6 +301,42 @@ test("return actions are named for the work done, and a shortage warning clears 
   assert.equal(screen.queryByText("Có thể thiếu đồ"), null);
 });
 
+test("a late handover shows the shortage it causes on another order", async () => {
+  let handedOver = false;
+  const next = {
+    ...orderFixture,
+    id: "order-2",
+    pickupDate: "2999-01-01",
+    returnDate: "2999-01-02",
+  };
+  const renting = { ...orderFixture, status: "renting", version: 3 };
+  const runtime = orderRuntime(
+    () =>
+      handedOver
+        ? [renting, { ...next, stockConflict: ["Muse Dress"] }]
+        : [orderFixture, next],
+    () => {
+      handedOver = true;
+      return renting;
+    },
+  );
+  const user = userEvent.setup();
+  render(
+    <ApiProvider runtime={runtime} scope="admin">
+      <AdminOrders orderId="order-1" />
+    </ApiProvider>,
+  );
+  await user.selectOptions(
+    await screen.findByLabelText("Trạng thái tiếp theo"),
+    "renting",
+  );
+  await user.type(screen.getByLabelText("Ghi chú nhân viên"), "Khách đến muộn");
+  await user.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
+  await screen.findByText("Đã cập nhật trạng thái đơn.");
+  await user.click(screen.getByRole("button", { name: "Về danh sách đơn" }));
+  await screen.findByText("Có thể thiếu đồ");
+});
+
 test("a slow list answer cannot undo a later saved step", async () => {
   const renting = { ...orderFixture, status: "renting" };
   const pendingLists = [];
@@ -322,7 +363,7 @@ test("a slow list answer cannot undo a later saved step", async () => {
     await user.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
     await screen.findByText("Đã cập nhật trạng thái đơn.");
   }
-  assert.equal(pendingLists.length, 1);
+  assert.equal(pendingLists.length, 2);
   await act(async () =>
     pendingLists[0]([{ ...renting, status: "cleaning", version: 3 }]),
   );

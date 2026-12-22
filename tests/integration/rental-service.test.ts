@@ -1104,7 +1104,13 @@ test("started blocks can be extended or ended; new past blocks cannot", async ()
       createdById: "owner",
     },
   });
-  const save = (from: number, to: number, version: number, id = block.id) =>
+  const save = (
+    from: number,
+    to: number,
+    version: number,
+    id = block.id,
+    quantity = 1,
+  ) =>
     live(admin).call("admin.availability.save", {
       idempotencyKey: key(),
       block: {
@@ -1113,7 +1119,7 @@ test("started blocks can be extended or ended; new past blocks cannot", async ()
         productSlug: "blocked",
         pickupDate: iso(from),
         returnDate: iso(to),
-        quantity: 1,
+        quantity,
         reason: "Sửa",
       },
     });
@@ -1126,6 +1132,7 @@ test("started blocks can be extended or ended; new past blocks cannot", async ()
   await placed("blocked", -5, -4, "renting");
   assert.equal((await save(-3, 1, 2)).returnDate, iso(1));
   await assert.rejects(save(-3, 2, 3), rejects("UNAVAILABLE"));
+  await assert.rejects(save(-3, 1, 3, block.id, 2), rejects("UNAVAILABLE"));
   assert.equal((await save(-3, 0, 3)).returnDate, iso(0));
 });
 
