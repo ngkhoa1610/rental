@@ -78,7 +78,7 @@ Form đăng ký và đăng nhập gửi JSON đến route xác thực theo khu. 
 
 ## Đọc tồn dùng chung
 
-`src/server/rental/stock.ts` sở hữu truy vấn các đơn đang giữ tồn, khóa kho và phép tính tồn theo ngày. Adapter `prisma-repository.ts` dùng cùng truy vấn và chỉ trả các trường tồn theo hợp đồng của adapter. `services.ts` giữ các kiểu dùng để ghép handler, còn `repositories.ts` mô tả contract đọc đang được dùng.
+`src/server/rental/stock.ts` sở hữu truy vấn các đơn đang giữ tồn, khóa kho và phép tính tồn theo ngày, gồm lượng giữ không có ngày kết thúc của đơn thuê quá hạn và đơn `cleaning`. `src/lib/order-workflow.ts` sở hữu các bước chuyển, nhãn cho staff và điều kiện quá ngày lấy. `mapCustomerOrder` trong `mappers.ts` đổi `cleaning` thành `returned` và bỏ ghi chú tình trạng đồ trước khi trả đơn cho khách. Adapter `prisma-repository.ts` dùng cùng truy vấn và chỉ trả các trường tồn theo hợp đồng của adapter. `services.ts` giữ các kiểu dùng để ghép handler, còn `repositories.ts` mô tả contract đọc đang được dùng.
 
 Quy tắc tạo checkpoint Git nằm trong `AGENTS.md`. Hook tại `.githooks/pre-commit` gọi `scripts/check-staged-secrets.mjs` để kiểm tra dữ liệu staged. Xem mục Checkpoint Git trong `docs/setup.md` để bật hook trên một checkout.
 
@@ -136,7 +136,11 @@ Tailwind CSS v4 được nạp tại root layout qua `src/app/globals.css`. Đ�
 
 ## Chẩn đoán API
 
-Trong môi trường dev, `src/server/http/handler.ts` phân biệt lỗi khi đọc phiên, cập nhật bộ đếm và gọi service. Tên thao tác lấy từ hợp đồng API. Phản hồi công khai vẫn qua `errorResponse`.
+`src/server/http/handler.ts` phân biệt lỗi khi đọc phiên, cập nhật bộ đếm và gọi service. Tên thao tác lấy từ hợp đồng API. Phản hồi công khai vẫn qua `errorResponse`. Hàm này gọi `src/server/http/failure-log.ts` để ghi một dòng JSON đã lọc cho mỗi lỗi server, ở mọi môi trường, với cùng mã yêu cầu trong `X-Request-Id`.
+
+`GET /api/health` (`src/app/api/health/route.ts` → `src/server/http/health.ts`) đọc thử một đơn theo trạng thái `cleaning`, nên cũng báo 503 khi DB chưa có migration `20261223000000_order_cleaning_status`.
+
+`mappers.ts` bỏ sản phẩm có dữ liệu chưa đủ khỏi danh mục khách và trả sản phẩm đó cho Admin kèm `needsRepair`.
 
 ## Workflow database
 

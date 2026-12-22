@@ -13,7 +13,7 @@ import {
 } from "@/server/storage/product-photos";
 import type { RentalServices } from "./services";
 import { mutation, audit, requireVersion } from "./unit-of-work";
-import { allocations, dateRange, peakOccupancy } from "./stock";
+import { allocations, blockRange, fromToday, peakOccupancy } from "./stock";
 import {
   mapProduct,
   mapContent,
@@ -110,8 +110,13 @@ export function adminServices(
         });
         if (existing) {
           await lockProducts(tx, [existing.id]);
-          const held = await allocations(tx, [existing.id]);
-          if (peakOccupancy(held) > value.quantity)
+          const upcoming = fromToday();
+          const held = await allocations(tx, [existing.id], upcoming);
+          // An overdue item can overcommit stock; other edits must still be possible.
+          if (
+            value.quantity < existing.quantity &&
+            peakOccupancy(held, upcoming) > value.quantity
+          )
             throw new ApiError(
               "UNAVAILABLE",
               "Quantity cannot be lower than reserved or blocked stock.",
@@ -178,19 +183,35 @@ export function adminServices(
           product.id,
           ...(existing ? [existing.productId] : []),
         ]);
-        const range = dateRange(value, ctx.now);
+        const range = blockRange(
+          value,
+          ctx.now,
+          existing?.productId === product.id
+            ? rentalDate(existing.pickupDate)
+            : undefined,
+        );
+        const onlyFreesStock =
+          existing?.productId === product.id &&
+          value.quantity <= existing.quantity &&
+          range.pickupDate >= existing.pickupDate &&
+          range.returnDate <= existing.returnDate;
+        const upcoming = fromToday(range);
         const held = await allocations(
           tx,
           [product.id],
-          undefined,
+          upcoming,
           undefined,
           existing?.id,
         );
         if (
-          peakOccupancy([
-            ...held,
-            { ...range, quantity: value.quantity, productId: product.id },
-          ]) > product.quantity
+          !onlyFreesStock &&
+          peakOccupancy(
+            [
+              ...held,
+              { ...range, quantity: value.quantity, productId: product.id },
+            ],
+            upcoming,
+          ) > product.quantity
         )
           throw new ApiError(
             "UNAVAILABLE",

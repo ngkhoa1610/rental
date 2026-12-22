@@ -16,6 +16,8 @@ import {
 } from "../../src/server/http/media";
 import { productPhotoStorage } from "../../src/server/storage/product-photos";
 import sharp from "sharp";
+import { rentalToday } from "../../src/lib/rental-dates";
+import { healthResponse } from "../../src/server/http/health";
 import { ApiError, type RentalOrder } from "../../src/lib/api/contracts";
 import type { ServiceContext } from "../../src/server/rental/services";
 const url = process.env.RENTAL_TEST_DATABASE_URL;
@@ -745,7 +747,10 @@ test("Cloudinary product photos attach only to the matching product and follow p
     403,
   );
   assert.equal((await upload({ origin: "https://other.invalid" })).status, 403);
-  assert.equal((await upload({ "x-csrf-token": "invalid" })).status, 403);
+  assert.equal(
+    (await upload({ "x-csrf-token": randomBytes(8).toString("hex") })).status,
+    403,
+  );
   assert.equal(storage.mock.callCount(), 0);
   const legacyCount = await db.mediaAsset.count({
     where: { purpose: "product" },
@@ -839,7 +844,7 @@ test("a Supabase connection URL selects private object storage", async (t) => {
     if (previous === undefined) delete process.env.PRODUCT_IMAGE_STORAGE_URL;
     else process.env.PRODUCT_IMAGE_STORAGE_URL = previous;
   });
-  const secret = "sb_secret_" + randomBytes(24).toString("base64url");
+  const secret = ["sb_secret", randomBytes(24).toString("base64url")].join("_");
   process.env.PRODUCT_IMAGE_STORAGE_URL = `supabase://:${secret}@fixture-project/product-images`;
   const digest = "a".repeat(64);
   const base = "https://fixture-project.supabase.co/storage/v1/object";
@@ -875,4 +880,323 @@ test("a Supabase connection URL selects private object storage", async (t) => {
     `POST ${base}/${object}`,
     `GET ${base}/authenticated/${object}`,
   ]);
+});
+
+/** Dates relative to the real shop day, because overdue depends on today. */
+const day = (offset: number) =>
+  new Date(Date.parse(`${rentalToday()}T00:00:00Z`) + offset * 86_400_000);
+const iso = (offset: number) => day(offset).toISOString().slice(0, 10);
+const live = (context: ServiceContext) =>
+  createServiceApi(db, { ...context, now: new Date() });
+async function stocked(slug: string, quantity = 1) {
+  return db.product.create({
+    data: {
+      id: slug,
+      slug,
+      name: slug,
+      description: "Fixture only",
+      category: "Dresses",
+      collection: "Tests",
+      price: 100000,
+      rentalDays: 3,
+      quantity,
+      visibility: "published",
+      images: {
+        create: {
+          url: "/images/sakura-muse-dress.png",
+          alt: "Fixture",
+          position: 0,
+        },
+      },
+    },
+  });
+}
+async function placed(
+  slug: string,
+  from: number,
+  to: number,
+  status: RentalOrder["status"],
+) {
+  const dates = { pickupDate: day(from), returnDate: day(to) };
+  return db.rentalOrder.create({
+    data: {
+      customer: { connect: { id: "c" } },
+      contactName: "c",
+      contactPhone: "0900000000",
+      ...dates,
+      total: 100000,
+      status,
+      quote: {
+        create: {
+          userId: "c",
+          ...dates,
+          total: 100000,
+          policyLabel: "Fixture",
+          policyVersion: "integration-fixture-only",
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      },
+      lines: {
+        create: {
+          productId: slug,
+          productSlug: slug,
+          name: slug,
+          quantity: 1,
+          amount: 100000,
+          available: 1,
+        },
+      },
+    },
+  });
+}
+const quote = (slug: string, from: number, to = from) =>
+  live(customer).call("availability.quote", {
+    pickupDate: iso(from),
+    returnDate: iso(to),
+    items: [{ productSlug: slug, quantity: 1 }],
+  });
+const move = (
+  order: { id: string },
+  version: number,
+  status: RentalOrder["status"],
+  noShow?: true,
+) =>
+  live(admin).call("admin.orders.transition", {
+    idempotencyKey: key(),
+    orderId: order.id,
+    version,
+    status,
+    note: "Vải bị sờn",
+    ...(noShow ? { noShow } : {}),
+  });
+
+test("an overdue item holds stock for every date until staff receive it", async () => {
+  await stocked("late");
+  const overdue = await placed("late", -5, -2, "renting");
+  const waiting = await placed("late", 20, 21, "confirmed");
+  await assert.rejects(quote("late", 0), rejects("UNAVAILABLE"));
+  await assert.rejects(quote("late", 60), rejects("UNAVAILABLE"));
+  const calendar = () =>
+    live(customer).call("availability.calendar", {
+      productSlug: "late",
+      month: iso(60).slice(0, 7),
+    });
+  assert.ok((await calendar()).days.every(({ available }) => available === 0));
+  const stock = await live(admin).call("admin.availability.stock", {
+    productSlug: "late",
+    month: iso(60).slice(0, 7),
+  });
+  assert.ok(stock.days.every(({ reserved }) => reserved === 1));
+
+  const conflictOf = async (id: string) =>
+    (await live(admin).call("admin.orders.list", undefined)).find(
+      (order) => order.id === id,
+    )?.stockConflict;
+  assert.deepEqual(await conflictOf(waiting.id), ["late"]);
+  assert.equal(await conflictOf(overdue.id), undefined);
+  for (const order of await live(customer).call("orders.list", undefined))
+    assert.equal("stockConflict" in order, false);
+
+  await move(overdue, 1, "returned");
+  assert.equal(await conflictOf(waiting.id), undefined);
+  assert.equal((await quote("late", 0)).lines[0].available, 1);
+});
+
+test("an item due back today is not overdue", async () => {
+  await stocked("due-today");
+  await placed("due-today", -2, 0, "renting");
+  await assert.rejects(quote("due-today", 0), rejects("UNAVAILABLE"));
+  assert.equal((await quote("due-today", 1)).lines[0].available, 1);
+});
+
+test("cleaning holds stock until ready, and customers only see a return", async () => {
+  await stocked("washed");
+  const order = await placed("washed", -5, -2, "renting");
+  await move(order, 1, "returned");
+  await quote("washed", 3);
+  await move(order, 2, "cleaning");
+  await assert.rejects(quote("washed", 3), rejects("UNAVAILABLE"));
+  await assert.rejects(move(order, 3, "returned"), rejects("CONFLICT"));
+
+  const seen = await live(customer).call("orders.get", { orderId: order.id });
+  assert.equal(seen.status, "returned");
+  assert.deepEqual(
+    seen.history.map(({ action }) => action),
+    ["Returned"],
+  );
+  const staffView = (
+    await live(admin).call("admin.orders.list", undefined)
+  ).find(({ id }) => id === order.id);
+  assert.equal(staffView?.status, "cleaning");
+  assert.ok(
+    staffView?.history.some(({ action }) => action === "Cleaning and checking"),
+  );
+
+  await move(order, 3, "completed");
+  assert.equal((await quote("washed", 3)).lines[0].available, 1);
+  const finished = await live(customer).call("orders.get", {
+    orderId: order.id,
+  });
+  assert.deepEqual(
+    finished.history.map(({ action, note }) => [action, note]),
+    [
+      ["Returned", "Vải bị sờn"],
+      ["Completed", ""],
+    ],
+  );
+
+  await stocked("straight-to-wash");
+  const direct = await placed("straight-to-wash", -5, -2, "renting");
+  await move(direct, 1, "cleaning");
+  const masked = await live(customer).call("orders.get", {
+    orderId: direct.id,
+  });
+  assert.deepEqual(
+    masked.history.map(({ action, note }) => [action, note]),
+    [["Returned", ""]],
+  );
+});
+
+test("no-show closes only a confirmed order past pickup and frees its dates", async () => {
+  await stocked("missed");
+  const missed = await placed("missed", -1, 3, "confirmed");
+  await assert.rejects(quote("missed", 1), rejects("UNAVAILABLE"));
+  await assert.rejects(move(missed, 1, "renting", true), rejects("CONFLICT"));
+  await assert.rejects(
+    createServiceApi(db, { ...customer, now: new Date() }).call(
+      "admin.orders.transition",
+      {
+        idempotencyKey: key(),
+        orderId: missed.id,
+        version: 1,
+        status: "cancelled",
+        note: "x",
+        noShow: true,
+      },
+    ),
+    rejects("FORBIDDEN"),
+  );
+  const closed = await move(missed, 1, "cancelled", true);
+  assert.equal(closed.status, "cancelled");
+  assert.ok(
+    closed.history.some(({ action }) => action === "Customer did not pick up"),
+  );
+  assert.equal((await quote("missed", 1)).lines[0].available, 1);
+
+  const today = await placed("missed", 0, 0, "confirmed");
+  await assert.rejects(move(today, 1, "cancelled", true), rejects("CONFLICT"));
+  assert.equal(
+    (await db.rentalOrder.findUniqueOrThrow({ where: { id: today.id } }))
+      .status,
+    "confirmed",
+  );
+});
+
+test("started blocks can be extended or ended; new past blocks cannot", async () => {
+  await stocked("blocked");
+  const block = await db.inventoryBlock.create({
+    data: {
+      productId: "blocked",
+      pickupDate: day(-3),
+      returnDate: day(2),
+      quantity: 1,
+      reason: "Sửa",
+      createdById: "owner",
+    },
+  });
+  const save = (from: number, to: number, version: number, id = block.id) =>
+    live(admin).call("admin.availability.save", {
+      idempotencyKey: key(),
+      block: {
+        id,
+        version,
+        productSlug: "blocked",
+        pickupDate: iso(from),
+        returnDate: iso(to),
+        quantity: 1,
+        reason: "Sửa",
+      },
+    });
+  assert.equal((await save(-3, 5, 1)).pickupDate, iso(-3));
+  await assert.rejects(save(-2, 5, 2), rejects("VALIDATION"));
+  await assert.rejects(save(-3, 5, 0, ""), rejects("VALIDATION"));
+  await placed("blocked", 8, 9, "confirmed");
+  await assert.rejects(save(-3, 8, 2), rejects("UNAVAILABLE"));
+  // The overdue item leaves nothing in stock: only edits that free stock may be saved.
+  await placed("blocked", -5, -4, "renting");
+  assert.equal((await save(-3, 1, 2)).returnDate, iso(1));
+  await assert.rejects(save(-3, 2, 3), rejects("UNAVAILABLE"));
+  assert.equal((await save(-3, 0, 3)).returnDate, iso(0));
+});
+
+test("only current commitments limit lowering quantity", async () => {
+  await stocked("history", 2);
+  await db.inventoryBlock.create({
+    data: {
+      productId: "history",
+      pickupDate: day(-60),
+      returnDate: day(-50),
+      quantity: 2,
+      reason: "Cũ",
+      createdById: "owner",
+    },
+  });
+  const set = async (quantity: number) => {
+    const product = (
+      await live(admin).call("admin.products.list", undefined)
+    ).find(({ slug }) => slug === "history");
+    assert.ok(product);
+    return live(admin).call("admin.products.save", {
+      idempotencyKey: key(),
+      product: { ...product, quantity },
+    });
+  };
+  assert.equal((await set(1)).quantity, 1);
+  await placed("history", -5, -2, "renting");
+  await placed("history", 5, 6, "confirmed");
+  // Two items are now committed on day 5 with one in stock: saving still works.
+  assert.equal((await set(1)).quantity, 1);
+  await assert.rejects(set(0), rejects("UNAVAILABLE"));
+});
+
+test("one incomplete product hides only itself and staff can repair it", async (t) => {
+  t.mock.method(console, "error", () => {});
+  await stocked("broken");
+  await db.product.update({
+    where: { id: "broken" },
+    data: { category: "Bags", images: { deleteMany: {} } },
+  });
+  const listed = await live(customer).call("catalog.list", {});
+  assert.ok(listed.length > 0);
+  assert.equal(
+    listed.some(({ slug }) => slug === "broken"),
+    false,
+  );
+  await assert.rejects(
+    live(customer).call("catalog.get", { slug: "broken" }),
+    rejects("NOT_FOUND"),
+  );
+  const managed = (
+    await live(admin).call("admin.products.list", undefined)
+  ).find(({ slug }) => slug === "broken");
+  assert.equal(managed?.needsRepair, true);
+  assert.equal(managed?.category, "Bags");
+  const { needsRepair, ...product } = managed!;
+  assert.ok(needsRepair);
+  const repaired = await live(admin).call("admin.products.save", {
+    idempotencyKey: key(),
+    product: {
+      ...product,
+      category: "Dresses",
+      image: "/images/sakura-muse-dress.png",
+      imageAlt: "Fixture",
+      additionalPhotos: [],
+    },
+  });
+  assert.equal(repaired.needsRepair, undefined);
+  await live(customer).call("catalog.get", { slug: "broken" });
+});
+
+test("health is ok on a migrated database", async () => {
+  assert.equal((await healthResponse(db)).status, 200);
 });

@@ -16,7 +16,7 @@ import { adminReadServices } from "./admin-read-service";
 import { authorize, audit, mutation } from "./unit-of-work";
 import { parseInput } from "./input";
 import { dateRange, allocations, peakOccupancy, requireStock } from "./stock";
-import { mapCatalogProduct, mapQuote, mapOrder, mapReview } from "./mappers";
+import { mapCatalog, mapCustomerOrder, mapQuote, mapReview } from "./mappers";
 import { orderRelations } from "./prisma-repository";
 import {
   pricingConfiguration,
@@ -95,13 +95,13 @@ export function createServiceApi(
       }),
     "catalog.list": async (input) =>
       filterProducts(
-        (
+        mapCatalog(
           await db.product.findMany({
             where: { visibility: "published" },
             include: { images: true },
             orderBy: { createdAt: "asc" },
-          })
-        ).map(mapCatalogProduct),
+          }),
+        ),
         normalizeCatalogFilters(input),
       ),
     "catalog.get": async ({ slug }) => {
@@ -109,8 +109,9 @@ export function createServiceApi(
         where: { slug, visibility: "published" },
         include: { images: true },
       });
-      if (!product) throw new ApiError("NOT_FOUND", "Product not found.");
-      return mapCatalogProduct(product);
+      const [visible] = product ? mapCatalog([product]) : [];
+      if (!visible) throw new ApiError("NOT_FOUND", "Product not found.");
+      return visible;
     },
     "session.get": async (_, ctx) => {
       const actor = await authorize(db, "session.get", ctx);
@@ -264,14 +265,14 @@ export function createServiceApi(
           include: orderRelations,
           orderBy: { createdAt: "desc" },
         })
-      ).map(mapOrder),
+      ).map(mapCustomerOrder),
     "orders.get": async (input, ctx) => {
       const order = await db.rentalOrder.findFirst({
         where: { id: input.orderId, customerId: ctx.principal?.userId ?? "" },
         include: orderRelations,
       });
       if (!order) throw new ApiError("NOT_FOUND", "Order not found.");
-      return mapOrder(order);
+      return mapCustomerOrder(order);
     },
     ...adminReadServices(db),
   };

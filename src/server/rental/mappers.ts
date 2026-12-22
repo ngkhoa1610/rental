@@ -11,6 +11,8 @@ import {
 import { categories, occasions } from "@/lib/catalog";
 import { permissionNames } from "@/server/auth/policy";
 import { productPhotoPathFromUrl } from "@/server/storage/product-photos";
+import { orderStatusLabels } from "@/lib/order-workflow";
+import { logSkippedProduct } from "@/server/http/failure-log";
 import type {
   ProductRecord,
   QuoteRecord,
@@ -22,6 +24,38 @@ import type {
 
 export const rentalDate = (date: Date): string =>
   date.toISOString().slice(0, 10);
+/** Staff must still see a product whose stored data is incomplete, to repair it. */
+export function mapManagedProduct(record: ProductRecord): ManagedProduct {
+  try {
+    return mapProduct(record);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    const photo = record.images.toSorted((a, b) => a.position - b.position)[0];
+    return {
+      ...mapProduct({
+        ...record,
+        category: categories[0],
+        occasions: record.occasions.filter((value) =>
+          occasions.some((option) => option === value),
+        ),
+        images: photo
+          ? record.images
+          : [
+              {
+                id: "",
+                productId: record.id,
+                url: "",
+                alt: "",
+                position: 0,
+              },
+            ],
+      }),
+      // The raw value keeps the form from silently choosing another category.
+      category: record.category as ManagedProduct["category"],
+      needsRepair: true,
+    };
+  }
+}
 export function mapProduct(record: ProductRecord): ManagedProduct {
   const category = categories.find((value) => value === record.category);
   const acceptedOccasions = record.occasions.map((value) =>
@@ -131,6 +165,34 @@ export function mapOrder(record: OrderRecord): RentalOrder {
     })),
   };
 }
+/**
+ * Washing is shop work: for the customer the rental ended when the items came back, so
+ * neither the status nor the staff note about the items' condition leaves the server.
+ */
+export function mapCustomerOrder(record: OrderRecord): RentalOrder {
+  const order = mapOrder(record);
+  let returned = false;
+  let cleaned = false;
+  return {
+    ...order,
+    status: order.status === "cleaning" ? "returned" : order.status,
+    history: order.history.flatMap((entry) => {
+      if (entry.action === orderStatusLabels.cleaning) {
+        cleaned = true;
+        if (returned) return [];
+        returned = true;
+        return [{ ...entry, action: orderStatusLabels.returned, note: "" }];
+      }
+      returned ||= entry.action === orderStatusLabels.returned;
+      // The note that ends cleaning also describes the items' condition.
+      return [
+        cleaned && entry.action === orderStatusLabels.completed
+          ? { ...entry, note: "" }
+          : entry,
+      ];
+    }),
+  };
+}
 export function mapContent(record: EditorialRecord): EditorialContent {
   return {
     id: record.id,
@@ -184,4 +246,17 @@ export function mapCatalogProduct(record: ProductRecord) {
     image: p.image,
     imageAlt: p.imageAlt,
   };
+}
+
+/** One product with incomplete data is left out instead of failing the whole catalog. */
+export function mapCatalog(records: readonly ProductRecord[]) {
+  return records.flatMap((record) => {
+    try {
+      return [mapCatalogProduct(record)];
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      logSkippedProduct(record.slug);
+      return [];
+    }
+  });
 }

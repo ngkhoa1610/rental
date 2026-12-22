@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, Search } from "lucide-react";
 import type { OrderStatus, RentalOrder } from "@/lib/api/contracts";
-import { orderStatusLabels, orderTransitions } from "@/lib/order-workflow";
+import {
+  isMissedPickup,
+  orderStatusLabels,
+  orderTransitions,
+  transitionLabel,
+} from "@/lib/order-workflow";
 import { rentalToday } from "@/lib/rental-dates";
 import {
   useApiAction,
@@ -22,11 +27,21 @@ export const orderQueues = [
     empty: "Không có đơn cần giao hôm nay.",
   },
   {
+    key: "missed",
+    label: "Quá ngày lấy",
+    empty: "Không có đơn quá ngày lấy.",
+  },
+  {
     key: "return",
     label: "Nhận trả hôm nay",
     empty: "Không có đơn hẹn trả hôm nay.",
   },
   { key: "overdue", label: "Trả quá hạn", empty: "Không có đơn trả quá hạn." },
+  {
+    key: "cleaning",
+    label: "Đang giặt/kiểm đồ",
+    empty: "Không có đồ đang giặt hoặc kiểm.",
+  },
 ] as const;
 
 type OrderQueue = (typeof orderQueues)[number]["key"];
@@ -42,13 +57,18 @@ export function ordersInQueue(
         return order.status === "pending";
       case "pickup":
         return order.status === "confirmed" && order.pickupDate === today;
+      case "missed":
+        return isMissedPickup(order, today);
       case "return":
         return (
+          !isMissedPickup(order, today) &&
           (order.status === "confirmed" || order.status === "renting") &&
           order.returnDate === today
         );
       case "overdue":
         return order.status === "renting" && order.returnDate < today;
+      case "cleaning":
+        return order.status === "cleaning";
     }
   });
 }
@@ -113,6 +133,7 @@ function OrderWorkspace({
   initialOrderId?: string;
   reload: () => void;
 }) {
+  const { api } = useRentalApi();
   const { t } = useLanguage();
   const action = useApiAction();
   const [orders, setOrders] = useState(initialOrders);
@@ -128,6 +149,7 @@ function OrderWorkspace({
   const searchRef = useRef<HTMLInputElement>(null);
   const detailRef = useRef<HTMLHeadingElement>(null);
   const returnFocus = useRef(false);
+  const latestSave = useRef(0);
   const selected = orders.find((order) => order.id === selectedId);
   const displayedOrderId = selected?.id;
 
@@ -206,6 +228,13 @@ function OrderWorkspace({
             <dd>{formatOrderDate(selected.returnDate)}</dd>
           </div>
         </dl>
+        {selected.stockConflict && (
+          <p className="admin-warning" role="note">
+            <strong>Có thể thiếu đồ cho đơn này:</strong>{" "}
+            {selected.stockConflict.join(", ")}. Kiểm tra đơn trả quá hạn, đồ
+            đang giặt/kiểm và khóa lịch trước ngày nhận.
+          </p>
+        )}
         <h3>Món thuê</h3>
         <div className="min-w-0 overflow-x-auto">
           <table className="admin-table">
@@ -245,13 +274,27 @@ function OrderWorkspace({
           key={selected.id}
           order={selected}
           action={action}
-          onUpdated={(updated) =>
+          onUpdated={(updated) => {
+            const save = ++latestSave.current;
+            detailRef.current?.focus();
             setOrders((previous) =>
               previous.map((order) =>
                 order.id === updated.id ? updated : order,
               ),
+            );
+            // This change can create or clear a shortage on other orders.
+            if (
+              updated.status === "cleaning" ||
+              orders.some(({ stockConflict }) => stockConflict)
             )
-          }
+              void api.call("admin.orders.list", undefined).then(
+                (latest) => {
+                  // A later save makes this answer out of date.
+                  if (save === latestSave.current) setOrders(latest);
+                },
+                () => undefined, // The saved change is already shown.
+              );
+          }}
         />
         <h3>Lịch sử xử lý</h3>
         {selected.history.length ? (
@@ -408,7 +451,7 @@ export function AdminOrdersTable({
 }: {
   orders: readonly Pick<
     RentalOrder,
-    "id" | "contact" | "pickupDate" | "returnDate" | "status"
+    "id" | "contact" | "pickupDate" | "returnDate" | "status" | "stockConflict"
   >[];
   onSelect?: (id: string) => void;
 }) {
@@ -453,6 +496,14 @@ export function AdminOrdersTable({
               <td data-label="Ngày trả">{formatOrderDate(order.returnDate)}</td>
               <td data-label="Trạng thái">
                 <OrderBadge status={order.status} />
+                {order.stockConflict && (
+                  <>
+                    {" "}
+                    <span className="admin-badge" data-status="conflict">
+                      Có thể thiếu đồ
+                    </span>
+                  </>
+                )}
               </td>
             </tr>
           ))}
@@ -485,7 +536,26 @@ function AdminOrderActions({
   const { busy, error, run } = action;
   const requestKey = useRequestKey();
   const [notice, setNotice] = useState("");
+  const [closing, setClosing] = useState(false);
+  const keepFocus = useRef(false);
   const transitions = orderTransitions[order.status];
+  const save = (change: {
+    status: OrderStatus;
+    note: string;
+    noShow?: true;
+  }) => {
+    const payload = { orderId: order.id, version: order.version, ...change };
+    setNotice("");
+    void run(async () => {
+      const updated = await api.call("admin.orders.transition", {
+        ...payload,
+        idempotencyKey: requestKey(payload),
+      });
+      setClosing(false);
+      onUpdated(updated);
+      setNotice(t("Order status updated."));
+    });
+  };
 
   return (
     <div className="flex flex-wrap justify-between items-center gap-[10px] [&>form]:w-full">
@@ -501,21 +571,7 @@ function AdminOrderActions({
               (value) => value === data.get("status"),
             );
             if (!status) return;
-            const payload = {
-              orderId: order.id,
-              version: order.version,
-              status,
-              note: String(data.get("note") ?? ""),
-            };
-            setNotice("");
-            void run(async () => {
-              const updated = await api.call("admin.orders.transition", {
-                ...payload,
-                idempotencyKey: requestKey(payload),
-              });
-              onUpdated(updated);
-              setNotice(t("Order status updated."));
-            });
+            save({ status, note: String(data.get("note") ?? "") });
           }}
         >
           <h3>Cập nhật trạng thái</h3>
@@ -528,21 +584,79 @@ function AdminOrderActions({
                 </option>
                 {transitions.map((value) => (
                   <option key={value} value={value}>
-                    {t(orderStatusLabels[value])}
+                    {t(transitionLabel(order.status, value))}
                   </option>
                 ))}
               </select>
             </label>
             <label>
               Ghi chú nhân viên
-              <textarea name="note" required maxLength={1000} disabled={busy} />
+              <textarea
+                name="note"
+                required
+                maxLength={1000}
+                disabled={busy}
+                aria-describedby="admin-order-note-hint"
+              />
             </label>
           </div>
+          <small id="admin-order-note-hint">
+            Khách xem được ghi chú này trong đơn, trừ ghi chú giặt/kiểm đồ.
+          </small>
           <Button disabled={busy}>
             {busy ? "Đang lưu…" : "Lưu trạng thái"}
           </Button>
         </form>
       )}
+      {isMissedPickup(order, rentalToday()) &&
+        (closing ? (
+          <div className="grid gap-[10px] w-full p-[12px] [border:1px_solid_var(--border)] rounded-[10px]">
+            <p>
+              Hủy đơn vì khách không đến lấy? Lịch của các món trong đơn sẽ được
+              mở lại và không hoàn tác được.
+            </p>
+            <div className="admin-action-group">
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  save({
+                    status: "cancelled",
+                    note: "Khách không đến lấy đồ vào ngày đã hẹn.",
+                    noShow: true,
+                  })
+                }
+              >
+                Xác nhận hủy đơn
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                autoFocus // Holding Enter must not run into the irreversible action.
+                disabled={busy}
+                onClick={() => {
+                  keepFocus.current = true;
+                  setClosing(false);
+                }}
+              >
+                Giữ đơn
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            ref={(button: HTMLButtonElement | null) => {
+              if (button && keepFocus.current) button.focus();
+              keepFocus.current = false;
+            }}
+            disabled={busy}
+            onClick={() => setClosing(true)}
+          >
+            Khách không đến lấy
+          </Button>
+        ))}
       {error && <p role="alert">{t(error)}</p>}
       {notice && <p role="status">{notice}</p>}
     </div>
