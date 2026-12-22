@@ -1,4 +1,10 @@
-export const categories = ["Dresses", "Sets", "Tops", "Outerwear"] as const;
+export const categories = [
+  "Dresses",
+  "Sets",
+  "Tops",
+  "Outerwear",
+  "Accessories",
+] as const;
 export const occasions = [
   "Date night",
   "Wedding guest",

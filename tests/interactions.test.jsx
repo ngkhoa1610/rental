@@ -416,20 +416,15 @@ test("header marks the product business route active and exposes no feature URLs
       .getAttribute("aria-current"),
     "page",
   );
-  assert.equal(
-    within(mainNav)
-      .getByRole("link", { name: t("Rent accessories") })
-      .getAttribute("aria-current"),
-    null,
-  );
+  assert.equal(mainNav.querySelector('[href="/accessories"]'), null);
   for (const link of screen.getAllByRole("link"))
     assert.doesNotMatch(link.getAttribute("href"), /search|[?#]/);
 });
 
-test("mobile menu marks accessories active and Escape returns focus", async () => {
+test("mobile menu marks products active without an accessories entry and Escape returns focus", async () => {
   const user = userEvent.setup();
   render(
-    <App pathname="/accessories">
+    <App pathname="/products">
       <SiteHeader />
     </App>,
   );
@@ -438,15 +433,12 @@ test("mobile menu marks accessories active and Escape returns focus", async () =
   });
   await user.click(trigger);
   const menu = screen.getByRole("navigation", { name: t("More navigation") });
-  const accessories = within(menu).getByRole("link", {
-    name: t("Rent accessories"),
+  const products = within(menu).getByRole("link", {
+    name: t("Rent clothing"),
   });
-  assert.equal(accessories.getAttribute("href"), "/accessories");
-  assert.equal(accessories.getAttribute("aria-current"), "page");
-  assert.equal(
-    within(menu).getAllByRole("link", { name: t("Rent clothing") }).length,
-    1,
-  );
+  assert.equal(products.getAttribute("href"), "/products");
+  assert.equal(products.getAttribute("aria-current"), "page");
+  assert.equal(menu.querySelector('[href="/accessories"]'), null);
   await user.keyboard("{Escape}");
   assert.equal(screen.queryByRole("dialog"), null);
   await waitFor(() => assert.equal(document.activeElement, trigger));

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { catalogProducts as products } from "./catalog-view-fixture.mjs";
 import {
+  categories,
   filterProducts,
   normalizeCatalogFilters,
   formatPrice,
@@ -47,6 +48,17 @@ test("all filters combine rather than widening results", () => {
   assert.equal(
     search({ category: "Sets", occasion: "Wedding guest" }).length,
     0,
+  );
+});
+test("accessories are a product category and filter like any other product", () => {
+  assert.ok(categories.includes("Accessories"));
+  const bag = { ...products[0], slug: "pearl-bag", category: "Accessories" };
+  assert.deepEqual(
+    filterProducts(
+      [...products, bag],
+      normalizeCatalogFilters({ category: "Accessories" }),
+    ),
+    [bag],
   );
 });
 test("unknown filters and empty categories do not fabricate products", () => {

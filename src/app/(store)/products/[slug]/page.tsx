@@ -201,9 +201,6 @@ export default async function ProductPage({
             </T>
           </p>
           <p className="flex flex-wrap [gap:0.5rem_1.25rem] [&_a]:text-inherit [&_a]:underline-offset-[0.25em]">
-            <Link href="/accessories">
-              <T>{"Browse accessories"}</T>
-            </Link>
             <Link href="/rental-guide">
               <T>{"See the rental guide"}</T>
             </Link>

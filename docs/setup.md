@@ -10,7 +10,7 @@ Kiểm tra chuyển tiếp giữa các phần trang chủ trên desktop và đi�
 
 Khi nghiệm thu trang chủ, kiểm tra banner, các bước thuê, FAQ và ưu đãi ở 390, 768 và 1440 px. Thử các nút bằng bàn phím và bật chế độ giảm chuyển động.
 
-Mở trang chủ ở 390, 768 và 1440 px. Kiểm tra nền hồng nhạt `#f4e6e2` và điểm nhấn đỏ đô của header với menu chữ trên desktop và nhãn dưới biểu tượng trên điện thoại. Mở Phụ kiện trên desktop hoặc từ menu mở rộng trên điện thoại. Dùng Tab và Enter trên cụm logo ở trang Giỏ thuê để quay lại trang chủ.
+Mở trang chủ ở 390, 768 và 1440 px. Kiểm tra nền hồng nhạt `#f4e6e2` và điểm nhấn đỏ đô của header với menu chữ trên desktop và nhãn dưới biểu tượng trên điện thoại. Mở Tủ đồ Elmee trên desktop hoặc từ menu mở rộng trên điện thoại. Dùng Tab và Enter trên cụm logo ở trang Giỏ thuê để quay lại trang chủ.
 
 Kiểm tra ba ảnh banner, nút tạm dừng và chuyển ảnh. Ở 390, 768 và 1440 px, dùng Tab và Enter trên hai biểu tượng Tài khoản và Giỏ thuê trong header để mở `/account` và `/cart`. Kiểm tra viền focus và lặp lại trước khi đăng nhập, sau đăng nhập và sau đăng xuất.
 
@@ -22,7 +22,7 @@ Dùng Enter và Space để chọn và bỏ lọc, thử ba nút sắp xếp, ki
 
 Mở `/products` ở 320, 390, 768, 960 và 1440 px. Kiểm tra chuyển từ một sang ba standee khi tăng chiều rộng từ 959 lên 960 px, kiểm tra hai mẫu ngoài đứng cách trục giữa, nghiêng nhẹ và không che mặt nhau, kiểm tra hiệu ứng xòe một lần khi tải và bản tĩnh khi bật giảm chuyển động, rê chuột lần lượt qua ba người mẫu và khoảng trống giữa các ảnh, xác nhận cả cụm phóng đồng thời, sao và tia chỉ nhấn một lần mỗi lượt hover, không che nút kiểm tra lịch, mở lịch thuê, mở bộ lọc, tìm kiếm không dấu và phân trang bằng bàn phím. Đối chiếu bóng thẻ trong danh sách và kết quả tra lịch khi rê chuột và dùng Tab. Kiểm tra trang chi tiết vẫn giữ kiểu cũ.
 
-Kiểm tra sáu mục menu ở 901, 980, 1024 và 1120 px. Đảm bảo không che logo hoặc nút tài khoản, mở “Thuê phụ kiện” cả trên điện thoại. Chạy `node scripts/check-translations.mjs (git ls-files "*.tsx" "*.jsx")` trong PowerShell để kiểm tra các khóa tĩnh.
+Kiểm tra năm mục menu ở 901, 980, 1024 và 1120 px. Đảm bảo không che logo hoặc nút tài khoản, mở “Tủ đồ Elmee” cả trên điện thoại và xác nhận không còn mục “Thuê phụ kiện”. Chạy `node scripts/check-translations.mjs (git ls-files "*.tsx" "*.jsx")` trong PowerShell để kiểm tra các khóa tĩnh.
 
 Để nghiệm thu trang chủ Elmee, chạy `npm run dev` với PostgreSQL phát triển đã cấu hình rồi mở `/`. Kiểm tra ranh giới các phần và thứ tự infographic ở 390, 768 và 1440 px. Dùng bàn phím để mở `/products`, `/availability` và liên kết `#uu-dai`. Bật giảm chuyển động để kiểm tra thao tác. Đối chiếu nội dung với mục [Trang chủ và chính sách thuê Elmee](feature.md#trang-chủ-và-chính-sách-thuê-elmee).
 
