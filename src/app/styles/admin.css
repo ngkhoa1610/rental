@@ -266,6 +266,7 @@
   background: var(--secondary);
   @apply text-foreground text-[0.78rem] font-[650];
   &[data-status="pending"],
+  &[data-status="cleaning"],
   &[data-tone="pending"] {
     background: #f9edc9;
     @apply text-[#594517];
@@ -278,10 +279,16 @@
     @apply text-[#285339];
   }
   &[data-status="rejected"],
-  &[data-status="cancelled"] {
+  &[data-status="cancelled"],
+  &[data-status="conflict"] {
     background: #fbe7eb;
     @apply text-[#7a3144];
   }
+}
+@utility admin-warning {
+  @apply py-[10px] px-[12px] rounded-[10px] wrap-anywhere;
+  background: #f9edc9;
+  @apply text-[#594517];
 }
 @utility admin-stock-day {
   @apply min-w-0 py-[9px] px-[11px];

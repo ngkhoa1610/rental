@@ -111,7 +111,8 @@ function AvailabilityWorkspace({
           <div>
             <h2 id="admin-stock-title">Lịch tồn theo sản phẩm</h2>
             <p className="text-muted-foreground">
-              Đã giữ gồm các đơn đã xác nhận hoặc đang thuê.
+              Đã giữ gồm đơn đã xác nhận, đang thuê, trả quá hạn chưa nhận lại
+              và đồ đang giặt/kiểm.
             </p>
           </div>
           <div className="admin-action-group">
@@ -357,7 +358,8 @@ function BlockEditor({
       </h2>
       {block && block.pickupDate < today && (
         <p className="text-muted-foreground">
-          Khoảng khóa đã bắt đầu. Chọn lại ngày bắt đầu từ hôm nay để lưu.
+          Khoảng khóa đã bắt đầu. Giữ nguyên ngày bắt đầu, hoặc chọn từ hôm nay
+          trở đi.
         </p>
       )}
       <form
@@ -415,7 +417,7 @@ function BlockEditor({
             <input
               name="start"
               type="date"
-              min={today}
+              min={start < today ? start : today}
               defaultValue={start}
               required
             />
@@ -425,7 +427,7 @@ function BlockEditor({
             <input
               name="end"
               type="date"
-              min={today}
+              min={start < today ? start : today}
               defaultValue={block?.returnDate ?? start}
               required
             />

@@ -90,7 +90,7 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Trang chủ `/`                                     | `(store)/page.tsx`, `home-rental-policy.tsx`, `rental-faq.tsx`                                                             | Xem giới thiệu, infographic sáu bước, FAQ và ưu đãi. Đi tới danh mục hoặc tra lịch bằng các nút trên trang.                                                                                                              | Nội dung trang chủ tĩnh. Các trang đích đọc dữ liệu thuê qua luồng hiện có.                                                                       |
 | Danh mục `/products`, chi tiết `/products/[slug]` | `catalog.tsx`, `product-card.tsx`, `product-gallery.tsx`, `product-booking.tsx`, `src/lib/catalog.ts`                      | Tìm/lọc/sắp xếp tại trang, mở mẫu, xem ảnh/size tư vấn → chỉ sản phẩm published. Không tạo `/search`.                                                                                                                    | Đọc `Product` và `ProductImage` của sản phẩm công khai.                                                                                           |
-| Lịch `/availability` và lịch trong PDP            | `availability-calendar.tsx`, `quick-booking.tsx`, `rental-date-fields.tsx`, `rental-calendar.ts`, `server/rental/stock.ts` | Chọn sản phẩm, ngày nhận/trả → số lượng còn ở thời điểm tra. Ngày quá khứ hoặc trả trước nhận bị chặn; cùng ngày/hôm sau hợp lệ. Đổi ngày kiểm lại.                                                                      | Đọc `Product`, `RentalOrder`/`OrderLine` trạng thái confirmed/renting và `InventoryBlock`; không giữ chỗ.                                         |
+| Lịch `/availability` và lịch trong PDP            | `availability-calendar.tsx`, `quick-booking.tsx`, `rental-date-fields.tsx`, `rental-calendar.ts`, `server/rental/stock.ts` | Chọn sản phẩm, ngày nhận/trả → số lượng còn ở thời điểm tra. Ngày quá khứ hoặc trả trước nhận bị chặn; cùng ngày/hôm sau hợp lệ. Đổi ngày kiểm lại.                                                                      | Đọc `Product`, `RentalOrder`/`OrderLine` đang giữ tồn (xem [giai đoạn 1](#admin-xây-lại-giai-đoạn-1)) và `InventoryBlock`; không giữ chỗ.         |
 | Báo giá và yêu cầu thuê `/cart`, drawer ở PDP     | `rental-request.tsx`, `booking-drawer.tsx`, `booking-confirmation.tsx`, `server/rental/order-service.ts`, `pricing.ts`     | Sản phẩm/số lượng/ngày + ghi chú, liên hệ lấy từ hồ sơ → quote có hạn rồi mã đơn `pending`. Quote/create kiểm lại stock, giá và chủ đơn; gửi trùng có idempotency. Nhu cầu size/ship chỉ ở ghi chú và shop xác nhận sau. | `RentalQuote`, `QuoteLine`, `RentalOrder`, `OrderLine`, `AuditEvent`, `IdempotencyRecord`; snapshot liên hệ/giá để đơn cũ không đổi theo catalog. |
 | Tài khoản `/account`, đơn `/account/orders`       | `session-panel.tsx`, `rental-orders.tsx`, `account-navigation.tsx`, `server/rental/service.ts`                             | Đăng ký, đăng nhập, sửa tên/SĐT, xem tất cả đơn của mình trên một trang. Khách liên hệ staff nếu cần thay đổi yêu cầu.                                                                                                   | `User`, `Session`, `RentalOrder`; update hồ sơ không sửa snapshot liên hệ của đơn cũ. Người khác biết ID cũng không đọc được đơn.                 |
 | Yêu thích `/wishlist`, giỏ chọn mẫu `/cart`       | `saved-looks.tsx`, `rental-bag.tsx`, `selection-provider.tsx`, `src/lib/rental-selection.ts`                               | Thêm/bỏ mẫu, chọn số lượng → danh sách trên thiết bị. Đây là lựa chọn, không phải giữ tồn; thao tác không tự chuyển trang.                                                                                               | Không lưu wishlist/giỏ lên DB; localStorage có version và fallback bộ nhớ. Đơn chỉ ghi khi gửi yêu cầu thành công.                                |
@@ -113,7 +113,7 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 
 `src/lib/api/contracts.ts` định nghĩa input/output; `src/lib/api/http.ts` ánh xạ operation đang dùng tới `/api/v1/*`. Các route tiền, yêu cầu đổi/hủy và quản lý editorial đã bị gỡ khỏi ánh xạ HTTP. Một số contract/service và bảng cũ còn trong source/migration để không phá lịch sử; không phải tính năng đang dùng. `src/server/rental/input.ts` kiểm input lúc chạy; `mappers.ts` không trả dữ liệu sổ tiền hoặc yêu cầu đổi/hủy cho API thật. `server/http/security.ts` kiểm session/scope, Origin, CSRF và rate limit; mutation chạy transaction với kiểm quyền/stock/version/idempotency. Ảnh upload JPEG/PNG/WebP tối đa 4 MB, tối đa 16 Mpx, được chuẩn hóa WebP; review tối đa 3 ảnh.
 
-Đơn đi từ `pending → confirmed → renting → returned → completed`, với nhánh `rejected/cancelled` hợp lệ. Pending không giữ tồn; staff cập nhật trạng thái bằng admin. Thanh toán diễn ra bên ngoài app và không được hiển thị/ghi sổ trong luồng hiện tại. Lịch là snapshot, không phải kết nối realtime/push. Các nút submit có trạng thái đang xử lý, lỗi giữ form, thành công/toast sau commit; thao tác đọc lỗi hiện inline. Đường dẫn và nhiệm vụ khách/admin luôn tách nhau.
+Đơn đi từ `pending → confirmed → renting → returned → completed`, với nhánh `rejected/cancelled` hợp lệ và bước tùy chọn `cleaning` sau khi nhận trả. Pending không giữ tồn; staff cập nhật trạng thái bằng admin. Thanh toán diễn ra bên ngoài app và không được hiển thị/ghi sổ trong luồng hiện tại. Lịch là snapshot, không phải kết nối realtime/push. Các nút submit có trạng thái đang xử lý, lỗi giữ form, thành công/toast sau commit; thao tác đọc lỗi hiện inline. Đường dẫn và nhiệm vụ khách/admin luôn tách nhau.
 
 ## Lỗi và thông báo bằng tiếng Việt
 
@@ -172,6 +172,51 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 
 **UAT:** lưu ảnh đại diện và hai ảnh phụ, đổi ảnh đại diện, đổi thứ tự, sửa mô tả, gỡ một ảnh rồi mở lại. Kiểm thử quyền danh sách khách và xem lịch sử, lọc feedback và lưu quyết định hợp lệ, kiểm quyền và trạng thái nhân sự sau lưu. Chạy trên desktop và mobile.
 
+## Admin xây lại, giai đoạn 1
+
+**Chủ shop đã chốt ngày 22/12/2026:**
+
+1. Đồ quá hạn được giữ cho tới khi staff bấm "Đã nhận trả".
+2. Thêm một trạng thái giặt/kiểm đồ giữa hai lượt thuê.
+3. Khách không đến lấy: staff cập nhật trạng thái và hủy đơn.
+
+**Cách hiểu của nhóm phát triển.** Đã báo chủ shop và chưa có ý kiến khác; đây không phải lời của chủ shop.
+
+- Đơn "Đang thuê" có ngày trả trước hôm nay theo Asia/Ho_Chi_Minh giữ tồn từ ngày nhận trở đi, không có ngày kết thúc. Đơn đã xác nhận bị thiếu đồ vì lượng đang giữ thì staff thấy cảnh báo.
+- "Đang giặt/kiểm đồ" (`cleaning`) là bước tùy chọn. Khi nhận trả, staff chọn "Đã nhận trả" hoặc chuyển thẳng sang giặt/kiểm. Đơn đã trả có thể hoàn tất hoặc chuyển sang giặt/kiểm. Từ giặt/kiểm, staff bấm "Sẵn sàng cho thuê" để hoàn tất. Khách chỉ thấy "Đã trả".
+- Nút "Khách không đến lấy" chỉ có ở đơn đã xác nhận và quá ngày nhận. Nút hủy đơn, nhả ngày và ghi lý do vào lịch sử. Hệ thống không tự hủy. Các đơn này có hàng việc riêng ở Tổng quan và Đơn thuê.
+- Đồ đang giặt/kiểm giữ tồn tới khi staff bấm, nên cũng có hàng việc riêng để không bị quên. Ghi chú giặt/kiểm không hiện cho khách; các ghi chú đổi trạng thái khác vẫn hiện như trước, và form nói rõ điều này.
+
+| Trạng thái đơn               | Giữ tồn                                    |
+| ---------------------------- | ------------------------------------------ |
+| `pending`                    | Không                                      |
+| `confirmed`                  | Từ ngày nhận tới ngày trả, tính cả hai đầu |
+| `renting`, chưa quá ngày trả | Từ ngày nhận tới ngày trả, tính cả hai đầu |
+| `renting`, quá ngày trả      | Từ ngày nhận, tới khi staff nhận trả       |
+| `cleaning`                   | Từ ngày nhận, tới khi staff bấm sẵn sàng   |
+| `returned`, `completed`      | Không                                      |
+| `rejected`, `cancelled`      | Không                                      |
+
+**Quy tắc giới hạn khác.**
+
+- Khóa lịch đã bắt đầu được kéo dài hoặc kết thúc mà giữ ngày bắt đầu cũ. Khóa và đơn đã qua không cản việc giảm số lượng. Thao tác chỉ làm nhả tồn luôn lưu được.
+- Một sản phẩm có dữ liệu lưu chưa đủ không làm hỏng danh mục khách hay danh sách Admin. Khách không thấy sản phẩm đó, staff thấy nó được đánh dấu cần sửa.
+- Lỗi server của API ghi một dòng JSON gồm thao tác, bước, mã lỗi và mã yêu cầu, không kèm dữ liệu gửi lên hay thông tin cá nhân. Phản hồi có `X-Request-Id` để đối chiếu.
+- `GET /api/health` trả `ok`, hoặc 503 `unavailable`, kể cả khi DB chưa có migration mới.
+- Giữ nguyên quyền, phiên tách riêng, version, chống gửi trùng, audit và tiền trên đơn. Không có thanh toán, tin nhắn cho khách hay đặt lại mật khẩu trong giai đoạn này.
+
+**UAT.** Ở 390 và 1440 px, dùng DB thử nghiệm có một sản phẩm số lượng 1. Làm bằng chuột, rồi lặp lại thao tác chính bằng bàn phím.
+
+1. Có đơn đang thuê hẹn trả hôm qua. Lịch khách báo hết từ hôm nay và các tháng sau, tra ngày bất kỳ sắp tới đều hết. Bấm "Đã nhận trả", tải lại lịch và thấy trống.
+2. Có thêm một đơn đã xác nhận cho tuần sau trong khi đơn trên còn quá hạn. Admin cảnh báo đúng tên món ở đơn tuần sau. Nhận trả đơn quá hạn, tải lại và cảnh báo hết.
+3. Chuyển đơn đang thuê sang giặt/kiểm. Lịch vẫn hết. Đăng nhập khách và thấy "Đã trả" ở nhãn và lịch sử. Bấm "Sẵn sàng cho thuê", đơn hoàn tất và lịch trống.
+4. Nhận trả một đơn khác rồi hoàn tất ngay, không qua giặt/kiểm.
+5. Có đơn đã xác nhận với ngày nhận hôm qua. Mở từ hàng việc riêng ở Tổng quan, bấm "Khách không đến lấy", thấy đơn hủy, lý do trong lịch sử và ngày được nhả. Đơn nhận hôm nay hoặc ngày mai không có nút này.
+6. Kéo dài rồi kết thúc sớm một khóa bắt đầu từ tuần trước, ngày bắt đầu giữ nguyên. Kéo dài đè lên đơn đã giữ thì báo lỗi và form giữ dữ liệu.
+7. Giảm số lượng sản phẩm chỉ còn đơn và khóa đã qua thì lưu được. Giảm khi có đơn quá hạn đang giữ thì bị từ chối.
+8. Làm hỏng danh mục của một sản phẩm trong DB thử nghiệm. `/products` vẫn hiện các mẫu khác, Admin đánh dấu cần sửa. Chọn lại danh mục, lưu và thấy mẫu trở lại.
+9. Ngắt DB thử nghiệm, gọi một API và `/api/health`. Cả hai trả 503, mã `X-Request-Id` khớp với dòng log, log không có thông tin cá nhân. Nối lại DB và `/api/health` trả `ok`.
+
 ## Đăng nhập bằng email và mật khẩu
 
 **Phạm vi:** khách tự đăng ký tài khoản mới, đăng nhập và đăng xuất. Admin đăng nhập riêng bằng tài khoản được cấp qua CLI và quyền lấy từ StaffProfile. Giữ Prisma, PostgreSQL và lịch sử migration. DB chưa có tài khoản nên không cần bước chuyển đổi tài khoản.
@@ -228,7 +273,7 @@ Phạm vi toàn bộ UI gồm layout gốc, khu khách, Admin, trang lỗi, các
 
 ## Chẩn đoán lỗi API khi phát triển
 
-Khi đọc danh mục hoặc phiên gặp lỗi ngoài dự kiến, chỉ ghi thao tác, bước xử lý và mã lỗi đã lọc ở terminal dev. Giữ nguyên phản hồi HTTP và giới hạn yêu cầu.
+Khi API gặp lỗi server, chỉ ghi thao tác, bước xử lý, mã lỗi đã lọc và mã yêu cầu, ở cả dev và production theo [giai đoạn 1](#admin-xây-lại-giai-đoạn-1). Giữ nguyên nội dung phản hồi HTTP và giới hạn yêu cầu.
 
 **UAT** Mô phỏng mất kết nối ở bước ghi bộ đếm cho cả hai GET. Kiểm tra HTTP 503, log đúng bước và không lộ URL, cookie hay chi tiết truy vấn. Khôi phục kết nối giả lập và kiểm tra HTTP 200.
 

@@ -179,14 +179,21 @@ function ProductWorkspace({
                 <tr key={product.slug}>
                   <th scope="row">
                     <div className="flex gap-[10px] items-center wrap-anywhere">
-                      <FashionImage
-                        className="w-[48px] h-[60px] flex-none object-cover rounded-[7px] [background:var(--secondary)]"
-                        src={product.image}
-                        alt=""
-                        width={48}
-                        height={60}
-                        unoptimized
-                      />
+                      {product.image ? (
+                        <FashionImage
+                          className="w-[48px] h-[60px] flex-none object-cover rounded-[7px] [background:var(--secondary)]"
+                          src={product.image}
+                          alt=""
+                          width={48}
+                          height={60}
+                          unoptimized
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="w-[48px] h-[60px] flex-none rounded-[7px] [background:var(--secondary)]"
+                        />
+                      )}
                       <div>
                         <strong>{t(product.name)}</strong>
                         <div>{product.slug}</div>
@@ -205,6 +212,14 @@ function ProductWorkspace({
                     >
                       {visibilityLabels[product.visibility]}
                     </span>
+                    {product.needsRepair && (
+                      <>
+                        {" "}
+                        <span className="admin-badge" data-status="conflict">
+                          Cần bổ sung thông tin
+                        </span>
+                      </>
+                    )}
                   </td>
                   <td data-label="Thao tác">
                     <Button
@@ -393,6 +408,12 @@ function ProductEditor({
           });
         }}
       >
+        {product.needsRepair && (
+          <p className="admin-warning" role="note">
+            Sản phẩm này đang ẩn với khách vì danh mục, dịp sử dụng hoặc ảnh
+            không hợp lệ. Bổ sung rồi lưu lại để hiển thị.
+          </p>
+        )}
         <div className="admin-field-row">
           <label>
             Tên sản phẩm
@@ -434,7 +455,16 @@ function ProductEditor({
         <div className="admin-field-row">
           <label>
             Danh mục
-            <select name="category" defaultValue={product.category}>
+            <select
+              name="category"
+              defaultValue={
+                categories.includes(product.category) ? product.category : ""
+              }
+              required
+            >
+              <option value="" disabled>
+                Chọn danh mục
+              </option>
               {categories.map((value) => (
                 <option key={value} value={value}>
                   {t(value)}

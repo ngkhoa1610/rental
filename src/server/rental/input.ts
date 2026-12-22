@@ -183,11 +183,13 @@ export const inputSchemas = {
       "confirmed",
       "renting",
       "returned",
+      "cleaning",
       "completed",
       "rejected",
       "cancelled",
     ]),
     note,
+    noShow: z.literal(true).optional(),
   }),
   "admin.orders.resolve": z.strictObject({
     ...order,

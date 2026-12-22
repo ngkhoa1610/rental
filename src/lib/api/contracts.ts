@@ -33,6 +33,7 @@ export type OrderStatus =
   | "confirmed"
   | "renting"
   | "returned"
+  | "cleaning"
   | "completed"
   | "rejected"
   | "cancelled";
@@ -96,6 +97,8 @@ export interface RentalOrder extends RentalDates {
   payment?: PaymentSummary;
   payments?: PaymentEntry[];
   changes?: OrderChange[];
+  /** Admin list only: items in this order that will not be back or free in time. */
+  stockConflict?: string[];
   history: AuditEntry[];
   review?: CustomerReview;
 }
@@ -191,7 +194,7 @@ export interface ApiOperations {
   "admin.payments.list": Operation<void, RentalOrder[]>;
   "admin.orders.list": Operation<void, RentalOrder[]>;
   "admin.orders.transition": Operation<
-    OrderMutation & { status: OrderStatus; note: string },
+    OrderMutation & { status: OrderStatus; note: string; noShow?: true },
     RentalOrder
   >;
   "admin.orders.resolve": Operation<
@@ -258,6 +261,8 @@ export interface ManagedProduct extends Product {
   version: number;
   quantity: number;
   visibility: "draft" | "published";
+  /** Admin list only: stored data is incomplete and the store hides the product. */
+  needsRepair?: true;
 }
 export interface EditorialContent {
   version: number;

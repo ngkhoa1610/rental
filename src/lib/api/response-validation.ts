@@ -73,6 +73,7 @@ const order = (value: unknown) =>
     "confirmed",
     "renting",
     "returned",
+    "cleaning",
     "completed",
     "rejected",
     "cancelled",
@@ -82,6 +83,7 @@ const order = (value: unknown) =>
   list(value.lines, line) &&
   (value.payment === undefined || payment(value.payment)) &&
   (value.review === undefined || review(value.review)) &&
+  (value.stockConflict === undefined || list(value.stockConflict, text)) &&
   (value.payments === undefined ||
     list(
       value.payments,
@@ -117,6 +119,7 @@ const managedProduct = (value: unknown) =>
     )) &&
   money(value.quantity) &&
   money(value.version) &&
+  (value.needsRepair === undefined || value.needsRepair === true) &&
   ["draft", "published"].includes(String(value.visibility));
 const block = (value: unknown) =>
   record(value) &&

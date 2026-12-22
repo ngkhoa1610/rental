@@ -3,7 +3,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/contracts";
 import { monthDates } from "@/lib/rental-calendar";
 import {
-  mapProduct,
+  mapManagedProduct,
   mapContent,
   mapReview,
   mapStaff,
@@ -13,22 +13,72 @@ import {
 import { contentRelations } from "./admin-service";
 import { orderRelations } from "./prisma-repository";
 import type { RentalServices } from "./services";
-import { allocationSources, peakOccupancy } from "./stock";
+import {
+  allocationSources,
+  allocations,
+  fromToday,
+  peakOccupancy,
+} from "./stock";
+import type { OrderRecord } from "./models";
 
 type AdminReadOperation =
   | Extract<keyof RentalServices, `admin.${string}.list`>
   | "admin.availability.stock";
+/** Names confirmed orders that current holds, such as an overdue rental, leave short. */
+async function stockConflicts(
+  db: PrismaClient,
+  orders: readonly OrderRecord[],
+): Promise<Map<string, string[]>> {
+  const upcoming = fromToday();
+  const confirmed = orders.filter(
+    (order) =>
+      order.status === "confirmed" && order.returnDate >= upcoming.pickupDate,
+  );
+  const ids = [
+    ...new Set(confirmed.flatMap(({ lines }) => lines.map((l) => l.productId))),
+  ];
+  if (!ids.length) return new Map();
+  const [products, held] = await Promise.all([
+    db.product.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, quantity: true },
+    }),
+    allocations(db, ids, upcoming),
+  ]);
+  const stock = new Map(products.map(({ id, quantity }) => [id, quantity]));
+  return new Map(
+    confirmed.flatMap((order) => {
+      const names = order.lines
+        .filter(
+          ({ productId }) =>
+            peakOccupancy(
+              held.filter((hold) => hold.productId === productId),
+              fromToday(order),
+            ) > (stock.get(productId) ?? 0),
+        )
+        .map(({ name }) => name);
+      return names.length ? [[order.id, names] as const] : [];
+    }),
+  );
+}
 /** Read-only admin views; authorization happens at the service boundary. */
 export function adminReadServices(
   db: PrismaClient,
 ): Pick<RentalServices, AdminReadOperation> {
-  const listOrders = async () =>
-    (
-      await db.rentalOrder.findMany({
-        include: orderRelations,
-        orderBy: { createdAt: "desc" },
-      })
-    ).map(mapOrder);
+  const listOrders = async () => {
+    const orders = await db.rentalOrder.findMany({
+      include: orderRelations,
+      orderBy: { createdAt: "desc" },
+    });
+    const conflicts = await stockConflicts(db, orders);
+    return orders.map((order) => {
+      const stockConflict = conflicts.get(order.id);
+      return {
+        ...mapOrder(order),
+        ...(stockConflict ? { stockConflict } : {}),
+      };
+    });
+  };
   return {
     "admin.products.list": async () =>
       (
@@ -36,7 +86,7 @@ export function adminReadServices(
           include: { images: true },
           orderBy: { createdAt: "asc" },
         })
-      ).map(mapProduct),
+      ).map(mapManagedProduct),
     "admin.availability.list": async () =>
       (
         await db.inventoryBlock.findMany({
