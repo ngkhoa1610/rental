@@ -1,7 +1,10 @@
 import { T } from "@/components/store/language-provider";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+
+export const metadata: Metadata = { title: "Không tìm thấy trang — Elmee" };
 
 export default function NotFound() {
   return (

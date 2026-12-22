@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeading } from "@/components/store/page-heading";
 import { RentalOrders } from "@/components/store/rental-orders";
-export const metadata: Metadata = { title: "Rental orders — Rental Store" };
+export const metadata: Metadata = { title: "Đơn thuê — Elmee" };
 export default function Page() {
   return (
     <>

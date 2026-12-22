@@ -23,10 +23,10 @@ export async function generateMetadata({
   const product = await storeProduct((await params).slug);
   return product
     ? {
-        title: `${product.name} — Rental Store`,
+        title: `${product.name} — Elmee`,
         description: product.description,
       }
-    : { title: "Look not found — Rental Store" };
+    : { title: "Không tìm thấy sản phẩm — Elmee" };
 }
 
 /* Related = same category / collection / shared occasions first, max 4. */
@@ -58,13 +58,14 @@ export default async function ProductPage({
 }: PageProps<"/products/[slug]">) {
   const product = await storeProduct((await params).slug);
   if (!product) notFound();
+  const isAccessory = product.category === "Accessories";
   const relatedProducts = pickRelated(product, await storeProducts());
 
   return (
     <div className="store-pdp">
       <nav
         className="flex flex-wrap gap-3 mb-8 text-[0.875rem] text-[color:var(--home-muted)] [&_a]:underline [&_a]:underline-offset-4"
-        aria-label="Breadcrumb"
+        aria-label="Đường dẫn trang"
       >
         <Link href="/products">
           <T>{"All looks"}</T>
@@ -126,7 +127,7 @@ export default async function ProductPage({
             <T>{product.description}</T>
           </p>
 
-          <ul className="store-pdp-chips" aria-label="Category and occasions">
+          <ul className="store-pdp-chips" aria-label="Danh mục và dịp sử dụng">
             <li className="is-category">
               <span>
                 <T>{product.category}</T>
@@ -146,31 +147,33 @@ export default async function ProductPage({
       {/* ───────── Zone 2: details + one place to ask the store ───────── */}
       <section
         className="grid gap-(--pdp-gap) mt-(--pdp-section) pt-(--pdp-gap) [border-top:1px_solid_var(--pdp-line)] min-[960px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[960px]:[align-items:start]"
-        aria-label="Look details"
+        aria-label="Chi tiết sản phẩm"
       >
         <div className="store-pdp-accordions">
-          <details className="store-pdp-acc" open>
-            <summary>
-              <T>{"Fit & measurement guide"}</T>
-            </summary>
-            <div>
-              <p>
-                <T>
-                  {
-                    "Compare the garment measurements with a piece you already like wearing. For your body measurements, use a soft tape around the fullest part of your bust, your natural waist and the fullest part of your hips."
-                  }
-                </T>
-              </p>
-              <p className="text-(color:--pdp-muted)">
-                <T>
-                  {
-                    "Measurements and size options have not been supplied. Ask the store for a size recommendation."
-                  }
-                </T>
-              </p>
-            </div>
-          </details>
-          <details className="store-pdp-acc">
+          {!isAccessory && (
+            <details className="store-pdp-acc" open>
+              <summary>
+                <T>{"Fit & measurement guide"}</T>
+              </summary>
+              <div>
+                <p>
+                  <T>
+                    {
+                      "Compare the garment measurements with a piece you already like wearing. For your body measurements, use a soft tape around the fullest part of your bust, your natural waist and the fullest part of your hips."
+                    }
+                  </T>
+                </p>
+                <p className="text-(color:--pdp-muted)">
+                  <T>
+                    {
+                      "Measurements and size options have not been supplied. Ask the store for a size recommendation."
+                    }
+                  </T>
+                </p>
+              </div>
+            </details>
+          )}
+          <details className="store-pdp-acc" open={isAccessory}>
             <summary>
               <T>{"Material & care"}</T>
             </summary>
@@ -191,13 +194,17 @@ export default async function ProductPage({
           aria-labelledby="store-pdp-help-title"
         >
           <h2 id="store-pdp-help-title">
-            <T>{"Need help with size or styling?"}</T>
+            <T>
+              {isAccessory
+                ? "Need help with this accessory?"
+                : "Need help with size or styling?"}
+            </T>
           </h2>
           <p>
             <T>
-              {
-                "Tell the store your measurements, or ask for a bag, shoes or jewellery to go with this look. Availability and prices are confirmed separately."
-              }
+              {isAccessory
+                ? "Ask the store about this accessory and how to style it. Availability and prices are confirmed separately."
+                : "Tell the store your measurements, or ask for a bag, shoes or jewellery to go with this look. Availability and prices are confirmed separately."}
             </T>
           </p>
           <p className="flex flex-wrap [gap:0.5rem_1.25rem] [&_a]:text-inherit [&_a]:underline-offset-[0.25em]">
@@ -207,7 +214,11 @@ export default async function ProductPage({
           </p>
           <ContactOptions
             label="Ask the store"
-            message={`Nhờ shop tư vấn size và gợi ý phụ kiện phối với ${product.name}.`}
+            message={
+              isAccessory
+                ? `Nhờ shop tư vấn về phụ kiện ${product.name}.`
+                : `Nhờ shop tư vấn size và gợi ý phụ kiện phối với ${product.name}.`
+            }
           />
         </aside>
       </section>
