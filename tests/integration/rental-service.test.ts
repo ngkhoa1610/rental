@@ -28,7 +28,7 @@ if (!url)
 const db = new PrismaClient({
   adapter: new PrismaPg({
     connectionString: url,
-    max: process.env.RENTAL_TEST_DB_ENGINE === "pglite" ? 1 : 8,
+    max: 8,
   }),
 });
 let customer: ServiceContext, admin: ServiceContext, other: ServiceContext;

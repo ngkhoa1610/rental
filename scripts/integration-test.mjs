@@ -1,6 +1,7 @@
 /** Starts an isolated, ephemeral PostgreSQL cluster; never uses the shop DATABASE_URL. */
 import { spawn, execFileSync } from "node:child_process";
 import {
+  access,
   mkdtemp,
   writeFile,
   chmod,
@@ -8,65 +9,29 @@ import {
   rm,
   readdir,
   readFile,
+  constants,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import net from "node:net";
 import { randomBytes } from "node:crypto";
 import pg from "pg";
-if (process.env.RENTAL_TEST_DB_ENGINE === "pglite") {
-  const { PGlite } = await import("@electric-sql/pglite");
-  const { PGLiteSocketServer } = await import("@electric-sql/pglite-socket");
-  const db = await PGlite.create();
-  for (const folder of (await readdir("prisma/migrations"))
-    .filter((n) => /^\d/.test(n))
-    .sort())
-    await db.exec(
-      await readFile(`prisma/migrations/${folder}/migration.sql`, "utf8"),
-    );
-  const server = new PGLiteSocketServer({
-    db,
-    host: "127.0.0.1",
-    port: 0,
-    maxConnections: 4,
-  });
-  await server.start();
-  let resultCode = 1;
-  try {
-    const url = `postgresql://postgres:postgres@${server.getServerConn()}/postgres`;
-    const env = {
-      ...process.env,
-      DATABASE_URL: url,
-      RENTAL_TEST_DATABASE_URL: url,
-      DATABASE_POOL_SIZE: "1",
-      APP_ORIGIN: "http://127.0.0.1:3210",
-      AUTH_SECRET: randomBytes(32).toString("hex"),
-      RENTAL_PRICING_MODE: "per-block",
-      RENTAL_PRICING_VERSION: "integration-fixture-only",
-    };
-    const args = process.argv[2]
-      ? ["--import", "tsx", process.argv[2]]
-      : [
-          "--conditions=react-server",
-          "--import",
-          "tsx",
-          "--test",
-          "tests/integration/rental-service.test.ts",
-        ];
-    const child = spawn(process.execPath, args, { env, stdio: "inherit" });
-    resultCode =
-      (await new Promise((resolve) => child.once("exit", resolve))) ?? 1;
-  } finally {
-    await server.stop();
-    await db.close();
-  }
-  process.exit(resultCode);
-}
 const bin = process.env.POSTGRES_BIN_DIR;
 if (!bin)
   throw new Error(
     "Set POSTGRES_BIN_DIR to a PostgreSQL bin directory (initdb/postgres).",
   );
+for (const name of ["initdb", "postgres"]) {
+  const file = path.join(
+    bin,
+    process.platform === "win32" ? `${name}.exe` : name,
+  );
+  await access(file, constants.X_OK).catch(() => {
+    throw new Error(
+      `POSTGRES_BIN_DIR has no runnable ${name}: ${file}. Install PostgreSQL or correct the path.`,
+    );
+  });
+}
 const root = await mkdtemp(path.join(tmpdir(), "rental-pg-"));
 const asUser = process.getuid?.() === 0 ? { uid: 65534, gid: 65534 } : {};
 if (asUser.uid) {

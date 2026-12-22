@@ -4,7 +4,7 @@ Nguồn trạng thái chung của năm agent. Business Analyst sở hữu file n
 
 Trạng thái: `ready` (làm được ngay), `needs-owner` (chờ thông tin từ chủ shop), `in-progress`, `awaiting-approval` (đã gửi summary), `done`.
 
-Lần đối chiếu source gần nhất: 22/12/2026, commit `b42aeec`.
+Lần đối chiếu source gần nhất: 22/12/2026, commit `69ed119`.
 
 ## 1. Tiêu chí "app hoàn thiện"
 
@@ -15,7 +15,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | C1  | `npm run check` thoát mã 0; CI chạy cùng các cổng format, lint, test, test server, build, smoke và xanh                                                                                        | Cổng đã vào `main` (BL-01), tính theo CI của commit đang xét |
 | C2  | Khách đi hết luồng duyệt → tra lịch → đăng ký → gửi yêu cầu → thấy mã đơn "chờ duyệt" ở 390 và 1440 px, bằng chuột và bằng bàn phím                                                            | Chưa có bằng chứng trên trình duyệt: BL-04                   |
 | C3  | Staff duyệt, giao, nhận trả, hoàn tất đơn; quản lý sản phẩm, album, khóa lịch, khách, feedback, quyền                                                                                          | Chưa có bằng chứng trên trình duyệt: BL-04                   |
-| C4  | Đơn chờ và đơn đã trả không giữ tồn; đơn confirmed/renting giữ theo ngày, đơn thuê quá hạn và đơn cleaning giữ tới khi staff xử lý; phiên khách không vào được Admin; có test tự động trong CI | Test đạt trên PostgreSQL cục bộ, chưa có trong CI: BL-03     |
+| C4  | Đơn chờ và đơn đã trả không giữ tồn; đơn confirmed/renting giữ theo ngày, đơn thuê quá hạn và đơn cleaning giữ tới khi staff xử lý; phiên khách không vào được Admin; có test tự động trong CI | Test chạy trong CI ở job `integration` (BL-03)               |
 | C5  | Mọi liên kết nội bộ mở được trang có nội dung, không có 404                                                                                                                                    | Chưa: BL-06                                                  |
 | C6  | Mọi chữ khách thấy là tiếng Việt, gồm lỗi API và tiêu đề tab; không còn câu "bản trải nghiệm"                                                                                                  | Chưa: BL-05                                                  |
 | C7  | Liên hệ, giá, chính sách và font đã được chủ shop duyệt; báo giá chạy với cấu hình đã duyệt                                                                                                    | Chưa: BL-07 đến BL-09                                        |
@@ -27,7 +27,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | ----- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
 | BL-01 | Cổng chất lượng đáng tin                             | `npm test`: 42 đạt, 6 lỗi từ `a6ec366`; `format:check` lỗi 7 file; `database.yml` không chạy lint, format, test, test server                                                                                                                                                                                                                                                                                                                           | `done`                      |
 | BL-02 | Lỗi và thông báo hiện bằng tiếng Việt                | Quét `c6a5d40`: 60 câu tiếng Anh có thể tới màn hình nhưng thiếu trong `vi.json`, gồm 56 câu lỗi và 4 câu giao diện (danh sách ở mục BL-02). `translate` (`language.ts:12`) trả nguyên câu khi thiếu khóa. `useApiAction` (`api-provider.tsx:186`) hiện nguyên `message` của mọi lỗi, kể cả lỗi của trình duyệt khi tải ảnh                                                                                                                            | `done`                      |
-| BL-03 | Chạy test nghiệp vụ SQL trong CI                     | `npm run test:integration` đạt 12/12 trên PostgreSQL cục bộ nhưng không có trong `database.yml`. Với PGlite lỗi 2/12 (`rental-service.test.ts:155` nhận 503 thay vì 401), nên cần dùng PostgreSQL hoặc sửa đường PGlite                                                                                                                                                                                                                                | `ready`                     |
+| BL-03 | Chạy test nghiệp vụ SQL trong CI                     | Trên `69ed119`, `npm run test:integration` đạt 15/15 với PostgreSQL 16 cục bộ (7 giây) nhưng không có trong `database.yml`. Với PGlite lỗi 2/15: `rental-service.test.ts:155` nhận 503 thay vì 401, và một truy vấn `User` nhận về dòng của bảng hạn mức                                                                                                                                                                                               | `done`                      |
 | BL-04 | Nghiệm thu trình duyệt trọn luồng khách và Admin     | `scripts/http-browser-test.mjs` cần Playwright nhưng `package.json` không khai báo; chưa có kết quả trên commit hiện tại                                                                                                                                                                                                                                                                                                                               | `ready`                     |
 | BL-05 | Tiêu đề tab và câu chữ bản thử                       | Tab tiếng Anh: `products/page.tsx:7`, `cart/page.tsx:6`, `wishlist/page.tsx:6`, `account/orders/page.tsx:4`, `app/layout.tsx`. Câu "Bản trải nghiệm" còn ở `rental-guide/page.tsx:94`, `contact-options.tsx:84`. Đơn của khách in "RENTAL STORE" (`rental-orders.tsx:191`) trong khi header là ELMEE. Còn chữ tiếng Anh ở `products/[slug]/not-found.tsx:8,11`, `products/[slug]/page.tsx:129,149,212` ("Ask the store") và nhãn ẩn "Close" của drawer | `ready`                     |
 | BL-06 | Trang hợp đồng thuê và chính sách riêng tư           | `site-footer.tsx:103,108` trỏ tới `/policies/contract`, `/policies/privacy`; không có route trong `src/app`                                                                                                                                                                                                                                                                                                                                            | `needs-owner`               |
@@ -42,13 +42,14 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-15 | Tra lịch cả danh mục trong một yêu cầu               | `quick-booking.tsx` gửi một yêu cầu báo giá cho mỗi mẫu, server cho 20 lần mỗi phút (`security.ts:160`): danh mục trên 20 mẫu luôn báo quá nhanh, 6 mẫu thì lần tra thứ tư trong một phút bị chặn                                                                                                                                                                                                                                                      | `done`                      |
 | BL-16 | Danh mục không báo trống khi chưa tải xong           | `/products` hiện "0 trang phục" khi danh sách đang tải hoặc tải lỗi (QA vòng 3 của BL-02). `catalog-data.tsx:33-46` không xếp thứ tự các lần tải chồng nhau; vòng xoay chờ chưa theo chế độ giảm chuyển động. Trên `/availability`, phần đầu kết quả và nút "Đóng" chưa có kiểu, thiếu nhãn "Còn trống" (QA BL-15)                                                                                                                                     | `ready`                     |
 | BL-17 | Khách vãng lai dùng chung một hạn mức yêu cầu        | `security.ts:130-138`: khi `TRUST_PROXY_IP` không phải `true` (mặc định), mọi khách chưa đăng nhập có chung định danh `anonymous`. Cả cửa hàng cộng lại chỉ được 20 báo giá mỗi phút và 120 lần cho mỗi thao tác đọc. Bật biến này chỉ an toàn khi proxy đáng tin ghi đè `x-forwarded-for`, nên phụ thuộc nơi chạy ở BL-11                                                                                                                             | `needs-owner`               |
+| BL-18 | Test quyền cho từng thao tác Admin                   | Bỏ kiểm tra quyền trong `requirePermission` thì chỉ một test integration đỏ (ảnh Cloudinary), 14 test vẫn đạt. `rental-service.test.ts:372` chỉ thử thu hồi nhân viên; `auth-boundary.test.ts:47` chỉ thử hàm. Chưa có test nhân viên thiếu quyền gọi từng thao tác `admin.*`, nên gán sai quyền cho một thao tác có thể lọt                                                                                                                           | `ready`                     |
 | BL-20 | Admin xây lại, giai đoạn 1: đúng tồn và dễ chẩn đoán | Trên `ad0b32c`: `stock.ts:63` chỉ giữ tồn tới ngày trả đã hẹn nên đồ trả muộn vẫn báo trống; `order-workflow.ts:14` không có bước giặt/kiểm; `admin-orders.tsx:44` bỏ sót đơn đã xác nhận quá ngày lấy; `admin-availability.tsx:360` bắt đổi ngày đầu của khóa đã chạy; `admin-service.ts:113` tính cả đơn và khóa đã qua khi giảm số lượng; `mappers.ts:34` làm hỏng cả danh sách vì một sản phẩm; `handler.ts:166` không ghi log ở production        | `in-progress`               |
 
-Theo yêu cầu chủ shop ngày 22/12/2026, không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại. Ngày 22/12/2026 chủ shop nói "Bắt đầu" cho giai đoạn 1, nên giới hạn này được gỡ riêng cho phạm vi BL-20. Phần Admin ngoài BL-20 vẫn chưa sửa. BL-13 thuộc luồng xây lại Admin, giai đoạn 2. Trang hướng dẫn thuê và Góc feedback đang thiết kế lại ở luồng riêng.
+Theo yêu cầu chủ shop ngày 22/12/2026, không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại. Ngày 22/12/2026 chủ shop nói "Bắt đầu" cho giai đoạn 1, nên giới hạn này được gỡ riêng cho phạm vi BL-20. Phần Admin ngoài BL-20 vẫn chưa sửa. BL-13 thuộc luồng xây lại Admin, giai đoạn 2. Trang hướng dẫn thuê và Góc feedback đã thiết kế lại xong ở PR 5. Giai đoạn 2 gỡ miễn trừ `isFrozenAdmin` trong `tests/translations.test.mjs`.
 
-Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 6 (BL-02), PR 4 (BL-10), PR 5 (hướng dẫn thuê, Góc feedback), PR 7 (BL-15).
+Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15).
 
-Mã BL-18 và BL-19 được bỏ trống có chủ ý: một luồng khác đang thêm hạng mục cùng lúc, nên giai đoạn 1 dùng BL-20 để tránh trùng mã khi merge.
+Mã BL-19 được bỏ trống có chủ ý để tránh trùng mã giữa hai luồng làm song song.
 
 ### BL-01: tiêu chí nghiệm thu
 
@@ -121,6 +122,28 @@ Tiêu chí:
 
 Lưu ý gộp: PR 4 sửa dòng tùy chọn danh mục trong `quick-booking.tsx`, cùng `docs/` và file này; không đụng dòng đó. Test integration chưa chạy trong CI (BL-03), nên QA phải chạy tại chỗ và ghi kết quả.
 
+### BL-03: tiêu chí nghiệm thu
+
+Phạm vi: `.github/workflows/database.yml`, `scripts/integration-test.mjs`, một dòng chọn số kết nối ở `tests/integration/rental-service.test.ts:29`, `docs/setup.md`. Không đổi mã sản phẩm, khu Admin, route, contract, service, bảng hay migration. Quy tắc và UAT: `docs/setup.md`, mục "Test nghiệp vụ PostgreSQL trong CI".
+
+Quyết định:
+
+- **PostgreSQL có sẵn trên runner.** Script tự tạo cụm tạm, không nhận URL từ ngoài, nên không có đường chạm DB thật và không cần sửa cách khởi động. Image `ubuntu-26.04` của lượt CI 51122396412 có PostgreSQL 18.7. Ghim job ở `ubuntu-26.04` với `POSTGRES_BIN_DIR=/usr/lib/postgresql/18/bin`. Không dùng service `postgres:17`: script phải nhận thêm URL ngoài và DB đó đang dùng chung cho migration và smoke.
+- **Job `integration` riêng, song song với `verify`.** `verify` đang mất khoảng 100 giây. Job mới ước tính dưới 60 giây (cài đặt 18 giây, test 7 giây), nên không kéo dài thời gian chờ và lỗi hiện đúng tên.
+- **Job `render` chờ cả hai**, để không migrate DB chung từ commit có lỗi tồn kho hoặc quyền.
+- **Gỡ đường PGlite khỏi script này.** Bộ mô phỏng trả lẫn kết quả giữa các truy vấn, nên lỗi ở công cụ test và kết quả đạt cũng không đáng tin. Giữ hai gói PGlite vì `sql-models.test.ts` và `seed-products.test.mjs` dùng và đang đạt.
+
+Tiêu chí:
+
+- **AC1.** Job `integration` chạy `npm run test:integration` trên pull request và push vào `main`, không có `needs`, `if`, `continue-on-error` hay secret, có `timeout-minutes` tối đa 10. Trên CI của nhánh: 15 test đạt, 0 lỗi, 0 `skipped`, 0 `todo`; thời gian cả job được ghi trong bàn giao và không dài hơn `verify`.
+- **AC2.** Thiếu `POSTGRES_BIN_DIR`, hoặc biến trỏ tới thư mục không có PostgreSQL, thì lệnh thoát mã khác 0. Đặt `RENTAL_TEST_DB_ENGINE=pglite` mà không có `POSTGRES_BIN_DIR` cũng thoát mã khác 0 và không chạy test nào.
+- **AC3.** Trong bản sao tạm ngoài repo, sửa hỏng từng quy tắc rồi chạy lại, mỗi lần lệnh phải thoát mã khác 0: (a) `stock.ts` không tính đơn `confirmed`; (b) `stock.ts` tính cả đơn `pending`; (c) `requirePermission` bỏ kiểm tra quyền. Bản không sửa thoát mã 0. QA ghi tên test đỏ. Không đẩy bản hỏng lên GitHub.
+- **AC4.** Job `render` có `needs: [verify, integration]`; điều kiện chạy thủ công trên `main`, environment và các bước giữ nguyên. Các bước của `verify` giữ nguyên.
+- **AC5.** Không còn `RENTAL_TEST_DB_ENGINE` trong `scripts/`, `tests/` và phần hướng dẫn chạy của `docs/setup.md` (chỉ mục quy tắc BL-03 được nhắc để nói đã gỡ). Test vẫn đạt với 8 kết nối. `package.json` và lockfile không đổi.
+- **AC6.** `format:check`, `lint`, `npm test`, `test:server`, `build`, `test:smoke` đạt.
+
+Giới hạn: `main` chưa bật branch protection (GitHub API trả `protected: false`). CI đỏ chặn merge theo quy trình `cicd.md`, GitHub chưa tự chặn. Luồng xây lại Admin phải lấy `main` có job này trước khi merge; nếu quy tắc giữ tồn được chủ shop đổi, luồng đó sửa quy tắc trong `docs/feature.md` và test cùng lúc, không nới test để qua cổng.
+
 ### BL-20: tiêu chí nghiệm thu
 
 Quy tắc, nguồn quyết định và UAT: `docs/feature.md`, mục "Admin xây lại, giai đoạn 1". Thứ tự migration: `docs/setup.md`, mục "Đưa trạng thái giặt/kiểm đồ lên bản chạy thật".
@@ -177,3 +200,4 @@ Câu hỏi cho chủ shop, không chặn phần code:
 6. Xác nhận Vercel có phải nơi chạy chính thức và có tự triển khai từ `main` không; tên miền, PostgreSQL vận hành, kho ảnh và người giữ secret (BL-11).
 7. Sản phẩm thật: tên, ảnh, số lượng, số đo.
 8. Có cần quên hoặc đổi mật khẩu trước khi mở bán không (BL-12).
+9. Có bật bắt buộc CI xanh (`verify`, `integration`) trước khi merge vào `main` trong cài đặt GitHub không (BL-03, không chặn hạng mục).
