@@ -12,7 +12,7 @@ Trong `.store-cat`, chỉ dòng phụ trên tiêu đề chính và tiêu đề p
 
 Bố cục danh sách `/products` dùng `.store-cat` trong `src/app/styles/products.css`. Cụm standee dùng ảnh Soleil, Luna và Muse trong `public/images/` với đường cắt SVG theo dáng người mẫu. Mỗi ảnh xoay quanh tâm đáy riêng. CSS đặt hai ảnh ngoài lệch khỏi trục giữa. Trên desktop có chuột, `.store-cat-standees` là vùng hover chung cho ảnh và họa tiết SVG. SVG nền tạo chấm và tia trang trí. Khi đổi ảnh cần điều chỉnh đường cắt. Bóng thẻ được giới hạn ở `.store-cat .store-product-card`. Bản thử nghiệm dùng một bộ điều khiển trong `.store-cat-sidebar` cho cả hai kích thước màn hình. Các nhóm luôn mở cùng nhau và dùng chung luồng cuộn của trang. Chỉ trang danh sách gắn `.store-cat-collection`. Các trang khác giữ nguyên kiểu mặc định của Catalog, QuickBooking và ProductCard.
 
-Menu chính và menu mở rộng dùng chung danh sách điều hướng trong `site-header.tsx`, gồm `/products` và `/accessories`. Nhãn dùng khóa tiếng Anh trong `src/lib/translations/vi.json`. Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng. `src/components/layout/site-header.tsx` chứa biểu tượng Tài khoản và Giỏ thuê dùng chung, còn thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
+Menu chính và menu mở rộng dùng chung danh sách điều hướng trong `site-header.tsx`, trong đó `/products` chứa cả trang phục và phụ kiện. Nhãn dùng khóa tiếng Anh trong `src/lib/translations/vi.json`. Banner dùng ba ảnh cục bộ. Header và footer khu khách dùng màu riêng. `src/components/layout/site-header.tsx` chứa biểu tượng Tài khoản và Giỏ thuê dùng chung, còn thanh điều hướng cá nhân dựa trên phiên khách của ứng dụng.
 
 CSS trang chủ dùng `src/assets/background_main.jpg` làm nền giấy chung và đặt các lớp màu nhẹ lên từng phần liền nhau trong phạm vi tuyến `/`. Header khu khách ghép biểu trưng từ `src/assets/logo_main.png` với tên và slogan. `src/app/styles/theme.css` định kiểu cụm này, nền hồng nhạt của header, nền đỏ đô đậm của footer, và màu đỏ đô chính `#660000` của khu khách.
 
@@ -60,6 +60,7 @@ Khu khách ở `src/app/(store)` (dấu ngoặc là nhóm thư mục, **không**
 
 - Next.js App Router, React, TypeScript strict, Tailwind 4; route mặc định là Server Component, tương tác mới dùng Client Component.
 - API contract và response validation nằm ở `src/lib/api`; service chỉ trả trường công khai qua mapper, không xuất thẳng model Prisma.
+- Lỗi bắt được trong giao diện khách và trong `useApiAction` (dùng chung với Admin) đi qua `errorText` ở `src/lib/language.ts` trước khi hiện. Hàm này chỉ hiện câu có khóa trong `src/lib/translations/vi.json`, kể cả câu viết sẵn bằng tiếng Việt; câu khác thành câu chung. `tests/translations.test.mjs` quét source và báo đỏ khi thiếu khóa, câu ghép động chưa khai báo (kể cả trong `notify` và các hàm `set…Error/Notice/Message`) hoặc giao diện hiện thẳng nội dung lỗi bắt được. Câu nội bộ được miễn nằm trong `exemptions` của test đó. Khu Admin tạm giữ nguyên cho tới khi xây lại: `admin-data.tsx` và `admin-availability.tsx` vẫn hiện thẳng câu lỗi khi đọc dữ liệu, nên test bỏ qua kiểm tra này ở `src/components/admin` và `src/app/admin`, nhưng vẫn báo khi thiếu bản dịch.
 - PostgreSQL lưu dữ liệu thật; Prisma schema cùng migration là nguồn cấu trúc. Giao dịch thay đổi dùng kiểm quyền, version, idempotency, audit và transaction để hạn chế ghi trùng hoặc ghi nửa chừng.
 - Không có biến thể size/SKU. Size là lời tư vấn trong ghi chú. Đơn khách gửi là `pending`; kho chỉ được giữ sau khi staff xác nhận. Thanh toán diễn ra ngoài app; app không có màn hình hay API ghi sổ thanh toán trong phạm vi hiện tại.
 - Theme dùng token màu ở `src/app/globals.css`: nền trắng, điểm nhấn sakura pastel và chữ có tương phản đủ đọc. Giao diện hiện chỉ dùng tiếng Việt, không lưu lựa chọn ngôn ngữ trên thiết bị.
@@ -129,7 +130,7 @@ Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh 
 
 `/rental-guide` lấy sáu bước từ `rentalSteps` trong `home-rental-policy.tsx` và câu hỏi từ `rental-faq.tsx`, nên sửa ở đó sẽ đổi cả trang chủ. Các mốc thời gian nằm trong `keyTerms` của trang. Kiểu dáng ở `src/app/styles/guide.css`.
 
-`/feedback` đọc đánh giá đã duyệt trong `published-reviews.tsx` rồi truyền cùng nội dung của `src/lib/feedback-wall.ts` vào `feedback-wall.tsx`. File `feedback-wall.ts` liệt kê ảnh trong `src/assets/feedback/anh` và `src/assets/feedback/tin-nhan` khi build. Kiểu dáng ở `src/app/styles/feedback.css`.
+`/feedback` đọc đánh giá đã duyệt qua `src/server/rental/published-reviews.ts`. `published-reviews.tsx` truyền kết quả cùng nội dung của `src/lib/feedback-wall.ts` vào `feedback-wall.tsx`. File `feedback-wall.ts` liệt kê ảnh trong `src/assets/feedback/anh` và `src/assets/feedback/tin-nhan` khi build. Kiểu dáng ở `src/app/styles/feedback.css`.
 
 ## Nguồn thiết kế và phạm vi token
 

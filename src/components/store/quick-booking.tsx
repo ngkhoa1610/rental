@@ -26,10 +26,11 @@ export function QuickBooking({
   variant?: "default" | "bar";
 }) {
   const { t } = useLanguage();
-  const { products } = useCatalogData();
+  const { products, ready, error: listError } = useCatalogData();
   const { api, draft, setDraft } = useRentalApi();
-  const { busy, error, run } = useApiAction();
+  const { busy, error, run, clearError } = useApiAction();
   const [category, setCategory] = useState("");
+  const [listNeeded, setListNeeded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [checked, setChecked] = useState<{
     key: string;
@@ -48,6 +49,10 @@ export function QuickBooking({
     !busy && !error && checked?.key === key ? checked.results : null;
   const availableResults =
     result?.filter((r) => r.status === "available") ?? [];
+  const incomplete = result?.some((r) => r.status === "error") ?? false;
+  const listLoading = !ready && !listError;
+  // Follows the list, so the message goes away once the list has loaded.
+  const shownError = error || (listNeeded && listError);
   const dayCount = getRentalDayCount(draft.pickupDate, draft.returnDate);
   const isBar = variant === "bar";
 
@@ -96,15 +101,23 @@ export function QuickBooking({
       >
         <form
           aria-label={t("Check available dates")}
-          aria-busy={busy}
+          aria-busy={busy || listLoading}
           onSubmit={(e) => {
             e.preventDefault();
+            if (busy || listLoading) return;
+            setListNeeded(!ready);
+            if (!ready) {
+              clearError();
+              setChecked(null);
+              return;
+            }
             void run(async () => {
               const invalid = rentalDateError(draft);
               if (invalid) throw new Error(invalid);
               const items = products.filter(
                 (p) => !category || p.category === category,
               );
+              let failed = 0;
               const results = await Promise.all(
                 items.map(async (product): Promise<Result> => {
                   try {
@@ -115,16 +128,23 @@ export function QuickBooking({
                     });
                     return { product, status: "available" };
                   } catch (failure) {
+                    // UNAVAILABLE also covers rate limits and outages; only 409 is sold out.
                     if (
                       failure instanceof ApiError &&
-                      failure.code === "UNAVAILABLE"
+                      failure.code === "UNAVAILABLE" &&
+                      failure.status === 409
                     )
                       return { product, status: "unavailable" };
                     if (
                       failure instanceof ApiError &&
-                      failure.code === "POLICY_REQUIRED"
+                      (failure.code === "POLICY_REQUIRED" ||
+                        failure.status === 429 ||
+                        failure.status === 503)
                     )
                       throw failure;
+                    failed += 1;
+                    // Nothing was checked, so a count of available products would be false.
+                    if (failed === items.length) throw failure;
                     return { product, status: "error" };
                   }
                 }),
@@ -152,7 +172,7 @@ export function QuickBooking({
               onChange={(e) => setCategory(e.target.value)}
             >
               <option value="">{t("All categories")}</option>
-              {[...categories, "Accessories"].map((value) => (
+              {categories.map((value) => (
                 <option key={value} value={value}>
                   {t(value)}
                 </option>
@@ -163,15 +183,15 @@ export function QuickBooking({
           <Button
             type="submit"
             className={`home-cta ${isBar ? "store-bar-submit" : ""}`}
-            disabled={busy}
+            disabled={busy || listLoading}
           >
-            {busy ? (
+            {busy || listLoading ? (
               <>
                 <Loader2
                   className="mr-2 size-4 animate-spin"
                   aria-hidden="true"
                 />
-                {t("Checking dates…")}
+                {t(busy ? "Checking dates…" : "Loading…")}
               </>
             ) : (
               t("Check availability")
@@ -194,9 +214,9 @@ export function QuickBooking({
         </p>
       )}
 
-      {error && (
+      {shownError && (
         <p role="alert" className="store-api-error mt-3">
-          {t(error)}
+          {t(shownError)}
         </p>
       )}
 
@@ -207,11 +227,15 @@ export function QuickBooking({
               <p className="store-overline">
                 {labelText("Availability results", "Kết quả tra lịch")}
               </p>
-              <p role="status" className="store-quick-results-title">
-                {t("{count} looks available for your dates", {
-                  count: availableResults.length,
-                })}
-              </p>
+              {(availableResults.length > 0 || !incomplete) && (
+                <p role="status" className="store-quick-results-title">
+                  {result.length
+                    ? t("{count} looks available for your dates", {
+                        count: availableResults.length,
+                      })
+                    : t("No looks match just yet.")}
+                </p>
+              )}
             </div>
             <button
               type="button"
@@ -223,18 +247,21 @@ export function QuickBooking({
             </button>
           </div>
 
-          {result.some((r) => r.status === "error") && (
+          {incomplete && (
             <p role="alert" className="store-api-error mb-4">
               {t("Some dates could not be checked. Try again before booking.")}
             </p>
           )}
 
           {!availableResults.length ? (
-            <p className="store-api-hint">
-              {t(
-                "Try different dates or another category. No item is reserved yet.",
-              )}
-            </p>
+            result.length > 0 &&
+            !incomplete && (
+              <p className="store-api-hint">
+                {t(
+                  "Try different dates or another category. No item is reserved yet.",
+                )}
+              </p>
+            )
           ) : (
             <div className="store-product-grid">
               {availableResults.map(({ product }) => (

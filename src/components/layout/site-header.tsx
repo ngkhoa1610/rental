@@ -7,7 +7,6 @@ import Link from "next/link";
 import {
   CalendarDays,
   ChevronRight,
-  Handbag,
   House,
   Menu,
   MessageSquare,
@@ -33,7 +32,6 @@ import { useRentalApi } from "@/components/store/api-provider";
 const navigation = [
   { label: "Home", href: "/", icon: House },
   { label: "Rent clothing", href: "/products", icon: Shirt },
-  { label: "Rent accessories", href: "/accessories", icon: Handbag },
   { label: "Check available dates", href: "/availability", icon: CalendarDays },
   { label: "Size & rental guide", href: "/rental-guide", icon: Ruler },
   { label: "Feedback", href: "/feedback", icon: MessageSquare },

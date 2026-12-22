@@ -66,30 +66,3 @@
     @apply text-[14px] text-muted-foreground leading-[1.8];
   }
 }
-@utility store-accessory-grid {
-  @apply grid grid-cols-3 gap-[20px] mb-[20px];
-  & article {
-    @apply rounded-[20px];
-    border: 1px solid var(--border);
-    background: var(--card);
-    @apply p-[24px];
-  }
-  & article > div {
-    @apply grid place-items-center min-h-[170px];
-    background: var(--secondary);
-    @apply rounded-[12px] mb-[20px];
-  }
-  & article > div > svg {
-    @apply w-[64px] h-[64px] text-primary stroke-1;
-  }
-  & h2 {
-    @apply font-semibold text-[22px];
-  }
-  & p {
-    @apply text-muted-foreground text-[13px];
-    margin-block: 12px 22px;
-  }
-  @media (max-width: 767px) {
-    @apply grid-cols-[1fr];
-  }
-}
