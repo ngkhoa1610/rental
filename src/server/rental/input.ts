@@ -65,6 +65,7 @@ export const inputSchemas = {
     productSlug: slug,
     month,
   }),
+  "availability.check": z.strictObject(dates),
   "availability.quote": z.strictObject({
     ...dates,
     items: z

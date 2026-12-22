@@ -50,6 +50,11 @@ export interface AvailabilityMonth {
   checkedAt: string;
   days: { date: string; available: number }[];
 }
+/** Units left in the whole range, for every published product. */
+export interface AvailabilityCheck extends RentalDates {
+  checkedAt: string;
+  items: { productSlug: string; available: number }[];
+}
 export interface Quote extends RentalDates {
   id: string;
   expiresAt: string;
@@ -123,6 +128,7 @@ export interface ApiOperations {
     { productSlug: string; month: string },
     AvailabilityMonth
   >;
+  "availability.check": Operation<RentalDates, AvailabilityCheck>;
   "availability.quote": Operation<RentalDates & { items: RentalItem[] }, Quote>;
   "orders.create": Operation<
     Mutation & { quoteId: string; notes: string },

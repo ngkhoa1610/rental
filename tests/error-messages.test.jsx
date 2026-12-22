@@ -8,6 +8,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { dress, set } from "./catalog-view-fixture.mjs";
@@ -177,16 +178,28 @@ for (const [name, respond, expected] of quoteFailures)
 
 const CatalogReady = () => useCatalogData().ready && <p>catalog ready</p>;
 
-/** Checks two products; each quote request takes the next response. */
-async function quickCheck(responses) {
+const checkPath = `/api/v1/availability/check?pickupDate=${dates.pickupDate}&returnDate=${dates.returnDate}`;
+const isProductList = (path) => path.endsWith("/products");
+const checked = (items, answered = dates) =>
+  json({
+    data: { ...answered, checkedAt: "2099-01-01T00:00:00.000Z", items },
+  });
+const units = (product, available) => ({
+  productSlug: product.slug,
+  available,
+});
+
+/** Checks the listed products with one request and returns every request sent. */
+async function quickCheck(respond, products = [dress, set]) {
   const user = userEvent.setup();
+  const requests = [];
   render(
     <ApiProvider
-      runtime={httpRuntime((path) =>
-        path.endsWith("/quotes")
-          ? responses.shift()()
-          : json({ data: [dress, set] }),
-      )}
+      runtime={httpRuntime((path) => {
+        if (isProductList(path)) return json({ data: products });
+        requests.push(path);
+        return respond();
+      })}
     >
       <CatalogDataProvider>
         <CatalogReady />
@@ -204,16 +217,18 @@ async function quickCheck(responses) {
     target: { value: dates.returnDate },
   });
   await user.click(screen.getByRole("button", { name: "Kiểm tra lịch thuê" }));
-  await waitFor(() => assert.equal(responses.length, 0));
+  await waitFor(() => assert.deepEqual(requests, [checkPath]));
+  return requests;
 }
 function quickDatesKept() {
   assert.equal(screen.getByLabelText("Ngày nhận").value, dates.pickupDate);
   assert.equal(screen.getByLabelText("Ngày trả").value, dates.returnDate);
 }
-const [, soldOut] = quoteFailures[0];
 
-test("quick check counts only a 409 as sold out", async () => {
-  await quickCheck([soldOut, soldOut]);
+const soldOut = () => checked([units(dress, 0), units(set, 0)]);
+
+test("quick check counts products without free units as sold out", async () => {
+  await quickCheck(soldOut);
   await screen.findByText("0 mẫu còn trống theo ngày đã chọn");
   assert.equal(screen.queryByRole("alert"), null);
   quickDatesKept();
@@ -238,8 +253,9 @@ for (const [name, respond, expected] of [
   ],
 ])
   test(`quick check shows a ${name} as an error, not as sold out`, async () => {
-    await quickCheck([soldOut, respond]);
+    await quickCheck(respond);
     await alertText(expected);
+    assert.equal(screen.getAllByRole("alert").length, 1);
     assert.doesNotMatch(document.body.textContent, /còn trống|PRIVATE/);
     quickDatesKept();
   });
@@ -249,12 +265,21 @@ const offline = () => {
   throw new TypeError("Failed to fetch");
 };
 
-test("quick check shows only the error when no product could be checked", async () => {
+const malformed =
+  "Dịch vụ trả về dữ liệu chưa đúng định dạng. Vui lòng thử lại sau.";
+
+test("quick check shows only the error when the check failed", async () => {
   for (const [respond, expected] of [
     [serverError, general],
     [offline, "Không thể kết nối dịch vụ. Vui lòng kiểm tra mạng và thử lại."],
+    [() => checked([units(dress, -1), units(set, 1)]), malformed],
+    [() => checked([units(dress, 1), units(dress, 1)]), malformed],
+    [
+      () => checked([units(dress, 1)], { ...dates, returnDate: "2099-02-04" }),
+      malformed,
+    ],
   ]) {
-    await quickCheck([respond, respond]);
+    await quickCheck(respond);
     await alertText(expected);
     assert.equal(screen.getAllByRole("alert").length, 1);
     assert.doesNotMatch(
@@ -268,21 +293,8 @@ test("quick check shows only the error when no product could be checked", async 
 
 const partial =
   "Một số mẫu chưa kiểm tra được lịch. Vui lòng thử lại trước khi đặt.";
-const quoted = () =>
-  json({
-    data: {
-      ...dates,
-      id: "quote-1",
-      lines: [line],
-      total: 280000,
-      currency: "VND",
-      policyLabel: "Test policy",
-      expiresAt: "2099-02-01T10:00:00.000Z",
-    },
-  });
-
 test("quick check does not say 0 when some products could not be checked", async () => {
-  await quickCheck([soldOut, serverError]);
+  await quickCheck(() => checked([units(dress, 0)]));
   await alertText(partial);
   assert.equal(screen.getAllByRole("alert").length, 1);
   assert.doesNotMatch(document.body.textContent, /còn trống|Thử ngày khác/);
@@ -290,32 +302,82 @@ test("quick check does not say 0 when some products could not be checked", async
 });
 
 test("quick check keeps the count of products confirmed free in a partial result", async () => {
-  await quickCheck([quoted, serverError]);
+  await quickCheck(() => checked([units(dress, 2)]));
   await screen.findByText("1 mẫu còn trống theo ngày đã chọn");
   await alertText(partial);
 });
 
+test("quick check shows no count when no listed product was checked", async () => {
+  await quickCheck(() => checked([]));
+  await alertText(partial);
+  assert.equal(screen.getAllByRole("alert").length, 1);
+  assert.doesNotMatch(document.body.textContent, /còn trống|Thử ngày khác/);
+  quickDatesKept();
+});
+
+test("a rental form opened from the results still reports a missing pricing policy", async () => {
+  const user = userEvent.setup();
+  const answers = [() => checked([units(dress, 1)]), quoteFailures[1][1]];
+  await quickCheck(() => answers.shift()(), [dress]);
+  await screen.findByText("1 mẫu còn trống theo ngày đã chọn");
+  await user.click(screen.getByRole("button", { name: "Gửi yêu cầu thuê" }));
+  const drawer = await screen.findByRole("dialog");
+  await user.click(
+    within(drawer).getByRole("button", { name: "Kiểm tra lịch thuê" }),
+  );
+  await alertText(quoteFailures[1][2]);
+  assert.equal(answers.length, 0);
+});
+
 test("quick check says a category without products has no match, not sold out", async () => {
   const user = userEvent.setup();
-  await quickCheck([soldOut, soldOut]);
+  const requests = await quickCheck(soldOut);
   await screen.findByText("0 mẫu còn trống theo ngày đã chọn");
   await user.selectOptions(screen.getByRole("combobox"), "Accessories");
   await user.click(screen.getByRole("button", { name: "Kiểm tra lịch thuê" }));
   await screen.findByText("Chưa tìm thấy món phù hợp.");
+  assert.equal(requests.length, 1);
   assert.equal(screen.queryByRole("alert"), null);
   assert.doesNotMatch(document.body.textContent, /còn trống|Thử ngày khác/);
   quickDatesKept();
 });
 
+test("quick check covers more than 20 products with one request per check", async () => {
+  const user = userEvent.setup();
+  const many = Array.from({ length: 24 }, (_, index) => ({
+    ...(index % 2 ? set : dress),
+    slug: `look-${index}`,
+    name: `Look ${index}`,
+  }));
+  // Looks 0-4 are free: three dresses and two sets.
+  const requests = await quickCheck(
+    () => checked(many.map((look, index) => units(look, index < 5 ? 1 : 0))),
+    many,
+  );
+  const cards = () =>
+    [...document.querySelectorAll(".store-quick-result-item h2")].map(
+      (heading) => heading.textContent,
+    );
+  await screen.findByText("5 mẫu còn trống theo ngày đã chọn");
+  assert.deepEqual(
+    cards(),
+    many.slice(0, 5).map(({ name }) => name),
+  );
+  await waitFor(() =>
+    assert.ok(document.activeElement.matches(".store-quick-results")),
+  );
+  await user.selectOptions(screen.getByRole("combobox"), dress.category);
+  await user.click(screen.getByRole("button", { name: "Kiểm tra lịch thuê" }));
+  await screen.findByText("3 mẫu còn trống theo ngày đã chọn");
+  assert.deepEqual(cards(), ["Look 0", "Look 2", "Look 4"]);
+  assert.deepEqual(requests, [checkPath, checkPath]);
+});
+
 /** Shows the form while the test controls each product list response. */
-function quickForm(list, quotes = []) {
+function quickForm(list, check = () => assert.fail("Unexpected check")) {
   render(
     <ApiProvider
-      runtime={httpRuntime((path) =>
-        path.endsWith("/quotes")
-          ? (quotes.shift() ?? (() => assert.fail("Unexpected quote")))()
-          : list(),
-      )}
+      runtime={httpRuntime((path) => (isProductList(path) ? list() : check()))}
     >
       <CatalogDataProvider>
         <SelectionProvider>
@@ -359,7 +421,10 @@ test("quick check shows the product list error and works after it reloads", asyn
     () => failure(503, "UNAVAILABLE", "PRIVATE"),
     () => json({ data: [dress] }),
   ];
-  quickForm(() => lists.shift()(), [quoted]);
+  quickForm(
+    () => lists.shift()(),
+    () => checked([units(dress, 1)]),
+  );
   const button = await screen.findByRole("button", {
     name: "Kiểm tra lịch thuê",
   });

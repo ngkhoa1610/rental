@@ -120,3 +120,47 @@ test("HTTP validates response shapes, maps service errors, missing CSRF, network
     errorCode("TIMEOUT"),
   );
 });
+
+test("HTTP adapter sends dates only and rejects malformed availability checks", async () => {
+  const dates = { pickupDate: "2030-02-01", returnDate: "2030-02-03" };
+  const item = { productSlug: "muse-dress", available: 1 };
+  const valid = {
+    ...dates,
+    checkedAt: "2030-01-01T00:00:00.000Z",
+    items: [item, { productSlug: "luna-set", available: 0 }],
+  };
+  let data = valid;
+  const urls = [];
+  const api = createHttpApi({
+    getCsrfToken: () => null,
+    fetcher: async (url, init) => {
+      urls.push(`${init.method} ${url}`);
+      return Response.json({ data });
+    },
+  });
+  assert.deepEqual(await api.call("availability.check", dates), valid);
+  assert.deepEqual(urls, [
+    "GET /api/v1/availability/check?pickupDate=2030-02-01&returnDate=2030-02-03",
+  ]);
+  for (const change of [
+    { pickupDate: undefined },
+    { returnDate: undefined },
+    { checkedAt: undefined },
+    { checkedAt: "not a time" },
+    { items: undefined },
+    { items: [null] },
+    { items: [{ available: 1 }] },
+    { items: [{ productSlug: "muse-dress" }] },
+    { items: [{ ...item, available: -1 }] },
+    { items: [{ ...item, available: 0.5 }] },
+    { items: [{ ...item, available: "1" }] },
+    { items: [item, item] },
+  ]) {
+    data = { ...valid, ...change };
+    await assert.rejects(
+      api.call("availability.check", dates),
+      errorCode("INVALID_RESPONSE"),
+      JSON.stringify(change),
+    );
+  }
+});
