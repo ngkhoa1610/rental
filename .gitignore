@@ -211,3 +211,6 @@ _netrc
 *.jks
 *.keystore
 /rental-store.zip
+
+# Personal Claude Code settings
+.claude/settings.local.json

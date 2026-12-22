@@ -21,6 +21,12 @@ Before making changes, read `docs/structure.md`, `docs/feature.md`, and `docs/se
 
 **Current Admin decision:** retain the admin UI and API. Milestone 1 covers dashboard, orders, product cover, and inventory availability. Milestone 2 covers product albums, customer lookup, feedback moderation, and staff permissions. The app uses email/password authentication, and StaffProfile owns staff permissions. Authentication changes require separate scope. Prisma and PostgreSQL remain the persistence layer.
 
+## Agent plugins
+
+- Claude Code loads two plugins declared in `.claude/settings.json`: ECC (`ecc@ecc`) and pstack (`pstack@pstack-claude`). The rules in this file and the user's request take precedence over any plugin skill, hook, or routing instruction.
+- Use pstack as the default workflow (`/pstack:poteto-mode`). Use an ECC skill (`/ecc:<name>`) when it covers a specific gap, such as accessibility, end-to-end tests, or security review. Do not run two workflows for the same task.
+- ECC hooks run with the `minimal` profile. Do not copy ECC or pstack files into the repository, and do not install either one a second time by another method.
+
 ## Environment
 - Windows + PowerShell: use `npm.cmd` and `node node_modules/<tool>/...`; do not assume `sed`/`grep` or a working Git shell inside the sandbox.
 - Read the relevant installed Next.js guide in `node_modules/next/dist/docs/` before changing framework code. Check deprecation notices for the project's installed version.
