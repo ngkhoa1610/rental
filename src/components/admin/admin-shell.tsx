@@ -1,18 +1,40 @@
 "use client";
-import { AuthSignIn } from "@/components/store/auth-sign-in";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { adminNavigation, can } from "@/lib/access";
 import { Button } from "@/components/ui/button";
-import { useApiAction, useRentalApi } from "@/components/store/api-provider";
+import { useApiAction } from "@/components/api-actions";
 import { useLanguage } from "@/components/store/language-provider";
+import { useAdmin } from "./admin-provider";
+import { AdminSignIn } from "./admin-sign-in";
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { t } = useLanguage();
-  const { api, session, ready, sessionError, refreshSession } = useRentalApi();
+  const router = useRouter();
+  const {
+    session,
+    owner,
+    ready,
+    sessionError,
+    refreshSession,
+    signOut,
+    confirmLeave,
+  } = useAdmin();
   const { busy, error, run } = useApiAction();
   const item = adminNavigation.find((item) => item.href === path);
-  const allowed = can(session.profile, item?.permission);
+  const signingIn = path === "/admin/login";
+  const ownerId = owner?.id ?? null;
+  const shownFor = useRef<string | null>(undefined);
+  useEffect(() => {
+    if (!ready) return;
+    const before = shownFor.current;
+    shownFor.current = ownerId;
+    if (before === undefined || before === ownerId || !ownerId) return;
+    // The server checked this page for someone else, or for nobody.
+    if (signingIn) router.replace("/admin");
+    else router.refresh();
+  }, [ownerId, ready, router, signingIn]);
   return (
     <div className="admin-workspace">
       <a className="home-skip" href="#admin-main">
@@ -32,6 +54,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   aria-current={path === item.href ? "page" : undefined}
+                  onNavigate={(event) => {
+                    if (!confirmLeave()) event.preventDefault();
+                  }}
                 >
                   {t(item.label)}
                 </Link>
@@ -44,12 +69,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <Button
                 variant="outline"
                 disabled={busy}
-                onClick={() =>
-                  void run(async () => {
-                    await api.call("session.logout", undefined);
-                    await refreshSession();
-                  })
-                }
+                onClick={() => {
+                  if (confirmLeave()) void run(signOut);
+                }}
               >
                 {t("Sign out")}
               </Button>
@@ -76,35 +98,58 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         )}
-        {!ready ? (
-          <p role="status">{t("Loading account…")}</p>
-        ) : !session.profile ? (
+        {!ready && <p role="status">{t("Loading account…")}</p>}
+        {ready && !session.profile && (signingIn || owner || !sessionError) && (
           <section className="admin-panel">
             <h2>{t("Admin sign in")}</h2>
-            <p>{t("A separate staff session is required.")}</p>
-            {path !== "/admin/login" ? (
-              <Link className="store-text-link" href="/admin/login">
-                {t("Admin sign in")}
-              </Link>
-            ) : (
-              <AuthSignIn scope="admin" />
-            )}
-          </section>
-        ) : path === "/admin/login" ? (
-          <Link className="store-text-link" href="/admin">
-            {t("Open overview")}
-          </Link>
-        ) : allowed ? (
-          <div className="grid gap-[20px]" key={session.profile.id}>
-            {children}
-          </div>
-        ) : (
-          <section role="alert" className="admin-panel">
-            <h2>{t("Access denied")}</h2>
-            <p>{t("Your account cannot perform this action.")}</p>
+            <p>
+              {owner
+                ? "Phiên đăng nhập đã hết hạn. Đăng nhập lại bằng cùng tài khoản để tiếp tục phần đang làm."
+                : t("A separate staff session is required.")}
+            </p>
+            <AdminSignIn />
           </section>
         )}
+        {owner &&
+          (signingIn ? (
+            session.profile && (
+              <Link className="store-text-link" href="/admin">
+                {t("Open overview")}
+              </Link>
+            )
+          ) : (
+            <div
+              className="grid gap-[20px] [&[hidden]]:hidden"
+              key={owner.id}
+              hidden={!session.profile}
+              inert={!session.profile}
+            >
+              {can(owner, item?.permission) ? children : <AdminDenied />}
+            </div>
+          ))}
       </main>
     </div>
+  );
+}
+
+export function AdminDenied() {
+  const { t } = useLanguage();
+  return (
+    <section role="alert" className="admin-panel">
+      <h2>{t("Access denied")}</h2>
+      <p>{t("Your account cannot perform this action.")}</p>
+    </section>
+  );
+}
+
+/** The server could not check who is asking, so it shows no page content. */
+export function AdminUnavailable() {
+  const { t } = useLanguage();
+  const router = useRouter();
+  return (
+    <section role="alert" className="admin-panel">
+      <p>{t("The service is temporarily unavailable. Please retry.")}</p>
+      <Button onClick={() => router.refresh()}>{t("Try again")}</Button>
+    </section>
   );
 }

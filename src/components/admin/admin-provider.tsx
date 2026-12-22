@@ -1,0 +1,215 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  ApiError,
+  type Input,
+  type OperationName,
+  type Output,
+  type Profile,
+  type RentalApi,
+  type Session,
+} from "@/lib/api/contracts";
+import { ActionNotice } from "@/components/action-notice";
+import { useLanguage } from "@/components/store/language-provider";
+import { actionSuccess } from "@/lib/action-feedback";
+import { createHttpApi } from "@/lib/api/http";
+import { errorText } from "@/lib/language";
+
+function createRuntime() {
+  let csrf: string | null = null;
+  return {
+    api: createHttpApi({ scope: "admin", getCsrfToken: () => csrf }),
+    setCsrf: (value: string | null) => {
+      csrf = value;
+    },
+  };
+}
+type Runtime = ReturnType<typeof createRuntime>;
+const signedOut: Session = { profile: null, csrfToken: null };
+
+interface AdminContextValue {
+  api: RentalApi;
+  session: Session;
+  /**
+   * Whose work is on screen. It outlives an expired session, so the same account can
+   * sign in again and continue; another account or signing out drops the work.
+   */
+  owner: Profile | null;
+  ready: boolean;
+  sessionError: string;
+  refreshSession: (requireProfile?: boolean) => Promise<boolean>;
+  signOut: () => Promise<void>;
+  notify: (message: string) => void;
+  setUnsaved: (value: boolean) => void;
+  /** True when nothing is unsaved, or staff agree to lose it. */
+  confirmLeave: () => boolean;
+}
+const AdminContext = createContext<AdminContextValue | null>(null);
+
+/** Staff session and notices, separate from everything the customer area loads. */
+export function AdminProvider({
+  children,
+  runtime: supplied,
+}: {
+  children: ReactNode;
+  runtime?: Runtime;
+}) {
+  const { t } = useLanguage();
+  const [runtime] = useState(() => supplied ?? createRuntime());
+  const [notice, setNotice] = useState({ message: "", sequence: 0 });
+  const [session, setSession] = useState<Session>(signedOut);
+  const [owner, setOwner] = useState<Profile | null>(null);
+  const [ready, setReady] = useState(false);
+  const [sessionError, setSessionError] = useState("");
+  const loadVersion = useRef(0);
+  const unsaved = useRef(false);
+
+  const notify = useCallback(
+    (message: string) =>
+      setNotice((previous) => ({ message, sequence: previous.sequence + 1 })),
+    [],
+  );
+  const endSession = useCallback(() => {
+    loadVersion.current += 1; // An answer still on its way is about the old session.
+    runtime.setCsrf(null);
+    setSession(signedOut);
+  }, [runtime]);
+  const refreshSession = useCallback(
+    async (requireProfile = false) => {
+      const version = ++loadVersion.current;
+      try {
+        const value = await runtime.api.call("session.get", undefined);
+        if (version !== loadVersion.current) return false;
+        runtime.setCsrf(value.csrfToken);
+        setSession(value);
+        if (value.profile) setOwner(value.profile);
+        setSessionError("");
+        return !requireProfile || Boolean(value.profile);
+      } catch (error) {
+        if (version !== loadVersion.current) return false;
+        // Only the server can end a session. A failed check changes nothing on screen.
+        if (error instanceof ApiError && error.code === "UNAUTHENTICATED")
+          endSession();
+        else setSessionError(errorText(error));
+        return false;
+      } finally {
+        setReady(true);
+      }
+    },
+    [endSession, runtime],
+  );
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void refreshSession();
+    });
+    const onFocus = () => void refreshSession();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      active = false;
+      loadVersion.current += 1;
+    };
+  }, [refreshSession]);
+
+  const [api] = useState<RentalApi>(() => ({
+    async call<K extends OperationName>(
+      operation: K,
+      input: Input<K>,
+      options?: { signal?: AbortSignal },
+    ): Promise<Output<K>> {
+      const message = actionSuccess[operation];
+      if (message) notify("");
+      try {
+        const value = await runtime.api.call(operation, input, options);
+        if (message) notify(message);
+        return value;
+      } catch (error) {
+        if (error instanceof ApiError && error.code === "UNAUTHENTICATED")
+          endSession();
+        if (error instanceof ApiError && error.code === "FORBIDDEN")
+          await refreshSession();
+        throw error;
+      }
+    },
+  }));
+  const signOut = useCallback(async () => {
+    try {
+      await api.call("session.logout", undefined);
+    } catch (error) {
+      // A session that has already ended is signed out too.
+      if (!(error instanceof ApiError && error.code === "UNAUTHENTICATED"))
+        throw error;
+    }
+    endSession();
+    setOwner(null);
+  }, [api, endSession]);
+  const setUnsaved = useCallback((value: boolean) => {
+    unsaved.current = value;
+  }, []);
+  const confirmLeave = useCallback(
+    () =>
+      !unsaved.current ||
+      window.confirm(t("Leave without saving? Your changes will be lost.")),
+    [t],
+  );
+
+  return (
+    <AdminContext
+      value={{
+        api,
+        session,
+        owner,
+        ready,
+        sessionError,
+        refreshSession,
+        signOut,
+        notify,
+        setUnsaved,
+        confirmLeave,
+      }}
+    >
+      {children}
+      <ActionNotice
+        message={notice.message}
+        sequence={notice.sequence}
+        scope="admin"
+        onDismiss={() =>
+          setNotice((previous) => ({ ...previous, message: "" }))
+        }
+      />
+    </AdminContext>
+  );
+}
+
+export function useAdmin() {
+  const value = useContext(AdminContext);
+  if (!value) throw new Error("useAdmin requires AdminProvider.");
+  return value;
+}
+
+/** Asks before unsaved work is lost: closing the tab here, admin links in the shell. */
+export function useUnsavedChanges(changed: boolean) {
+  const { confirmLeave, setUnsaved } = useAdmin();
+  useEffect(() => {
+    if (!changed) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    setUnsaved(true);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      setUnsaved(false);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [changed, setUnsaved]);
+  return confirmLeave;
+}

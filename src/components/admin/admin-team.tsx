@@ -2,18 +2,15 @@
 import { useState } from "react";
 import type { StaffMember, Permission } from "@/lib/api/contracts";
 import { permissions, permissionLabels } from "@/lib/access";
-import {
-  useApiAction,
-  useRentalApi,
-  useRequestKey,
-} from "@/components/store/api-provider";
+import { useApiAction, useRequestKey } from "@/components/api-actions";
+import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { AdminData } from "./admin-data";
 export function AdminTeam() {
   const [status, setStatus] = useState("");
   return (
-    <AdminData operation="admin.staff.list">
+    <AdminData operation="admin.staff.list" input={undefined}>
       {(members, reload) => (
         <>
           <label className="admin-form">
@@ -33,7 +30,11 @@ export function AdminTeam() {
                 (member) => !status || member.active === (status === "active"),
               )
               .map((member) => (
-                <MemberEditor key={member.id} member={member} reload={reload} />
+                <MemberEditor
+                  key={`${member.id}:${member.version}`}
+                  member={member}
+                  reload={reload}
+                />
               ))}
             {!members.some(
               (member) => !status || member.active === (status === "active"),
@@ -52,7 +53,7 @@ function MemberEditor({
   reload: (notice?: string) => void;
 }) {
   const { t } = useLanguage();
-  const { api, session } = useRentalApi();
+  const { api, session } = useAdmin();
   const { busy, error, run } = useApiAction();
   const key = useRequestKey();
   const owner =

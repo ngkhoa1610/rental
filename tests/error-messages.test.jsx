@@ -13,6 +13,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { dress, set } from "./catalog-view-fixture.mjs";
 import { AdminOrders } from "../src/components/admin/admin-orders.tsx";
+import { AdminApp, pageOf } from "./admin-fixture.jsx";
 import { ApiProvider } from "../src/components/store/api-provider.tsx";
 import { AvailabilityCalendar } from "../src/components/store/availability-calendar.tsx";
 import {
@@ -500,8 +501,8 @@ test("an expired session asks the customer to sign in and keeps the request", as
 test("an admin version conflict is explained and keeps the staff note", async () => {
   const user = userEvent.setup();
   render(
-    <ApiProvider
-      scope="admin"
+    <AdminApp
+      url="/admin/orders?queue=pending"
       runtime={httpRuntime(
         (path) =>
           path.endsWith("/transitions")
@@ -510,19 +511,21 @@ test("an admin version conflict is explained and keeps the staff note", async ()
                 "CONFLICT",
                 "This record changed. Refresh it before trying again.",
               )
-            : json({ data: [order] }),
+            : json({
+                data: path.includes("/detail") ? order : pageOf([order]),
+              }),
         "admin",
         ["orders:manage"],
       )}
     >
-      <AdminOrders queue="pending" />
-    </ApiProvider>,
+      <AdminOrders />
+    </AdminApp>,
   );
   await user.click(
     await screen.findByRole("button", { name: "Mở đơn order-1" }),
   );
   await user.selectOptions(
-    screen.getByLabelText("Trạng thái tiếp theo"),
+    await screen.findByLabelText("Trạng thái tiếp theo"),
     "confirmed",
   );
   await user.type(screen.getByLabelText("Ghi chú nhân viên"), "Đã kiểm tra");

@@ -102,6 +102,42 @@ export interface RentalOrder extends RentalDates {
   history: AuditEntry[];
   review?: CustomerReview;
 }
+/** One page of a list that grows with the shop. A page past the end returns the last one. */
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+/** What the order list shows; the full order is loaded when staff open it. */
+export type OrderSummary = Pick<
+  RentalOrder,
+  "id" | "contact" | "pickupDate" | "returnDate" | "status" | "stockConflict"
+>;
+export const orderQueueKeys = [
+  "pending",
+  "pickup",
+  "missed",
+  "return",
+  "overdue",
+  "cleaning",
+] as const;
+export type OrderQueueKey = (typeof orderQueueKeys)[number];
+export interface OrderFilters {
+  page?: number;
+  query?: string;
+  queue?: OrderQueueKey;
+  status?: OrderStatus;
+  dateKind?: "pickupDate" | "returnDate";
+  from?: string;
+  to?: string;
+  customerId?: string;
+}
+export interface OrderQueueSummary {
+  /** Today in Asia/Ho_Chi_Minh, the day the queues were computed for. */
+  today: string;
+  queues: { key: OrderQueueKey; total: number; orders: OrderSummary[] }[];
+}
 export interface Mutation {
   idempotencyKey: string;
 }
@@ -165,13 +201,19 @@ export interface ApiOperations {
     Mutation & { id: string; version: number },
     void
   >;
-  "admin.customers.list": Operation<void, Profile[]>;
+  "admin.customers.list": Operation<
+    { page?: number; query?: string },
+    Page<Profile>
+  >;
   "admin.content.list": Operation<void, EditorialContent[]>;
   "admin.content.save": Operation<
     Mutation & { content: EditorialContent },
     EditorialContent
   >;
-  "admin.reviews.list": Operation<void, CustomerReview[]>;
+  "admin.reviews.list": Operation<
+    { page?: number; moderation?: CustomerReview["moderation"] },
+    Page<CustomerReview>
+  >;
   "admin.reviews.moderate": Operation<
     Mutation & {
       id: string;
@@ -192,7 +234,9 @@ export interface ApiOperations {
     StaffMember
   >;
   "admin.payments.list": Operation<void, RentalOrder[]>;
-  "admin.orders.list": Operation<void, RentalOrder[]>;
+  "admin.orders.list": Operation<OrderFilters, Page<OrderSummary>>;
+  "admin.orders.get": Operation<{ orderId: string }, RentalOrder>;
+  "admin.orders.summary": Operation<void, OrderQueueSummary>;
   "admin.orders.transition": Operation<
     OrderMutation & { status: OrderStatus; note: string; noShow?: true },
     RentalOrder

@@ -46,6 +46,8 @@ export const apiRoutes: Partial<
   "admin.staff.list": { method: "GET", path: "/admin/staff" },
   "admin.staff.update": { method: "PATCH", path: "/admin/staff" },
   "admin.orders.list": { method: "GET", path: "/admin/orders" },
+  "admin.orders.get": { method: "GET", path: "/admin/orders/detail" },
+  "admin.orders.summary": { method: "GET", path: "/admin/orders/summary" },
   "admin.orders.transition": {
     method: "POST",
     path: "/admin/orders/transitions",

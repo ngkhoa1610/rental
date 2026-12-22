@@ -3,6 +3,7 @@ import {
   ApiError,
   maxProductPhotos,
   type Input,
+  orderQueueKeys,
   type OperationName,
 } from "@/lib/api/contracts";
 import { categories, occasions } from "@/lib/catalog";
@@ -18,6 +19,24 @@ const version = z.number().int().min(0).max(2147483646);
 const money = z.number().int().positive().max(2147483647);
 const note = text(1000);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A real calendar day: PostgreSQL would answer an impossible one with an error. */
+const filterDate = date.refine((value) => {
+  const day = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value);
+});
+/** Query strings carry text; ten thousand pages is far past any real list. */
+const page = z.coerce.number().int().min(1).max(10000).optional();
+const search = z.string().trim().max(100).optional();
+const orderStatus = z.enum([
+  "pending",
+  "confirmed",
+  "renting",
+  "returned",
+  "cleaning",
+  "completed",
+  "rejected",
+  "cancelled",
+]);
 const month = z.string().regex(/^(20\d{2}|2100)-(0[1-9]|1[0-2])$/);
 const dates = { pickupDate: date, returnDate: date };
 const mutation = { idempotencyKey: id };
@@ -135,7 +154,7 @@ export const inputSchemas = {
     id,
     version: version.min(1),
   }),
-  "admin.customers.list": empty,
+  "admin.customers.list": z.strictObject({ page, query: search }),
   "admin.content.list": empty,
   "admin.content.save": z.strictObject({
     ...mutation,
@@ -149,7 +168,10 @@ export const inputSchemas = {
       visibility,
     }),
   }),
-  "admin.reviews.list": empty,
+  "admin.reviews.list": z.strictObject({
+    page,
+    moderation: z.enum(["pending", "approved", "rejected"]).optional(),
+  }),
   "admin.reviews.moderate": z.strictObject({
     ...mutation,
     id,
@@ -175,19 +197,21 @@ export const inputSchemas = {
       .max(8),
   }),
   "admin.payments.list": empty,
-  "admin.orders.list": empty,
+  "admin.orders.list": z.strictObject({
+    page,
+    query: search,
+    queue: z.enum(orderQueueKeys).optional(),
+    status: orderStatus.optional(),
+    dateKind: z.enum(["pickupDate", "returnDate"]).optional(),
+    from: filterDate.optional(),
+    to: filterDate.optional(),
+    customerId: id.optional(),
+  }),
+  "admin.orders.get": z.strictObject({ orderId: id }),
+  "admin.orders.summary": empty,
   "admin.orders.transition": z.strictObject({
     ...order,
-    status: z.enum([
-      "pending",
-      "confirmed",
-      "renting",
-      "returned",
-      "cleaning",
-      "completed",
-      "rejected",
-      "cancelled",
-    ]),
+    status: orderStatus,
     note,
     noShow: z.literal(true).optional(),
   }),

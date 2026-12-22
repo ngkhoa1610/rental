@@ -19,17 +19,19 @@ import {
 import { createHttpApi } from "@/lib/api/http";
 import { actionSuccess } from "@/lib/action-feedback";
 import { errorText } from "@/lib/language";
-import { ActionNotice } from "./action-notice";
+import { ActionNotice } from "@/components/action-notice";
 
-function createRuntime(scope: "customer" | "admin") {
+function createRuntime() {
   let csrf: string | null = null;
   return {
-    api: createHttpApi({ scope, getCsrfToken: () => csrf }),
+    api: createHttpApi({ scope: "customer", getCsrfToken: () => csrf }),
     setCsrf: (value: string | null) => {
       csrf = value;
     },
   };
 }
+export { useApiAction, useRequestKey } from "@/components/api-actions";
+
 type Runtime = ReturnType<typeof createRuntime>;
 interface ApiContextValue {
   api: RentalApi;
@@ -42,16 +44,15 @@ interface ApiContextValue {
   setDraft: React.Dispatch<React.SetStateAction<ApiContextValue["draft"]>>;
 }
 const ApiContext = createContext<ApiContextValue | null>(null);
+/** Customer session, notices and rental draft. The admin area has its own provider. */
 export function ApiProvider({
   children,
   runtime: supplied,
-  scope = "customer",
 }: {
   children: React.ReactNode;
   runtime?: Runtime;
-  scope?: "customer" | "admin";
 }) {
-  const [runtime] = useState(() => supplied ?? createRuntime(scope));
+  const [runtime] = useState(() => supplied ?? createRuntime());
   const [notice, setNotice] = useState({ message: "", sequence: 0 });
   const notify = useCallback(
     (message: string) =>
@@ -107,7 +108,7 @@ export function ApiProvider({
       active = false;
       loadVersion.current += 1;
     };
-  }, [refreshSession, scope]);
+  }, [refreshSession]);
   const [api] = useState<RentalApi>(() => ({
     async call<K extends OperationName>(
       operation: K,
@@ -148,7 +149,7 @@ export function ApiProvider({
       <ActionNotice
         message={notice.message}
         sequence={notice.sequence}
-        scope={scope}
+        scope="customer"
         onDismiss={() =>
           setNotice((previous) => ({ ...previous, message: "" }))
         }
@@ -160,43 +161,4 @@ export function useRentalApi() {
   const value = useContext(ApiContext);
   if (!value) throw new Error("useRentalApi requires ApiProvider.");
   return value;
-}
-
-export function useApiAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const locked = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  async function run(work: () => Promise<unknown>) {
-    if (locked.current) return;
-    locked.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      await work();
-    } catch (failure) {
-      if (mounted.current) setError(errorText(failure));
-    } finally {
-      locked.current = false;
-      if (mounted.current) setBusy(false);
-    }
-  }
-  return { busy, error, run, clearError: () => setError("") };
-}
-
-/** Retain the same key for an unchanged request after a timeout or double click. */
-export function useRequestKey() {
-  const last = useRef({ fingerprint: "", key: "" });
-  return (input: unknown) => {
-    const fingerprint = JSON.stringify(input);
-    if (last.current.fingerprint !== fingerprint)
-      last.current = { fingerprint, key: crypto.randomUUID() };
-    return last.current.key;
-  };
 }

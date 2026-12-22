@@ -18,7 +18,16 @@ import { productPhotoStorage } from "../../src/server/storage/product-photos";
 import sharp from "sharp";
 import { rentalToday } from "../../src/lib/rental-dates";
 import { healthResponse } from "../../src/server/http/health";
-import { ApiError, type RentalOrder } from "../../src/lib/api/contracts";
+import { adminAccess } from "../../src/server/auth/admin-access";
+import { adminNavigation, permissions } from "../../src/lib/access";
+import { inputSchemas } from "../../src/server/rental/input";
+import { operationPermission } from "../../src/server/rental/unit-of-work";
+import {
+  ApiError,
+  orderQueueKeys,
+  type OperationName,
+  type RentalOrder,
+} from "../../src/lib/api/contracts";
 import type { ServiceContext } from "../../src/server/rental/services";
 const url = process.env.RENTAL_TEST_DATABASE_URL;
 if (!url)
@@ -396,7 +405,7 @@ test("staff revoke enforces server permissions", async () => {
   });
   const ctx = { ...admin, principal: principalFromUser(staffUser, "admin") };
   await assert.rejects(
-    createServiceApi(db, ctx).call("admin.orders.list", undefined),
+    createServiceApi(db, ctx).call("admin.orders.list", {}),
     rejects("UNAUTHENTICATED"),
   );
 });
@@ -1347,7 +1356,7 @@ test("an overdue item holds stock for every date until staff receive it", async 
   assert.ok(stock.days.every(({ reserved }) => reserved === 1));
 
   const conflictOf = async (id: string) =>
-    (await live(admin).call("admin.orders.list", undefined)).find(
+    (await live(admin).call("admin.orders.list", { query: id })).items.find(
       (order) => order.id === id,
     )?.stockConflict;
   assert.deepEqual(await conflictOf(waiting.id), ["late"]);
@@ -1384,12 +1393,12 @@ test("cleaning holds stock until ready, and customers only see a return", async 
     seen.history.map(({ action }) => action),
     ["Returned"],
   );
-  const staffView = (
-    await live(admin).call("admin.orders.list", undefined)
-  ).find(({ id }) => id === order.id);
-  assert.equal(staffView?.status, "cleaning");
+  const staffView = await live(admin).call("admin.orders.get", {
+    orderId: order.id,
+  });
+  assert.equal(staffView.status, "cleaning");
   assert.ok(
-    staffView?.history.some(({ action }) => action === "Cleaning and checking"),
+    staffView.history.some(({ action }) => action === "Cleaning and checking"),
   );
 
   await move(order, 3, "completed");
@@ -1566,4 +1575,470 @@ test("one incomplete product hides only itself and staff can repair it", async (
 
 test("health is ok on a migrated database", async () => {
   assert.equal((await healthResponse(db)).status, 200);
+});
+
+/** Every stored permission name, including retired ones. */
+const storedPermission = {
+  "orders:manage": "orders_manage",
+  "payments:write": "payments_write",
+  "catalog:manage": "catalog_manage",
+  "availability:manage": "availability_manage",
+  "customers:read": "customers_read",
+  "content:manage": "content_manage",
+  "reviews:moderate": "reviews_moderate",
+  "staff:manage": "staff_manage",
+} as const;
+type StoredPermission =
+  (typeof storedPermission)[keyof typeof storedPermission];
+async function staffMember(id: string, granted: StoredPermission[]) {
+  const user = await db.user.create({
+    data: {
+      id,
+      name: id,
+      email: `${id}@test.invalid`,
+      staff: { create: { permissions: granted } },
+    },
+    include: { staff: true },
+  });
+  const token = randomBytes(32).toString("base64url");
+  await db.session.create({
+    data: {
+      sessionToken: createHash("sha256").update(token).digest("hex"),
+      userId: id,
+      scope: "admin",
+      expires: new Date(Date.now() + 3_600_000),
+    },
+  });
+  return {
+    cookie: `${tokenCookie("admin")}=${token}`,
+    context: {
+      ...admin,
+      principal: principalFromUser(user, "admin"),
+    } satisfies ServiceContext,
+  };
+}
+
+/** Valid input for each staff operation, so only the permission can refuse it. */
+const mutationInput = { idempotencyKey: "k", id: "x", version: 1 };
+const orderInput = {
+  idempotencyKey: "k",
+  orderId: "x",
+  version: 1,
+  note: "n",
+};
+const adminInputs: Record<
+  Extract<OperationName, `admin.${string}`>,
+  unknown
+> = {
+  "admin.products.list": undefined,
+  "admin.products.save": {
+    idempotencyKey: "k",
+    product: {
+      slug: "x",
+      version: 0,
+      name: "x",
+      description: "x",
+      category: "Dresses",
+      collection: "x",
+      occasions: [],
+      price: 1,
+      rentalDays: 1,
+      quantity: 1,
+      visibility: "draft",
+      image: "/images/x.png",
+      imageAlt: "x",
+    },
+  },
+  "admin.availability.list": undefined,
+  "admin.availability.stock": { month: "2030-01" },
+  "admin.availability.save": {
+    idempotencyKey: "k",
+    block: {
+      ...range,
+      id: "",
+      productSlug: "p",
+      version: 0,
+      quantity: 1,
+      reason: "x",
+    },
+  },
+  "admin.availability.remove": mutationInput,
+  "admin.customers.list": {},
+  "admin.content.list": undefined,
+  "admin.content.save": {
+    idempotencyKey: "k",
+    content: {
+      id: "",
+      version: 0,
+      kind: "lookbook",
+      title: "x",
+      body: "x",
+      productSlugs: ["p"],
+      visibility: "draft",
+    },
+  },
+  "admin.reviews.list": {},
+  "admin.reviews.moderate": {
+    ...mutationInput,
+    decision: "rejected",
+    note: "n",
+  },
+  "admin.staff.list": undefined,
+  "admin.staff.update": { ...mutationInput, active: true, permissions: [] },
+  "admin.payments.list": undefined,
+  "admin.orders.list": {},
+  "admin.orders.get": { orderId: "x" },
+  "admin.orders.summary": undefined,
+  "admin.orders.transition": { ...orderInput, status: "confirmed" },
+  "admin.orders.resolve": {
+    ...orderInput,
+    changeId: "x",
+    decision: "accepted",
+  },
+  "admin.payments.record": {
+    ...orderInput,
+    kind: "collection",
+    amount: 1,
+    occurredAt: "2030-01-01T00:00:00Z",
+  },
+};
+
+test("every staff operation is refused without its own permission", async () => {
+  const operations = Object.keys(inputSchemas).filter((name) =>
+    name.startsWith("admin."),
+  );
+  assert.deepEqual(Object.keys(adminInputs).sort(), operations.sort());
+  const holders = new Map(
+    await Promise.all(
+      Object.entries(storedPermission).map(async ([name, stored]) => {
+        const others = Object.values(storedPermission).filter(
+          (value) => value !== stored,
+        );
+        return [name, await staffMember(`lacks-${stored}`, others)] as const;
+      }),
+    ),
+  );
+  for (const [name, input] of Object.entries(adminInputs)) {
+    const operation = name as OperationName;
+    const needed = operationPermission[operation];
+    assert.ok(needed, `${operation} must declare a permission`);
+    const call = (context: ServiceContext) =>
+      createServiceApi(db, context).call(operation, input as never);
+    await assert.rejects(
+      call(holders.get(needed)!.context),
+      rejects("FORBIDDEN"),
+      operation,
+    );
+    // The same staff member passes this check where the permission is held.
+    const [, allowed] = [...holders].find(([lacks]) => lacks !== needed)!;
+    await call(allowed.context).catch((error: unknown) =>
+      assert.notEqual(
+        error instanceof ApiError &&
+          error.message === "Your account cannot perform this action.",
+        true,
+        operation,
+      ),
+    );
+    await assert.rejects(call(customer), rejects("FORBIDDEN"), operation);
+    await assert.rejects(
+      call({ ...admin, principal: null }),
+      rejects("UNAUTHENTICATED"),
+      operation,
+    );
+  }
+});
+
+test("admin pages check the staff session and permission on the server", async (t) => {
+  const logged = t.mock.method(console, "error", () => undefined);
+  const access = (href: string, cookie?: string, database = db) =>
+    adminAccess(href, new Headers(cookie ? { cookie } : {}), database);
+  const reader = await staffMember("customers-only", ["customers_read"]);
+  for (const { href, permission } of adminNavigation) {
+    assert.equal(await access(href), "signed-out", href);
+    assert.equal(
+      await access(href, `${tokenCookie("customer")}=${customerSessionToken}`),
+      "signed-out",
+      href,
+    );
+    // A customer token sent under the staff cookie name is not a staff session.
+    assert.equal(
+      await access(href, `${tokenCookie("admin")}=${customerSessionToken}`),
+      "signed-out",
+      href,
+    );
+    assert.equal(
+      await access(href, reader.cookie),
+      !permission || permission === "customers:read" ? "allowed" : "denied",
+      href,
+    );
+  }
+  assert.equal(await access("/admin/unknown", reader.cookie), "denied");
+  const broken = {
+    session: {
+      findFirst: () => Promise.reject(new Error("PRIVATE host")),
+    },
+  } as unknown as typeof db;
+  assert.equal(await access("/admin", reader.cookie, broken), "unavailable");
+  assert.equal(logged.mock.callCount(), 1);
+  assert.doesNotMatch(String(logged.mock.calls[0].arguments[0]), /PRIVATE/);
+  await db.staffProfile.update({
+    where: { userId: "customers-only" },
+    data: { active: false },
+  });
+  assert.equal(await access("/admin/customers", reader.cookie), "signed-out");
+});
+
+test("a retired permission left in the database does not break sign-in or the staff page", async () => {
+  const legacy = await staffMember("legacy", [
+    "payments_write",
+    "orders_manage",
+  ]);
+  const retired = await staffMember("retired", ["payments_write"]);
+  const session = async (cookie: string) => {
+    const response = await handleRentalRequest(
+      new Request(`${process.env.APP_ORIGIN}/api/v1/admin/session`, {
+        headers: { cookie },
+      }),
+      ["admin", "session"],
+      db,
+    );
+    return (await response.json()).data.profile.permissions;
+  };
+  assert.deepEqual(await session(legacy.cookie), ["orders:manage"]);
+  assert.deepEqual(await session(retired.cookie), []);
+  assert.equal(
+    await adminAccess("/admin", new Headers({ cookie: retired.cookie }), db),
+    "denied",
+  );
+  const members = await live(admin).call("admin.staff.list", undefined);
+  for (const member of members)
+    assert.ok(member.permissions.every((name) => permissions.includes(name)));
+});
+
+test("thousands of orders and customers stay paged, searchable and under 100 KB", async () => {
+  // Several long-named items per order, and too few of them, so warnings are included.
+  for (const number of [1, 2, 3])
+    await db.product.create({
+      data: {
+        id: `bulk-${number}`,
+        slug: `bulk-${number}`,
+        name: `Đầm dạ hội đính kết hoa anh đào phiên bản giới hạn số ${number} ${"x".repeat(40)}`,
+        description: "Fixture only",
+        category: "Dresses",
+        collection: "Tests",
+        price: 100000,
+        rentalDays: 3,
+        quantity: 1,
+      },
+    });
+  await db.$executeRaw`
+    INSERT INTO "User" ("id", "name", "phone", "createdAt", "updatedAt")
+    SELECT 'bulk-' || n, 'Nguyễn Thị Đoan Trang ' || n, '09' || lpad(n::text, 8, '0'), now(), now()
+    FROM generate_series(1, 1000) n`;
+  await db.$executeRaw`
+    INSERT INTO "RentalQuote" ("id", "userId", "pickupDate", "returnDate", "total", "policyLabel", "policyVersion", "expiresAt")
+    SELECT 'bulk-' || n, 'bulk-' || (n % 1000 + 1), ${iso(0)}::date + (n % 9 - 4), ${iso(0)}::date + (n % 9 - 2), 300000, 'Fixture', 'fixture', now() + interval '1 day'
+    FROM generate_series(1, 3200) n`;
+  // One shared creation time makes the order depend on the tie-break alone.
+  await db.$executeRaw`
+    INSERT INTO "RentalOrder" ("id", "customerId", "quoteId", "contactName", "contactPhone", "pickupDate", "returnDate", "total", "notes", "status", "createdAt", "updatedAt")
+    SELECT q."id", q."userId", q."id", 'Nguyễn Thị Đoan Trang ' || row_number() OVER (), '+84 912-000-' || lpad((row_number() OVER ())::text, 4, '0'), q."pickupDate", q."returnDate", 300000, repeat('Ghi chú dài. ', 40),
+      (ARRAY['pending','confirmed','renting','cleaning','completed'])[length(q."id") % 2 + 1 + abs(hashtext(q."id")) % 4]::"RentalStatus",
+      '2028-01-01T00:00:00Z', now()
+    FROM "RentalQuote" q WHERE q."id" LIKE 'bulk-%'`;
+  await db.$executeRaw`
+    INSERT INTO "OrderLine" ("id", "orderId", "productId", "productSlug", "name", "quantity", "amount", "available")
+    SELECT o."id" || p."id", o."id", p."id", p."slug", p."name", 1, 100000, 1
+    FROM "RentalOrder" o CROSS JOIN "Product" p
+    WHERE o."id" LIKE 'bulk-%' AND p."id" LIKE 'bulk-%'`;
+  const total = await db.rentalOrder.count();
+  assert.ok(total >= 3200);
+
+  const staff = await staffMember("bulk-reader", [
+    "orders_manage",
+    "customers_read",
+  ]);
+  const size = async (path: string) => {
+    const started = performance.now();
+    const response = await handleRentalRequest(
+      new Request(`${process.env.APP_ORIGIN}/api/v1/${path}`, {
+        headers: { cookie: staff.cookie },
+      }),
+      path.split("?")[0].split("/"),
+      db,
+    );
+    const body = await response.text();
+    assert.equal(response.status, 200, path);
+    const bytes = Buffer.byteLength(body);
+    console.log(
+      `${path}: ${bytes} bytes, ${Math.round(performance.now() - started)} ms`,
+    );
+    return bytes;
+  };
+  const session = await size("admin/session");
+  for (const path of [
+    "admin/orders/summary",
+    "admin/orders",
+    "admin/orders?query=doan%20trang&page=80",
+    "admin/customers",
+  ])
+    assert.ok(session + (await size(path)) < 102_400, path);
+
+  const api = live(admin);
+  const summary = await api.call("admin.orders.summary", undefined);
+  assert.equal(summary.today, iso(0));
+  const queued: Record<string, (order: RentalOrder) => boolean> = {
+    pending: ({ status }) => status === "pending",
+    pickup: ({ status, pickupDate }) =>
+      status === "confirmed" && pickupDate === iso(0),
+    missed: ({ status, pickupDate }) =>
+      status === "confirmed" && pickupDate < iso(0),
+    return: ({ status, pickupDate, returnDate }) =>
+      returnDate === iso(0) &&
+      (status === "renting" ||
+        (status === "confirmed" && pickupDate >= iso(0))),
+    overdue: ({ status, returnDate }) =>
+      status === "renting" && returnDate < iso(0),
+    cleaning: ({ status }) => status === "cleaning",
+  };
+  const everything = (await db.rentalOrder.findMany()).map(
+    (order) =>
+      ({
+        id: order.id,
+        status: order.status,
+        pickupDate: order.pickupDate.toISOString().slice(0, 10),
+        returnDate: order.returnDate.toISOString().slice(0, 10),
+      }) as RentalOrder,
+  );
+  for (const [index, key] of orderQueueKeys.entries()) {
+    const expected = everything.filter(queued[key]).length;
+    const queue = summary.queues[index];
+    assert.equal(queue.key, key);
+    assert.equal(queue.total, expected, key);
+    assert.ok(queue.orders.length === Math.min(4, expected), key);
+    const list = await api.call("admin.orders.list", { queue: key });
+    assert.equal(list.total, expected, key);
+    assert.deepEqual(list.items.slice(0, 4), queue.orders, key);
+  }
+
+  const seen = new Set<string>();
+  const first = await api.call("admin.orders.list", {});
+  for (let page = 1; page <= Math.ceil(total / 20); page += 1)
+    for (const { id } of (await api.call("admin.orders.list", { page })).items)
+      seen.add(id);
+  assert.equal(first.total, total);
+  assert.equal(seen.size, total);
+  const past = await api.call("admin.orders.list", { page: 9999 });
+  assert.equal(past.page, Math.ceil(total / 20));
+  assert.ok(past.items.length);
+
+  const target = await db.rentalOrder.findUniqueOrThrow({
+    where: { id: "bulk-3021" },
+  });
+  const digits = target.contactPhone.replace(/\D/g, "");
+  for (const query of [
+    target.id.toUpperCase(),
+    target.contactName,
+    target.contactName
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .replace("Đ", "D")
+      .toLowerCase(),
+    target.contactPhone,
+    digits.slice(-8),
+  ]) {
+    const found = await api.call("admin.orders.list", { query });
+    assert.ok(
+      found.items.some(({ id }) => id === target.id),
+      query,
+    );
+    assert.ok(found.total < 12, query);
+  }
+  for (const query of ["%", "_", "'; DROP TABLE x --", "\\"])
+    assert.deepEqual(await api.call("admin.orders.list", { query }), {
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 20,
+    });
+  const ranged = await api.call("admin.orders.list", {
+    status: "pending",
+    dateKind: "returnDate",
+    from: iso(1),
+    to: iso(2),
+  });
+  assert.equal(
+    ranged.total,
+    everything.filter(
+      ({ status, returnDate }) =>
+        status === "pending" && returnDate >= iso(1) && returnDate <= iso(2),
+    ).length,
+  );
+  const history = await api.call("admin.orders.list", {
+    customerId: target.customerId,
+  });
+  assert.equal(
+    history.total,
+    await db.rentalOrder.count({ where: { customerId: target.customerId } }),
+  );
+  const customers = await api.call("admin.customers.list", {
+    query: "doan trang 99",
+  });
+  assert.equal(customers.total, 11);
+  assert.ok(
+    !(await api.call("admin.customers.list", { query: "owner" })).total,
+  );
+
+  for (const input of [
+    { page: 0 },
+    { page: "x" },
+    { queue: "unknown" },
+    { status: "unknown" },
+    { from: "2030-02-30" },
+    { query: "x".repeat(101) },
+    { extra: "1" },
+  ])
+    await assert.rejects(
+      api.call("admin.orders.list", input as never),
+      rejects("VALIDATION"),
+      JSON.stringify(input),
+    );
+  await assert.rejects(
+    api.call("admin.orders.get", { orderId: "missing" }),
+    rejects("NOT_FOUND"),
+  );
+});
+
+test("reviews are paged and filtered on the server", async () => {
+  const completed = await db.rentalOrder.findMany({
+    where: { id: { startsWith: "bulk-" }, status: "completed" },
+    take: 25,
+  });
+  assert.equal(completed.length, 25);
+  const before = await live(admin).call("admin.reviews.list", {});
+  await db.customerReview.createMany({
+    data: completed.map(({ id, customerId }) => ({
+      orderId: id,
+      customerId,
+      rating: 5,
+      story: "Fixture",
+      moderation: "rejected",
+      createdAt: new Date("2028-01-01T00:00:00Z"),
+    })),
+  });
+  const first = await live(admin).call("admin.reviews.list", {});
+  assert.equal(first.total, before.total + 25);
+  assert.equal(first.items.length, 20);
+  const pages = await Promise.all(
+    [1, 2].map((page) =>
+      live(admin).call("admin.reviews.list", { page, moderation: "rejected" }),
+    ),
+  );
+  const ids = pages.flatMap(({ items }) => items.map(({ id }) => id));
+  assert.equal(new Set(ids).size, pages[0].total);
+  assert.ok(
+    pages.every(({ items }) =>
+      items.every(({ moderation }) => moderation === "rejected"),
+    ),
+  );
 });

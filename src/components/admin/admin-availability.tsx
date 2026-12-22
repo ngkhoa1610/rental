@@ -2,12 +2,10 @@
 
 import { useEffect, useState } from "react";
 import type { AdminStockSnapshot, InventoryBlock } from "@/lib/api/contracts";
+import { errorText } from "@/lib/language";
 import { rentalToday } from "@/lib/rental-dates";
-import {
-  useApiAction,
-  useRentalApi,
-  useRequestKey,
-} from "@/components/store/api-provider";
+import { useApiAction, useRequestKey } from "@/components/api-actions";
+import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { AdminData } from "./admin-data";
@@ -18,7 +16,11 @@ export function AdminAvailability() {
   const [month, setMonth] = useState(() => rentalToday().slice(0, 7));
   const [slug, setSlug] = useState("");
   return (
-    <AdminData operation="admin.availability.list" showRefresh={false}>
+    <AdminData
+      operation="admin.availability.list"
+      input={undefined}
+      showRefresh={false}
+    >
       {(blocks, reload) => (
         <AvailabilityWorkspace
           blocks={blocks}
@@ -48,7 +50,7 @@ function AvailabilityWorkspace({
   setMonth: (month: string) => void;
   setSlug: (slug: string) => void;
 }) {
-  const { api } = useRentalApi();
+  const { api } = useAdmin();
   const { t } = useLanguage();
   const [edit, setEdit] = useState<InventoryBlock | "new" | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -75,9 +77,7 @@ function AvailabilityWorkspace({
       })
       .catch((error: unknown) => {
         if (!abort.signal.aborted) {
-          setStockError(
-            error instanceof Error ? error.message : "Không tải được lịch kho.",
-          );
+          setStockError(errorText(error));
           setPending(false);
         }
       });
@@ -96,6 +96,13 @@ function AvailabilityWorkspace({
           block.returnDate >= month + "-01",
       )
     : [];
+
+  /** The saved change shows in both the block list and the daily stock. */
+  function refresh(notice?: string) {
+    beginRead();
+    setRevision((value) => value + 1);
+    reload(notice);
+  }
 
   function beginRead() {
     setPending(true);
@@ -119,7 +126,7 @@ function AvailabilityWorkspace({
             <Button
               variant="outline"
               disabled={pending || busy || !!edit}
-              onClick={() => reload()}
+              onClick={() => refresh()}
             >
               Làm mới
             </Button>
@@ -239,7 +246,7 @@ function AvailabilityWorkspace({
             month === rentalToday().slice(0, 7) ? rentalToday() : month + "-01"
           }
           onCancel={() => setEdit(null)}
-          onSaved={() => reload("Đã lưu khóa lịch.")}
+          onSaved={() => refresh("Đã lưu khóa lịch.")}
         />
       )}
       {!pending && !stockError && selected && (
@@ -300,7 +307,7 @@ function AvailabilityWorkspace({
                             ...payload,
                             idempotencyKey: key(payload),
                           });
-                          reload("Đã gỡ khóa lịch.");
+                          refresh("Đã gỡ khóa lịch.");
                         });
                       }}
                     >
@@ -340,7 +347,7 @@ function BlockEditor({
   onCancel: () => void;
   onSaved: () => void;
 }) {
-  const { api } = useRentalApi();
+  const { api } = useAdmin();
   const { t } = useLanguage();
   const { busy, error, run } = useApiAction();
   const key = useRequestKey();

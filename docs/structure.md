@@ -23,7 +23,7 @@ Cập nhật 04/10/2026. Đây là website thuê quần áo/phụ kiện gồm k
 ## Một yêu cầu đi qua đâu?
 
 1. Người dùng mở URL. Next.js chọn `page.tsx` tương ứng trong `src/app`.
-2. Trang ghép các component. Component gọi API qua `src/components/store/api-provider.tsx` và contract trong `src/lib/api`.
+2. Trang ghép các component. Component gọi API qua provider của khu mình (khách: `src/components/store/api-provider.tsx`, Admin: `src/components/admin/admin-provider.tsx`) và contract trong `src/lib/api`.
 3. Request đi vào `src/app/api`, qua xác thực và kiểm tra ở `src/server/http`, nghiệp vụ ở `src/server/rental`, rồi tới PostgreSQL qua Prisma. Server Component có thể đọc trực tiếp qua service server-only.
 4. Kết quả trả về giao diện. Thao tác lưu/xử lý chỉ báo thành công sau khi server hoàn tất.
 
@@ -60,7 +60,7 @@ Khu khách ở `src/app/(store)` (dấu ngoặc là nhóm thư mục, **không**
 
 - Next.js App Router, React, TypeScript strict, Tailwind 4; route mặc định là Server Component, tương tác mới dùng Client Component.
 - API contract và response validation nằm ở `src/lib/api`; service chỉ trả trường công khai qua mapper, không xuất thẳng model Prisma.
-- Lỗi bắt được trong giao diện khách và trong `useApiAction` (dùng chung với Admin) đi qua `errorText` ở `src/lib/language.ts` trước khi hiện. Hàm này chỉ hiện câu có khóa trong `src/lib/translations/vi.json`, kể cả câu viết sẵn bằng tiếng Việt; câu khác thành câu chung. `tests/translations.test.mjs` quét source và báo đỏ khi thiếu khóa, câu ghép động chưa khai báo (kể cả trong `notify` và các hàm `set…Error/Notice/Message`) hoặc giao diện hiện thẳng nội dung lỗi bắt được. Câu nội bộ được miễn nằm trong `exemptions` của test đó. Khu Admin tạm giữ nguyên cho tới khi xây lại: `admin-data.tsx` và `admin-availability.tsx` vẫn hiện thẳng câu lỗi khi đọc dữ liệu, nên test bỏ qua kiểm tra này ở `src/components/admin` và `src/app/admin`, nhưng vẫn báo khi thiếu bản dịch.
+- Lỗi bắt được trong giao diện khách và trong `useApiAction` (dùng chung với Admin) đi qua `errorText` ở `src/lib/language.ts` trước khi hiện. Hàm này chỉ hiện câu có khóa trong `src/lib/translations/vi.json`, kể cả câu viết sẵn bằng tiếng Việt; câu khác thành câu chung. `tests/translations.test.mjs` quét source và báo đỏ khi thiếu khóa, câu ghép động chưa khai báo (kể cả trong `notify` và các hàm `set…Error/Notice/Message`) hoặc giao diện hiện thẳng nội dung lỗi bắt được. Câu nội bộ được miễn nằm trong `exemptions` của test đó. Quy tắc này áp dụng cho cả khu khách và khu Admin.
 - PostgreSQL lưu dữ liệu thật; Prisma schema cùng migration là nguồn cấu trúc. Giao dịch thay đổi dùng kiểm quyền, version, idempotency, audit và transaction để hạn chế ghi trùng hoặc ghi nửa chừng.
 - Không có biến thể size/SKU. Size là lời tư vấn trong ghi chú. Đơn khách gửi là `pending`; kho chỉ được giữ sau khi staff xác nhận. Thanh toán diễn ra ngoài app; app không có màn hình hay API ghi sổ thanh toán trong phạm vi hiện tại.
 - Theme dùng token màu ở `src/app/globals.css`: nền trắng, điểm nhấn sakura pastel và chữ có tương phản đủ đọc. Giao diện hiện chỉ dùng tiếng Việt, không lưu lựa chọn ngôn ngữ trên thiết bị.
@@ -102,9 +102,17 @@ Dùng bản đồ này để lần từ route qua contract, handler/service, d�
 
 `/admin/products` lưu qua `admin.products.save` → HTTP handler → `input.ts` và quyền `catalog:manage` → transaction trong `admin-service.ts` → `ProductImage`. `additionalPhotos` biểu diễn ảnh sau ảnh đại diện. Ghi vị trí từ thứ tự mảng và gỡ liên kết ảnh thừa trong cùng transaction. Media đã tải tiếp tục dùng endpoint và chính sách truy cập hiện có. DTO catalog vẫn trả ảnh đại diện.
 
-`/admin/customers`, `/admin/reviews`, `/admin/team` đọc qua `admin-read-service.ts`. Lịch sử khách tải theo yêu cầu sau khi giao diện kiểm quyền đơn, API tiếp tục kiểm quyền phía server. Quyết định feedback và chỉnh quyền nhân sự ghi qua service hiện hành.
+`/admin/customers`, `/admin/reviews`, `/admin/team` đọc qua `admin-read-service.ts`. Lịch sử khách tải theo trang qua `admin.orders.list` với `customerId` sau khi giao diện kiểm quyền đơn, API tiếp tục kiểm quyền phía server. Quyết định feedback và chỉnh quyền nhân sự ghi qua service hiện hành.
 
-Tổng quan và Đơn thuê cùng dùng dữ liệu `admin.orders.list`. Đường dẫn từ Tổng quan truyền hàng việc qua `queue` và mã đơn qua `order`. Ghi đơn tiếp tục qua `admin.orders.transition`. Sản phẩm dùng `admin.products.list/save` và endpoint tải ảnh sản phẩm hiện có. Lịch kho gọi `GET /api/v1/admin/availability/stock` → HTTP handler → contract và quyền `availability:manage` → `admin-read-service.ts` → truy vấn tồn Prisma. Phản hồi gồm thông tin vận hành của sản phẩm và số lượng mỗi ngày, không kèm dữ liệu cá nhân trên đơn. Các thao tác ghi khóa dùng các mutation hiện có.
+Tổng quan đọc `admin.orders.summary`, Đơn thuê đọc `admin.orders.list` theo trang và `admin.orders.get` khi mở một đơn. Đường dẫn từ Tổng quan truyền hàng việc qua `queue` và mã đơn qua `order`. Ghi đơn tiếp tục qua `admin.orders.transition`. Sản phẩm dùng `admin.products.list/save` và endpoint tải ảnh sản phẩm hiện có. Lịch kho gọi `GET /api/v1/admin/availability/stock` → HTTP handler → contract và quyền `availability:manage` → `admin-read-service.ts` → truy vấn tồn Prisma. Phản hồi gồm thông tin vận hành của sản phẩm và số lượng mỗi ngày, không kèm dữ liệu cá nhân trên đơn. Các thao tác ghi khóa dùng các mutation hiện có.
+
+## Khung quản trị
+
+- **Kiểm quyền trang.** Mỗi `page.tsx` trong `src/app/admin` trả nội dung qua `adminPage` ở `src/server/auth/admin-page.tsx`. `adminAccess` trong `src/server/auth/admin-access.ts` đọc phiên Admin và `StaffProfile`, rồi cho qua, chuyển tới `/admin/login`, báo không có quyền, hoặc báo dịch vụ chưa sẵn sàng khi DB lỗi (có ghi log). Quyền của trang lấy từ `adminNavigation` trong `src/lib/access.ts`, cùng nguồn với menu. API vẫn kiểm quyền riêng qua `operationPermission` và là ranh giới bảo mật; thao tác `admin.*` không khai quyền thì luôn bị từ chối.
+- **Provider riêng.** `src/components/admin/admin-provider.tsx` giữ phiên và thông báo của Admin, `src/components/admin/admin-sign-in.tsx` là form đăng nhập. `src/components/layout/app-providers.tsx` không bọc `/admin` bằng provider của khách. Hai khu chỉ dùng chung ngôn ngữ, `src/components/ui`, `src/components/action-notice.tsx` và `src/components/api-actions.ts`. `tests/admin-frame.test.jsx` chặn import chéo ngoài danh sách này.
+- **Giữ form.** Provider phân biệt lỗi tạm thời khi kiểm phiên với phiên đã hết. Khi phiên hết, nội dung đang mở được ẩn và gắn với ID tài khoản cũ, chỉ hiện lại cho đúng tài khoản đó.
+- **Phân trang.** `admin.orders.list`, `admin.customers.list`, `admin.reviews.list` trả `{ items, total, page, pageSize }`. `admin-read-service.ts` lọc, đếm và giới hạn trang trong SQL. Danh sách đơn chỉ có trường gọn, chi tiết đi qua `admin.orders.get`. Sản phẩm, khóa lịch và nhân viên vẫn trả trọn danh sách.
+- **URL.** `src/components/admin/admin-list.tsx` đọc và ghi từ khóa, bộ lọc, trang và đơn đang mở vào query bằng `history.pushState/replaceState`, nên trang không dựng lại ở server. `admin-data.tsx` giữ nội dung đang hiện trong lúc tải lại.
 
 ## Xem trước bố cục
 

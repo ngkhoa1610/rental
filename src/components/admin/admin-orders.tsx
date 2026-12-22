@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, Search } from "lucide-react";
-import type { OrderStatus, RentalOrder } from "@/lib/api/contracts";
+import type {
+  OrderQueueKey,
+  OrderStatus,
+  OrderSummary,
+  RentalOrder,
+} from "@/lib/api/contracts";
 import {
   isMissedPickup,
   orderStatusLabels,
@@ -10,14 +15,17 @@ import {
   transitionLabel,
 } from "@/lib/order-workflow";
 import { rentalToday } from "@/lib/rental-dates";
-import {
-  useApiAction,
-  useRentalApi,
-  useRequestKey,
-} from "@/components/store/api-provider";
+import { useApiAction, useRequestKey } from "@/components/api-actions";
+import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { AdminData } from "./admin-data";
+import {
+  AdminFilterInput,
+  AdminPager,
+  pageParam,
+  useAdminUrl,
+} from "./admin-list";
 
 export const orderQueues = [
   { key: "pending", label: "Chờ duyệt", empty: "Không có đơn chờ duyệt." },
@@ -42,36 +50,11 @@ export const orderQueues = [
     label: "Đang giặt/kiểm đồ",
     empty: "Không có đồ đang giặt hoặc kiểm.",
   },
-] as const;
-
-type OrderQueue = (typeof orderQueues)[number]["key"];
-
-export function ordersInQueue(
-  orders: readonly RentalOrder[],
-  queue: OrderQueue,
-  today: string,
-) {
-  return orders.filter((order) => {
-    switch (queue) {
-      case "pending":
-        return order.status === "pending";
-      case "pickup":
-        return order.status === "confirmed" && order.pickupDate === today;
-      case "missed":
-        return isMissedPickup(order, today);
-      case "return":
-        return (
-          !isMissedPickup(order, today) &&
-          (order.status === "confirmed" || order.status === "renting") &&
-          order.returnDate === today
-        );
-      case "overdue":
-        return order.status === "renting" && order.returnDate < today;
-      case "cleaning":
-        return order.status === "cleaning";
-    }
-  });
-}
+] as const satisfies readonly {
+  key: OrderQueueKey;
+  label: string;
+  empty: string;
+}[];
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", {
   day: "2-digit",
@@ -93,258 +76,238 @@ export function formatOrderDate(date: string) {
   return dateFormat.format(new Date(date));
 }
 
-function searchable(value: string) {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replaceAll("đ", "d");
-}
-
-export function AdminOrders({
-  queue,
-  orderId,
-}: { queue?: string; orderId?: string } = {}) {
-  return (
-    <AdminData operation="admin.orders.list" showRefresh={false}>
-      {(orders, reload) => (
-        <OrderWorkspace
-          key={JSON.stringify([queue, orderId])}
-          orders={orders}
-          initialQueue={
-            orderQueues.find((item) => item.key === queue)?.key ?? ""
-          }
-          initialOrderId={orderId}
-          reload={reload}
-        />
-      )}
-    </AdminData>
-  );
-}
-
-function OrderWorkspace({
-  orders: initialOrders,
-  initialQueue,
-  initialOrderId,
-  reload,
-}: {
-  orders: RentalOrder[];
-  initialQueue: OrderQueue | "";
-  initialOrderId?: string;
-  reload: () => void;
-}) {
-  const { api } = useRentalApi();
-  const { t } = useLanguage();
-  const action = useApiAction();
-  const [orders, setOrders] = useState(initialOrders);
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("");
-  const [queue, setQueue] = useState(initialQueue);
-  const [dateKind, setDateKind] = useState<"pickupDate" | "returnDate">(
-    "pickupDate",
-  );
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [selectedId, setSelectedId] = useState(initialOrderId);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const detailRef = useRef<HTMLHeadingElement>(null);
-  const returnFocus = useRef(false);
-  const latestSave = useRef(0);
-  const selected = orders.find((order) => order.id === selectedId);
-  const displayedOrderId = selected?.id;
+/** The list and one opened order share a page; the URL says which is showing. */
+export function AdminOrders() {
+  const [params, setParams] = useAdminUrl();
+  const orderId = params.get("order") ?? undefined;
+  /** The order to return focus to, and whether Back leads to the list. */
+  const last = useRef<string>(undefined);
+  const openedHere = useRef(false);
 
   useEffect(() => {
-    if (displayedOrderId) detailRef.current?.focus();
-    else if (returnFocus.current) searchRef.current?.focus();
-    returnFocus.current = false;
-  }, [displayedOrderId]);
+    if (orderId) last.current = orderId;
+    else openedHere.current = false;
+  }, [orderId]);
 
-  const queryText = searchable(query.trim());
-  const phoneQuery = /^[+\d ()-]+$/.test(queryText)
-    ? queryText.replace(/\D/g, "")
-    : "";
-  const orderPool = queue
-    ? ordersInQueue(orders, queue, rentalToday())
-    : orders;
-  const filtered = orderPool.filter((order) => {
-    const date = order[dateKind];
-    const matchesText =
-      !queryText ||
-      searchable(order.id).includes(queryText) ||
-      searchable(order.contact.name).includes(queryText) ||
-      (phoneQuery &&
-        order.contact.phone.replace(/\D/g, "").includes(phoneQuery));
+  if (orderId)
     return (
-      matchesText &&
-      (!status || order.status === status) &&
-      (!from || date >= from) &&
-      (!to || date <= to)
+      <OrderDetail
+        key={orderId}
+        orderId={orderId}
+        onClose={() => {
+          if (openedHere.current) window.history.back();
+          else setParams({ order: undefined });
+        }}
+      />
     );
-  });
+  return (
+    <OrderList
+      takeLastOpened={() => {
+        const id = last.current;
+        last.current = undefined;
+        return id;
+      }}
+      onOpen={(id) => {
+        openedHere.current = true;
+        setParams({ order: id }, "push");
+      }}
+    />
+  );
+}
 
-  if (selected) {
-    return (
-      <section
-        className="admin-surface admin-panel"
-        aria-labelledby="admin-order-detail"
+function OrderDetail({
+  orderId,
+  onClose,
+}: {
+  orderId: string;
+  onClose: () => void;
+}) {
+  const action = useApiAction();
+  return (
+    <section
+      className="admin-surface admin-panel"
+      aria-labelledby="admin-order-detail"
+    >
+      <Button variant="outline" disabled={action.busy} onClick={onClose}>
+        <ArrowLeft aria-hidden="true" /> Về danh sách đơn
+      </Button>
+      <AdminData
+        operation="admin.orders.get"
+        input={{ orderId }}
+        showRefresh={false}
       >
-        <Button
-          variant="outline"
-          disabled={action.busy}
-          onClick={() => {
-            action.clearError();
-            returnFocus.current = true;
-            setSelectedId(undefined);
-          }}
-        >
-          <ArrowLeft aria-hidden="true" /> Về danh sách đơn
-        </Button>
-        <div className="admin-page-actions flex flex-wrap justify-between items-center gap-[10px]">
-          <div>
-            <h2 id="admin-order-detail" tabIndex={-1} ref={detailRef}>
-              Đơn {selected.id}
-            </h2>
-            <p>
-              Ngày tạo {timestampFormat.format(new Date(selected.createdAt))}
-            </p>
-          </div>
-          <OrderBadge status={selected.status} />
-        </div>
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,205px),1fr))] gap-[12px] [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-muted-foreground [&_dt]:text-[0.78rem]">
-          <div>
-            <dt>Khách thuê lúc đặt</dt>
-            <dd>{selected.contact.name}</dd>
-          </div>
-          <div>
-            <dt>Số điện thoại</dt>
-            <dd>{selected.contact.phone}</dd>
-          </div>
-          <div>
-            <dt>Ngày nhận</dt>
-            <dd>{formatOrderDate(selected.pickupDate)}</dd>
-          </div>
-          <div>
-            <dt>Ngày trả</dt>
-            <dd>{formatOrderDate(selected.returnDate)}</dd>
-          </div>
-        </dl>
-        {selected.stockConflict && (
-          <p className="admin-warning" role="note">
-            <strong>Có thể thiếu đồ cho đơn này:</strong>{" "}
-            {selected.stockConflict.join(", ")}. Kiểm tra đơn trả quá hạn, đồ
-            đang giặt/kiểm và khóa lịch trước ngày nhận.
-          </p>
+        {(order, _reload, replace) => (
+          <OrderContent selected={order} action={action} onUpdated={replace} />
         )}
-        <h3>Món thuê</h3>
-        <div className="min-w-0 overflow-x-auto">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">Sản phẩm</th>
-                <th scope="col">Số lượng</th>
-                <th scope="col">Tiền thuê</th>
+      </AdminData>
+    </section>
+  );
+}
+
+function OrderContent({
+  selected,
+  action,
+  onUpdated,
+}: {
+  selected: RentalOrder;
+  action: ReturnType<typeof useApiAction>;
+  onUpdated: (order: RentalOrder) => void;
+}) {
+  const { t } = useLanguage();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <>
+      <div className="admin-page-actions flex flex-wrap justify-between items-center gap-[10px]">
+        <div>
+          <h2 id="admin-order-detail" tabIndex={-1} ref={heading}>
+            Đơn {selected.id}
+          </h2>
+          <p>Ngày tạo {timestampFormat.format(new Date(selected.createdAt))}</p>
+        </div>
+        <OrderBadge status={selected.status} />
+      </div>
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,205px),1fr))] gap-[12px] [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-muted-foreground [&_dt]:text-[0.78rem]">
+        <div>
+          <dt>Khách thuê lúc đặt</dt>
+          <dd>{selected.contact.name}</dd>
+        </div>
+        <div>
+          <dt>Số điện thoại</dt>
+          <dd>{selected.contact.phone}</dd>
+        </div>
+        <div>
+          <dt>Ngày nhận</dt>
+          <dd>{formatOrderDate(selected.pickupDate)}</dd>
+        </div>
+        <div>
+          <dt>Ngày trả</dt>
+          <dd>{formatOrderDate(selected.returnDate)}</dd>
+        </div>
+      </dl>
+      {selected.stockConflict && (
+        <p className="admin-warning" role="note">
+          <strong>Có thể thiếu đồ cho đơn này:</strong>{" "}
+          {selected.stockConflict.join(", ")}. Kiểm tra đơn trả quá hạn, đồ đang
+          giặt/kiểm và khóa lịch trước ngày nhận.
+        </p>
+      )}
+      <h3>Món thuê</h3>
+      <div className="min-w-0 overflow-x-auto">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Sản phẩm</th>
+              <th scope="col">Số lượng</th>
+              <th scope="col">Tiền thuê</th>
+            </tr>
+          </thead>
+          <tbody>
+            {selected.lines.map((line) => (
+              <tr key={line.productSlug}>
+                <th scope="row">{line.name}</th>
+                <td data-label="Số lượng">{line.quantity}</td>
+                <td data-label="Tiền thuê">
+                  {moneyFormat.format(line.amount)}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {selected.lines.map((line) => (
-                <tr key={line.productSlug}>
-                  <th scope="row">{line.name}</th>
-                  <td data-label="Số lượng">{line.quantity}</td>
-                  <td data-label="Tiền thuê">
-                    {moneyFormat.format(line.amount)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="font-bold text-end">
-          Tổng tiền thuê{" "}
-          <strong>
-            {moneyFormat.format(
-              selected.lines.reduce((sum, line) => sum + line.amount, 0),
-            )}
-          </strong>
-        </p>
-        <h3>Ghi chú của khách</h3>
-        <p className="admin-order-note">
-          {selected.notes || "Không có ghi chú."}
-        </p>
-        <AdminOrderActions
-          key={selected.id}
-          order={selected}
-          action={action}
-          onUpdated={(updated) => {
-            const save = ++latestSave.current;
-            detailRef.current?.focus();
-            setOrders((previous) =>
-              previous.map((order) =>
-                order.id === updated.id ? updated : order,
-              ),
-            );
-            // Any change can create or clear a shortage on other orders.
-            void api.call("admin.orders.list", undefined).then(
-              (latest) => {
-                // A later save makes this answer out of date.
-                if (save === latestSave.current) setOrders(latest);
-              },
-              () => undefined, // The saved change is already shown.
-            );
-          }}
-        />
-        <h3>Lịch sử xử lý</h3>
-        {selected.history.length ? (
-          <ol className="grid gap-[12px]">
-            {selected.history.map((entry, index) => (
-              <li className="admin-record" key={index}>
-                <strong>{t(entry.action)}</strong>{" "}
-                <time dateTime={entry.at}>
-                  {timestampFormat.format(new Date(entry.at))}
-                </time>
-                {entry.note && <p className="admin-order-note">{entry.note}</p>}
-              </li>
             ))}
-          </ol>
-        ) : (
-          <p>Chưa có hoạt động.</p>
-        )}
-      </section>
-    );
-  }
+          </tbody>
+        </table>
+      </div>
+      <p className="font-bold text-end">
+        Tổng tiền thuê{" "}
+        <strong>
+          {moneyFormat.format(
+            selected.lines.reduce((sum, line) => sum + line.amount, 0),
+          )}
+        </strong>
+      </p>
+      <h3>Ghi chú của khách</h3>
+      <p className="admin-order-note">
+        {selected.notes || "Không có ghi chú."}
+      </p>
+      <AdminOrderActions
+        key={selected.id}
+        order={selected}
+        action={action}
+        onUpdated={(updated) => {
+          heading.current?.focus();
+          onUpdated(updated);
+        }}
+      />
+      <h3>Lịch sử xử lý</h3>
+      {selected.history.length ? (
+        <ol className="grid gap-[12px]">
+          {selected.history.map((entry, index) => (
+            <li className="admin-record" key={index}>
+              <strong>{t(entry.action)}</strong>{" "}
+              <time dateTime={entry.at}>
+                {timestampFormat.format(new Date(entry.at))}
+              </time>
+              {entry.note && <p className="admin-order-note">{entry.note}</p>}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>Chưa có hoạt động.</p>
+      )}
+    </>
+  );
+}
+
+function OrderList({
+  takeLastOpened,
+  onOpen,
+}: {
+  takeLastOpened: () => string | undefined;
+  onOpen: (id: string) => void;
+}) {
+  const { t } = useLanguage();
+  const [params, setParams] = useAdminUrl();
+  const [cleared, setCleared] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const query = (params.get("query") ?? "").slice(0, 100);
+  const status = (Object.keys(orderStatusLabels) as OrderStatus[]).find(
+    (value) => value === params.get("status"),
+  );
+  const queue = orderQueues.find(({ key }) => key === params.get("queue"))?.key;
+  const dateKind =
+    params.get("dateKind") === "returnDate" ? "returnDate" : "pickupDate";
+  const from = params.get("from") ?? "";
+  const to = params.get("to") ?? "";
+  const filtered = Boolean(query || status || queue || from || to);
+  const filter = (changes: Record<string, string>) =>
+    setParams({ ...changes, page: undefined });
 
   return (
     <section
       className="admin-surface admin-panel"
       aria-labelledby="admin-order-list"
     >
-      <h2 id="admin-order-list">Danh sách đơn</h2>
-      {selectedId && (
-        <p role="status">Không tìm thấy đơn này trong danh sách.</p>
-      )}
+      <h2 id="admin-order-list" tabIndex={-1} ref={heading}>
+        Danh sách đơn
+      </h2>
       <div className="admin-form">
-        <label>
-          <span>
-            <Search aria-hidden="true" width={16} height={16} /> Tìm đơn
-          </span>
-          <input
-            ref={searchRef}
-            type="search"
-            placeholder="Mã đơn, tên khách hoặc số điện thoại"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
+        <AdminFilterInput
+          key={cleared}
+          type="search"
+          maxLength={100}
+          label={
+            <>
+              <Search aria-hidden="true" width={16} height={16} /> Tìm đơn
+            </>
+          }
+          placeholder="Mã đơn, tên khách hoặc số điện thoại"
+          value={query}
+          onApply={(value) => filter({ query: value })}
+        />
         <div className="admin-field-row">
           <label>
             Việc cần xử lý
             <select
-              value={queue}
-              onChange={(event) =>
-                setQueue(
-                  orderQueues.find((item) => item.key === event.target.value)
-                    ?.key ?? "",
-                )
-              }
+              value={queue ?? ""}
+              onChange={(event) => filter({ queue: event.target.value })}
             >
               <option value="">Tất cả đơn</option>
               {orderQueues.map(({ key, label }) => (
@@ -357,8 +320,8 @@ function OrderWorkspace({
           <label>
             Trạng thái
             <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              value={status ?? ""}
+              onChange={(event) => filter({ status: event.target.value })}
             >
               <option value="">Tất cả trạng thái</option>
               {Object.entries(orderStatusLabels).map(([value, label]) => (
@@ -372,83 +335,123 @@ function OrderWorkspace({
             Lọc theo
             <select
               value={dateKind}
-              onChange={(event) =>
-                setDateKind(
-                  event.target.value === "returnDate"
-                    ? "returnDate"
-                    : "pickupDate",
-                )
-              }
+              onChange={(event) => filter({ dateKind: event.target.value })}
             >
               <option value="pickupDate">Ngày nhận</option>
               <option value="returnDate">Ngày trả</option>
             </select>
           </label>
-          <label>
-            Từ ngày
-            <input
-              type="date"
-              value={from}
-              max={to || undefined}
-              onChange={(event) => setFrom(event.target.value)}
-            />
-          </label>
-          <label>
-            Đến ngày
-            <input
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={(event) => setTo(event.target.value)}
-            />
-          </label>
+          <AdminFilterInput
+            key={`from-${cleared}`}
+            type="date"
+            label="Từ ngày"
+            value={from}
+            max={to || undefined}
+            onApply={(value) => filter({ from: value })}
+          />
+          <AdminFilterInput
+            key={`to-${cleared}`}
+            type="date"
+            label="Đến ngày"
+            value={to}
+            min={from || undefined}
+            onApply={(value) => filter({ to: value })}
+          />
         </div>
-      </div>
-      <div className="admin-page-actions">
-        <p aria-live="polite">{filtered.length} đơn</p>
-        <Button variant="outline" onClick={() => reload()}>
-          Làm mới
-        </Button>
-        {(query || status || queue || from || to) && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setQuery("");
-              setStatus("");
-              setQueue("");
-              setFrom("");
-              setTo("");
-            }}
-          >
-            Xóa bộ lọc
-          </Button>
-        )}
       </div>
       {from && to && from > to && (
         <p role="alert">Ngày kết thúc phải từ ngày bắt đầu trở đi.</p>
       )}
-      {filtered.length ? (
-        <AdminOrdersTable orders={filtered} onSelect={setSelectedId} />
-      ) : (
-        <p>
-          {orders.length
-            ? "Không có đơn phù hợp với bộ lọc."
-            : "Chưa có đơn thuê."}
-        </p>
-      )}
+      <AdminData
+        operation="admin.orders.list"
+        input={{
+          page: pageParam(params),
+          query,
+          queue,
+          status,
+          dateKind,
+          from: from || undefined,
+          to: to || undefined,
+        }}
+        showRefresh={false}
+      >
+        {(orders, reload) => (
+          <>
+            <div className="admin-page-actions">
+              <p aria-live="polite">{orders.total} đơn</p>
+              <Button variant="outline" onClick={() => reload()}>
+                Làm mới
+              </Button>
+              {filtered && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setCleared(cleared + 1);
+                    filter({
+                      query: "",
+                      status: "",
+                      queue: "",
+                      dateKind: "",
+                      from: "",
+                      to: "",
+                    });
+                    heading.current?.focus();
+                  }}
+                >
+                  Xóa bộ lọc
+                </Button>
+              )}
+            </div>
+            <ReturnFocus takeLastOpened={takeLastOpened} heading={heading} />
+            {orders.items.length ? (
+              <AdminOrdersTable orders={orders.items} onSelect={onOpen} />
+            ) : (
+              <p>
+                {filtered
+                  ? "Không có đơn phù hợp với bộ lọc."
+                  : "Chưa có đơn thuê."}
+              </p>
+            )}
+            <AdminPager
+              label="Phân trang đơn thuê"
+              data={orders}
+              onPage={(page) => {
+                setParams({ page: String(page) }, "push");
+                heading.current?.focus();
+              }}
+            />
+          </>
+        )}
+      </AdminData>
     </section>
   );
+}
+
+/** After an order is closed, keyboard users continue from its row or from the list. */
+function ReturnFocus({
+  takeLastOpened,
+  heading,
+}: {
+  takeLastOpened: () => string | undefined;
+  heading: React.RefObject<HTMLHeadingElement | null>;
+}) {
+  useEffect(() => {
+    const id = takeLastOpened();
+    if (!id) return;
+    const row = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-order]"),
+    ).find((element) => element.dataset.order === id);
+    (row ?? heading.current)?.focus();
+  }, [heading, takeLastOpened]);
+  return null;
 }
 
 export function AdminOrdersTable({
   orders,
   onSelect,
 }: {
-  orders: readonly Pick<
-    RentalOrder,
-    "id" | "contact" | "pickupDate" | "returnDate" | "status" | "stockConflict"
-  >[];
+  orders: readonly OrderSummary[];
   onSelect?: (id: string) => void;
 }) {
   return (
@@ -471,6 +474,7 @@ export function AdminOrdersTable({
                   <button
                     className="underline underline-offset-[3px] [&:hover]:text-primary"
                     type="button"
+                    data-order={order.id}
                     onClick={() => onSelect(order.id)}
                     aria-label={"Mở đơn " + order.id}
                   >
@@ -527,7 +531,7 @@ function AdminOrderActions({
   onUpdated: (order: RentalOrder) => void;
   action: ReturnType<typeof useApiAction>;
 }) {
-  const { api } = useRentalApi();
+  const { api } = useAdmin();
   const { t } = useLanguage();
   const { busy, error, run } = action;
   const requestKey = useRequestKey();

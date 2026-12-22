@@ -1,10 +1,10 @@
 "use client";
 import { CheckCircle2, X } from "lucide-react";
-import { usePathname } from "next/navigation";
 import type { ApiScope } from "@/lib/access";
-import { useLanguage } from "./language-provider";
+import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 
+/** Result of a completed write. Each workspace's provider shows its own. */
 export function ActionNotice({
   message,
   sequence,
@@ -17,10 +17,7 @@ export function ActionNotice({
   onDismiss: () => void;
 }) {
   const { t } = useLanguage();
-  const path = usePathname();
-  const admin = path === "/admin" || Boolean(path?.startsWith("/admin/"));
-  // A root customer provider also wraps admin pages; never carry its notice across.
-  if (!message || (path && admin !== (scope === "admin"))) return null;
+  if (!message) return null;
   return (
     <aside
       className="store-action-notice"
