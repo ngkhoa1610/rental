@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/catalog";
 import { ApiError, type RentalOrder } from "@/lib/api/contracts";
+import { errorText } from "@/lib/language";
 import { orderStatusLabels } from "@/lib/order-workflow";
 import { useRentalApi } from "./api-provider";
 import { Flower2 } from "lucide-react";
@@ -67,11 +68,7 @@ function OrderList({
           active &&
           !(failure instanceof ApiError && failure.code === "ABORTED")
         )
-          setError(
-            failure instanceof Error
-              ? failure.message
-              : "Unable to load orders.",
-          );
+          setError(errorText(failure));
       })
       .finally(() => {
         if (active) setLoading(false);
