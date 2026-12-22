@@ -148,7 +148,7 @@ Trong môi trường dev, `src/server/http/handler.ts` phân biệt lỗi khi đ
 
 ## Workflow database
 
-Job `verify` của `.github/workflows/database.yml` chạy format, lint, test giao diện và test server, rồi kiểm tra migration bằng PostgreSQL tạm. `scripts/check-catalog.ts` kiểm tra bảng giới hạn yêu cầu, phiên và sản phẩm. `scripts/smoke-test.mjs --database` gọi hai API khách trên bản build với DB kiểm thử loopback. Job Render riêng chỉ nhận URL thật ở bước migration.
+Job `verify` của `.github/workflows/database.yml` chạy format, lint, test giao diện và test server, rồi kiểm tra migration bằng PostgreSQL tạm. `scripts/check-catalog.ts` kiểm tra bảng giới hạn yêu cầu, phiên và sản phẩm. `scripts/smoke-test.mjs --database` gọi hai API khách trên bản build với DB kiểm thử loopback. Job `integration` chạy song song, dùng PostgreSQL có sẵn trên runner để chạy `tests/integration/rental-service.test.ts` qua `scripts/integration-test.mjs`. Job Render riêng chỉ chạy khi cả hai đạt và chỉ nhận URL thật ở bước migration.
 
 Bản thử Funky Bird khai báo font ở `src/app/styles/theme.css` cho dòng trên logo. Trang chủ tách từng chữ ELMEE trong hero và giữ tên truy cập chung cho tiêu đề. Trong `landing.css`, các hiệu ứng `store-letter-*` dùng thứ tự chữ để đặt nhịp hiện và nghiêng. Hiệu ứng rê chuột chỉ chạy trên thiết bị có con trỏ chính xác. Font trong `landing.css` áp dụng cho ELMEE ở hero và chữ “Nàng” trong tiêu đề FAQ mà `rental-faq.tsx` tách sau khi dịch, chỉ trong trang chủ.
 
