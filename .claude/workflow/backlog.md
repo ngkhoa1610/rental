@@ -12,7 +12,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 
 | #   | Tiêu chí                                                                                                                            | Hiện tại                                                 |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| C1  | `npm run check` thoát mã 0; CI chạy cùng các cổng format, lint, test, test server, build, smoke và xanh                             | Chưa: BL-01; phần audit ở PR 2                           |
+| C1  | `npm run check` thoát mã 0; CI chạy cùng các cổng format, lint, test, test server, build, smoke và xanh                             | Chờ duyệt: BL-01                                         |
 | C2  | Khách đi hết luồng duyệt → tra lịch → đăng ký → gửi yêu cầu → thấy mã đơn "chờ duyệt" ở 390 và 1440 px, bằng chuột và bằng bàn phím | Chưa có bằng chứng trên trình duyệt: BL-04               |
 | C3  | Staff duyệt, giao, nhận trả, hoàn tất đơn; quản lý sản phẩm, album, khóa lịch, khách, feedback, quyền                               | Chưa có bằng chứng trên trình duyệt: BL-04               |
 | C4  | Đơn chờ không giữ tồn, đơn confirmed/renting giữ tồn, phiên khách không vào được Admin; có test tự động trong CI                    | Test đạt trên PostgreSQL cục bộ, chưa có trong CI: BL-03 |
@@ -40,7 +40,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-13 | Phân trang danh sách Admin                       | `admin-read-service.ts:27,113` đọc toàn bộ đơn và khách mỗi lần mở; sẽ chậm khi dữ liệu lớn                                                                                                                                                                                                                                                                                                     | `ready`             |
 | BL-14 | Sitemap, robots và ảnh chia sẻ                   | `src/app` không có `sitemap`, `robots`, `opengraph-image`                                                                                                                                                                                                                                                                                                                                       | `ready`             |
 
-Đang chờ duyệt ở luồng khác, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`).
+Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`).
 
 ### BL-01: tiêu chí nghiệm thu
 

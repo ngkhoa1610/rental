@@ -81,9 +81,9 @@ Form đăng ký và đăng nhập gửi JSON đến route xác thực theo khu. 
 
 Quy tắc tạo checkpoint Git nằm trong `AGENTS.md`. Hook tại `.githooks/pre-commit` gọi `scripts/check-staged-secrets.mjs` để kiểm tra dữ liệu staged. Xem mục Checkpoint Git trong `docs/setup.md` để bật hook trên một checkout.
 
-`AGENTS.md` xác định cách phân công Codex và các quyết định nghiệp vụ hiện hành. `.codex/agents/` chứa các vai trò chuyên trách, `.codex/protocol/` chứa hợp đồng bàn giao và `.agents/skills/` chứa hướng dẫn theo loại thay đổi.
+`AGENTS.md` giữ quy tắc làm việc và các quyết định nghiệp vụ hiện hành. `CLAUDE.md` nạp file này cho Claude Code. `.claude/settings.json` khai báo hai plugin ECC và pstack cùng mức hook của ECC. Cách cài nằm ở mục [Plugin Claude Code](setup.md#plugin-claude-code).
 
-Main dùng bản đồ này để lần từ route qua contract, handler/service, dữ liệu và test cần thiết. TaskEnvelope chuyển đường dẫn và mục liên quan cho từng agent. Cập nhật bản đồ khi đường dẫn hoặc quyền sở hữu source thay đổi. [Bảng chọn kỹ năng ECC](../.codex/README.md#ecc-skill-selection) bổ sung cách phân công theo nhu cầu.
+Dùng bản đồ này để lần từ route qua contract, handler/service, dữ liệu và test cần thiết. Cập nhật bản đồ khi đường dẫn hoặc quyền sở hữu source thay đổi.
 
 ## Vòng phát triển 5 agent
 
@@ -127,9 +127,9 @@ Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh 
 
 ## Nguồn thiết kế và phạm vi token
 
-`.codex/agents/designer.toml` định nghĩa vai trò `designer/design`. Đi từ route trong `src/app` tới các component trong `src/components/store`, `src/components/admin`, `src/components/layout` và thành phần shadcn/Radix trong `src/components/ui`. Đối chiếu CSS toàn cục, CSS theo khu, token portal, và font ở `src/app/layout.tsx` trước khi đề xuất token mới.
+Đi từ route trong `src/app` tới các component trong `src/components/store`, `src/components/admin`, `src/components/layout` và thành phần shadcn/Radix trong `src/components/ui`. Đối chiếu CSS toàn cục, CSS theo khu, token portal, và font ở `src/app/layout.tsx` trước khi đề xuất token mới.
 
-Quyết định đã duyệt và thông số ELMEE nằm trong [feature.md](feature.md#giao-diện-elmee-cho-khu-khách). Khi thiết kế thay đổi, ghi giá trị token đã xác minh, layout cần giữ, quy ước typography và component, nguồn tham chiếu, cách áp dụng, điều đã loại và điểm chưa xử lý trong tài liệu hiện có. Cách chạy kiểm tra trực quan nằm trong [setup.md](setup.md#sử-dụng-designer-agent).
+Quyết định đã duyệt và thông số ELMEE nằm trong [feature.md](feature.md#giao-diện-elmee-cho-khu-khách). Khi thiết kế thay đổi, ghi giá trị token đã xác minh, layout cần giữ, quy ước typography và component, nguồn tham chiếu, cách áp dụng, điều đã loại và điểm chưa xử lý trong tài liệu hiện có. Cách chạy kiểm tra trực quan nằm trong [setup.md](setup.md#kiểm-tra-trực-quan).
 
 Tailwind CSS v4 được nạp tại root layout qua `src/app/globals.css`. Đặt utility bố cục đơn giản trong JSX. Các utility có tên trong `src/app/styles/` nhóm style dùng chung, trạng thái và breakpoint. Tailwind tạo CSS từ tên class tĩnh trong source. Nút cơ sở và form dùng layer `components` để utility tại nơi sử dụng có thể ghi đè.
 

@@ -66,9 +66,9 @@ File `.env.example` ngay cạnh `package.json` là **mẫu danh sách**; không 
 DATABASE_URL=
 ```
 
-Trên macOS/Linux: `cp .env.example .env`. Trên Windows Command Prompt: `copy .env.example .env`. Có thể sao chép bằng File Explorer/Finder và đặt tên `.env`. Nếu không thấy file bắt đầu bằng dấu chấm, bật hiển thị file ẩn. Không thêm dấu `< >` quanh giá trị thật. Không gửi `.env`, mật khẩu, URL DB hay secret qua email/chat hoặc đưa vào ZIP/Git. `.env.example` chỉ là bản chỉ dẫn; sửa nó **không** thay cấu hình đang chạy.
+Trên macOS/Linux: `cp .env.example .env`. Trên Windows PowerShell: `Copy-Item .env.example .env`. Trên Windows Command Prompt: `copy .env.example .env`. Nếu đã có `.env`, giữ nguyên file đó và chỉ bổ sung biến còn thiếu, vì lệnh sao chép có thể ghi đè giá trị đang dùng. Có thể sao chép bằng File Explorer/Finder và đặt tên `.env`. Nếu không thấy file bắt đầu bằng dấu chấm, bật hiển thị file ẩn. Không thêm dấu `< >` quanh giá trị thật. Không gửi `.env`, mật khẩu, URL DB hay secret qua email/chat hoặc đưa vào ZIP/Git. `.env.example` chỉ là bản chỉ dẫn; sửa nó **không** thay cấu hình đang chạy.
 
-**Chỗ đọc thêm để tự kiểm:** tìm `process.env` trong `src/`, `prisma.config.ts` và `scripts/`; bảng ở mục 7 bao gồm cả biến có trong code nhưng chưa có trong `.env.example`. Trên hosting, điền cùng tên biến ở trang **Environment Variables/Secrets** của dịch vụ đó; chỉnh `.env` trên máy chỉ ảnh hưởng máy của bạn. Sau khi đổi biến, dừng/chạy lại `npm run dev`; với production phải **build và triển khai lại**. Biến `NEXT_PUBLIC_` nằm trong mã gửi xuống trình duyệt, tuyệt đối không đặt secret vào đó.
+**Chỗ đọc thêm để tự kiểm:** tìm `process.env` trong `src/`, `prisma.config.ts` và `scripts/`; bảng ở mục 7 bao gồm cả biến tùy chọn có trong code nhưng không có trong `.env.example`. Trên hosting, điền cùng tên biến ở trang **Environment Variables/Secrets** của dịch vụ đó; chỉnh `.env` trên máy chỉ ảnh hưởng máy của bạn. Sau khi đổi biến, dừng/chạy lại `npm run dev`; với production phải **build và triển khai lại**. Biến `NEXT_PUBLIC_` nằm trong mã gửi xuống trình duyệt, tuyệt đối không đặt secret vào đó.
 
 > **Lưu ý Prisma:** `prisma.config.ts` nạp `dotenv/config` từ `.env`. Nếu chỉ tạo `.env.local`, các lệnh `npm run db:migrate` và `npm run db:validate` không tự lấy `DATABASE_URL` từ file đó. Hướng dẫn này dùng `.env` cho cả ứng dụng và Prisma; hosting có thể cấp biến trực tiếp cho process.
 
@@ -97,7 +97,11 @@ Trên Render, đặt `DATABASE_URL` trong môi trường chạy lệnh và trên
    AUTH_SECRET=THAY_BANG_SECRET_NGAU_NHIEN_DU_MANH
    ```
 
-   Dòng URL là **mẫu cú pháp**, không phải tài khoản dùng được. Nếu password có ký tự đặc biệt như `@`, `:`, `/`, hãy URL-encode theo hướng dẫn provider. Nếu provider yêu cầu SSL, dùng đúng tham số kết nối họ cung cấp; không đoán rồi tắt SSL. `APP_ORIGIN` trong production phải là URL HTTPS thật, không có `/` cuối. Tạo `AUTH_SECRET` ngẫu nhiên đủ mạnh bằng công cụ quản lý secret của hosting; đừng dùng chuỗi mẫu trên.
+   Dòng URL là **mẫu cú pháp**, không phải tài khoản dùng được. Nếu password có ký tự đặc biệt như `@`, `:`, `/`, hãy URL-encode theo hướng dẫn provider. Nếu provider yêu cầu SSL, dùng đúng tham số kết nối họ cung cấp; không đoán rồi tắt SSL. `APP_ORIGIN` trong production phải là URL HTTPS thật, không có `/` cuối. Tạo `AUTH_SECRET` ngẫu nhiên bằng công cụ quản lý secret của hosting hoặc bằng lệnh dưới đây rồi dán kết quả vào `.env`; đừng dùng chuỗi mẫu trên.
+
+   ```sh
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
 
 3. Cài thư viện bằng `npm ci` nếu chưa làm. Chạy `npm run db:validate` để kiểm schema; lệnh này **không kiểm tra kết nối**.
 4. **Kiểm tra lại `DATABASE_URL` đang trỏ đúng DB** và đã có backup nếu DB không rỗng. Chạy `npm run db:migrate`. Lệnh này kết nối DB và áp dụng migration trong `prisma/migrations/`, tức là có thể thay đổi schema/dữ liệu DB đích. Không dùng `db push` để lách migration.
@@ -153,18 +157,20 @@ Các cặp này chỉ dùng trong form mô phỏng trên `/layout-preview`. Đă
 
 Trang xem trước chạy mà không cần DB hoặc secret. Tạo đơn cần PostgreSQL, cấu hình xác thực và chính sách giá đã phê duyệt.
 
-| Biến                       | Lấy/điền ở đâu                                                        | Nếu thiếu hoặc đổi                                                                                         |
-| -------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`             | URL PostgreSQL do người quản trị DB/provider cấp                      | HTTP/Auth cần DB. Đổi URL là trỏ sang dữ liệu khác; DB cũ vẫn còn. Migration tác động **DB đang trỏ tới**. |
-| `AUTH_SECRET`              | Secret ngẫu nhiên của operator/hosting                                | Thiếu thì đăng nhập không chạy; đổi có thể làm người dùng phải đăng nhập lại, không xóa DB.                |
-| `APP_ORIGIN`               | URL chính xác của site, ví dụ `https://shop.example`, không `/` cuối  | Sai host/protocol làm xác thực và mutation lỗi. Production dùng HTTPS.                                     |
-| `RENTAL_PRICING_MODE`      | Chỉ đặt `per-block` sau khi shop duyệt cách tính                      | Thiếu/sai: quote HTTP bị chặn `POLICY_REQUIRED`.                                                           |
-| `RENTAL_PRICING_VERSION`   | Tên phiên bản chính sách do shop đặt, ví dụ `2026-10-approved`        | Thiếu: quote bị chặn. Đổi nhãn policy có thể khiến quote cũ phải báo lại; đơn đã tạo lưu snapshot của nó.  |
-| `RENTAL_QUOTE_TTL_SECONDS` | Tùy chọn, 30–3600; mặc định 300 giây                                  | Giá trị sai phạm vi dùng mặc định. Đổi ảnh hưởng quote mới; quote cũ đã có hạn lưu riêng.                  |
-| `TRUST_PROXY_IP`           | Mặc định `false`; chỉ operator sau khi cấu hình trusted reverse proxy | Bật sai có thể khiến rate limit tin IP giả trong header. Không cần đổi để chạy local.                      |
-| `DATABASE_POOL_SIZE`       | Tùy chọn, server; code giới hạn tối đa 10, `1` cho trường hợp test    | Đổi số kết nối/hiệu năng và giới hạn của provider, không đổi dữ liệu.                                      |
-| `RENTAL_BUILD_DIR`         | Tùy chọn, thư mục output Next thay `.next`                            | Đổi nơi chứa build; build/start cần cùng cấu hình, không đổi DB.                                           |
-| `NODE_ENV`                 | Next/npm thường tự đặt theo dev/production                            | Ảnh hưởng cookie bảo mật và kiểm HTTPS; không đặt `production` giả khi chạy HTTP local.                    |
+| Biến                        | Lấy/điền ở đâu                                                        | Nếu thiếu hoặc đổi                                                                                         |
+| --------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | URL PostgreSQL do người quản trị DB/provider cấp                      | HTTP/Auth cần DB. Đổi URL là trỏ sang dữ liệu khác; DB cũ vẫn còn. Migration tác động **DB đang trỏ tới**. |
+| `AUTH_SECRET`               | Secret ngẫu nhiên của operator/hosting                                | Thiếu thì đăng nhập không chạy; đổi có thể làm người dùng phải đăng nhập lại, không xóa DB.                |
+| `APP_ORIGIN`                | URL chính xác của site, ví dụ `https://shop.example`, không `/` cuối  | Sai host/protocol làm xác thực và mutation lỗi. Production dùng HTTPS.                                     |
+| `RENTAL_PRICING_MODE`       | Chỉ đặt `per-block` sau khi shop duyệt cách tính                      | Thiếu/sai: quote HTTP bị chặn `POLICY_REQUIRED`.                                                           |
+| `RENTAL_PRICING_VERSION`    | Tên phiên bản chính sách do shop đặt, ví dụ `2026-10-approved`        | Thiếu: quote bị chặn. Đổi nhãn policy có thể khiến quote cũ phải báo lại; đơn đã tạo lưu snapshot của nó.  |
+| `RENTAL_QUOTE_TTL_SECONDS`  | Tùy chọn, 30–3600; mặc định 300 giây                                  | Giá trị sai phạm vi dùng mặc định. Đổi ảnh hưởng quote mới; quote cũ đã có hạn lưu riêng.                  |
+| `TRUST_PROXY_IP`            | Mặc định `false`; chỉ operator sau khi cấu hình trusted reverse proxy | Bật sai có thể khiến rate limit tin IP giả trong header. Không cần đổi để chạy local.                      |
+| `DATABASE_POOL_SIZE`        | Tùy chọn, server; code giới hạn tối đa 10, `1` cho trường hợp test    | Đổi số kết nối/hiệu năng và giới hạn của provider, không đổi dữ liệu.                                      |
+| `PRODUCT_IMAGE_STORAGE_URL` | Tùy chọn, URL kết nối Cloudinary hoặc Supabase theo mục 8             | Thiếu: không tải được ảnh sản phẩm mới. Đổi chỉ áp dụng cho lượt tải mới.                                  |
+| `SEED_DATABASE_URL`         | Tùy chọn, URL PostgreSQL phát triển để nạp sản phẩm mẫu               | Chỉ `db:seed:products -- --apply` dùng. Thiếu thì lệnh ghi dừng. Không đặt URL DB cửa hàng.                |
+| `RENTAL_BUILD_DIR`          | Tùy chọn, thư mục output Next thay `.next`                            | Đổi nơi chứa build; build/start cần cùng cấu hình, không đổi DB.                                           |
+| `NODE_ENV`                  | Next/npm thường tự đặt theo dev/production                            | Ảnh hưởng cookie bảo mật và kiểm HTTPS; không đặt `production` giả khi chạy HTTP local.                    |
 
 **Giá thật:** `src/server/rental/pricing.ts` tính số block bằng cách làm tròn lên số ngày thuê (tính cả ngày nhận/trả) chia `Product.rentalDays`, rồi nhân `Product.price` và số lượng. Owner cần duyệt đơn giá, độ dài block, cọc, giao nhận trước khi vận hành; đặt `per-block` và version không tự tạo mức cọc hay phí ship. Sản phẩm mới thường ở trạng thái draft; chỉ published xuất hiện ở catalog HTTP.
 
@@ -217,6 +223,12 @@ Staff tự kiểm tra và thỏa thuận thanh toán ngoài app rồi cập nh�
 
 Khi thay secret/domain/DB hoặc giá, cần kiểm lại những flow tương ứng; không suy từ việc trang chủ mở được rằng admin/đơn hoạt động. Bản source đã bàn giao trước đó có ghi nhận build/audit/integration còn bị chặn bởi môi trường cài dependency; các kết quả lịch sử **không** thay cho lần test mới với `npm ci` đúng lockfile. Không chạy `db:maintenance` trên production nếu chưa đọc `scripts/db-maintenance.ts` và thống nhất vận hành.
 
+### Cập nhật thư viện có lỗ hổng
+
+**Quy tắc.** `.env.example` luôn có trong source, chỉ chứa tên biến và giá trị không nhạy cảm; biến chứa thông tin xác thực để trống. Khi `npm audit` báo lỗi, ưu tiên gói chạy trên website, chọn bản vá gần nhất và không dùng `npm audit fix --force`. `overrides` trong `package.json` ghim bản đã vá cho gói phụ thuộc gián tiếp của Prisma (`effect`, `mysql2`) và jsdom (`parse5`); bỏ từng dòng khi gói cha tự dùng bản đã vá. Giữ jsdom 26 vì các bản 27.0.1 đến 31.3.0 đã thử làm sai tên truy cập trong bài kiểm thử Tổng quan Admin.
+
+**UAT.** Từ bản clone sạch, sao chép `.env.example` thành `.env`, chạy `npm ci`, `npm run db:validate`, `npm run dev` và mở được `/layout-preview`. Điền DB phát triển, chạy `npm run db:default`, build rồi mở `/products`. `npm run test:security` không báo lỗ hổng.
+
 ## 11. Lỗi thường gặp
 
 | Biểu hiện                                 | Kiểm ngay                                                                                    |
@@ -237,11 +249,7 @@ Chạy `npm run test:server` để kiểm tra contract truy vấn và `npm run t
 
 ## Checkpoint Git theo mốc
 
-Kiểm tra handoff và vai trò bằng `node --test tests/agent-protocol.test.mjs tests/codex-config.test.mjs`. Với tuyến sản phẩm, kiểm tra hai trang bằng `node scripts/check-translations.mjs 'src/app/(store)/products/page.tsx' 'src/app/(store)/products/[slug]/page.tsx'`. Lệnh đọc cụm chữ tĩnh trong `<T>` và báo vị trí khóa còn thiếu.
-
-Với thay đổi workflow Codex, kiểm tra bằng `node --test tests/agent-protocol.test.mjs tests/codex-config.test.mjs`. UAT: cả sửa một file và thay đổi liên tầng đều được phân công triển khai, kiểm thử độc lập và review. Tác vụ chỉ đọc được giao trực tiếp cho vai trò kiểm tra hoặc review phù hợp. Khi host thiếu khả năng phân vai, ghi BLOCKED cho bước tương ứng và tiếp tục các bước còn phân công được.
-
-Để kiểm tra tích hợp ECC, chạy `codex plugin list --json` và xác nhận `ecc@ecc` đang bật. Đối chiếu các khả năng của bản cài với [bảng tương thích](../.codex/README.md#codex-compatibility). Với UAT bàn giao thiết kế trong [feature.md](feature.md#tích-hợp-ecc-vào-workflow-codex), dùng fixture chứa đường dẫn đặc tả và các tiêu chí quan sát được. Kiểm tra cả ba task triển khai, kiểm thử và review bằng validator, rồi đối chiếu diff và kết quả độc lập. Với thay đổi chỉ thuộc workflow, chạy kiểm tra định dạng tài liệu thay đổi, protocol, cấu hình và phạm vi diff. Các kiểm tra browser, build và database áp dụng theo luồng ứng dụng bị ảnh hưởng.
+Với tuyến sản phẩm, kiểm tra hai trang bằng `node scripts/check-translations.mjs 'src/app/(store)/products/page.tsx' 'src/app/(store)/products/[slug]/page.tsx'`. Lệnh đọc cụm chữ tĩnh trong `<T>` và báo vị trí khóa còn thiếu.
 
 **Quy tắc giới hạn:** tạo commit cục bộ sau khi hoàn thành và kiểm tra một tính năng, bản sửa lỗi hoặc refactor có phạm vi rõ ràng. Chọn đúng file hoặc hunk của mốc. Kiểm tra dữ liệu staged để chặn file chứa credential và các mẫu secret nhận diện được.
 
@@ -288,15 +296,30 @@ Mở `/layout-preview` ở 1440 px và 390 px để kiểm màu nhấn `#660000`
 
 Đối chiếu font của tiêu đề chính và tiêu đề phụ sau khi có tên font, độ đậm và nguồn font được phép dùng trên web. Đối chiếu nền sau khi có mã màu và tài nguyên vân giấy gốc từ Canva.
 
-## Sử dụng Designer Agent
+## Plugin Claude Code
 
-Yêu cầu phiên Codex gốc: “Giao `designer/design` audit theme khu khách theo Canva này. Giữ bố cục và nêu mã màu, font đã xác minh, tài nguyên còn thiếu.” Đính kèm nguồn tham chiếu, các màn hình cần kiểm tra và phạm vi đọc. Để triển khai, nêu rõ file trình bày được phép sửa. Phiên gốc kiểm tra envelope và giao kiểm thử, review độc lập theo `AGENTS.md`.
+`.claude/settings.json` khai báo hai plugin:
 
-Chạy kiểm tra tích hợp cấu hình:
+| Plugin                 | Nguồn                                                                           | Dùng cho                                                                |
+| ---------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `ecc@ecc`              | [affaan-m/ECC](https://github.com/affaan-m/ECC)                                 | Bộ skill và agent theo chủ đề, gọi bằng `/ecc:<tên>`.                   |
+| `pstack@pstack-claude` | [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) | Quy trình lập kế hoạch, giao việc và kiểm chứng, `/pstack:poteto-mode`. |
+
+File cấu hình chỉ bật plugin, chưa tải plugin về máy. Trên mỗi bản clone, mở terminal tại thư mục repo và chạy một lần:
 
 ```sh
-node --test tests/agent-protocol.test.mjs tests/codex-config.test.mjs
+claude plugin marketplace add affaan-m/ECC
+claude plugin marketplace add michael-denyer/pstack-claude
+claude plugin install ecc@ecc --scope project
+claude plugin install pstack@pstack-claude --scope project
+claude plugin list
 ```
+
+Mở phiên Claude Code mới để nạp plugin. Phiên cloud không đọc marketplace khai báo trong repo; để dùng ở đó, thêm hai nguồn trên tại [claude.ai/customize/plugins](https://claude.ai/customize/plugins).
+
+`ECC_HOOK_PROFILE=minimal` tắt các hook chặn lần sửa đầu tiên của mỗi file và hook tự format hoặc typecheck sau mỗi lượt. Đổi thành `standard` trong `.claude/settings.json` nếu cần. Để tắt một plugin riêng trên máy mình, đặt plugin đó thành `false` trong `.claude/settings.local.json`.
+
+## Kiểm tra trực quan
 
 Với một thay đổi giao diện sau này, mở route liên quan hoặc `/layout-preview` trong môi trường phát triển. Kiểm tra 1440 px, 768 px và 390 px, thứ tự focus bằng bàn phím, tương phản, tiếng Việt có dấu, reduced motion và trạng thái liên quan. Ghi bằng chứng đã xem và điều kiện còn thiếu. Trang preview phục vụ kiểm hình thức. Kiểm nghiệp vụ dùng DB phát triển riêng theo hướng dẫn ở trên.
 

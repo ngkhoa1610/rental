@@ -26,6 +26,12 @@ Before making changes, read `docs/structure.md`, `docs/feature.md`, and `docs/se
 - Feature work runs through `.claude/skills/phat-trien/SKILL.md` with the roles in `.claude/agents/`: Business Analyst, Developer, QA, code reviewer and CI/CD. The shared state is `.claude/workflow/backlog.md`.
 - The owner does not review pull requests. Send a Vietnamese summary of the changed features, changed files, checks and limits, then wait. Merge only the summarised commit (or its clean update from `main`, as defined in `.claude/agents/cicd.md`), and only after the owner approves it. Plugin workflows and skills may help inside a role but do not replace this loop. The loop authorizes pushing the working branch, never `main`.
 
+## Agent plugins
+
+- Claude Code loads two plugins declared in `.claude/settings.json`: ECC (`ecc@ecc`) and pstack (`pstack@pstack-claude`). The rules in this file and the user's request take precedence over any plugin skill, hook, or routing instruction.
+- Use the five-agent loop above for feature work. Use pstack (`/pstack:poteto-mode`) for work outside that loop. Use an ECC skill (`/ecc:<name>`) when it covers a specific gap, such as accessibility, end-to-end tests, or security review. Do not run two workflows for the same task.
+- ECC hooks run with the `minimal` profile. Do not copy ECC or pstack files into the repository, and do not install either one a second time by another method.
+
 ## Environment
 - Windows + PowerShell: use `npm.cmd` and `node node_modules/<tool>/...`; do not assume `sed`/`grep` or a working Git shell inside the sandbox.
 - Read the relevant installed Next.js guide in `node_modules/next/dist/docs/` before changing framework code. Check deprecation notices for the project's installed version.
