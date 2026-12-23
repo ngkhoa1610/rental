@@ -60,6 +60,12 @@ enum ContentKind {
   lookbook
 }
 
+enum NotificationStatus {
+  pending
+  sent
+  failed
+}
+
 enum ModerationStatus {
   pending
   approved
@@ -213,28 +219,29 @@ model QuoteLine {
 }
 
 model RentalOrder {
-  id           String           @id @default(cuid())
-  customerId   String
-  quoteId      String           @unique
-  contactName  String           @db.VarChar(100)
-  contactPhone String           @db.VarChar(20)
-  pickupDate   DateTime         @db.Date
-  returnDate   DateTime         @db.Date
-  total        Int
-  currency     String           @default("VND") @db.Char(3)
-  notes        String           @default("") @db.VarChar(1000)
-  status       RentalStatus     @default(pending)
-  version      Int              @default(1)
-  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
-  customer     User             @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  quote        RentalQuote      @relation(fields: [quoteId], references: [id], onDelete: Restrict)
-  lines        OrderLine[]
-  changes      OrderChange[]
-  payments     PaymentEntry[]
-  mediaAssets  MediaAsset[]
-  reviews      CustomerReview[]
-  audits       AuditEvent[]
+  id            String              @id @default(cuid())
+  customerId    String
+  quoteId       String              @unique
+  contactName   String              @db.VarChar(100)
+  contactPhone  String              @db.VarChar(20)
+  pickupDate    DateTime            @db.Date
+  returnDate    DateTime            @db.Date
+  total         Int
+  currency      String              @default("VND") @db.Char(3)
+  notes         String              @default("") @db.VarChar(1000)
+  status        RentalStatus        @default(pending)
+  version       Int                 @default(1)
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
+  customer      User                @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  quote         RentalQuote         @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  lines         OrderLine[]
+  changes       OrderChange[]
+  payments      PaymentEntry[]
+  mediaAssets   MediaAsset[]
+  reviews       CustomerReview[]
+  audits        AuditEvent[]
+  notifications OrderNotification[]
 
   @@unique([id, customerId])
   @@index([customerId, createdAt])
@@ -382,6 +389,23 @@ model AuditEvent {
   @@index([entity, entityId, createdAt])
   @@index([orderId, createdAt])
   @@index([actorId])
+}
+
+// Outbox: written with the order change, sent after it. Holds no contact details.
+model OrderNotification {
+  id            String             @id @default(cuid())
+  orderId       String
+  event         String             @db.VarChar(60)
+  status        NotificationStatus @default(pending)
+  attempts      Int                @default(0)
+  nextAttemptAt DateTime           @default(now()) @db.Timestamptz(3)
+  lastError     String?            @db.VarChar(60)
+  createdAt     DateTime           @default(now()) @db.Timestamptz(3)
+  sentAt        DateTime?          @db.Timestamptz(3)
+  order         RentalOrder        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([status, nextAttemptAt])
+  @@index([orderId, createdAt])
 }
 
 model IdempotencyRecord {

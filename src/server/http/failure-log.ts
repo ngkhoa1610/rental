@@ -8,7 +8,7 @@ export interface FailureContext {
   requestId?: string;
 }
 
-function failureCode(error: unknown): string {
+export function failureCode(error: unknown): string {
   if (error instanceof ApiError) return error.code;
   if (error instanceof Prisma.PrismaClientInitializationError)
     return "DATABASE_UNREACHABLE";

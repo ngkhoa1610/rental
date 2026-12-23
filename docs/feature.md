@@ -299,6 +299,29 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 10. Thêm một sản phẩm đủ các trường, một ảnh đại diện và hai ảnh phụ, mở lại thấy đúng như đã nhập. Đổi từng trường, thay, đổi thứ tự và gỡ ảnh. Thử tệp không phải ảnh, ảnh quá 4 MB, ảnh trùng và slug trùng. Ẩn sản phẩm: khách không mở được trang và ảnh.
 11. So ảnh trang khách trước và sau thay đổi: không khác. Làm lại các bước 3, 5, 6 và 7 trong UAT của giai đoạn 2.
 
+## Thông báo đơn thuê qua email, bước 1
+
+**Chủ shop yêu cầu 23/12/2026:** làm tính năng thông báo dần dần, biến môi trường dùng chung cho nhiều dịch vụ để đổi dịch vụ dễ. Người nhận, kênh và lúc gửi bên dưới do nhóm phát triển chọn cho bước đầu.
+
+**Quy tắc giới hạn.**
+
+- **Kênh.** Email qua SMTP. Thiếu `EMAIL_SMTP_HOST` thì tính năng tắt và web chạy như trước. Điền sai thì tắt gửi email và ghi một dòng log, không ảnh hưởng đơn.
+- **Khách nhận khi:** shop nhận được yêu cầu, đơn được xác nhận, bị từ chối, bị hủy (gồm khách không đến lấy). Gửi tới email đăng nhập của khách.
+- **Shop nhận khi:** có yêu cầu thuê mới. Gửi tới `NOTIFICATION_STAFF_EMAILS`; để trống thì shop không nhận.
+- **Không gửi** ở bước giao đồ, nhận trả, giặt/kiểm và hoàn tất.
+- **Nội dung.** Tiếng Việt, gồm mã đơn, ngày nhận, ngày trả, tên và số lượng sản phẩm, liên kết mở đơn. Không có tên khách, số điện thoại, ghi chú, giá hay câu nào về thanh toán. Email yêu cầu mới nói rõ sản phẩm chưa được giữ. Email khách không có liên kết quản trị.
+- **Giới hạn.** Email đăng ký chưa được xác minh, nên mỗi tài khoản chỉ tạo tối đa 5 thư "đã nhận yêu cầu" cho khách và 20 thư báo shop trong 24 giờ. Quá mức thì đơn vẫn vào Admin, chỉ không có thư. Nhiều tài khoản vẫn có thể cộng dồn.
+- **Đơn luôn đi trước.** Thư cần gửi được lưu cùng giao dịch với thay đổi của đơn, gửi sau khi đã trả lời người dùng. Gửi lỗi không làm hỏng đơn. Gửi lại cùng một yêu cầu không tạo thư thứ hai.
+- **Thử lại.** Tối đa 5 lần, cách nhau ít nhất 1, 5, 30 và 120 phút, bỏ sau 24 giờ. Thư "đã nhận" và "đã xác nhận" không gửi nữa nếu đơn đã sang trạng thái khác. Bước này chưa có lịch chạy riêng: lượt thử lại chạy khi web nhận thao tác ghi kế tiếp.
+
+**UAT.** Dùng DB thử nghiệm và hộp thư thử.
+
+1. Để trống `EMAIL_SMTP_HOST`, gửi một yêu cầu thuê: đơn vào chờ duyệt, không có thư.
+2. Điền cấu hình, chạy `npm run email:test -- <email của bạn>`: nhận được thư thử. Điền sai mật khẩu rồi chạy lại: báo lỗi, không in mật khẩu.
+3. Gửi một yêu cầu thuê: khách và shop mỗi bên một thư, đúng mã đơn, ngày và sản phẩm. Liên kết của shop mở đúng đơn trong Admin, liên kết của khách mở danh sách đơn của họ.
+4. Duyệt một đơn, từ chối một đơn, hủy một đơn: khách nhận đúng thư. Giao đồ và nhận trả: không có thư.
+5. Tắt máy chủ email rồi gửi yêu cầu thuê: đơn vẫn thành công. Bật lại, sau hơn 1 phút thực hiện một thao tác khác: thư được gửi.
+
 ## Đăng nhập bằng email và mật khẩu
 
 **Phạm vi:** khách tự đăng ký tài khoản mới, đăng nhập và đăng xuất. Admin đăng nhập riêng bằng tài khoản được cấp qua CLI và quyền lấy từ StaffProfile. Giữ Prisma, PostgreSQL và lịch sử migration. DB chưa có tài khoản nên không cần bước chuyển đổi tài khoản.
