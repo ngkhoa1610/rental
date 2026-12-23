@@ -29,6 +29,8 @@ export const operationPermission: Partial<Record<OperationName, Permission>> = {
   "admin.staff.list": "staff:manage",
   "admin.staff.update": "staff:manage",
   "admin.orders.list": "orders:manage",
+  "admin.orders.get": "orders:manage",
+  "admin.orders.summary": "orders:manage",
   "admin.orders.transition": "orders:manage",
   "admin.orders.resolve": "orders:manage",
   "admin.payments.list": "payments:write",
@@ -63,6 +65,9 @@ export async function authorize(
     throw new ApiError("UNAUTHENTICATED", "Please sign in again.");
   const permission = operationPermission[op];
   if (permission) requirePermission(actor, permission);
+  // A staff operation without a declared permission is a mistake, never an open door.
+  else if (op.startsWith("admin."))
+    throw new ApiError("FORBIDDEN", "Your account cannot perform this action.");
   else if (!publicOperations.has(op) && op !== "session.logout")
     requireCustomer(actor);
   return actor;

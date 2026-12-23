@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { ApiScope } from "@/lib/access";
 import { useApiAction, useRentalApi } from "./api-provider";
 
 function credentialError(status: number, registering: boolean): string {
@@ -15,12 +14,11 @@ function credentialError(status: number, registering: boolean): string {
 }
 
 /** Refresh this workspace in place so an interrupted rental request stays intact. */
-export function AuthSignIn({ scope }: { scope: ApiScope }) {
+export function AuthSignIn() {
   const [registering, setRegistering] = useState(false);
   const { refreshSession, notify } = useRentalApi();
   const { busy, error, run, clearError } = useApiAction();
-  const base = scope === "admin" ? "/api/admin/auth" : "/api/auth";
-  const endpoint = base + (registering ? "/register" : "/login");
+  const endpoint = registering ? "/api/auth/register" : "/api/auth/login";
   const action = registering ? "Đăng ký" : "Đăng nhập";
 
   return (
@@ -99,7 +97,7 @@ export function AuthSignIn({ scope }: { scope: ApiScope }) {
           key={action}
           type="password"
           name="password"
-          autoComplete={registering ? "new-password" : "current-password"}
+          autoComplete={`${registering ? "new" : "current"}-password`}
           aria-describedby={registering ? "register-password-hint" : undefined}
           required
           disabled={busy}
@@ -112,19 +110,17 @@ export function AuthSignIn({ scope }: { scope: ApiScope }) {
         <Button type="submit" disabled={busy}>
           {busy ? "Đang xử lý…" : action}
         </Button>
-        {scope === "customer" && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={() => {
-              clearError();
-              setRegistering(!registering);
-            }}
-          >
-            {registering ? "Đã có tài khoản" : "Tạo tài khoản"}
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            clearError();
+            setRegistering(!registering);
+          }}
+        >
+          {registering ? "Đã có tài khoản" : "Tạo tài khoản"}
+        </Button>
       </div>
       {error && <p role="alert">{error}</p>}
     </form>

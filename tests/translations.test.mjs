@@ -10,10 +10,14 @@ const dictionary = JSON.parse(
 const vietnameseLetter = /[À-ÖØ-öø-ỹ]/;
 
 /** Functions that return a message. Their returned strings are scanned instead of the call. */
-const messageFunctions = new Set(["rentalDateError", "credentialError"]);
+const messageFunctions = new Set([
+  "rentalDateError",
+  "credentialError",
+  "signInError",
+]);
 
 /** Functions that show their first argument, besides set*Error, set*Notice and set*Message. */
-const messageSinks = new Set(["notify", "reload"]);
+const messageSinks = new Set(["notify", "reload", "refresh"]);
 
 /** Objects whose values are messages. Their values are scanned instead of each lookup. */
 const messageMaps = new Set(["actionSuccess"]);
@@ -35,8 +39,13 @@ const exemptions = [
   },
   {
     file: "src/components/admin/admin-availability.tsx",
-    text: "error.message",
-    reason: "The admin area is frozen until its rebuild",
+    text: "notice",
+    reason: "The refresh implementation; every refresh call is scanned",
+  },
+  {
+    file: "src/components/admin/admin-provider.tsx",
+    text: "message",
+    reason: "The notify implementation; every notify call is scanned",
   },
   {
     file: "src/server/http/handler.ts",
@@ -66,6 +75,11 @@ const exemptions = [
     reason: "Developer error; error.tsx shows its own fixed text",
   },
   {
+    file: "src/components/admin/admin-provider.tsx",
+    text: "useAdmin requires AdminProvider.",
+    reason: "Developer error; error.tsx shows its own fixed text",
+  },
+  {
     file: "src/components/store/selection-provider.tsx",
     text: "useSelection must be used inside SelectionProvider",
     reason: "Developer error; error.tsx shows its own fixed text",
@@ -76,13 +90,6 @@ const exemptions = [
     reason: "Invalid sample data in source; error.tsx shows its own fixed text",
   },
 ];
-
-/**
- * The admin area is frozen until its rebuild, so its raw caught errors are not
- * reported. Missing Vietnamese entries still are, because vi.json is shared.
- * Remove this when the rebuild starts.
- */
-const isFrozenAdmin = (file) => /^src\/(components|app)\/admin\//.test(file);
 
 /** The variable, parameter or function that a name refers to, or undefined. */
 function declarationOf(identifier) {
@@ -363,12 +370,12 @@ test("every message the interface can show has a Vietnamese entry", () => {
   const unused = new Set(exemptions);
   const problems = sourceFiles()
     .flatMap((file) => scan(file, readFileSync(new URL(file, root), "utf8")))
-    .filter(({ file, problem, text }) => {
+    .filter(({ file, text }) => {
       const match = exemptions.find(
         (item) => item.file === file && item.text === text,
       );
       unused.delete(match);
-      return !match && !(problem === "raw error text" && isFrozenAdmin(file));
+      return !match;
     });
   assert.deepEqual(
     problems.map(

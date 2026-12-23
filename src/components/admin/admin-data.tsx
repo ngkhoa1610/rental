@@ -1,76 +1,119 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
-import { ApiError, type ApiOperations, type Output } from "@/lib/api/contracts";
-import { useRentalApi } from "@/components/store/api-provider";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
-type ListOperation = {
-  [K in keyof ApiOperations]: ApiOperations[K]["input"] extends void
-    ? K
-    : never;
-}[keyof ApiOperations];
-export function AdminData<K extends ListOperation>({
+import {
+  ApiError,
+  type ApiOperations,
+  type Input,
+  type Output,
+} from "@/lib/api/contracts";
+import { errorText } from "@/lib/language";
+import { useAdmin } from "./admin-provider";
+
+type ReadOperation = Extract<
+  keyof ApiOperations,
+  `admin.${string}.${"list" | "get" | "summary"}`
+>;
+/**
+ * Loads one admin view. What is on screen stays there while it reloads or when a reload
+ * fails, so filters, focus and half-typed forms survive a save.
+ */
+export function AdminData<K extends ReadOperation>({
   operation,
+  input,
   children,
   showRefresh = true,
 }: {
   operation: K;
-  children: (data: Output<K>, reload: (notice?: string) => void) => ReactNode;
+  input: Input<K>;
+  children: (
+    data: Output<K>,
+    reload: (notice?: string) => void,
+    /** Shows a saved record at once, then checks quietly for what else it changed. */
+    replace: (data: Output<K>) => void,
+  ) => ReactNode;
   showRefresh?: boolean;
 }) {
-  const { api } = useRentalApi();
+  const { api, session } = useAdmin();
   const { t } = useLanguage();
+  const signedIn = Boolean(session.profile);
+  const [{ revision, quiet }, setTurn] = useState({
+    revision: 0,
+    quiet: false,
+  });
+  const inputKey = JSON.stringify(input ?? null);
+  const request = `${revision}:${inputKey}`;
   const [state, setState] = useState<{
     data?: Output<K>;
     error?: string;
-    loading: boolean;
-  }>({ loading: true });
+    answered?: string;
+  }>({});
   const [notice, setNotice] = useState("");
-  const [revision, setRevision] = useState(0);
-  const reload = (message = "") => {
-    setNotice(message);
-    setState({ loading: true });
-    setRevision((x) => x + 1);
-  };
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const loading = state.answered !== request;
+
   useEffect(() => {
+    // Signing in again reloads, because the last answer may have been a refusal.
+    if (!signedIn) return;
     const controller = new AbortController();
     void api
-      .call(operation, undefined as ApiOperations[K]["input"], {
+      .call(operation, (JSON.parse(inputKey) ?? undefined) as Input<K>, {
         signal: controller.signal,
       })
       .then((data) => {
-        if (!controller.signal.aborted) setState({ data, loading: false });
+        if (controller.signal.aborted) return;
+        setState({ data, answered: request });
       })
-      .catch((error) => {
+      .catch((error: unknown) => {
         if (
-          !controller.signal.aborted &&
-          !(error instanceof ApiError && error.code === "ABORTED")
+          controller.signal.aborted ||
+          (error instanceof ApiError && error.code === "ABORTED")
         )
-          setState({ error: error.message, loading: false });
+          return;
+        const message = quiet ? undefined : errorText(error);
+        setState((previous) => ({
+          data: previous.data,
+          error: message,
+          answered: request,
+        }));
       });
     return () => controller.abort();
-  }, [api, operation, revision]);
+  }, [api, operation, inputKey, request, quiet, signedIn]);
+
+  useEffect(() => {
+    // The form that was saved may be gone; keyboard users continue from the result.
+    if (notice && !loading && document.activeElement === document.body)
+      noticeRef.current?.focus();
+  }, [notice, loading]);
+
+  const reload = (message = "") => {
+    setNotice(message);
+    // From the latest turn: two saves can finish after the same render.
+    setTurn((turn) => ({ revision: turn.revision + 1, quiet: false }));
+  };
+  const replace = (data: Output<K>) => {
+    setState((previous) => ({ data, answered: previous.answered }));
+    setTurn((turn) => ({ revision: turn.revision + 1, quiet: true }));
+  };
   return (
-    <div className="admin-data">
+    <div className="admin-data" aria-busy={loading}>
       {(showRefresh || state.error) && (
         <div className="flex justify-end [margin:0_0_18px]">
-          <Button
-            variant="outline"
-            disabled={state.loading}
-            onClick={() => reload()}
-          >
+          <Button variant="outline" disabled={loading} onClick={() => reload()}>
             {t("Refresh")}
           </Button>
         </div>
       )}
-      {notice && <p role="status">{t(notice)}</p>}
-      {state.loading ? (
-        <p role="status">{t("Loading…")}</p>
-      ) : state.error ? (
-        <p role="alert">{t(state.error)}</p>
-      ) : state.data !== undefined ? (
-        children(state.data, reload)
-      ) : null}
+      {notice && (
+        <p role="status" tabIndex={-1} ref={noticeRef}>
+          {t(notice)}
+        </p>
+      )}
+      {state.error && <p role="alert">{state.error}</p>}
+      {state.data !== undefined
+        ? children(state.data, reload, replace)
+        : loading && <p role="status">{t("Loading…")}</p>}
     </div>
   );
 }

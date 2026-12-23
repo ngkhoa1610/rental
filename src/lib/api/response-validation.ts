@@ -1,6 +1,6 @@
 import { monthDates } from "../rental-calendar";
 import { permissions } from "../access";
-import { ApiError, type OperationName } from "./contracts";
+import { ApiError, orderQueueKeys, type OperationName } from "./contracts";
 
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): value is RecordValue =>
@@ -63,11 +63,18 @@ const payment = (value: unknown) =>
     money(value[key]),
   ) &&
   ["unpaid", "partial", "paid"].includes(String(value.status));
-const order = (value: unknown) =>
+const page = (value: unknown, check: (item: unknown) => boolean) =>
   record(value) &&
-  fields(value, ["id", "customerId", "notes", "createdAt"]) &&
+  list(value.items, check) &&
+  money(value.total) &&
+  money(value.page) &&
+  Number(value.page) >= 1 &&
+  money(value.pageSize) &&
+  Number(value.pageSize) >= 1;
+const orderSummary = (value: unknown) =>
+  record(value) &&
+  fields(value, ["id"]) &&
   dates(value) &&
-  money(value.version) &&
   [
     "pending",
     "confirmed",
@@ -80,10 +87,15 @@ const order = (value: unknown) =>
   ].includes(String(value.status)) &&
   record(value.contact) &&
   fields(value.contact, ["name", "phone"]) &&
+  (value.stockConflict === undefined || list(value.stockConflict, text));
+const order = (value: unknown) =>
+  record(value) &&
+  orderSummary(value) &&
+  fields(value, ["customerId", "notes", "createdAt"]) &&
+  money(value.version) &&
   list(value.lines, line) &&
   (value.payment === undefined || payment(value.payment)) &&
   (value.review === undefined || review(value.review)) &&
-  (value.stockConflict === undefined || list(value.stockConflict, text)) &&
   (value.payments === undefined ||
     list(
       value.payments,
@@ -217,7 +229,7 @@ export function assertApiOutput(
       valid = value === undefined || value === null;
       break;
     case "admin.customers.list":
-      valid = list(value, profile);
+      valid = page(value, profile);
       break;
     case "admin.content.list":
       valid = list(value, editorial);
@@ -226,11 +238,28 @@ export function assertApiOutput(
       valid = editorial(value);
       break;
     case "admin.reviews.list":
-      valid = list(value, review);
+      valid = page(value, review);
       break;
     case "reviews.create":
     case "admin.reviews.moderate":
       valid = review(value);
+      break;
+    case "admin.orders.list":
+      valid = page(value, orderSummary);
+      break;
+    case "admin.orders.summary":
+      valid =
+        record(value) &&
+        text(value.today) &&
+        Array.isArray(value.queues) &&
+        value.queues.length === orderQueueKeys.length &&
+        value.queues.every(
+          (queue, index) =>
+            record(queue) &&
+            queue.key === orderQueueKeys[index] &&
+            money(queue.total) &&
+            list(queue.orders, orderSummary),
+        );
       break;
     case "admin.staff.list":
       valid = list(value, member);
@@ -282,7 +311,6 @@ export function assertApiOutput(
       break;
     case "orders.list":
     case "admin.payments.list":
-    case "admin.orders.list":
       valid = list(value, order);
       break;
     default:

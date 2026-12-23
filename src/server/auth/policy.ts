@@ -1,4 +1,4 @@
-import type { ApiScope } from "@/lib/access";
+import { permissions, type ApiScope } from "@/lib/access";
 import type { Permission } from "@/lib/api/contracts";
 import type { StaffPermission } from "@/generated/prisma/enums";
 export const permissionNames: Record<StaffPermission, Permission> = {
@@ -11,6 +11,11 @@ export const permissionNames: Record<StaffPermission, Permission> = {
   reviews_moderate: "reviews:moderate",
   staff_manage: "staff:manage",
 };
+/** Stored permissions the app still uses; a retired one must not break the staff views. */
+export const currentPermissions = (stored: readonly StaffPermission[]) =>
+  stored
+    .map((name) => permissionNames[name])
+    .filter((name) => permissions.includes(name));
 export interface IdentityRecord {
   id: string;
   active: boolean;

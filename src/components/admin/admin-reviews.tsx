@@ -1,31 +1,39 @@
 "use client";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef } from "react";
 import type { CustomerReview } from "@/lib/api/contracts";
-import {
-  useApiAction,
-  useRentalApi,
-  useRequestKey,
-} from "@/components/store/api-provider";
+import { useApiAction, useRequestKey } from "@/components/api-actions";
+import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { AdminData } from "./admin-data";
+import { AdminPager, pageParam, useAdminUrl } from "./admin-list";
 const moderationLabels = {
   pending: "Chờ duyệt",
   approved: "Đã duyệt",
   rejected: "Đã từ chối",
 } as const;
+type Moderation = CustomerReview["moderation"];
 export function AdminReviews() {
-  const [status, setStatus] = useState("");
+  const [params, setParams] = useAdminUrl();
+  const list = useRef<HTMLParagraphElement>(null);
+  const moderation = (Object.keys(moderationLabels) as Moderation[]).find(
+    (value) => value === params.get("status"),
+  );
   return (
-    <AdminData operation="admin.reviews.list">
+    <AdminData
+      operation="admin.reviews.list"
+      input={{ page: pageParam(params), moderation }}
+    >
       {(reviews, reload) => (
         <>
           <label className="admin-form">
             Trạng thái duyệt
             <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              value={moderation ?? ""}
+              onChange={(event) =>
+                setParams({ status: event.target.value, page: undefined })
+              }
             >
               <option value="">Tất cả</option>
               {Object.entries(moderationLabels).map(([value, label]) => (
@@ -35,16 +43,27 @@ export function AdminReviews() {
               ))}
             </select>
           </label>
+          <p ref={list} tabIndex={-1} aria-live="polite">
+            {reviews.total} feedback
+          </p>
           <div className="admin-grid">
-            {reviews
-              .filter((review) => !status || review.moderation === status)
-              .map((review) => (
-                <ReviewEditor key={review.id} review={review} reload={reload} />
-              ))}
-            {!reviews.some(
-              (review) => !status || review.moderation === status,
-            ) && <p>Không có feedback phù hợp.</p>}
+            {reviews.items.map((review) => (
+              <ReviewEditor
+                key={`${review.id}:${review.version}`}
+                review={review}
+                reload={reload}
+              />
+            ))}
+            {!reviews.items.length && <p>Không có feedback phù hợp.</p>}
           </div>
+          <AdminPager
+            label="Phân trang feedback"
+            data={reviews}
+            onPage={(page) => {
+              setParams({ page: String(page) }, "push");
+              list.current?.focus();
+            }}
+          />
         </>
       )}
     </AdminData>
@@ -58,7 +77,7 @@ function ReviewEditor({
   reload: (notice?: string) => void;
 }) {
   const { t } = useLanguage();
-  const { api } = useRentalApi();
+  const { api } = useAdmin();
   const { busy, error, run } = useApiAction();
   const key = useRequestKey();
   return (
