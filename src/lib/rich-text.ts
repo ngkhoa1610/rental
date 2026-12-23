@@ -20,6 +20,8 @@ export type TextBlock =
 
 type StyledCharacter = { value: string; bold: boolean; italic: boolean };
 
+const isWord = (value: string | undefined) =>
+  value !== undefined && /[\p{L}\p{N}\p{M}]/u.test(value);
 const isSpace = (value: string | undefined) => !value || /\s/.test(value);
 
 /** Joins neighbours with the same style. */
@@ -34,7 +36,10 @@ function toSpans(characters: StyledCharacter[]): TextLine {
   return spans;
 }
 
-/** `**` and `*` switch a style on and off; one without a partner is text. */
+/**
+ * `**` and `*` switch a style on and off; one without a partner is text, and
+ * so is a single `*` inside a word or a size such as "64*66".
+ */
 function parseLine(source: string): TextLine {
   const characters: (StyledCharacter & { marker?: boolean })[] = [];
   const open = { bold: -1, italic: -1 };
@@ -57,7 +62,9 @@ function parseLine(source: string): TextLine {
       let after = index + marker.length;
       while (source[after] === "*") after += 1;
       const closes = open[style] >= 0;
-      if (!isSpace(source[closes ? before : after])) {
+      const inWord =
+        marker === "*" && isWord(source[before]) && isWord(source[after]);
+      if (!inWord && !isSpace(source[closes ? before : after])) {
         open[style] = closes ? -1 : characters.length;
         characters.push({
           value: marker,
@@ -141,6 +148,10 @@ function writeLine(line: TextLine): string {
   const characters = line.flatMap(({ text, bold, italic }) =>
     Array.from(text.replace(/\s/g, " "), (value) => ({ value, bold, italic })),
   );
+  // Italic covers whole words: a single `*` inside a word is text.
+  for (let index = 1; index < characters.length; index += 1)
+    if (isWord(characters[index - 1].value) && isWord(characters[index].value))
+      characters[index].italic = characters[index - 1].italic;
   // A marker next to a space would not be read back, so a space only keeps a
   // style that the text on both of its sides has.
   let previous = -1;

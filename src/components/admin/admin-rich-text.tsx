@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { JSONContent } from "@tiptap/core";
 import { ListItem } from "@tiptap/extension-list";
+import { AllSelection, TextSelection } from "@tiptap/pm/state";
 import {
   EditorContent,
   useEditor,
@@ -101,7 +102,9 @@ function fromDocument(document: JSONContent): string {
           type: "list",
           ordered: node.type === "orderedList",
           start: Number(node.attrs?.start ?? 1),
-          items: (node.content ?? []).map((item) => toLines(item.content?.[0])),
+          items: (node.content ?? []).map((item) =>
+            (item.content ?? []).flatMap(toLines),
+          ),
         };
       return { type: "paragraph", lines: toLines(node) };
     }),
@@ -118,11 +121,71 @@ const extensions = [
     horizontalRule: false,
     link: false,
     strike: false,
+    // It would add an empty paragraph, a change nobody made.
+    trailingNode: false,
     underline: false,
   }),
-  // One level of lists: an item holds text, not another list.
-  ListItem.extend({ content: "paragraph" }),
+  // One level of lists: an item holds text, not another list, and Tab leaves
+  // the editor instead of indenting.
+  ListItem.extend({
+    content: "paragraph+",
+    addKeyboardShortcuts() {
+      return { Enter: () => this.editor.commands.splitListItem(this.name) };
+    },
+  }),
 ];
+
+/** Fits pasted pages and Word files to what a description can hold. */
+function cleanPaste(html: string): string {
+  const { body } = new DOMParser().parseFromString(html, "text/html");
+  const rename = (element: Element, name: string) => {
+    const copy = body.ownerDocument.createElement(name);
+    copy.append(...element.childNodes);
+    element.replaceWith(copy);
+    return copy;
+  };
+  for (const title of body.querySelectorAll("h1")) rename(title, "h2");
+  for (const title of body.querySelectorAll("h4, h5, h6")) rename(title, "h3");
+  // A table row becomes one line.
+  for (const table of body.querySelectorAll("table")) {
+    const rows = Array.from(table.rows, (row) => {
+      const line = body.ownerDocument.createElement("p");
+      line.textContent = Array.from(
+        row.cells,
+        (cell) => cell.textContent?.replace(/\s+/g, " ").trim() ?? "",
+      )
+        .filter(Boolean)
+        .join(" · ");
+      return line;
+    });
+    table.replaceWith(...rows.filter(({ textContent }) => textContent));
+  }
+  // Word writes list items as paragraphs that start with a typed marker.
+  for (const item of body.querySelectorAll('p[style*="mso-list"]')) {
+    const marker = item.querySelector('[style*="mso-list:Ignore" i]');
+    if (!marker) continue;
+    const name = /\d/.test(marker.textContent ?? "") ? "OL" : "UL";
+    marker.remove();
+    const previous = item.previousElementSibling;
+    const list =
+      previous?.tagName === name && previous.hasAttribute("data-word")
+        ? previous
+        : body.ownerDocument.createElement(name);
+    if (list !== previous) {
+      list.setAttribute("data-word", "");
+      item.before(list);
+    }
+    list.append(rename(item, "li"));
+  }
+  // Lists have one level.
+  for (const list of Array.from(
+    body.querySelectorAll("li ul, li ol"),
+  ).reverse()) {
+    list.closest("li")?.after(...list.children);
+    list.remove();
+  }
+  return body.innerHTML;
+}
 
 function Tool({
   label,
@@ -169,7 +232,18 @@ function Tools({ editor }: { editor: Editor }) {
       redo: editor.can().redo(),
     }),
   });
-  const edit = () => editor.chain().focus();
+  // "Select all" also selects the document itself, which no style applies to.
+  const edit = () =>
+    editor
+      .chain()
+      .focus()
+      .command(({ tr }) => {
+        if (tr.selection instanceof AllSelection)
+          tr.setSelection(
+            TextSelection.between(tr.selection.$from, tr.selection.$to),
+          );
+        return true;
+      });
   return (
     <div className="admin-tools" role="group" aria-label="Định dạng mô tả">
       <select
@@ -266,11 +340,7 @@ export function AdminRichText({
         "aria-describedby": "admin-description-hint admin-description-count",
         class: "store-rich-text",
       },
-      // Pasted documents use heading sizes this field does not have.
-      transformPastedHTML: (html) =>
-        html
-          .replace(/<(\/?)h1\b/gi, "<$1h2")
-          .replace(/<(\/?)h[4-6]\b/gi, "<$1h3"),
+      transformPastedHTML: cleanPaste,
     },
     onUpdate: ({ editor }) => onChange(fromDocument(editor.getJSON())),
   });

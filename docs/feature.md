@@ -313,8 +313,8 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 
 **Quy tắc giới hạn.**
 
-- **Soạn thảo.** Khung mô tả hiện đúng như khách sẽ thấy. Có: chữ thường, hai cỡ tiêu đề, đậm, nghiêng, danh sách chấm, danh sách số, xóa định dạng, hoàn tác, làm lại. Danh sách một cấp. Chưa có ảnh, liên kết, bảng, màu và cỡ chữ tự do.
-- **Lưu.** Mô tả lưu là văn bản Markdown trong cột `Product.description` đang có, không migration. Mô tả cũ giữ nguyên chữ; dòng bắt đầu bằng `-`, `#` hoặc `1.` hiện thành danh sách hay tiêu đề. Mở sản phẩm mà không sửa mô tả thì lưu lại đúng chuỗi cũ.
+- **Soạn thảo.** Khung mô tả hiện đúng như khách sẽ thấy. Có: chữ thường, hai cỡ tiêu đề, đậm, nghiêng, danh sách chấm, danh sách số, xóa định dạng, hoàn tác, làm lại. Danh sách một cấp. Dán từ Word hoặc trang web giữ tiêu đề, đậm, nghiêng, danh sách; mỗi hàng của bảng thành một dòng. Chưa có ảnh, liên kết, bảng, màu và cỡ chữ tự do.
+- **Lưu.** Mô tả lưu là văn bản Markdown trong cột `Product.description` đang có, không migration. Mô tả cũ giữ nguyên chữ; dòng bắt đầu bằng `-`, `#` hoặc `1.` hiện thành danh sách hay tiêu đề, dấu `*` trong "64\*66" vẫn là chữ. In nghiêng áp dụng cho cả từ. Dòng trống dư được bỏ khi lưu. Mở sản phẩm mà không sửa mô tả thì lưu lại đúng chuỗi cũ.
 - **Giới hạn.** Tối đa 5.000 ký tự, tính cả ký hiệu định dạng, kiểm ở form và ở server. Quá giới hạn thì báo và không lưu, không tự cắt chữ.
 - **An toàn.** Trang khách dựng mô tả thành phần tử React từ tập cú pháp trên. HTML và liên kết trong mô tả chỉ hiện là chữ. Tìm kiếm và thẻ mô tả trang dùng phần chữ, không có ký hiệu.
 - **Ô chọn và box.** Mọi ô chọn Admin cùng kiểu, mũi tên cách viền; trình duyệt hỗ trợ thì danh sách mở ra cùng kiểu với trang, trình duyệt khác dùng danh sách của máy. Trên điện thoại, bộ lọc xếp theo cặp, không ô nào đứng lẻ nửa hàng; nhãn trong thẻ sản phẩm thẳng cột. Tháng ở Lịch kho chọn bằng hai ô Tháng và Năm, trong khoảng 5 năm trước và sau. Quyền nhân viên không còn khung lồng khung.

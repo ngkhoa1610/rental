@@ -478,7 +478,7 @@ function ProductEditor({
             </label>
             <AdminRichText
               label="Mô tả sản phẩm"
-              hint="Chất liệu, kiểu dáng, phụ kiện đi kèm. Khách thấy đúng như bạn soạn."
+              hint="Chất liệu, kiểu dáng, phụ kiện đi kèm. Dòng trống dư được bỏ khi lưu."
               value={description}
               onChange={(value) => {
                 setTyped(true);

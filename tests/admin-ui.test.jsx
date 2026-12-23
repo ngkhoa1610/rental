@@ -557,11 +557,23 @@ test("staff format a description, and one past the limit is not saved", async ()
   await waitFor(() => assert.deepEqual(saved, ["- Lụa **mềm** <b>1</b>"]));
   view.unmount();
 
+  // Visiting the editor is not an edit: the stored text stays as it was.
+  described.description = "Gồm:\n1) Đầm\n2) Đai";
+  const visit = show();
+  await user.click(await screen.findByRole("button", { name: /^Chỉnh sửa/ }));
+  await user.click(
+    await screen.findByRole("textbox", { name: "Mô tả sản phẩm" }),
+  );
+  await user.tab();
+  await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+  await waitFor(() => assert.equal(saved[1], described.description));
+  visit.unmount();
+
   described.description = "a".repeat(5001);
   show();
   await user.click(await screen.findByRole("button", { name: /^Chỉnh sửa/ }));
   await screen.findByText("5.001/5.000 ký tự");
   await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
   await screen.findByText("Mô tả đã vượt giới hạn ký tự. Rút gọn rồi lưu.");
-  assert.equal(saved.length, 1);
+  assert.equal(saved.length, 2);
 });

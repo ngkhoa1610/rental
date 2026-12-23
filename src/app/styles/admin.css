@@ -1264,6 +1264,7 @@
         display: none;
       }
       &::picker(select) {
+        max-width: max(anchor-size(width), 240px);
         max-height: 320px;
         margin-block: 4px;
         padding: 4px;
@@ -1277,9 +1278,11 @@
         min-height: var(--admin-control);
         padding: 8px 10px;
         border-radius: 6px;
+        outline-offset: -2px !important; /* The list would clip an outer ring. */
+        overflow-wrap: anywhere;
+        white-space: normal;
       }
       & option:is(:hover, :focus-visible) {
-        outline: none;
         background: var(--admin-accent-soft);
         color: var(--admin-accent-ink);
       }

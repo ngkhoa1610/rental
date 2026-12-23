@@ -41,8 +41,8 @@ test("written text is read back the same", () => {
         [span("- không phải danh sách")],
         [span("# không phải tiêu đề")],
         [span("12. không phải số thứ tự")],
-        [span("a\\*b "), span("đậm", true), span("cả hai", true, true)],
-        [span("nghiêng", false, true), span("đậm", true), span(" thường")],
+        [span("a\\*b "), span("đậm ", true), span("cả hai", true, true)],
+        [span("nghiêng,", false, true), span("đậm", true), span(" thường")],
       ],
     },
     {
@@ -76,16 +76,39 @@ test("random styles survive, with spaces outside their markers", () => {
   for (let round = 0; round < 3000; round += 1) {
     const line = Array.from({ length: 1 + next(7) }, () =>
       span(
-        ["a", "đ ", " b", " ", "*", "\\", "x*", "#"][next(8)],
+        ["(a)", "(đ) ", " (b)", " ", "*", "\\", ".*", "#"][next(8)],
         !next(2),
         !next(2),
       ),
     );
-    line.unshift(span("o"));
-    line.push(span("o"));
+    line.unshift(span("("));
+    line.push(span(")"));
     const blocks = [{ type: "paragraph", lines: [line] }];
     assert.equal(look(parseRichText(writeRichText(blocks))), look(blocks));
   }
+});
+
+test("a star inside a word or a size is text, and italic covers whole words", () => {
+  const old = "S*M*L, eo 64*66 cm, dài 5*3 *mềm*";
+  assert.equal(
+    html(old),
+    '<div class="store-rich-text"><p>S*M*L, eo 64*66 cm, dài 5*3 <em>mềm</em></p></div>',
+  );
+  assert.equal(
+    plainRichText(writeRichText(parseRichText(old))),
+    "S*M*L, eo 64*66 cm, dài 5*3 mềm",
+  );
+  assert.equal(
+    writeRichText([
+      {
+        type: "paragraph",
+        lines: [
+          [span("mề", false, true), span("m, "), span("đậ", true), span("m")],
+        ],
+      },
+    ]),
+    "*mềm*, **đậ**m",
+  );
 });
 
 test("empty lines and items leave nothing behind", () => {
