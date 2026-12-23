@@ -131,6 +131,10 @@ Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang
 
 `catalog-data.tsx` giữ danh sách sản phẩm dùng chung. `ready` nghĩa là đã có một danh sách và vẫn đúng khi lần tải lại sau đó bị lỗi, `error` là lỗi của lần tải mới nhất. Chưa có cả hai nghĩa là đang tải. Lần tải mới hủy lần tải cũ. Kiểu của kết quả tra lịch, gồm nút "Đóng" và nhãn còn trống, nằm ở `store-quick-results` trong `booking.css` để `/products` và `/availability` dùng chung. Test: `tests/catalog-loading.test.jsx`.
 
+`saved-region.tsx` là vùng nội dung chung của `/cart` và `/wishlist`: chờ, tải lỗi kèm "Thử lại", hoặc món đã lưu. Vùng này không bị gỡ khi đổi trạng thái nên giữ được tiêu điểm. `failed` của `useSelection` nghĩa là chưa có danh sách nào và lần tải mới nhất lỗi.
+
+Form khách dùng `useApiAction` từ `api-provider.tsx`. Hook này bọc bản dùng chung ở `src/components/api-actions.ts` và trả tiêu điểm về nút hoặc ô vừa dùng khi gửi xong, trừ khi khách đã chuyển chỗ. Gắn `outcomeRef` vào kết quả (nhận tiêu điểm khi thành công) và câu lỗi (nhận khi nút còn khóa). Admin import thẳng bản dùng chung nên không đổi. Test: `tests/focus-recovery.test.jsx`.
+
 `src/app/(store)/products/[slug]/page.tsx` nhận slug và đọc sản phẩm công khai qua `storefront.ts`. Hai tuyến dùng utility trực tiếp trong JSX và các utility cho biểu mẫu, mục thu gọn trong `src/app/styles/products.css`.
 
 Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh mục và khung tra lịch. Mỗi hiệu ứng chuyển động chỉ chạy khi thiết bị cho phép; viền focus và trạng thái mở của khung lịch vẫn hiển thị khi bật giảm chuyển động.

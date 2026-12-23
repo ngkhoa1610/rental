@@ -22,12 +22,18 @@ import {
 } from "@/lib/rental-selection";
 
 const SelectionContext = createContext<
-  (SelectionSnapshot & { dispatch: (action: SelectionAction) => void }) | null
+  | (SelectionSnapshot & {
+      /** No product list has loaded, so what is saved is unknown. */
+      failed: boolean;
+      dispatch: (action: SelectionAction) => void;
+    })
+  | null
 >(null);
 
 export function SelectionProvider({ children }: { children: ReactNode }) {
   const { t } = useLanguage();
-  const { products, ready: catalogReady } = useCatalogData();
+  const { products, ready: catalogReady, error } = useCatalogData();
+  const failed = !catalogReady && Boolean(error);
   const slugKey = JSON.stringify(products.map((p) => p.slug));
   const store = useMemo(
     () => createSelectionStore(JSON.parse(slugKey) as string[]),
@@ -91,7 +97,7 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   }, [store, catalogReady]);
 
   return (
-    <SelectionContext value={{ ...snapshot, dispatch }}>
+    <SelectionContext value={{ ...snapshot, failed, dispatch }}>
       {children}
       <div className={message.text ? "selection-feedback" : undefined}>
         <p role="status" aria-live="polite" aria-atomic="true">
@@ -126,14 +132,14 @@ export function useSelection() {
 }
 
 export function SelectionNotice() {
-  const { persistence } = useSelection();
+  const { persistence, failed } = useSelection();
   const { t } = useLanguage();
   return (
     <p
       className="[margin:-1rem_0_2rem] text-[color:var(--home-muted)] text-[0.875rem] leading-[1.6]"
       role="status"
     >
-      {persistence === "loading" && t("Loading saved selections…")}
+      {persistence === "loading" && !failed && t("Loading saved selections…")}
       {persistence === "saved" &&
         t("Saved on this device. Your selections do not reserve items.")}
       {persistence === "unavailable" &&

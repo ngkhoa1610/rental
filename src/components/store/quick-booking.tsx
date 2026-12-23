@@ -28,7 +28,7 @@ export function QuickBooking({
   const { t } = useLanguage();
   const { products, ready, error: listError } = useCatalogData();
   const { api, draft, setDraft } = useRentalApi();
-  const { busy, error, run, clearError } = useApiAction();
+  const { busy, error, run, clearError, outcomeRef } = useApiAction();
   const [category, setCategory] = useState("");
   const [listNeeded, setListNeeded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -36,7 +36,6 @@ export function QuickBooking({
     key: string;
     results: Result[];
   } | null>(null);
-  const region = useRef<HTMLDivElement>(null);
   const mobileTrigger = useRef<HTMLButtonElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
 
@@ -89,7 +88,7 @@ export function QuickBooking({
             )}
           </span>
           <ChevronDown
-            className={`size-4 shrink-0 transition-transform ${mobileOpen ? "rotate-180" : ""}`}
+            className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${mobileOpen ? "rotate-180" : ""}`}
             aria-hidden="true"
           />
         </button>
@@ -148,7 +147,6 @@ export function QuickBooking({
                 };
               });
               setChecked({ key, results });
-              requestAnimationFrame(() => region.current?.focus());
             });
           }}
           className={isBar ? "store-quick-bar-form" : "store-quick-form"}
@@ -220,7 +218,7 @@ export function QuickBooking({
       )}
 
       {result && (
-        <div ref={region} tabIndex={-1} className="store-quick-results">
+        <div ref={outcomeRef} tabIndex={-1} className="store-quick-results">
           <div className="store-quick-results-header">
             <div>
               <p className="store-overline">

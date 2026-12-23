@@ -24,7 +24,7 @@ export function RentalRequest({
   const { t } = useLanguage();
   const { products } = useCatalogData();
   const { api, session, draft, setDraft } = useRentalApi();
-  const { busy, error, run, clearError } = useApiAction();
+  const { busy, error, run, clearError, outcomeRef } = useApiAction();
   const requestKey = useRequestKey();
   const [quoted, setQuoted] = useState<{
     quote: Quote;
@@ -38,7 +38,9 @@ export function RentalRequest({
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const result = useRef<HTMLDivElement>(null);
+  const listed = slugs.flatMap(
+    (slug) => products.find((product) => product.slug === slug) ?? [],
+  );
   const items = slugs.map((productSlug) => ({ productSlug, quantity: 1 }));
   const input = {
     items,
@@ -60,22 +62,21 @@ export function RentalRequest({
   };
   return (
     <div className="store-api-form">
-      <div className="store-request-selection">
-        <h3>{t("Selected looks")}</h3>
-        <ul>
-          {slugs.map((slug) => {
-            const product = products.find((p) => p.slug === slug);
-            return product ? (
-              <li key={slug}>
+      {listed.length > 0 && (
+        <div className="store-request-selection">
+          <h3>{t("Selected looks")}</h3>
+          <ul>
+            {listed.map((product) => (
+              <li key={product.slug}>
                 <strong>{product.name}</strong>
                 <span>
                   {formatPrice(product.price)} ·{t("Listed rental price")}
                 </span>
               </li>
-            ) : null;
-          })}
-        </ul>
-      </div>
+            ))}
+          </ul>
+        </div>
+      )}
       <SessionPanel />
       {advice && (
         <p className="p-[12px] [background:var(--secondary)] rounded-[9px] text-[12px]">
@@ -247,7 +248,6 @@ export function RentalRequest({
                   idempotencyKey: requestKey(payload),
                 });
                 setSubmitted(order);
-                requestAnimationFrame(() => result.current?.focus());
               })
             }
           >
@@ -256,7 +256,12 @@ export function RentalRequest({
         </div>
       )}
       {error && (
-        <p className="store-api-error" role="alert">
+        <p
+          ref={outcomeRef}
+          tabIndex={-1}
+          className="store-api-error"
+          role="alert"
+        >
           {error.endsWith(
             " is unavailable for these dates. Please check again.",
           )
@@ -272,7 +277,7 @@ export function RentalRequest({
       )}
       {submitted && (
         <div
-          ref={result}
+          ref={outcomeRef}
           tabIndex={-1}
           role="status"
           className="store-api-panel"

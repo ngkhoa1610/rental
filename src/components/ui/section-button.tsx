@@ -2,6 +2,16 @@
 
 import type { ComponentProps } from "react";
 
+/** Smooth only while the visitor has not asked for less motion. */
+export function scrollToStart(element: Element | null) {
+  element?.scrollIntoView?.({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+    block: "start",
+  });
+}
+
 /** Page-local disclosure navigation never creates a URL/history entry. */
 export function SectionButton({
   target,
@@ -14,13 +24,7 @@ export function SectionButton({
       onClick={() => {
         const section = document.getElementById(target);
         if (!section) return;
-        section.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-            .matches
-            ? "instant"
-            : "smooth",
-          block: "start",
-        });
+        scrollToStart(section);
         section.focus({ preventScroll: true });
       }}
     />
