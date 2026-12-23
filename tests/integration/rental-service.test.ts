@@ -408,7 +408,10 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     (await a.call("admin.products.list", undefined)).find(
       ({ slug }) => slug === created.slug,
     );
-  await save(created);
+  const request = { idempotencyKey: key(), product: created };
+  await a.call("admin.products.save", request);
+  // A retry after a lost answer is the same product, not a used slug.
+  await a.call("admin.products.save", request);
   assert.deepEqual(await stored(), { ...created, version: 1 });
 
   const edited = {
