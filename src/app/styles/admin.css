@@ -88,6 +88,10 @@
       font: inherit;
       font-weight: 400;
     }
+    & ::placeholder {
+      color: var(--muted-foreground);
+      opacity: 1;
+    }
     & textarea {
       min-height: 88px;
       resize: vertical;
@@ -670,8 +674,9 @@
       &:hover {
         background: var(--muted);
       }
+      /* The strip clips its corners, so the ring goes inside; shell.css is unlayered. */
       &:focus-visible {
-        outline-offset: -3px;
+        outline-offset: -4px !important;
       }
     }
     & span {
@@ -732,9 +737,6 @@
 
       &:hover {
         background: var(--muted);
-      }
-      &:focus-visible {
-        outline-offset: -2px;
       }
       & > svg {
         flex: none;

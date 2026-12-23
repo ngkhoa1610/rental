@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, Minus, TriangleAlert, X } from "lucide-react";
 import type { OrderStatus, RentalOrder } from "@/lib/api/contracts";
 import {
@@ -125,7 +125,8 @@ export function orderSteps(
 ): Step[] {
   const allowed = orderTransitions[order.status].flatMap((status) => {
     const step = steps[order.status][status];
-    return step ? [{ ...step, key: status, status }] : [];
+    // Two statuses can lead to the same one by different work.
+    return step ? [{ ...step, key: `${order.status}-${status}`, status }] : [];
   });
   return isMissedPickup(order, today) ? [...allowed, noShow] : allowed;
 }
@@ -149,10 +150,17 @@ export function AdminOrderActions({
   const [chosen, setChosen] = useState("");
   const [note, setNote] = useState("");
   const [missingNote, setMissingNote] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const noteInput = useRef<HTMLTextAreaElement>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const available = orderSteps(order, rentalToday());
   const step = available.find(({ key }) => key === chosen);
+
+  useEffect(() => {
+    // Saving disables the pressed button, which drops focus; give it back to the form.
+    if (error && !busy && document.activeElement === document.body)
+      form.current?.querySelector<HTMLElement>("textarea, button")?.focus();
+  }, [busy, error]);
 
   const choose = (key: string) => {
     setChosen(key);
@@ -215,6 +223,7 @@ export function AdminOrderActions({
           // A new step starts from its own first control.
           key={step.key}
           id={id}
+          ref={form}
           className="admin-confirm admin-form"
           aria-label={step.label}
           data-ends={step.ends}

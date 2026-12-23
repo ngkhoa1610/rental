@@ -40,7 +40,10 @@ export function OrderDetail({
           <OrderContent
             order={order}
             action={action}
-            onRefresh={() => reload()}
+            onRefresh={() => {
+              action.clearError();
+              reload();
+            }}
             onUpdated={replace}
           />
         )}

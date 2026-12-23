@@ -344,3 +344,34 @@ test("the sign-in page sends staff on once, only when the server confirms them",
     [],
   );
 });
+
+test("refreshing after a refusal clears the message and closes a step that no longer applies", async () => {
+  let current = { ...order, status: "returned" };
+  const user = userEvent.setup();
+  const runtime = adminRuntime(manager, {
+    "admin.orders.get": () => current,
+    "admin.orders.transition": () => {
+      current = { ...current, status: "cleaning", version: 2 };
+      throw new ApiError(
+        "CONFLICT",
+        "This information changed. Refresh and try again.",
+        {},
+        409,
+      );
+    },
+  });
+  render(
+    <AdminApp runtime={runtime} url="/admin/orders?order=order-1">
+      <AdminOrders />
+    </AdminApp>,
+  );
+  await takeStep(user, "Hoàn tất", "Đủ đồ");
+  await screen.findByRole("alert");
+  await user.click(screen.getByRole("button", { name: "Làm mới" }));
+  // Also leads to "completed", but it is another decision.
+  await user.click(
+    await screen.findByRole("button", { name: "Sẵn sàng cho thuê" }),
+  );
+  assert.equal(screen.queryByRole("alert"), null);
+  assert.equal(screen.getByLabelText("Ghi chú nhân viên").value, "Đủ đồ");
+});
