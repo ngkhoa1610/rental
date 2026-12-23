@@ -7,6 +7,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -522,4 +523,45 @@ test("the path stays put once a photo was sent for it, even as the main photo", 
   await user.type(screen.getByLabelText("Tên sản phẩm"), " mới");
   assert.equal(screen.getByLabelText(/^Đường dẫn/).value, "dam-hoa");
   assert.deepEqual(sent, ["dam-hoa"]);
+});
+
+test("staff format a description, and one past the limit is not saved", async () => {
+  const saved = [];
+  const described = {
+    ...product,
+    description: "Lụa **mềm** <b>1</b>",
+  };
+  const user = userEvent.setup();
+  const show = () =>
+    render(
+      <AdminApp
+        runtime={adminRuntime(staffProfile(["catalog:manage"]), {
+          "admin.products.list": () => [described],
+          "admin.products.save": ({ product: value }) => {
+            saved.push(value.description);
+            return { ...value, version: 2 };
+          },
+        })}
+        url="/admin/products"
+      >
+        <AdminProducts />
+      </AdminApp>,
+    );
+  const view = show();
+  await user.click(await screen.findByRole("button", { name: /^Chỉnh sửa/ }));
+  const editor = await screen.findByRole("textbox", { name: "Mô tả sản phẩm" });
+  assert.equal(editor.querySelector("strong").textContent, "mềm");
+  assert.match(editor.textContent, /<b>1<\/b>/);
+  await user.click(screen.getByRole("button", { name: "Danh sách chấm" }));
+  await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+  await waitFor(() => assert.deepEqual(saved, ["- Lụa **mềm** <b>1</b>"]));
+  view.unmount();
+
+  described.description = "a".repeat(5001);
+  show();
+  await user.click(await screen.findByRole("button", { name: /^Chỉnh sửa/ }));
+  await screen.findByText("5.001/5.000 ký tự");
+  await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+  await screen.findByText("Mô tả đã vượt giới hạn ký tự. Rút gọn rồi lưu.");
+  assert.equal(saved.length, 1);
 });

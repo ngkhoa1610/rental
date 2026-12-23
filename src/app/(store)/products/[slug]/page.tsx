@@ -13,7 +13,10 @@ import {
   WishlistButton,
 } from "@/components/store/selection-actions";
 import { ProductCard } from "@/components/store/product-card";
+import { RichText } from "@/components/store/rich-text";
 import { formatPrice } from "@/lib/catalog";
+import { translate } from "@/lib/language";
+import { plainRichText } from "@/lib/rich-text";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +27,10 @@ export async function generateMetadata({
   return product
     ? {
         title: `${product.name} — Elmee`,
-        description: product.description,
+        description: plainRichText(translate(product.description)).slice(
+          0,
+          160,
+        ),
       }
     : { title: "Không tìm thấy sản phẩm — Elmee" };
 }
@@ -123,9 +129,7 @@ export default async function ProductPage({
             </p>
           </div>
 
-          <p className="m-0 max-w-[60ch] leading-[1.65]">
-            <T>{product.description}</T>
-          </p>
+          <RichText source={translate(product.description)} />
 
           <ul className="store-pdp-chips" aria-label="Danh mục và dịp sử dụng">
             <li className="is-category">

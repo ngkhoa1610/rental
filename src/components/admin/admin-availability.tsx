@@ -84,6 +84,8 @@ function AvailabilityWorkspace({
   const selected = stock?.products.find(
     (product) => product.slug === stock.productSlug,
   );
+  const thisYear = Number(rentalToday().slice(0, 4));
+  const years = Array.from({ length: 11 }, (_, index) => thisYear - 5 + index);
   const lastDay = stock?.days.at(-1)?.date;
   const visibleBlocks = lastDay
     ? blocks.filter(
@@ -99,6 +101,11 @@ function AvailabilityWorkspace({
     beginRead();
     setRevision((value) => value + 1);
     reload(notice);
+  }
+
+  function showMonth(value: string) {
+    beginRead();
+    setMonth(value);
   }
 
   function beginRead() {
@@ -170,26 +177,41 @@ function AvailabilityWorkspace({
               ))}
             </select>
           </label>
-          <label>
-            Tháng
-            <input
-              type="month"
-              min="2000-01"
-              max="2100-12"
-              disabled={busy || !!edit}
-              value={month}
-              onChange={(event) => {
-                const value = event.target.value;
-                if (
-                  !/^(20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(value) ||
-                  value === month
-                )
-                  return;
-                beginRead();
-                setMonth(value);
-              }}
-            />
-          </label>
+          <div className="admin-month">
+            <label>
+              Tháng
+              <select
+                disabled={busy || !!edit}
+                value={month.slice(5)}
+                onChange={(event) =>
+                  showMonth(`${month.slice(0, 4)}-${event.target.value}`)
+                }
+              >
+                {Array.from({ length: 12 }, (_, index) => (
+                  <option
+                    key={index}
+                    value={String(index + 1).padStart(2, "0")}
+                  >
+                    Tháng {index + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Năm
+              <select
+                disabled={busy || !!edit}
+                value={month.slice(0, 4)}
+                onChange={(event) =>
+                  showMonth(`${event.target.value}-${month.slice(5)}`)
+                }
+              >
+                {years.map((year) => (
+                  <option key={year}>{year}</option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
         {pending ? (
           <p role="status">Đang tải lịch kho…</p>

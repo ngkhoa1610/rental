@@ -15,6 +15,7 @@ import {
   type ProductPhoto,
 } from "@/lib/api/contracts";
 import { categories, formatPrice, occasions } from "@/lib/catalog";
+import { maxDescriptionLength } from "@/lib/rich-text";
 import { isProductPhotoUrl, uploadProductImage } from "@/lib/api/upload-image";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin, useUnsavedChanges } from "./admin-provider";
@@ -22,6 +23,7 @@ import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { FashionImage } from "@/components/ui/fashion-image";
 import { AdminData } from "./admin-data";
+import { AdminRichText } from "./admin-rich-text";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const emptyProduct: ManagedProduct = {
@@ -146,7 +148,7 @@ function ProductWorkspace({
         </div>
       </div>
       <div className="admin-filters admin-filter-row">
-        <label>
+        <label className="admin-filter-wide">
           Tìm sản phẩm
           <input
             type="search"
@@ -297,6 +299,7 @@ function ProductEditor({
   const [typed, setTyped] = useState(false);
   const [path, setPath] = useState(product.slug);
   const [pathTyped, setPathTyped] = useState(false);
+  const [description, setDescription] = useState(product.description);
   const [price, setPrice] = useState(existing ? String(product.price) : "");
   const [days, setDays] = useState(String(product.rentalDays));
   const [coverImage, setCoverImage] = useState(product.image);
@@ -376,7 +379,6 @@ function ProductEditor({
             String(data.get(name) ?? "").trim();
           void run(async () => {
             const name = formValue("name");
-            const description = formValue("description");
             const collection = formValue("collection");
             const alt = formValue("imageAlt");
 
@@ -384,6 +386,9 @@ function ProductEditor({
               throw new Error(
                 "Nhập tên, mô tả, bộ sưu tập và mô tả ảnh trước khi lưu.",
               );
+
+            if (description.length > maxDescriptionLength)
+              throw new Error("Mô tả đã vượt giới hạn ký tự. Rút gọn rồi lưu.");
 
             const slug = existing ? product.slug : formValue("slug");
             const retainedUrls = additionalPhotos.map(({ url }) => url);
@@ -471,17 +476,15 @@ function ProductEditor({
                 }}
               />
             </label>
-            <label>
-              Mô tả sản phẩm
-              <textarea
-                name="description"
-                rows={5}
-                defaultValue={product.description}
-                required
-                maxLength={1000}
-                placeholder="Chất liệu, kiểu dáng, phụ kiện đi kèm…"
-              />
-            </label>
+            <AdminRichText
+              label="Mô tả sản phẩm"
+              hint="Chất liệu, kiểu dáng, phụ kiện đi kèm. Khách thấy đúng như bạn soạn."
+              value={description}
+              onChange={(value) => {
+                setTyped(true);
+                setDescription(value);
+              }}
+            />
             <div className="admin-field-row">
               <label>
                 Danh mục

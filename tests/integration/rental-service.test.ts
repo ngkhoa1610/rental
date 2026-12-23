@@ -418,7 +418,7 @@ test("a new product keeps every field, edits replace them, and a used slug says 
   const edited = {
     ...created,
     name: "Tên mới",
-    description: "Mô tả mới",
+    description: `## Mô tả\n\n- **${"đ".repeat(4984)}**`,
     collection: "Bộ mới",
     occasions: [],
     price: 420000,
@@ -434,6 +434,11 @@ test("a new product keeps every field, edits replace them, and a used slug says 
 
   await assert.rejects(save(created), /Đường dẫn này đã dùng/);
   await assert.rejects(save(edited), rejects("CONFLICT"));
+  assert.equal(edited.description.length, 5000);
+  await assert.rejects(
+    save({ ...edited, version: 2, description: `${edited.description}.` }),
+    rejects("VALIDATION"),
+  );
   assert.deepEqual(await stored(), { ...edited, version: 2 });
 });
 test("staff revoke enforces server permissions", async () => {

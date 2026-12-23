@@ -105,7 +105,7 @@ function MemberEditor({
             />
             Cho phép đăng nhập
           </label>
-          <fieldset>
+          <fieldset className="admin-permissions">
             <legend>Được phép làm</legend>
             {permissions
               .filter((p) => p !== "staff:manage")

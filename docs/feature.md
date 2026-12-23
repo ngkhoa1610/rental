@@ -307,6 +307,20 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 
 **UAT.** Ở 390 và 1440 px: thêm một sản phẩm chỉ bằng bàn phím và một sản phẩm bằng chuột, đủ ảnh đại diện và ảnh phụ; đường dẫn tự điền đúng, tự sửa thì không bị ghi đè. Đổi giá và số ngày thì ví dụ đổi theo và khớp báo giá thật. Sửa sản phẩm, đổi thứ tự và bỏ ảnh. Tạo, sửa và bỏ một lịch tạm ngưng. Đổi quyền một nhân viên, duyệt một đánh giá. Không tràn ngang ở 320 px, focus không bị thanh Lưu che.
 
+## Soạn mô tả sản phẩm và ô chọn Admin
+
+**Chủ shop yêu cầu ngày 23/12/2026:** mô tả "kiểu md docs để admin có thể thêm thắt tùy ý chỉnh sửa như Microsoft word (nhưng giới hạn char để không tràn db nhé)", và sửa "1 vài lỗi design khác về các box, dropdown".
+
+**Quy tắc giới hạn.**
+
+- **Soạn thảo.** Khung mô tả hiện đúng như khách sẽ thấy. Có: chữ thường, hai cỡ tiêu đề, đậm, nghiêng, danh sách chấm, danh sách số, xóa định dạng, hoàn tác, làm lại. Danh sách một cấp. Chưa có ảnh, liên kết, bảng, màu và cỡ chữ tự do.
+- **Lưu.** Mô tả lưu là văn bản Markdown trong cột `Product.description` đang có, không migration. Mô tả cũ giữ nguyên chữ; dòng bắt đầu bằng `-`, `#` hoặc `1.` hiện thành danh sách hay tiêu đề. Mở sản phẩm mà không sửa mô tả thì lưu lại đúng chuỗi cũ.
+- **Giới hạn.** Tối đa 5.000 ký tự, tính cả ký hiệu định dạng, kiểm ở form và ở server. Quá giới hạn thì báo và không lưu, không tự cắt chữ.
+- **An toàn.** Trang khách dựng mô tả thành phần tử React từ tập cú pháp trên. HTML và liên kết trong mô tả chỉ hiện là chữ. Tìm kiếm và thẻ mô tả trang dùng phần chữ, không có ký hiệu.
+- **Ô chọn và box.** Mọi ô chọn Admin cùng kiểu, mũi tên cách viền; trình duyệt hỗ trợ thì danh sách mở ra cùng kiểu với trang, trình duyệt khác dùng danh sách của máy. Trên điện thoại, bộ lọc xếp theo cặp, không ô nào đứng lẻ nửa hàng; nhãn trong thẻ sản phẩm thẳng cột. Tháng ở Lịch kho chọn bằng hai ô Tháng và Năm, trong khoảng 5 năm trước và sau. Quyền nhân viên không còn khung lồng khung.
+
+**UAT.** Ở 390 và 1440 px: soạn mô tả có tiêu đề, chữ đậm, nghiêng, hai loại danh sách, xuống dòng; lưu, mở lại thấy như cũ; trang khách hiện giống khung soạn. Dán từ Word hoặc trang web, dán `<script>`. Sửa sản phẩm có mô tả cũ một đoạn. Vượt 5.000 ký tự thì có báo. Chỉ dùng bàn phím vẫn soạn, chọn định dạng và rời khung được. Mở mọi ô chọn, đổi tháng và năm ở Lịch kho. Không tràn ngang ở 320 px.
+
 ## Đăng nhập bằng email và mật khẩu
 
 **Phạm vi:** khách tự đăng ký tài khoản mới, đăng nhập và đăng xuất. Admin đăng nhập riêng bằng tài khoản được cấp qua CLI và quyền lấy từ StaffProfile. Giữ Prisma, PostgreSQL và lịch sử migration. DB chưa có tài khoản nên không cần bước chuyển đổi tài khoản.

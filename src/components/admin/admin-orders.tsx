@@ -125,7 +125,7 @@ function OrderList({
               ))}
             </select>
           </label>
-          <label>
+          <label className="admin-filter-wide">
             Lọc ngày theo
             <select
               value={dateKind}
