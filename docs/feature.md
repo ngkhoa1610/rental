@@ -151,6 +151,28 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 
 **UAT:** ở 390 và 1440 px, dùng DB thử nghiệm. (1) Lưu hai món vào giỏ và một món vào yêu thích, chặn yêu cầu danh sách rồi mở lại `/cart` và `/wishlist`: thấy báo lỗi và "Thử lại", không có câu trống. Bấm "Thử lại" bằng bàn phím khi còn chặn, rồi bỏ chặn và bấm lại: đủ món cũ, tiêu điểm ở vùng nội dung. (2) Xóa dữ liệu trên thiết bị rồi làm lại bước 1: chỉ sau khi tải được mới báo trống. (3) Vẫn chặn, mở một đường dẫn sai và bấm "Thử lại" ở đầu trang: tiêu điểm ở nội dung chính. (4) Chặn danh sách rồi mở form thuê ở trang chi tiết: không có mục món đã chọn bị trống. (5) Ở `/cart` và ở ngăn đặt thuê, ngắt mạng rồi kiểm tra lịch và gửi yêu cầu bằng Enter: câu lỗi hiện, tiêu điểm ở nút vừa bấm, dữ liệu còn nguyên. Nối mạng, nhấn Enter: có đúng một đơn chờ duyệt. (6) Làm chậm yêu cầu gửi, chuyển tiêu điểm sang liên kết khác khi đang chờ: tiêu điểm ở nguyên đó. (7) Đăng nhập sai mật khẩu bằng Enter: tiêu điểm ở ô hoặc nút vừa dùng. (8) Bật giảm chuyển động, đổi bộ lọc, đổi trang, mở form chọn ngày và bộ lọc trên điện thoại: không có chuyển động.
 
+## Giữ dữ liệu khi tải lại, đúng người khi đổi tài khoản
+
+**Quy tắc giới hạn:** ở khu khách, app giữ điều đã biết khi tải lại và chỉ hiện dữ liệu cho đúng tài khoản.
+
+- **Danh sách sản phẩm đổi.** Shop thêm, ẩn hoặc sửa sản phẩm khác không làm mất phần đang nhập, báo giá hay mã đơn vừa hiện ở `/cart`. Món trong giỏ bị ẩn, hoặc đổi tên, giá, số ngày mỗi block, thì báo giá cũ không dùng được nữa và khách phải kiểm tra lịch lại. Đơn đã gửi không đổi.
+- **Tải lại tài khoản lỗi.** App giữ trạng thái đăng nhập đã biết, báo lỗi và có nút "Tải lại tài khoản". App không coi lỗi là đã đăng xuất, và không nói chưa có đơn khi chưa tải được đơn. Tìm đơn không khớp khác với chưa có đơn nào.
+- **Đăng xuất.** Dữ liệu tài khoản, đơn, báo giá, xác nhận đơn, ghi chú, cách nhận, địa chỉ và size đã chọn mất ngay. Bấm đăng xuất khi phiên đã hết cũng là đăng xuất xong, kể cả khi app vừa tự phát hiện phiên hết; nếu lúc đó khách khác đã đăng nhập thì không đụng tới khách đó. Nếu server lỗi hoặc không trả lời thì app ẩn dữ liệu riêng tư cho tới khi kiểm được khách còn đăng nhập hay không.
+- **Phiên hết hạn.** Dữ liệu tài khoản, đơn, báo giá và xác nhận đơn mất ngay. Ngày, ghi chú, cách nhận, địa chỉ và size đã chọn được giữ để khách đăng nhập lại rồi gửi tiếp, trừ khi khách vừa bấm đăng xuất. Cùng khách đăng nhập lại thì báo giá chưa gửi thành công hiện lại, và gửi lại không tạo đơn thứ hai.
+- **Khách khác đăng nhập.** Không thấy bất kỳ nội dung nào của khách trước, kể cả phản hồi về muộn hoặc khi đổi tài khoản ở tab khác. Nội dung nhập khi chưa biết tài khoản cũng mất nếu tài khoản đổi trong lúc đó, hoặc khi trình duyệt chặn hay hết chỗ lưu nên app không kiểm được việc này. Nếu tải lại lỗi mà app không chắc còn đúng người thì ẩn dữ liệu riêng tư.
+- **Giữ nguyên.** Giỏ và yêu thích thuộc về thiết bị. API, tồn kho, giá, chống gửi trùng và khu Admin không đổi.
+
+**UAT:** ở 390 và 1440 px, dùng DB thử nghiệm có hai khách A và B, làm bằng chuột rồi lặp lại bước 1, 4 và 5 bằng bàn phím.
+
+1. Đăng nhập A, thêm một món vào giỏ, nhập ngày, ghi chú, địa chỉ giao rồi kiểm tra lịch. Trong Admin thêm một sản phẩm công khai, quay lại cửa sổ `/cart`: mọi thứ còn nguyên. Gửi yêu cầu, ẩn sản phẩm vừa thêm rồi quay lại: mã đơn vẫn hiện.
+2. Kiểm tra lịch lại, đổi giá món đó trong Admin rồi quay lại: phải kiểm tra lại mới gửi được, báo giá mới có giá mới.
+3. Gửi yêu cầu, ẩn món đó rồi quay lại: giỏ trống, mã đơn vừa gửi vẫn hiện.
+4. Mở `/account/orders`, chặn yêu cầu tải phiên rồi quay lại cửa sổ: các đơn còn, có lỗi và "Tải lại tài khoản". Tải lại cả trang khi còn chặn: có lỗi và nút, không có form đăng nhập hay câu chưa có đơn. Bỏ chặn, bấm nút: đơn hiện ra.
+5. Tìm một mã không tồn tại: báo không có đơn phù hợp. Xóa tìm kiếm: đủ đơn. Đăng nhập khách chưa có đơn: báo chưa có phiếu thuê.
+6. Ở `/cart`, A nhập địa chỉ, ghi chú và gửi yêu cầu, rồi đăng xuất: các nội dung đó mất. Đăng nhập B: không thấy gì của A.
+7. Cho phiên A hết hạn rồi gửi: hiện form đăng nhập, phần đang nhập còn. Đăng nhập lại A: gửi được một đơn. Làm lại nhưng đăng nhập B: phần của A không còn.
+8. Mở `/account/orders` của A ở hai tab. Ở tab hai, đăng xuất rồi đăng nhập B. Chặn yêu cầu tải phiên ở tab một rồi quay lại tab này: không thấy đơn của A. Bỏ chặn và tải lại: chỉ thấy đơn của B.
+
 ## Cần chốt trước khi dùng thật
 
 Database vận hành, chính sách giá và thông tin liên hệ thật chưa được cung cấp. Ảnh và giá ở trang xem bố cục không phải hàng/giá shop; không tự hứa giặt hấp, freeship, giữ giấy tờ hay chính sách đổi size chưa duyệt. Không có thông báo realtime. Test fixture PGlite và UI trước đây không thay thế UAT với PostgreSQL và cấu hình đăng nhập thật.

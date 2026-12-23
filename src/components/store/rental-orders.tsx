@@ -2,25 +2,45 @@
 import { ReviewForm } from "./review-form";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/catalog";
 import { ApiError, type RentalOrder } from "@/lib/api/contracts";
 import { errorText } from "@/lib/language";
 import { isSystemNote, orderStatusLabels } from "@/lib/order-workflow";
 import { useRentalApi } from "./api-provider";
+import { AccountStatus } from "./session-panel";
 import { Flower2 } from "lucide-react";
 import { T, useLanguage } from "./language-provider";
 
 export function RentalOrders() {
-  const { session } = useRentalApi();
-  if (!session.profile) return null;
-  return <OrderList key={session.profile.id} />;
+  const { session, known, visit } = useRentalApi();
+  const id = useId();
+  return (
+    <div id={id} tabIndex={-1} className="store-api-form">
+      <AccountStatus focusId={id} />
+      {session.profile ? (
+        <OrderList key={visit} />
+      ) : (
+        known && (
+          <div className="store-api-panel">
+            <p>
+              <T>{"Sign in to view your requests."}</T>
+            </p>
+            <Link href="/account" className="store-text-link">
+              <T>{"Your account"}</T>
+            </Link>
+          </div>
+        )
+      )}
+    </div>
+  );
 }
 function OrderList() {
   const { api } = useRentalApi();
   const { t } = useLanguage();
-  const [orders, setOrders] = useState<RentalOrder[]>([]);
+  /** Null until the server has answered once. */
+  const [orders, setOrders] = useState<RentalOrder[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -53,7 +73,8 @@ function OrderList() {
     };
   }, [api, revision]);
   const [search, setSearch] = useState("");
-  const visible = orders.filter((order) =>
+  const searchField = useRef<HTMLInputElement>(null);
+  const visible = (orders ?? []).filter((order) =>
     `${order.id} ${order.contact.name} ${order.status} ${t(orderStatusLabels[order.status])}`
       .toLowerCase()
       .includes(search.toLowerCase()),
@@ -63,6 +84,7 @@ function OrderList() {
       <label>
         <T>{"Search orders"}</T>
         <input
+          ref={searchField}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -76,6 +98,7 @@ function OrderList() {
           disabled={loading}
           onClick={() => {
             setLoading(true);
+            setError("");
             setRevision((value) => value + 1);
           }}
         >
@@ -92,7 +115,23 @@ function OrderList() {
           <T>{error}</T>
         </p>
       )}
-      {!loading && !error && !visible.length && (
+      {orders && orders.length > 0 && !visible.length && (
+        <div className="store-api-panel">
+          <p role="status">
+            <T>{"No matching requests."}</T>
+          </p>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setSearch("");
+              searchField.current?.focus();
+            }}
+          >
+            <T>{"Clear search"}</T>
+          </Button>
+        </div>
+      )}
+      {orders?.length === 0 && (
         <div className="store-api-panel">
           <h3>
             <T>{"No requests yet"}</T>
@@ -107,21 +146,19 @@ function OrderList() {
           </Link>
         </div>
       )}
-      {!loading &&
-        !error &&
-        visible.map((order) => (
-          <OrderCard
-            key={order.id}
-            order={order}
-            onUpdated={(updated) =>
-              setOrders((current) =>
-                current.map((item) =>
-                  item.id === updated.id ? updated : item,
-                ),
-              )
-            }
-          />
-        ))}
+      {visible.map((order) => (
+        <OrderCard
+          key={order.id}
+          order={order}
+          onUpdated={(updated) =>
+            setOrders((current) =>
+              (current ?? []).map((item) =>
+                item.id === updated.id ? updated : item,
+              ),
+            )
+          }
+        />
+      ))}
     </div>
   );
 }

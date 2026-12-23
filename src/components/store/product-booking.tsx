@@ -1,5 +1,4 @@
 "use client";
-import { useState } from "react";
 import Link from "next/link";
 import type { Product } from "@/lib/catalog";
 import { useRentalApi } from "./api-provider";
@@ -13,7 +12,7 @@ export function ProductBooking({ product }: { product: Product }) {
   const { t } = useLanguage();
   const { draft, setDraft } = useRentalApi();
   const isAccessory = product.category === "Accessories";
-  const [size, setSize] = useState("");
+  const size = draft.sizes[product.slug] ?? "";
   const advice = size
     ? `${product.name} · Size thường mặc (cần shop tư vấn): ${size}`
     : "";
@@ -41,7 +40,12 @@ export function ProductBooking({ product }: { product: Product }) {
                 key={value}
                 type="button"
                 aria-pressed={size === value}
-                onClick={() => setSize(value)}
+                onClick={() =>
+                  setDraft((previous) => ({
+                    ...previous,
+                    sizes: { ...previous.sizes, [product.slug]: value },
+                  }))
+                }
               >
                 {t(value)}
               </button>

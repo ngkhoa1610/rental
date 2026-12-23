@@ -46,10 +46,14 @@ export function RentalBag() {
 
   return (
     <SavedRegion id="rental-bag" ref={region} label="Rental bag contents">
-      {!items.length ? (
-        empty
-      ) : (
-        <div className="grid gap-10 [align-items:start] min-[1024px]:grid-cols-[1.6fr_1fr] min-[1024px]:gap-12">
+      <div
+        className={
+          items.length
+            ? "grid gap-10 [align-items:start] min-[1024px]:grid-cols-[1.6fr_1fr] min-[1024px]:gap-12"
+            : "grid gap-10"
+        }
+      >
+        {items.length ? (
           <section aria-label={t("Selected looks")}>
             <div className="flex items-center justify-between gap-4 pb-4 [border-bottom:1px_solid_var(--home-line)]">
               <p role="status">
@@ -131,29 +135,40 @@ export function RentalBag() {
               <T>{"Continue exploring"}</T>
             </Link>
           </section>
-          <aside
-            className="store-bag-summary"
-            aria-labelledby="bag-summary-title"
-          >
-            <h2 id="bag-summary-title">
-              <T>{"Your selection"}</T>
-            </h2>
-            <dl>
-              <div>
-                <dt>
-                  <T>{"Listed block subtotal"}</T>
-                </dt>
-                <dd>{formatPrice(listedSubtotal(items))}</dd>
-              </div>
-            </dl>
-            <p>
-              <T>
-                {
-                  "Listed prices are per rental block. Check your dates below for the final quote."
-                }
-              </T>
-            </p>
-            <RentalRequest slugs={selection.bag} />
+        ) : (
+          empty
+        )}
+        {/* Keeps its place when the bag empties, and with it a request that was
+            just sent. */}
+        <div
+          role={items.length ? "complementary" : undefined}
+          className={items.length ? "store-bag-summary" : "empty:hidden"}
+          aria-labelledby={items.length ? "bag-summary-title" : undefined}
+        >
+          {items.length > 0 && (
+            <>
+              <h2 id="bag-summary-title">
+                <T>{"Your selection"}</T>
+              </h2>
+              <dl>
+                <div>
+                  <dt>
+                    <T>{"Listed block subtotal"}</T>
+                  </dt>
+                  <dd>{formatPrice(listedSubtotal(items))}</dd>
+                </div>
+              </dl>
+              <p>
+                <T>
+                  {
+                    "Listed prices are per rental block. Check your dates below for the final quote."
+                  }
+                </T>
+              </p>
+            </>
+          )}
+          <RentalRequest slugs={selection.bag} />
+          {items.length > 0 && (
             <details className="mt-6 [border-top:1px_solid_var(--home-line)] [&_summary]:cursor-pointer [&_summary]:py-4 [&_summary]:font-semibold [&_p]:text-[color:var(--home-muted)] [&_p]:text-[0.9375rem] [&_p]:leading-[1.7]">
               <summary>
                 <T>{"What should I check before renting?"}</T>
@@ -166,9 +181,9 @@ export function RentalBag() {
                 </T>
               </p>
             </details>
-          </aside>
+          )}
         </div>
-      )}
+      </div>
     </SavedRegion>
   );
 }
