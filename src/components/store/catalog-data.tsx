@@ -19,8 +19,35 @@ const CatalogData = createContext<{
   ready: boolean;
   /** The latest load failed. Without a list and without an error, it is loading. */
   error: string;
+  /** How often a product a customer may have a quote for was changed or hidden. */
+  revisions: Readonly<Record<string, number>>;
   retry: () => void;
-}>({ products: [], ready: false, error: "", retry: () => {} });
+}>({
+  products: [],
+  ready: false,
+  error: "",
+  revisions: {},
+  retry: () => {},
+});
+/** Counts products that left the list or whose quoted details changed. */
+function revise(
+  revisions: Readonly<Record<string, number>>,
+  previous: readonly Product[],
+  next: readonly Product[],
+) {
+  const terms = (product?: Product) =>
+    product &&
+    JSON.stringify([product.name, product.price, product.rentalDays]);
+  const now = new Map(next.map((product) => [product.slug, terms(product)]));
+  const changed = previous.filter((p) => now.get(p.slug) !== terms(p));
+  if (!changed.length) return revisions;
+  return {
+    ...revisions,
+    ...Object.fromEntries(
+      changed.map(({ slug }) => [slug, (revisions[slug] ?? 0) + 1]),
+    ),
+  };
+}
 /** Goes away with the error, and then moves its focus to `focusId`. */
 export function RetryButton({
   focusId,
@@ -66,6 +93,7 @@ export function CatalogDataProvider({
     products: [] as readonly Product[],
     ready: false,
     error: "",
+    revisions: {} as Readonly<Record<string, number>>,
   });
   const latest = useRef<AbortController>(null);
   const load = useCallback(async () => {
@@ -74,7 +102,13 @@ export function CatalogDataProvider({
     const { signal } = (latest.current = new AbortController());
     try {
       const products = await api.call("catalog.list", {}, { signal });
-      if (!signal.aborted) setValue({ products, ready: true, error: "" });
+      if (!signal.aborted)
+        setValue((p) => ({
+          products,
+          ready: true,
+          error: "",
+          revisions: revise(p.revisions, p.products, products),
+        }));
     } catch (e) {
       if (!signal.aborted) setValue((p) => ({ ...p, error: errorText(e) }));
     }

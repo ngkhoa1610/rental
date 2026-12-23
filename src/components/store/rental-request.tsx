@@ -9,7 +9,12 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/catalog";
 import type { Quote, RentalOrder } from "@/lib/api/contracts";
-import { useApiAction, useRentalApi, useRequestKey } from "./api-provider";
+import {
+  useAccountState,
+  useApiAction,
+  useRentalApi,
+  useRequestKey,
+} from "./api-provider";
 import { SessionPanel } from "./session-panel";
 import { BookingConfirmation } from "./booking-confirmation";
 import { requestNotes } from "@/lib/store-details";
@@ -22,22 +27,28 @@ export function RentalRequest({
   advice?: string;
 }) {
   const { t } = useLanguage();
-  const { products } = useCatalogData();
-  const { api, session, draft, setDraft } = useRentalApi();
+  const { products, revisions } = useCatalogData();
+  const { api, session, known, draft, draftId, setDraft } = useRentalApi();
   const { busy, error, run, clearError, outcomeRef } = useApiAction();
   const requestKey = useRequestKey();
-  const [quoted, setQuoted] = useState<{
+  const [quoted, setQuoted] = useAccountState<{
     quote: Quote;
     fingerprint: string;
-  } | null>(null);
-  const [submitted, setSubmitted] = useState<RentalOrder | null>(null);
-  const [delivery, setDelivery] = useState("pickup");
-  const [address, setAddress] = useState("");
+    revisions: typeof revisions;
+  }>();
+  const [submitted, setSubmitted] = useAccountState<RentalOrder>();
+  const { delivery, address } = draft;
   const [clock, setClock] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+  const empty = !slugs.length;
+  const forget = useRef(clearError);
+  useEffect(() => {
+    // An old problem says nothing about an empty bag. A running request may add one.
+    if (empty) forget.current();
+  }, [empty]);
   const listed = slugs.flatMap(
     (slug) => products.find((product) => product.slug === slug) ?? [],
   );
@@ -47,21 +58,24 @@ export function RentalRequest({
     pickupDate: draft.pickupDate,
     returnDate: draft.returnDate,
   };
-  const fingerprint = JSON.stringify({
-    ...input,
-    customerId: session.profile?.id,
-  });
+  const fingerprint = JSON.stringify(input);
   const latestFingerprint = useRef(fingerprint);
   // A response is associated with its exact selection/dates, even if the bag changes.
-  const quote = quoted?.fingerprint === fingerprint ? quoted.quote : null;
+  const outdated = quoted?.quote.lines.some(
+    ({ productSlug: slug }) => quoted.revisions[slug] !== revisions[slug],
+  );
+  const quote =
+    quoted?.fingerprint === fingerprint && !outdated ? quoted.quote : null;
   const expired = quote ? Date.parse(quote.expiresAt) <= clock : false;
-  const setField = (field: keyof typeof draft, value: string) => {
-    setDraft((previous) => ({ ...previous, [field]: value }));
+  const setNotes = (notes: string) => {
+    setDraft((previous) => ({ ...previous, notes }));
     setSubmitted(null);
     clearError();
   };
-  return (
-    <div className="store-api-form">
+  const setDelivery = (value: string) =>
+    setDraft((previous) => ({ ...previous, delivery: value }));
+  const form = (
+    <>
       {listed.length > 0 && (
         <div className="store-request-selection">
           <h3>{t("Selected looks")}</h3>
@@ -103,7 +117,7 @@ export function RentalRequest({
             if (dateError) throw new Error(dateError);
             const value = await api.call("availability.quote", input);
             if (latestFingerprint.current === fingerprint) {
-              setQuoted({ quote: value, fingerprint });
+              setQuoted({ quote: value, fingerprint, revisions }, true);
               setSubmitted(null);
             }
           });
@@ -151,7 +165,10 @@ export function RentalRequest({
                 required
                 value={address}
                 disabled={busy}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={(event) => {
+                  const { value } = event.target;
+                  setDraft((previous) => ({ ...previous, address: value }));
+                }}
               />
               <small>
                 {t(
@@ -171,14 +188,19 @@ export function RentalRequest({
             maxLength={600}
             value={draft.notes}
             disabled={busy}
-            onChange={(event) => setField("notes", event.target.value)}
+            onChange={(event) => setNotes(event.target.value)}
             placeholder={t("Anything you would like us to know?")}
           />
         </label>
-        <Button variant="outline" disabled={busy || !slugs.length}>
+        <Button variant="outline" disabled={busy}>
           <T>{busy ? "Please wait…" : "Check availability"}</T>
         </Button>
       </form>
+      {outdated && !submitted && (
+        <p role="status" className="store-api-panel">
+          {t("A product in your quote changed. Check availability again.")}
+        </p>
+      )}
       {quote && !submitted && (
         <div className="store-api-panel">
           <h3>
@@ -215,7 +237,7 @@ export function RentalRequest({
               {t("Your quote expired. Check availability again.")}
             </p>
           )}
-          {!session.profile && (
+          {known && !session.profile && (
             <p>
               <T>
                 {
@@ -245,9 +267,11 @@ export function RentalRequest({
                 };
                 const order = await api.call("orders.create", {
                   ...payload,
-                  idempotencyKey: requestKey(payload),
+                  idempotencyKey: requestKey({ draftId, payload }),
                 });
                 setSubmitted(order);
+                // Only an unsent quote returns when the session is renewed.
+                setQuoted(quoted);
               })
             }
           >
@@ -255,6 +279,13 @@ export function RentalRequest({
           </Button>
         </div>
       )}
+    </>
+  );
+  // The page keeps this mounted when the bag empties: a request may be running.
+  if (empty && !submitted && !error) return null;
+  return (
+    <div className="store-api-form">
+      {!empty && form}
       {error && (
         <p
           ref={outcomeRef}

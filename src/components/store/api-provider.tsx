@@ -7,6 +7,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import {
   ApiError,
@@ -14,10 +15,15 @@ import {
   type OperationName,
   type Output,
   type RentalApi,
-  type Session,
 } from "@/lib/api/contracts";
 import { createHttpApi } from "@/lib/api/http";
 import { actionSuccess } from "@/lib/action-feedback";
+import {
+  accountMarkerKey,
+  createAccountStore,
+  type AccountSnapshot,
+  type RentalDraft,
+} from "@/lib/customer-account";
 import { errorText } from "@/lib/language";
 import { useApiAction as useAction } from "@/components/api-actions";
 import { ActionNotice } from "@/components/action-notice";
@@ -68,25 +74,46 @@ export function useApiAction() {
   }, [busy, error]);
   const run = (work: () => Promise<unknown>) =>
     // `work` starts only when no other write is running.
-    start(() => {
+    start(async () => {
       used.current = document.activeElement;
-      return work();
+      try {
+        await work();
+      } catch (failure) {
+        // Cancelled because the account changed: nothing to tell this customer.
+        if (failure instanceof ApiError && failure.code === "ABORTED") return;
+        throw failure;
+      }
     });
   return { ...action, run, outcomeRef };
 }
 
 type Runtime = ReturnType<typeof createRuntime>;
-interface ApiContextValue {
+interface ApiContextValue extends AccountSnapshot {
   api: RentalApi;
-  session: Session;
-  ready: boolean;
-  sessionError: string;
   refreshSession: (requireProfile?: boolean) => Promise<boolean>;
+  /** The sign-in request succeeded, or ended without a clear answer. */
+  signedIn: (certain: boolean) => void;
   notify: (message: string) => void;
-  draft: { pickupDate: string; returnDate: string; notes: string };
-  setDraft: React.Dispatch<React.SetStateAction<ApiContextValue["draft"]>>;
+  setDraft: (update: (previous: RentalDraft) => RentalDraft) => void;
 }
 const ApiContext = createContext<ApiContextValue | null>(null);
+
+/** The same for every visitor. Any other reply belongs to one account. */
+const publicOperations: readonly OperationName[] = [
+  "catalog.list",
+  "catalog.get",
+  "availability.calendar",
+  "availability.check",
+];
+/** Whose orders a reply contains. */
+function customerIds<K extends OperationName>(operation: K, value: Output<K>) {
+  if (operation === "orders.list")
+    return (value as Output<"orders.list">).map((order) => order.customerId);
+  if (operation === "orders.create" || operation === "orders.get")
+    return [(value as Output<"orders.get">).customerId];
+  return [];
+}
+
 /** Customer session, notices and rental draft. The admin area has its own provider. */
 export function ApiProvider({
   children,
@@ -96,45 +123,47 @@ export function ApiProvider({
   runtime?: Runtime;
 }) {
   const [runtime] = useState(() => supplied ?? createRuntime());
-  const [notice, setNotice] = useState({ message: "", sequence: 0 });
+  const [account] = useState(() =>
+    createAccountStore(() => window.localStorage, runtime.setCsrf),
+  );
+  const snapshot = useSyncExternalStore(
+    account.subscribe,
+    account.getSnapshot,
+    account.getServerSnapshot,
+  );
+  const [notice, setNotice] = useState({ message: "", sequence: 0, visit: 0 });
   const notify = useCallback(
     (message: string) =>
-      setNotice((previous) => ({ message, sequence: previous.sequence + 1 })),
-    [],
+      setNotice((previous) => ({
+        message,
+        sequence: previous.sequence + 1,
+        visit: account.getSnapshot().visit,
+      })),
+    [account],
   );
-  const [session, setSession] = useState<Session>({
-    profile: null,
-    csrfToken: null,
-  });
-  const [ready, setReady] = useState(false);
-  const [sessionError, setSessionError] = useState("");
-  const [draft, setDraft] = useState({
-    pickupDate: "",
-    returnDate: "",
-    notes: "",
-  });
   const loadVersion = useRef(0);
   const refreshSession = useCallback(
     async (requireProfile = false) => {
       const version = ++loadVersion.current;
       try {
-        const value = await runtime.api.call("session.get", undefined);
-        if (version !== loadVersion.current) return false;
-        runtime.setCsrf(value.csrfToken);
-        setSession(value);
-        setSessionError("");
-        return !requireProfile || Boolean(value.profile);
+        for (;;) {
+          const marker = account.marker();
+          const value = await runtime.api.call("session.get", undefined);
+          if (version !== loadVersion.current) return false;
+          // Someone signed in or out meanwhile, so this may be the previous customer.
+          if (account.marker() !== marker) continue;
+          account.confirm(value);
+          return !requireProfile || Boolean(value.profile);
+        }
       } catch (error) {
         if (version !== loadVersion.current) return false;
-        runtime.setCsrf(null);
-        setSession({ profile: null, csrfToken: null });
-        setSessionError(errorText(error));
+        if (error instanceof ApiError && error.code === "UNAUTHENTICATED")
+          account.expire();
+        else account.fail(errorText(error));
         return false;
-      } finally {
-        if (version === loadVersion.current) setReady(true);
       }
     },
-    [runtime],
+    [runtime, account],
   );
   useEffect(() => {
     // Session hydration begins asynchronously after mount, never during SSR.
@@ -142,35 +171,113 @@ export function ApiProvider({
     queueMicrotask(() => {
       if (active) void refreshSession();
     });
-    const onFocus = () => {
+    const check = () => {
+      account.checkTabs();
       void refreshSession();
     };
-    window.addEventListener("focus", onFocus);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === accountMarkerKey || event.key === null) check();
+    };
+    // The browser can bring back a whole page from before a sign-out.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) check();
+    };
+    window.addEventListener("focus", check);
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", onPageShow);
     return () => {
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", onPageShow);
       active = false;
       loadVersion.current += 1;
     };
-  }, [refreshSession]);
+  }, [account, refreshSession]);
+  const signedIn = useCallback(
+    (certain: boolean) => {
+      if (certain) account.changed();
+      else account.announce();
+    },
+    [account],
+  );
   const [api] = useState<RentalApi>(() => ({
     async call<K extends OperationName>(
       operation: K,
       input: Input<K>,
       options?: { signal?: AbortSignal },
     ): Promise<Output<K>> {
+      const { visit, session } = account.getSnapshot();
+      const personal = !publicOperations.includes(operation);
+      const outdated = () => {
+        const now = account.getSnapshot();
+        // A check may end the visit before the sign-out is answered. The sign-out
+        // still counts then, unless someone else is signed in by now.
+        if (operation === "session.logout")
+          return Boolean(
+            now.session.profile &&
+              now.session.profile.id !== session.profile?.id,
+          );
+        return personal && now.visit !== visit;
+      };
+      const signals = options?.signal ? [options.signal] : [];
+      if (personal && operation !== "session.logout")
+        signals.push(account.signal());
       if (actionSuccess[operation]) notify("");
       try {
-        const value = await runtime.api.call(operation, input, options);
+        const value = await runtime.api
+          .call(operation, input, {
+            ...options,
+            signal: signals.length ? AbortSignal.any(signals) : undefined,
+          })
+          .catch((error) => {
+            // Asked to sign out and no longer signed in: that is done.
+            if (
+              operation === "session.logout" &&
+              error instanceof ApiError &&
+              error.code === "UNAUTHENTICATED" &&
+              !outdated()
+            )
+              return undefined as Output<K>;
+            throw error;
+          });
+        if (outdated()) throw new ApiError("ABORTED", "Request cancelled.");
+        if (operation === "session.logout") {
+          loadVersion.current += 1;
+          account.signedOut();
+        }
+        if (
+          customerIds(operation, value).some((id) => id !== session.profile?.id)
+        ) {
+          account.doubt();
+          await refreshSession();
+          throw new ApiError(
+            "INVALID_RESPONSE",
+            "The service returned an invalid response.",
+          );
+        }
         const message = actionSuccess[operation];
         if (message) notify(message);
         return value;
       } catch (error) {
+        if (outdated()) throw new ApiError("ABORTED", "Request cancelled.");
         if (error instanceof ApiError && error.code === "UNAUTHENTICATED") {
-          runtime.setCsrf(null);
-          setSession({ profile: null, csrfToken: null });
-        }
-        if (error instanceof ApiError && error.code === "FORBIDDEN")
+          loadVersion.current += 1;
+          account.expire();
+        } else if (error instanceof ApiError && error.code === "FORBIDDEN") {
+          account.doubt();
           await refreshSession();
+        } else if (
+          operation === "session.logout" &&
+          !(error instanceof ApiError && error.status && error.status < 500)
+        ) {
+          // No answer from the server itself: it may have signed the customer out.
+          account.changed();
+          await refreshSession();
+        }
+        const next = account.getSnapshot().session.profile;
+        // The check found someone else, whom this failure does not concern.
+        if (personal && next && next.id !== session.profile?.id)
+          throw new ApiError("ABORTED", "Request cancelled.");
         throw error;
       }
     },
@@ -178,19 +285,18 @@ export function ApiProvider({
   return (
     <ApiContext
       value={{
+        ...snapshot,
         api,
-        session,
-        ready,
-        sessionError,
         refreshSession,
+        signedIn,
         notify,
-        draft,
-        setDraft,
+        setDraft: account.setDraft,
       }}
     >
       {children}
       <ActionNotice
-        message={notice.message}
+        // What one customer did is not news for the next.
+        message={notice.visit === snapshot.visit ? notice.message : ""}
         sequence={notice.sequence}
         scope="customer"
         onDismiss={() =>
@@ -204,4 +310,26 @@ export function useRentalApi() {
   const value = useContext(ApiContext);
   if (!value) throw new Error("useRentalApi requires ApiProvider.");
   return value;
+}
+/**
+ * State that only the account that set it can read. Late values are ignored.
+ * With `returns`, it is back when the same customer is, like the typed fields.
+ */
+export function useAccountState<T>() {
+  const { visit, draftId, session } = useRentalApi();
+  const owner = session.profile && `${draftId} ${session.profile.id}`;
+  const [held, setHeld] = useState<{
+    visit: number;
+    owner: string | null;
+    value: T;
+  } | null>(null);
+  const readable =
+    held?.visit === visit || (owner !== null && held?.owner === owner);
+  return [
+    held && readable ? held.value : null,
+    (value: T | null, returns = false) =>
+      setHeld(
+        value === null ? null : { visit, owner: returns ? owner : null, value },
+      ),
+  ] as const;
 }

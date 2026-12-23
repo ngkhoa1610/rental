@@ -2,40 +2,91 @@
 import { T, useLanguage } from "@/components/store/language-provider";
 
 import { AuthSignIn } from "./auth-sign-in";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useCallback, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useApiAction, useRentalApi } from "./api-provider";
+import { useAccountState, useApiAction, useRentalApi } from "./api-provider";
+
+/**
+ * What to show about the account besides the account itself: that it is loading,
+ * or that checking it failed. The button goes away once the account is known,
+ * and then moves its focus to `focusId`.
+ */
+export function AccountStatus({ focusId }: { focusId: string }) {
+  const { known, error, refreshSession } = useRentalApi();
+  const { busy, run } = useApiAction();
+  // Must keep its identity: React runs the cleanup whenever the ref changes.
+  const ref = useCallback(
+    (button: HTMLButtonElement) => () => {
+      if (document.activeElement === button)
+        document.getElementById(focusId)?.focus();
+    },
+    [focusId],
+  );
+  if (!error)
+    return known ? null : (
+      <p role="status">
+        <T>{"Loading account…"}</T>
+      </p>
+    );
+  return (
+    <>
+      <p role="alert">
+        <T>{error}</T>
+      </p>
+      {/* Not disabled while busy, or the browser would drop its focus. */}
+      <Button
+        ref={ref}
+        type="button"
+        variant="outline"
+        aria-busy={busy}
+        onClick={() => void run(refreshSession)}
+      >
+        <T>{busy ? "Please wait…" : "Retry account"}</T>
+      </Button>
+    </>
+  );
+}
 
 export function SessionPanel() {
   const { t } = useLanguage();
-  const { api, session, ready, sessionError, refreshSession, notify } =
-    useRentalApi();
-  const { busy, error, run, outcomeRef } = useApiAction();
+  const {
+    api,
+    session,
+    known,
+    error: accountError,
+    refreshSession,
+    notify,
+  } = useRentalApi();
+  const id = useId();
+  // The orders page shows the account status next to the orders instead.
+  const besideOrders = usePathname() === "/account/orders";
+  const { busy, error, run, clearError, outcomeRef } = useApiAction();
   const profile = session.profile;
-  const [notice, setNotice] = useState("");
+  const [saved, setSaved] = useAccountState<boolean>();
+  const [signedOut, setSignedOut] = useState(false);
+  const customer = profile?.id ?? null;
+  const [confirmed, setConfirmed] = useState(customer);
+  if (known && customer !== confirmed) {
+    // Results of the previous customer are not shown next to this one.
+    setConfirmed(customer);
+    if (customer) {
+      setSignedOut(false);
+      clearError();
+    }
+  }
+  if (besideOrders && !known) return null;
   return (
-    <section className="store-api-panel" aria-label={t("Account session")}>
-      {!ready && (
-        <p role="status">
-          <T>{"Loading account…"}</T>
-        </p>
-      )}
-      {sessionError && (
-        <>
-          <p role="alert">
-            <T>{sessionError}</T>
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => void run(refreshSession)}
-            disabled={busy}
-          >
-            <T>{"Retry account"}</T>
-          </Button>
-        </>
-      )}
-      {ready && !profile && (
-        <>
+    <section
+      id={id}
+      tabIndex={-1}
+      className="store-api-panel"
+      aria-label={t("Account session")}
+    >
+      {!besideOrders && <AccountStatus focusId={id} />}
+      {/* Stays mounted while a sign-in is checked, so it can still say it failed. */}
+      {!profile && (known || !accountError) && (
+        <div hidden={!known} className="store-api-form">
           <h2>
             <T>{"Continue with your account"}</T>
           </h2>
@@ -45,7 +96,7 @@ export function SessionPanel() {
             </T>
           </p>
           <AuthSignIn />
-        </>
+        </div>
       )}
       {profile && (
         <>
@@ -62,13 +113,14 @@ export function SessionPanel() {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
                 void run(async () => {
-                  setNotice("");
+                  setSaved(null);
+                  setSignedOut(false);
                   notify("");
                   await api.call("profile.update", {
                     name: String(data.get("name") ?? ""),
                     phone: String(data.get("phone") ?? ""),
                   });
-                  setNotice("Contact details saved.");
+                  setSaved(true);
                   await refreshSession();
                 });
               }}
@@ -106,10 +158,11 @@ export function SessionPanel() {
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                setNotice("");
+                setSaved(null);
+                setSignedOut(false);
                 notify("");
                 await api.call("session.logout", undefined);
-                setNotice("Signed out of this workspace.");
+                setSignedOut(true);
                 await refreshSession();
               })
             }
@@ -118,7 +171,8 @@ export function SessionPanel() {
           </Button>
         </>
       )}
-      {notice && <p role="status">{t(notice)}</p>}
+      {saved && <p role="status">{t("Contact details saved.")}</p>}
+      {signedOut && <p role="status">{t("Signed out of this workspace.")}</p>}
       {error && (
         <p ref={outcomeRef} tabIndex={-1} role="alert">
           <T>{error}</T>
