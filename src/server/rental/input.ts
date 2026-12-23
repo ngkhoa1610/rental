@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   ApiError,
   maxProductPhotos,
+  maxUnansweredQuotes,
   type Input,
   orderQueueKeys,
   type OperationName,
@@ -101,6 +102,10 @@ export const inputSchemas = {
     ...mutation,
     quoteId: id,
     notes: z.string().trim().max(1000),
+    unansweredQuoteIds: z
+      .array(id.refine(plain))
+      .max(maxUnansweredQuotes)
+      .optional(),
   }),
   "orders.list": empty,
   "orders.get": z.strictObject({ orderId: id }),

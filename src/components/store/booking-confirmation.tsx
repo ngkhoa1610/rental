@@ -3,13 +3,71 @@ import Link from "next/link";
 import { Check, Clock3 } from "lucide-react";
 import { bookingMessage } from "@/lib/store-details";
 import type { RentalOrder } from "@/lib/api/contracts";
+import { orderStatusLabels } from "@/lib/order-workflow";
 import { useLanguage } from "./language-provider";
 import { ContactOptions, CopyMessage } from "./contact-options";
+
+const panelStyle =
+  "grid gap-[16px] [&_h3]:text-[24px] [&_h3]:leading-[1.25] [&_h3]:tracking-[-0.03em] [&_h3]:font-[650] [&_p]:text-[13px]";
+
+function OrderDates({ order }: { order: RentalOrder }) {
+  const { t } = useLanguage();
+  return (
+    <dl className="[&>div]:flex [&>div]:justify-between [&>div]:gap-[18px] [&>div]:py-[8px] [&>div]:[border-bottom:1px_solid_var(--border)] [&>div]:text-[12px] [&_dd]:font-semibold [&_dd]:text-right">
+      <div>
+        <dt>{t("Pickup date")}</dt>
+        <dd>{order.pickupDate}</dd>
+      </div>
+      <div>
+        <dt>{t("Return date")}</dt>
+        <dd>{order.returnDate}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/** A send that made no order, because an earlier one had already arrived. */
+export function EarlierRequest({
+  orderId,
+  order,
+}: {
+  orderId: string;
+  order: RentalOrder | null;
+}) {
+  const { t } = useLanguage();
+  return (
+    <div className={panelStyle}>
+      <h3>{t("The store already has your earlier request.")}</h3>
+      <p>
+        {t("Booking ID")}{" "}
+        <strong className="block [font-family:var(--font-geist-mono),monospace] text-[19px] mt-[4px] wrap-anywhere">
+          {orderId}
+        </strong>
+      </p>
+      {order && (
+        <>
+          <span className="store-api-badge w-max" data-status={order.status}>
+            {t(orderStatusLabels[order.status])}
+          </span>
+          <OrderDates order={order} />
+        </>
+      )}
+      <p>
+        {t(
+          "The request you just sent was not submitted. To send another one, check availability again, then send it.",
+        )}
+      </p>
+      <Link href="/account/orders" className="store-text-link">
+        {t("View your requests")}
+      </Link>
+    </div>
+  );
+}
 
 export function BookingConfirmation({ order }: { order: RentalOrder }) {
   const { t } = useLanguage();
   return (
-    <div className="grid gap-[16px] [&_h3]:text-[24px] [&_h3]:leading-[1.25] [&_h3]:tracking-[-0.03em] [&_h3]:font-[650] [&_p]:text-[13px]">
+    <div className={panelStyle}>
       <span className="grid place-items-center [background:#eaf5ef] text-success rounded-[50%] w-[44px] h-[44px]">
         <Check aria-hidden="true" />
       </span>
@@ -29,16 +87,7 @@ export function BookingConfirmation({ order }: { order: RentalOrder }) {
           "Your request is recorded. The store will review it before confirming your rental.",
         )}
       </p>
-      <dl className="[&>div]:flex [&>div]:justify-between [&>div]:gap-[18px] [&>div]:py-[8px] [&>div]:[border-bottom:1px_solid_var(--border)] [&>div]:text-[12px] [&_dd]:font-semibold [&_dd]:text-right">
-        <div>
-          <dt>{t("Pickup date")}</dt>
-          <dd>{order.pickupDate}</dd>
-        </div>
-        <div>
-          <dt>{t("Return date")}</dt>
-          <dd>{order.returnDate}</dd>
-        </div>
-      </dl>
+      <OrderDates order={order} />
       <CopyMessage message={bookingMessage(order)} />
       <ContactOptions
         message={bookingMessage(order)}

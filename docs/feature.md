@@ -173,6 +173,30 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 7. Cho phiên A hết hạn rồi gửi: hiện form đăng nhập, phần đang nhập còn. Đăng nhập lại A: gửi được một đơn. Làm lại nhưng đăng nhập B: phần của A không còn.
 8. Mở `/account/orders` của A ở hai tab. Ở tab hai, đăng xuất rồi đăng nhập B. Chặn yêu cầu tải phiên ở tab một rồi quay lại tab này: không thấy đơn của A. Bỏ chặn và tải lại: chỉ thấy đơn của B.
 
+## Gửi yêu cầu bị mất phản hồi và đăng xuất chậm
+
+**Quy tắc giới hạn:** ở khu khách, một lần gửi yêu cầu mà app chưa hiện được mã đơn thì được coi là chưa rõ kết quả.
+
+- **Không tự thành hai đơn.** App nhớ các lần gửi chưa rõ kết quả của khách trong lần mở trang, kể cả khi khách kiểm tra lịch lại, sửa ghi chú, đổi ngày, rời `/cart` rồi quay lại hoặc mở form ở trang chi tiết. Lần gửi sau báo cho server biết các báo giá đó. Nếu một báo giá đã có đơn thì server không tạo đơn mới. Nếu chưa có thì server bỏ các báo giá đó và tạo đơn mới trong cùng giao dịch, nên lần gửi cũ tới muộn cũng không thành đơn.
+- **Nói rõ, không chặn.** Khi yêu cầu trước đã tới shop, app hiện mã, ngày và trạng thái của đơn đó, nói yêu cầu vừa bấm chưa được gửi, và chỉ cách gửi thêm: kiểm tra lịch lại rồi gửi. Lần gửi đó tạo đơn thứ hai như thường. App không so hai đơn có giống nhau hay không, không gộp và không sửa đơn đã nhận.
+- **Đúng người.** Chỉ báo giá và đơn của chính khách được xét. Đăng xuất thành công ở tab này hoặc khách khác đăng nhập thì app quên các lần gửi chưa rõ. Phiên hết hạn, đăng xuất ở tab khác hoặc đăng xuất không rõ kết quả rồi cùng khách đăng nhập lại thì còn nhớ; khách khác không bao giờ nhận danh sách này.
+- **Đăng xuất chậm.** Khi yêu cầu đăng xuất chưa có kết quả, đăng nhập và đăng ký trong cùng tab chờ kết quả đó rồi mới gửi, nên phản hồi muộn không làm mất phiên mới. Đăng nhập được rồi thì không còn câu "Đã đăng xuất".
+- **Tìm đơn.** Khoảng trắng ở đầu và cuối ô tìm được bỏ qua. Ô chỉ có khoảng trắng thì hiện đủ đơn.
+- **Giữ nguyên.** Đơn chờ duyệt không giữ tồn. Giá, bước duyệt, email, cookie, mật khẩu, quyền và khu Admin không đổi. Không có migration.
+
+**Giới hạn:** tải lại, đóng trang hoặc đăng xuất rồi đăng nhập lại thì app quên lần gửi chưa rõ kết quả; khách xem lại ở `/account/orders`. Gửi lại y nguyên thì nhận đúng câu trả lời đầu tiên, nên vẫn ghi "chờ duyệt" dù shop vừa xác nhận. Đăng xuất ở tab này và đăng nhập ở tab khác chưa được chờ nhau.
+
+**UAT:** ở 390 và 1440 px, dùng DB thử nghiệm, làm bằng chuột rồi lặp lại bước 1 và 4 bằng bàn phím. "Mất phản hồi" nghĩa là server đã tạo đơn nhưng trình duyệt không nhận được trả lời.
+
+1. Ở `/cart`, gửi yêu cầu và làm mất phản hồi. Kiểm tra lịch lại rồi gửi: thấy mã đơn đầu và câu nói yêu cầu vừa rồi chưa được gửi. `/account/orders` có một đơn.
+2. Kiểm tra lịch và gửi lần nữa: có đơn thứ hai với mã khác, dù nội dung giống đơn đầu.
+3. Làm lại bước 1 nhưng thay việc kiểm tra lịch lại bằng: bấm gửi lại ngay; sửa ghi chú rồi gửi; đổi ngày, kiểm tra lịch rồi gửi; sang trang khác rồi quay lại `/cart`; gửi món khác từ trang chi tiết. Mỗi lần chỉ có đơn đầu.
+4. Ngắt mạng trước khi gửi để server không nhận được. Nối lại, đổi ngày, kiểm tra lịch rồi gửi: có đúng một đơn theo ngày mới.
+5. Mất phản hồi ở khách A, đăng xuất, đăng nhập khách B rồi gửi: B có đơn của mình và không thấy mã đơn của A.
+6. Mất phản hồi, staff duyệt đơn đó, rồi khách kiểm tra lịch và gửi lại: đơn đầu hiện "Đã xác nhận", không hiện chờ duyệt.
+7. Làm chậm phản hồi đăng xuất, quay lại cửa sổ để form đăng nhập hiện ra rồi đăng nhập: nút báo đang xử lý, sau đó khách vào được và vẫn còn đăng nhập khi tải lại trang.
+8. Ở `/account/orders`, gõ ba khoảng trắng: đủ đơn. Dán mã đơn có khoảng trắng hai đầu: thấy đúng đơn đó.
+
 ## Cần chốt trước khi dùng thật
 
 Database vận hành, chính sách giá và thông tin liên hệ thật chưa được cung cấp. Ảnh và giá ở trang xem bố cục không phải hàng/giá shop; không tự hứa giặt hấp, freeship, giữ giấy tờ hay chính sách đổi size chưa duyệt. Không có thông báo realtime. Test fixture PGlite và UI trước đây không thay thế UAT với PostgreSQL và cấu hình đăng nhập thật.

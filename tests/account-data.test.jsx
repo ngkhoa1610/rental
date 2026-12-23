@@ -1340,3 +1340,404 @@ test("the account panel says nothing about the previous customer", async () => {
   assert.match(text(), /Khách Bình/);
   assert.ok(!screen.queryByRole("alert"));
 });
+
+// BL-51: a request whose reply is lost.
+/** Follows the server's rule for quotes that already have an order. */
+function shop(tab, before = {}) {
+  let made = 0;
+  const server = {
+    orders: [],
+    /** "after": the order is made, but the reply is lost. "before": nothing arrives. */
+    lose: null,
+    loss: failure("NETWORK", 0),
+    ...before,
+  };
+  const kept = new Map();
+  const dead = new Set();
+  tab.replies["availability.quote"] = () => ({
+    ...quoteFor(dress),
+    id: `quote-${++made}`,
+  });
+  const answer = (input) => {
+    if (server.lose === "before") return server.loss;
+    const { idempotencyKey, quoteId, unansweredQuoteIds = [] } = input;
+    const known = kept.get(idempotencyKey);
+    if (known) {
+      assert.deepEqual(input, known.input);
+      return server.lose ? server.loss : known.order;
+    }
+    const earlier = [quoteId, ...unansweredQuoteIds]
+      .map((id) => server.orders.find((order) => order.quoteId === id))
+      .find((order) => order?.customerId === tab.profile.id);
+    if (earlier)
+      return new ApiError(
+        "CONFLICT",
+        "This quote already belongs to an order.",
+        { orderId: earlier.id },
+        409,
+      );
+    if (dead.has(quoteId)) return failure("NOT_FOUND", 404);
+    unansweredQuoteIds.forEach((id) => dead.add(id));
+    const order = {
+      ...orderOf(tab.profile, `ORDER-${server.orders.length + 1}`),
+      quoteId,
+    };
+    server.orders.push(order);
+    kept.set(idempotencyKey, { input, order });
+    return server.lose ? server.loss : order;
+  };
+  tab.replies["orders.create"] = async (input) => {
+    const value = answer(input);
+    // Long enough for the page to show that it is sending.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    if (value instanceof Error) throw value;
+    return value;
+  };
+  tab.replies["orders.get"] = ({ orderId }) =>
+    server.orders.find(({ id }) => id === orderId);
+  return server;
+}
+/** Two pages in one visit; `go` moves between them like a link. */
+function Pages() {
+  const [at, setAt] = React.useState("cart");
+  return (
+    <>
+      <button onClick={() => setAt("cart")}>go cart</button>
+      <button onClick={() => setAt("product")}>go product</button>
+      {at === "cart" ? <RentalBag /> : <ProductBooking product={set} />}
+    </>
+  );
+}
+async function sentAndLost(lose = "after", loss = failure("NETWORK", 0)) {
+  const tab = await open(<Pages />, { bag: [dress.slug] });
+  const server = shop(tab, { lose, loss });
+  fill();
+  await check();
+  await send();
+  server.lose = null;
+  assert.ok(document.querySelector(".store-api-error"));
+  return { tab, server };
+}
+const sentInputs = (tab) => tab.of("orders.create").map(({ input }) => input);
+const earlierNotice = () =>
+  screen
+    .queryAllByRole("status")
+    .find((region) =>
+      /Shop đã nhận yêu cầu trước của bạn/.test(region.textContent),
+    );
+const inDrawer = async () => {
+  await click("go product");
+  await click("Gửi yêu cầu thuê");
+  await check();
+  await press(
+    within(document.querySelector(".store-booking-drawer")).getByRole(
+      "button",
+      { name: "Gửi yêu cầu thuê" },
+    ),
+  );
+};
+/** Like a person: the button that is used has the focus. */
+const press = async (control) => {
+  act(() => {
+    control.focus();
+    fireEvent.click(control);
+  });
+  // One turn to show the reply, one for the focus that follows.
+  await settle(() => {});
+  await settle(() => {});
+};
+const resend = () => press(button("Gửi yêu cầu thuê"));
+const recheckAndSend = async () => {
+  await check();
+  await resend();
+};
+const waysOn = {
+  "checking the dates again": recheckAndSend,
+  "new notes": async () => {
+    type(notes(), "Lời nhắn khác");
+    await resend();
+  },
+  "new dates": async () => {
+    type(screen.getByLabelText("Ngày trả"), "2099-02-05");
+    await recheckAndSend();
+  },
+  "leaving and coming back": async () => {
+    await click("go product");
+    await click("go cart");
+    await recheckAndSend();
+  },
+  "the drawer of another product": inDrawer,
+};
+for (const [name, goOn] of Object.entries(waysOn))
+  test(`BL-51 AC5, AC6: a lost reply and then ${name} leads to the first order`, async () => {
+    const { tab, server } = await sentAndLost();
+    await goOn();
+    assert.equal(server.orders.length, 1);
+    const notice = earlierNotice();
+    assert.ok(notice);
+    assert.match(notice.textContent, /ORDER-1/);
+    assert.match(notice.textContent, /2099-02-01.*2099-02-03/);
+    assert.match(notice.textContent, /Chờ duyệt/);
+    assert.match(
+      notice.textContent,
+      /chưa được gửi đi.*kiểm tra lịch thuê lại/,
+    );
+    assert.doesNotMatch(text(), /Đã gửi yêu cầu thuê|Đã nhận yêu cầu của bạn/);
+    assert.equal(screen.queryAllByRole("alert").length, 0);
+    same(notice);
+    assert.equal(address().value, "12 Phố Thử");
+    assert.notEqual(notes().value, "");
+    // AC7: the next one is meant, even with the same content.
+    if (name === "the drawer of another product") return;
+    assert.ok(!button("Gửi yêu cầu thuê"));
+    await recheckAndSend();
+    assert.equal(server.orders.length, 2);
+    assert.match(text(), /ORDER-2/);
+    assert.ok(!earlierNotice());
+    assert.ok(!("unansweredQuoteIds" in sentInputs(tab).at(-1)));
+  });
+
+for (const [name, loss] of [
+  ["a timeout", failure("TIMEOUT", 0)],
+  ["503", unavailable()],
+  ["a broken reply", failure("INVALID_RESPONSE", 200)],
+])
+  test(`BL-51 AC5: ${name}, several times in a row, still makes one order`, async () => {
+    const { tab, server } = await sentAndLost("after", loss);
+    server.lose = "before";
+    for (let round = 0; round < 3; round++) await recheckAndSend();
+    server.lose = null;
+    // The same content again: the same key and the same list.
+    await send();
+    const inputs = sentInputs(tab);
+    assert.deepEqual(inputs.at(-1), inputs.at(-2));
+    assert.deepEqual(inputs.at(-1).unansweredQuoteIds, [
+      "quote-1",
+      "quote-2",
+      "quote-3",
+    ]);
+    assert.equal(server.orders.length, 1);
+    assert.match(earlierNotice().textContent, /ORDER-1/);
+  });
+
+test("BL-51 AC5: the same request again uses the same key and shows its order", async () => {
+  const { tab, server } = await sentAndLost();
+  await send();
+  const [first, second] = sentInputs(tab);
+  assert.deepEqual(first, second);
+  assert.ok(!("unansweredQuoteIds" in first));
+  assert.equal(server.orders.length, 1);
+  assert.match(text(), /Đã nhận yêu cầu của bạn/);
+  await recheckAndSend();
+  assert.equal(server.orders.length, 2);
+});
+
+test("BL-51 AC5: an order that was made after leaving the page is not made twice", async () => {
+  const tab = await open(<Pages />, { bag: [dress.slug] });
+  const server = shop(tab);
+  fill();
+  await check();
+  const reply = tab.replies["orders.create"];
+  tab.replies["orders.create"] = "wait";
+  await send();
+  await click("go product");
+  const order = await reply(tab.of("orders.create")[0].input);
+  await tab.answer("orders.create", order);
+  tab.replies["orders.create"] = reply;
+  await click("go cart");
+  await recheckAndSend();
+  assert.equal(server.orders.length, 1);
+  assert.match(earlierNotice().textContent, /ORDER-1/);
+});
+
+test("BL-51 AC5: a request keeps at most 20 earlier quotes", async () => {
+  const { tab, server } = await sentAndLost("before");
+  server.lose = "before";
+  for (let round = 0; round < 21; round++) await recheckAndSend();
+  const { quoteId, unansweredQuoteIds } = sentInputs(tab).at(-1);
+  assert.equal(quoteId, "quote-22");
+  assert.equal(unansweredQuoteIds.length, 20);
+  assert.equal(unansweredQuoteIds.at(-1), "quote-21");
+});
+
+test("BL-51 AC6: the earlier order shows its real status", async () => {
+  const { server } = await sentAndLost();
+  server.orders[0].status = "confirmed";
+  await recheckAndSend();
+  assert.match(earlierNotice().textContent, /Đã xác nhận/);
+  assert.doesNotMatch(earlierNotice().textContent, /[Cc]hờ/);
+});
+
+test("BL-51 AC6: without the order's details the notice still says what happened", async () => {
+  const { tab } = await sentAndLost();
+  tab.replies["orders.get"] = unavailable;
+  await recheckAndSend();
+  const notice = earlierNotice();
+  assert.match(notice.textContent, /ORDER-1/);
+  assert.match(notice.textContent, /chưa được gửi đi/);
+  assert.doesNotMatch(notice.textContent, /2099|[Cc]hờ/);
+  assert.ok(notice.querySelector("a[href='/account/orders']"));
+  same(notice);
+});
+
+test("BL-51 AC7: a double click on send makes no second order", async () => {
+  const { tab, server } = await sentAndLost();
+  await check();
+  await settle(() => {
+    const control = button("Gửi yêu cầu thuê");
+    fireEvent.click(control);
+    fireEvent.click(control);
+  });
+  assert.equal(tab.of("orders.create").length, 2);
+  assert.equal(server.orders.length, 1);
+  type(notes(), "Lời nhắn khác");
+  assert.ok(!button("Gửi yêu cầu thuê"));
+});
+
+test("BL-51 AC8: a request that never arrived is replaced by the new one", async () => {
+  const { tab, server } = await sentAndLost("before");
+  type(screen.getByLabelText("Ngày trả"), "2099-02-05");
+  await recheckAndSend();
+  assert.equal(server.orders.length, 1);
+  assert.equal(server.orders[0].quoteId, "quote-2");
+  assert.deepEqual(sentInputs(tab).at(-1).unansweredQuoteIds, ["quote-1"]);
+  assert.match(text(), /Đã nhận yêu cầu của bạn/);
+  assert.ok(!earlierNotice());
+});
+
+for (const [name, between, next, list] of [
+  [
+    "a sign-out",
+    async (tab) => {
+      await click("Đăng xuất");
+      await signIn(tab, binh);
+    },
+    binh,
+  ],
+  [
+    "the same customer signs out and back in",
+    async (tab) => {
+      await click("Đăng xuất");
+      await signIn(tab, an);
+    },
+    an,
+  ],
+  [
+    "an unclear sign-out by the same customer",
+    async (tab) => {
+      tab.replies["session.logout"] = () => failure("INVALID_RESPONSE", 504);
+      tab.profile = null;
+      await click("Đăng xuất");
+      await signIn(tab, an);
+    },
+    an,
+    ["quote-1"],
+  ],
+  [
+    "a sign-out in another tab by the same customer",
+    async (tab) => {
+      await tab.otherTab(null);
+      await signIn(tab, an);
+    },
+    an,
+    ["quote-1"],
+  ],
+  [
+    "another customer in between",
+    async (tab) => {
+      await tab.otherTab(binh);
+      await tab.otherTab(an);
+    },
+    an,
+  ],
+  [
+    "an expired session",
+    async (tab) => {
+      tab.profile = null;
+      await tab.focus();
+      await signIn(tab, an);
+    },
+    an,
+    ["quote-1"],
+  ],
+])
+  test(`BL-51 AC9: earlier sends after ${name}`, async () => {
+    const { tab } = await sentAndLost();
+    const stored = () =>
+      JSON.stringify([{ ...localStorage }, { ...window.sessionStorage }]);
+    assert.doesNotMatch(stored(), /quote-/);
+    await between(tab);
+    assert.equal(tab.profile, next);
+    fill();
+    await recheckAndSend();
+    assert.deepEqual(sentInputs(tab).at(-1).unansweredQuoteIds, list);
+    if (next === binh) assert.doesNotMatch(page(), /Khách An|ORDER-1/);
+    assert.doesNotMatch(stored(), /quote-/);
+  });
+
+// BL-51: a slow sign-out.
+for (const registering of [false, true])
+  for (const [name, reply] of [
+    ["204", undefined],
+    ["401", expired()],
+    ["504", failure("INVALID_RESPONSE", 504)],
+    ["no answer", failure("TIMEOUT", 0)],
+  ])
+    test(`BL-51 AC10: ${registering ? "registering" : "signing in"} waits for a sign-out that ends with ${name}`, async () => {
+      const tab = await open(<SessionPanel />, { path: "/account" });
+      tab.replies["session.logout"] = "wait";
+      await click("Đăng xuất");
+      tab.profile = null;
+      await tab.focus();
+      if (registering) {
+        await click("Tạo tài khoản");
+        type(screen.getByLabelText("Họ và tên"), "Khách Bình");
+      }
+      const requests = [];
+      globalThis.fetch = async (url) => {
+        requests.push(url);
+        tab.profile = binh;
+        // The check after signing in fails.
+        tab.replies["session.get"] = unavailable;
+        return Response.json({ ok: true });
+      };
+      type(screen.getByLabelText("Email"), "khach@example.test");
+      type(screen.getByLabelText(/Mật khẩu/), "mat-khau-thu-nghiem");
+      const form = document.querySelector("form");
+      await settle(() => {
+        fireEvent.submit(form);
+        fireEvent.submit(form);
+      });
+      assert.deepEqual(requests, []);
+      assert.equal(form.getAttribute("aria-busy"), "true");
+      assert.ok(button("Đang xử lý…").disabled);
+      await tab.answer("session.logout", reply);
+      assert.deepEqual(requests, [
+        `/api/auth/${registering ? "register" : "login"}`,
+      ]);
+      assert.doesNotMatch(text(), /Đã đăng xuất/);
+      tab.replies["session.get"] = () => ({
+        profile: tab.profile,
+        csrfToken: fakeCsrf(),
+      });
+      await tab.focus();
+      assert.match(text(), /Khách Bình/);
+      assert.doesNotMatch(text(), /Đã đăng xuất/);
+    });
+
+test("BL-51 AC11: spaces around the search text do not hide orders", async () => {
+  await open(<RentalOrders />, { path: "/account/orders" });
+  const field = screen.getByLabelText(/Tìm theo mã đơn/);
+  const cards = () => document.querySelectorAll(".store-order-card").length;
+  for (const [value, count] of [
+    ["   ", 2],
+    ["  ORDER-A2 ", 1],
+    [" khách an ", 2],
+    [" chờ duyệt\u00a0", 2],
+    [" không có ", 0],
+  ]) {
+    type(field, value);
+    assert.equal(cards(), count, JSON.stringify(value));
+    assert.equal(field.value, value);
+  }
+});

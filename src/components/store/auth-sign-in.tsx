@@ -14,9 +14,9 @@ function credentialError(status: number, registering: boolean): string {
 }
 
 /** Refresh this workspace in place so an interrupted rental request stays intact. */
-export function AuthSignIn() {
+export function AuthSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [registering, setRegistering] = useState(false);
-  const { refreshSession, signedIn, notify } = useRentalApi();
+  const { refreshSession, signedIn, signOutSettled, notify } = useRentalApi();
   const { busy, error, run, clearError } = useApiAction();
   const endpoint = registering ? "/api/auth/register" : "/api/auth/login";
   const action = registering ? "Đăng ký" : "Đăng nhập";
@@ -39,6 +39,8 @@ export function AuthSignIn() {
           ? { ...credentials, name: String(data.get("name") ?? "").trim() }
           : credentials;
         void run(async () => {
+          // A late sign-out reply would remove the cookie of the new session.
+          await signOutSettled();
           notify("");
           let response: Response;
           try {
@@ -66,6 +68,7 @@ export function AuthSignIn() {
             throw new Error(credentialError(0, registering));
           }
           signedIn(true);
+          onSignedIn();
           if (!(await refreshSession(true)))
             throw new Error("Không thể tải phiên tài khoản. Vui lòng thử lại.");
           notify(registering ? "Đã tạo tài khoản." : "Signed in successfully.");

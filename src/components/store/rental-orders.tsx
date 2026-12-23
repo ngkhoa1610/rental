@@ -74,10 +74,11 @@ function OrderList() {
   }, [api, revision]);
   const [search, setSearch] = useState("");
   const searchField = useRef<HTMLInputElement>(null);
+  const wanted = search.trim().toLowerCase();
   const visible = (orders ?? []).filter((order) =>
     `${order.id} ${order.contact.name} ${order.status} ${t(orderStatusLabels[order.status])}`
       .toLowerCase()
-      .includes(search.toLowerCase()),
+      .includes(wanted),
   );
   return (
     <div className="store-api-form">
