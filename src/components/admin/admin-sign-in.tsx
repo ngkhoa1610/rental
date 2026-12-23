@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useApiAction } from "@/components/api-actions";
 import { Button } from "@/components/ui/button";
 import { useAdmin } from "./admin-provider";
@@ -13,7 +14,7 @@ function signInError(status: number): string {
 
 /** Signs in without leaving the page, so work kept on screen can continue. */
 export function AdminSignIn({ autoFocus }: { autoFocus?: boolean }) {
-  const { refreshSession, notify } = useAdmin();
+  const { refreshSession, notify, confirmLeave } = useAdmin();
   const { busy, error, run } = useApiAction();
   return (
     <form
@@ -71,6 +72,16 @@ export function AdminSignIn({ autoFocus }: { autoFocus?: boolean }) {
         {busy ? "Đang xử lý…" : "Đăng nhập"}
       </Button>
       {error && <p role="alert">{error}</p>}
+      <Link
+        className="admin-link"
+        href="/admin/forgot-password"
+        onNavigate={(event) => {
+          // Unsaved work may be waiting behind this form.
+          if (!confirmLeave()) event.preventDefault();
+        }}
+      >
+        Quên mật khẩu?
+      </Link>
     </form>
   );
 }

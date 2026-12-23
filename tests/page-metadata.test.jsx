@@ -65,7 +65,13 @@ for (const [path, file, description] of [
     assert.equal(metadata.robots, undefined);
   });
 
-for (const file of ["cart/page", "wishlist/page", "account/layout"])
+for (const file of [
+  "cart/page",
+  "wishlist/page",
+  "account/layout",
+  "forgot-password/page",
+  "reset-password/page",
+])
   test(`(store)/${file} stays out of search results`, async () => {
     const { metadata } = await load(`(store)/${file}`);
     assert.deepEqual(metadata.robots, { index: false });

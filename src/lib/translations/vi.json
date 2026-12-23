@@ -911,5 +911,11 @@
   "The request you just sent was not submitted. To send another one, check availability again, then send it.": "Yêu cầu bạn vừa bấm gửi chưa được gửi đi. Nếu muốn gửi thêm, hãy kiểm tra lịch thuê lại rồi gửi.",
   "This request was declined.": "Yêu cầu này đã bị từ chối.",
   "This request was cancelled.": "Yêu cầu này đã hủy.",
-  "To rent, check availability again, then send a new request.": "Muốn thuê, hãy kiểm tra lịch thuê rồi gửi yêu cầu mới."
+  "To rent, check availability again, then send a new request.": "Muốn thuê, hãy kiểm tra lịch thuê rồi gửi yêu cầu mới.",
+  "The current password is not correct.": "Mật khẩu hiện tại chưa đúng.",
+  "Use a new password from 15 to 128 characters.": "Mật khẩu mới cần từ 15 đến 128 ký tự.",
+  "Enter a valid email address.": "Hãy nhập đúng địa chỉ email.",
+  "Password emails cannot be sent right now. Please try again later.": "Hiện chưa gửi được thư đặt lại mật khẩu. Vui lòng thử lại sau.",
+  "This link can no longer be used. Request a new one.": "Liên kết này không dùng được nữa. Hãy xin liên kết mới.",
+  "No reply arrived, so the password may have changed. Try signing in with the new one.": "Không nhận được phản hồi nên có thể mật khẩu đã đổi. Hãy thử đăng nhập bằng mật khẩu mới."
 }

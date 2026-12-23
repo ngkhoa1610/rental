@@ -65,6 +65,12 @@ const exemptions = [
       "Server message, scanned in src/server; the UI replaces unknown text",
   },
   {
+    file: "src/lib/api/password.ts",
+    text: "result?.error?.message",
+    reason:
+      "Server message, scanned in src/server; the UI replaces unknown text",
+  },
+  {
     file: "src/lib/api/http.ts",
     text: "API base must be a same-origin path.",
     reason: "Developer setup error; the base path is fixed in source",

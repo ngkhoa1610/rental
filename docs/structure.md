@@ -90,6 +90,18 @@ Trước code: xác định use case, file sở hữu và UAT mong đợi; khôn
 
 Form đăng ký và đăng nhập gửi JSON đến route xác thực theo khu. Handler kiểm tra dữ liệu, Origin và giới hạn tần suất trước khi tạo `User` hoặc kiểm mật khẩu. Server phát cookie phiên và lưu hash token trong `Session`, theo scope. `sessionContext` trong `src/server/http/security.ts` đọc phiên và tạo token CSRF cho API. Nghiệp vụ Admin tiếp tục kiểm `StaffProfile` trên server; CLI cấp tài khoản qua `scripts/provision-staff.ts`.
 
+**Hạn mức.** `rateLimit` trong `src/server/http/security.ts` đếm theo phút trong bảng `RateLimitBucket`, khóa là bản băm. `limits` giữ các con số riêng, `clientAddress` đọc địa chỉ mạng và gộp IPv6 theo dải `/64`. Mục đếm theo email luôn đi cùng địa chỉ mạng; không thêm hạn mức chỉ theo email, vì người lạ sẽ chặn được chủ tài khoản.
+
+**Đổi và đặt lại mật khẩu.** Trình duyệt gọi `sendPasswordRequest` (`src/lib/api/password.ts`) → `POST /api/auth/{change-password,forgot-password,reset-password}` hoặc cùng tên dưới `/api/admin/auth/` → `src/server/auth/handler.ts` kiểm Origin, CSRF, hạn mức, dữ liệu → `src/server/auth/password-service.ts` ghi `User`, `Session`, `VerificationToken`, `AuditEvent`.
+
+- Mọi nơi tạo phiên cho tài khoản có sẵn, tạo hoặc dùng liên kết, đổi mật khẩu đều gọi `lockUser` trước, rồi quyết định theo dữ liệu đọc sau khi khóa. Cách đăng nhập mới cũng phải làm vậy.
+- Tìm tài khoản, tạo liên kết và gửi thư chạy trong `after()` của Next.js, sau khi đã trả lời. `after()` không tự thử lại; gửi lỗi thì liên kết bị xóa để không tính vào tối đa ba liên kết.
+- Câu chữ của thư nằm trong `src/server/auth/password-emails.ts`.
+- `src/components/password-forms.tsx` chứa ba form dùng chung cho hai khu. `src/components/store/account-password.tsx` và `src/components/admin/admin-password.tsx` nối form với phiên của từng khu.
+- Trang khách: `/forgot-password`, `/reset-password`, form đổi mật khẩu ở `/account`. Trang quản trị: `/admin/forgot-password`, `/admin/reset-password` (khai trong `signedOutPages` của `admin-shell.tsx`, không kiểm phiên) và `/admin/account` (`adminAccount` trong `src/lib/access.ts`, mọi nhân viên có phiên đều mở được).
+- `scripts/staff-password.ts` là lệnh `staff:password-reset`. `scripts/ask-password.ts` hỏi mật khẩu ẩn, dùng chung với `provision-staff.ts`.
+- Test: `tests/integration/passwords.test.ts` (PostgreSQL, gồm các ca chạy cùng lúc), `tests/server/rate-limit.test.ts`, `tests/server/staff-password.test.ts`, `tests/password-forms.test.jsx`. Hộp thư SMTP giả là `tests/integration/mail-server.ts`.
+
 ## Thông báo đơn thuê
 
 `order-service.ts` gọi `queueNotifications` (`src/server/notifications/outbox.ts`) trong cùng giao dịch với thay đổi của đơn để thêm dòng vào bảng `OrderNotification`. Sau khi trả lời, `src/app/api/v1/[...path]/route.ts` gọi `sendDueNotifications` bằng `after()` của Next.js. Hàm này nhận từng dòng tới hạn (dòng đang có máy khác gửi thì bỏ qua), đọc đơn, dựng thư bằng `order-emails.ts` và gửi qua `src/server/email/mailer.ts`. Dịch vụ từ chối một địa chỉ thì gửi tiếp thư khác, dịch vụ hỏng thì dừng lượt đó. Bảng chỉ giữ mã đơn, tên sự kiện và mã lỗi, không giữ email hay nội dung thư. Nếu máy chủ dừng đúng lúc vừa gửi xong, thư đó có thể được gửi lại; các lần gửi dùng cùng `Message-ID`.

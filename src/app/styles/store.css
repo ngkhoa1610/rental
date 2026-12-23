@@ -349,6 +349,12 @@
     @apply shrink-0;
   }
 }
+@utility store-password {
+  @apply grid gap-4 w-full max-w-[440px] min-w-0 pb-14;
+  & h2 {
+    @apply text-[1.2rem] font-[650];
+  }
+}
 @utility store-api-panel {
   & h2 {
     @apply text-[1.2rem] font-[650];

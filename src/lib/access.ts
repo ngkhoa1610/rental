@@ -46,6 +46,11 @@ export const adminNavigation: readonly {
     permission: "staff:manage",
   },
 ];
+/** Every signed-in staff member may open this, whatever their permissions. */
+export const adminAccount = {
+  href: "/admin/account",
+  label: "Đổi mật khẩu",
+};
 export const can = (profile: Profile | null, permission?: Permission) =>
   Boolean(
     profile &&

@@ -120,6 +120,8 @@ try {
     ["/cart", "Your next plans start here."],
     ["/account", "Your profile"],
     ["/account/orders", "Rental orders"],
+    ["/forgot-password", "Quên mật khẩu — Elmee"],
+    ["/reset-password", "Đặt mật khẩu mới — Elmee"],
     ["/feedback", "Góc feedback — Elmee"],
     ["/admin", 'admin-brand">ELMEE'],
     ["/admin/login", 'admin-brand">ELMEE'],
@@ -129,6 +131,9 @@ try {
     ["/admin/customers", 'admin-brand">ELMEE'],
     ["/admin/reviews", 'admin-brand">ELMEE'],
     ["/admin/team", 'admin-brand">ELMEE'],
+    ["/admin/account", 'admin-brand">ELMEE'],
+    ["/admin/forgot-password", "Quên mật khẩu — Quản trị Elmee"],
+    ["/admin/reset-password", "Đặt mật khẩu mới — Quản trị Elmee"],
   ];
   for (const [path, content] of pages) {
     const { response, html } = await readPage(path);
@@ -175,9 +180,18 @@ try {
     );
     pass(`page details for link previews: ${path}`);
   }
-  for (const path of ["/cart", "/wishlist", "/account", "/account/orders"]) {
+  for (const path of [
+    "/cart",
+    "/wishlist",
+    "/account",
+    "/account/orders",
+    "/forgot-password",
+    "/reset-password",
+    "/admin/forgot-password",
+    "/admin/reset-password",
+  ]) {
     const { html } = await readPage(path);
-    assert.match(tag(html, "robots"), /content="noindex"/, path);
+    assert.match(tag(html, "robots"), /content="noindex/, path);
     assert.equal(tag(html, "canonical") + tag(html, "og:title"), "", path);
     pass(`private page stays out of search results: ${path}`);
   }

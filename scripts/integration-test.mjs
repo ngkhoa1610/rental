@@ -128,7 +128,10 @@ try {
         "--import",
         "tsx",
         "--test",
+        // Both files use this one database.
+        "--test-concurrency=1",
         "tests/integration/rental-service.test.ts",
+        "tests/integration/passwords.test.ts",
       ];
   const child = spawn(process.execPath, args, {
     env: testEnv,

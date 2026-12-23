@@ -238,7 +238,7 @@ Dữ liệu, API, chống gửi trùng, giảm chuyển động và khu Admin kh
 - **Mặc định đóng.** Site chỉ mở cho tìm kiếm khi đủ ba điều kiện: chủ shop bật `ALLOW_SEARCH_INDEXING=true`, `APP_ORIGIN` là địa chỉ HTTPS hợp lệ, và bản đang chạy không phải bản xem trước của Vercel. Thiếu một điều kiện thì mọi phản hồi báo không lập chỉ mục. Khách vẫn dùng site bình thường.
 - **Địa chỉ của site.** Chỉ lấy từ `APP_ORIGIN`. Không viết sẵn địa chỉ trong code, không đoán từ yêu cầu hay từ biến của Vercel. Thiếu hoặc sai thì bỏ địa chỉ chính thức và ảnh chia sẻ; trang vẫn mở và build vẫn đạt.
 - **Trang được tìm thấy.** Trang chủ, `/products`, từng sản phẩm công khai, `/availability`, `/rental-guide`, `/feedback`. Mỗi trang có tiêu đề, mô tả, địa chỉ chính thức và ảnh chia sẻ riêng của nó.
-- **Trang không được tìm thấy.** `/cart`, `/wishlist`, `/account`, `/admin`, `/api`, ảnh khách gửi, trang và sản phẩm không có hoặc đang ẩn. `robots.txt` không chặn các đường dẫn này, vì Google phải đọc được trang mới biết là không lập chỉ mục, và `/products` cần gọi API để hiện sản phẩm.
+- **Trang không được tìm thấy.** `/cart`, `/wishlist`, `/account`, `/forgot-password`, `/reset-password`, `/admin`, `/api`, ảnh khách gửi, trang và sản phẩm không có hoặc đang ẩn. `robots.txt` không chặn các đường dẫn này, vì Google phải đọc được trang mới biết là không lập chỉ mục, và `/products` cần gọi API để hiện sản phẩm.
 - **Sơ đồ site.** `/sitemap.xml` chỉ có các trang tìm được và sản phẩm khách đang xem được. Không có sản phẩm nháp. Mất DB thì vẫn trả các trang cố định. Khi đang đóng, sơ đồ trống và không đọc DB.
 - **Ảnh chia sẻ.** Sản phẩm dùng ảnh bìa của nó. Trang khác dùng một ảnh chung làm từ nền giấy, màu của shop và font Geist, chỉ có chữ "Elmee" và "Thuê trang phục và phụ kiện". Không dùng Funky Bird hay Sofia Sans VN vì chưa rõ giấy phép. Không đưa giá, ưu đãi, liên hệ hay cam kết vào ảnh và mô tả.
 
@@ -320,16 +320,18 @@ Dữ liệu, API, chống gửi trùng, giảm chuyển động và khu Admin kh
 
 1. Khách đăng nhập ở hai trình duyệt, đổi mật khẩu ở một nơi: nơi đó còn đăng nhập, nơi kia bị đăng xuất. Mật khẩu cũ không vào được. Nhập sai mật khẩu hiện tại thì không đổi gì.
 2. Xin đặt lại với email có và không có tài khoản: màn hình giống hệt nhau, chỉ email có tài khoản nhận thư.
-3. Mở liên kết hai lần, đặt mật khẩu ở lần đầu: lần sau báo liên kết không dùng được. Thử liên kết quá 30 phút, liên kết bị sửa và liên kết khách dùng ở trang quản trị: cùng một câu báo, mật khẩu không đổi.
+3. Mở liên kết hai lần, đặt mật khẩu ở lần đầu: lần sau báo liên kết không dùng được. Thử liên kết quá 30 phút, liên kết bị sửa một ký tự và liên kết khách dùng ở trang quản trị: cùng một câu báo, mật khẩu không đổi. Mở liên kết bị cắt ngắn: trang nói cần liên kết trong thư và có chỗ xin liên kết mới, không hiện ô mật khẩu. Mở liên kết còn dùng được, bấm "Đến nội dung chính" rồi lưu: vẫn đặt được mật khẩu.
 4. Nhập mật khẩu quá ngắn: có báo, liên kết vẫn dùng được.
 5. Làm lại bước 1 đến 3 với nhân viên ở khu quản trị. Nhân viên bị khóa không nhận thư.
 6. Bỏ cấu hình email: trang quên mật khẩu báo chưa gửi được thư. Người vận hành đặt lại bằng lệnh, nhân viên đăng nhập được, phiên cũ kết thúc.
 
 ## Giới hạn thử mật khẩu
 
-**Quy tắc giới hạn:** người lạ biết email không chặn được chủ tài khoản đăng nhập từ nơi khác, nhưng vẫn không dò mật khẩu nhanh được. Mỗi địa chỉ mạng thử tối đa 5 lần một phút cho một email và 20 lần một phút cho mọi email. Không khóa tài khoản theo email. Đang bị giới hạn thì trả cùng một câu, dù email có tồn tại hay không.
+**Quy tắc giới hạn:** người lạ biết email không chặn được chủ tài khoản đăng nhập từ nơi khác, nhưng vẫn không dò mật khẩu nhanh được. Mỗi địa chỉ mạng thử tối đa 5 lần một phút cho một email (tính chung cả hai khu) và 20 lần một phút cho mọi email ở mỗi khu. Một dải IPv6 `/64` tính là một địa chỉ. Không khóa tài khoản theo email. Đang bị giới hạn thì trả cùng một câu, dù email có tồn tại hay không.
 
 Địa chỉ mạng chỉ đáng tin khi web chạy sau nền tảng tự ghi địa chỉ thật, nên phải bật `TRUST_PROXY_IP=true` trên Vercel ([setup.md](setup.md#7-danh-sách-biến-môi-trường-và-hậu-quả-khi-đổi)). Chưa bật thì mọi người chung một địa chỉ, và người lạ vẫn chặn được đăng nhập của cả shop.
+
+Người có nhiều địa chỉ mạng vẫn thử được nhiều hơn 5 lần một phút cho một email. Phần còn chặn họ là mật khẩu tối thiểu 15 ký tự và 20 lần một phút của từng địa chỉ. Web không báo và không tự khóa khi việc này xảy ra, vì khóa theo email sẽ chặn chính chủ tài khoản.
 
 **UAT:** từ địa chỉ A nhập sai mật khẩu của một email 5 lần: lần thứ 6 bị chặn. Từ địa chỉ B đăng nhập đúng email đó: vào được ngay. Từ A thử 20 email khác nhau: lần 21 bị chặn, B vẫn đăng nhập được.
 

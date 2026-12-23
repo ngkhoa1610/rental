@@ -166,8 +166,9 @@ test("an order says how the customer asked to receive it", async () => {
   }
 });
 
-test("the account page promises no way to change or cancel an order", () => {
-  render(<AccountPage />);
+test("the account page promises no way to change or cancel an order", async () => {
+  await open(<AccountPage />);
+  await screen.findByRole("form", { name: "Đổi mật khẩu" });
   assert.match(
     text(),
     /Cập nhật thông tin liên hệ và theo dõi các yêu cầu thuê của bạn\./,
