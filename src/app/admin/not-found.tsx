@@ -6,7 +6,7 @@ export default function AdminNotFound() {
       <h2>
         <T>{"Admin page not found"}</T>
       </h2>
-      <Link href="/admin" className="store-text-link">
+      <Link href="/admin" className="admin-link">
         <T>{"Open overview"}</T>
       </Link>
     </section>

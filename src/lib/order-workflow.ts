@@ -17,6 +17,7 @@ const submittedEntry = {
 /** Only the server's own note is translated. Notes that people type stay as typed. */
 export const isSystemNote = (entry: { action: string; note: string }) =>
   entry.action === submittedEntry.action && entry.note === submittedEntry.note;
+/** The first step of each status is the usual next one. */
 export const orderTransitions: Record<OrderStatus, OrderStatus[]> = {
   pending: ["confirmed", "rejected", "cancelled"],
   confirmed: ["renting", "cancelled"],
@@ -27,14 +28,6 @@ export const orderTransitions: Record<OrderStatus, OrderStatus[]> = {
   rejected: [],
   cancelled: [],
 };
-/** What the staff member is doing, where the target status alone is unclear. */
-export function transitionLabel(from: OrderStatus, to: OrderStatus): string {
-  if (from === "renting" && to === "returned") return "Return received";
-  if (from === "renting" && to === "cleaning")
-    return "Return received, needs cleaning or checking";
-  if (from === "cleaning" && to === "completed") return "Ready to rent again";
-  return orderStatusLabels[to];
-}
 /** Confirmed, but the pickup day has passed without a handover. */
 export const isMissedPickup = (
   order: { status: OrderStatus; pickupDate: string },

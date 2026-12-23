@@ -7,23 +7,27 @@ import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { AdminData } from "./admin-data";
+import { AdminEmpty, AdminRefresh } from "./admin-ui";
 export function AdminTeam() {
   const [status, setStatus] = useState("");
   return (
     <AdminData operation="admin.staff.list" input={undefined}>
       {(members, reload) => (
         <>
-          <label className="admin-form">
-            Trạng thái nhân sự
-            <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">Tất cả</option>
-              <option value="active">Đang hoạt động</option>
-              <option value="inactive">Đã vô hiệu hóa</option>
-            </select>
-          </label>
+          <div className="admin-toolbar admin-filters">
+            <label>
+              Trạng thái nhân sự
+              <select
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                <option value="">Tất cả</option>
+                <option value="active">Đang hoạt động</option>
+                <option value="inactive">Đã vô hiệu hóa</option>
+              </select>
+            </label>
+            <AdminRefresh onClick={() => reload()} />
+          </div>
           <div className="admin-grid">
             {members
               .filter(
@@ -38,7 +42,7 @@ export function AdminTeam() {
               ))}
             {!members.some(
               (member) => !status || member.active === (status === "active"),
-            ) && <p>Không có nhân sự phù hợp.</p>}
+            ) && <AdminEmpty>Không có nhân sự phù hợp.</AdminEmpty>}
           </div>
         </>
       )}
@@ -61,8 +65,15 @@ function MemberEditor({
     member.permissions.includes("staff:manage");
   return (
     <section className="admin-surface">
-      <h2>{member.name}</h2>
-      <p>{member.active ? "Đang hoạt động" : "Đã vô hiệu hóa"}</p>
+      <div className="admin-toolbar">
+        <h2>{member.name}</h2>
+        <span
+          className="admin-badge"
+          data-status={member.active ? "active" : undefined}
+        >
+          {member.active ? "Đang hoạt động" : "Đã vô hiệu hóa"}
+        </span>
+      </div>
       {owner ? (
         <p>Tài khoản quản trị được bảo vệ.</p>
       ) : (

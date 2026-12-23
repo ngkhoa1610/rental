@@ -10,6 +10,14 @@ export const orderRelations = {
   changes: { orderBy: { createdAt: "asc" } },
   audits: { orderBy: { createdAt: "asc" } },
 } satisfies Prisma.RentalOrderInclude;
+/** Adds who handled each step. Never use it for a customer: it reads staff names. */
+export const adminOrderRelations = {
+  ...orderRelations,
+  audits: {
+    orderBy: { createdAt: "asc" },
+    include: { actor: { select: { name: true } } },
+  },
+} satisfies Prisma.RentalOrderInclude;
 
 export function createRentalReadRepository(
   db: PrismaClient | Prisma.TransactionClient,

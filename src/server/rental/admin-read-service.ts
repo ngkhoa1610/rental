@@ -13,11 +13,12 @@ import {
   mapContent,
   mapReview,
   mapStaff,
+  mapAdminOrder,
   mapOrder,
   rentalDate,
 } from "./mappers";
 import { contentRelations } from "./admin-service";
-import { orderRelations } from "./prisma-repository";
+import { adminOrderRelations, orderRelations } from "./prisma-repository";
 import type { RentalServices } from "./services";
 import {
   allocationSources,
@@ -358,12 +359,12 @@ export function adminReadServices(
       db.$transaction(async (tx) => {
         const order = await tx.rentalOrder.findUnique({
           where: { id: orderId },
-          include: orderRelations,
+          include: adminOrderRelations,
         });
         if (!order) throw new ApiError("NOT_FOUND", "Order not found.");
         const stockConflict = (await stockConflicts(tx, [order])).get(order.id);
         return {
-          ...mapOrder(order),
+          ...mapAdminOrder(order),
           ...(stockConflict ? { stockConflict } : {}),
         };
       }, snapshot),

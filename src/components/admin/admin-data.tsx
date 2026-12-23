@@ -23,7 +23,6 @@ export function AdminData<K extends ReadOperation>({
   operation,
   input,
   children,
-  showRefresh = true,
 }: {
   operation: K;
   input: Input<K>;
@@ -33,7 +32,6 @@ export function AdminData<K extends ReadOperation>({
     /** Shows a saved record at once, then checks quietly for what else it changed. */
     replace: (data: Output<K>) => void,
   ) => ReactNode;
-  showRefresh?: boolean;
 }) {
   const { api, session } = useAdmin();
   const { t } = useLanguage();
@@ -98,22 +96,26 @@ export function AdminData<K extends ReadOperation>({
   };
   return (
     <div className="admin-data" aria-busy={loading}>
-      {(showRefresh || state.error) && (
-        <div className="flex justify-end [margin:0_0_18px]">
-          <Button variant="outline" disabled={loading} onClick={() => reload()}>
-            {t("Refresh")}
-          </Button>
-        </div>
-      )}
       {notice && (
-        <p role="status" tabIndex={-1} ref={noticeRef}>
+        <p className="admin-notice" role="status" tabIndex={-1} ref={noticeRef}>
           {t(notice)}
         </p>
       )}
-      {state.error && <p role="alert">{state.error}</p>}
+      {state.error && (
+        <div className="admin-notice" data-tone="error">
+          <p role="alert">{state.error}</p>
+          <Button variant="outline" disabled={loading} onClick={() => reload()}>
+            {t("Try again")}
+          </Button>
+        </div>
+      )}
       {state.data !== undefined
         ? children(state.data, reload, replace)
-        : loading && <p role="status">{t("Loading…")}</p>}
+        : loading && (
+            <p className="admin-loading" role="status">
+              {t("Loading…")}
+            </p>
+          )}
     </div>
   );
 }

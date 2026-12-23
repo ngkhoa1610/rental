@@ -1426,6 +1426,56 @@ test("cleaning holds stock until ready, and customers only see a return", async 
   );
 });
 
+test("staff see who handled each step, and customers never do", async () => {
+  const staffName = "Nhân Viên Riêng Tư";
+  const staff = await db.user.findUniqueOrThrow({ where: { id: "owner" } });
+  await db.user.update({
+    where: { id: "owner" },
+    data: { name: staffName },
+  });
+  try {
+    await stocked("handled");
+    const shop = live(customer);
+    const { id: quoteId } = await quote("handled", 3);
+    const input = { idempotencyKey: key(), quoteId, notes: "" };
+    const created = await shop.call("orders.create", input);
+    const orderId = created.id;
+    const saved = await move(created, created.version, "confirmed");
+    const opened = await live(admin).call("admin.orders.get", { orderId });
+    for (const view of [saved, opened]) {
+      assert.deepEqual(
+        view.history.map(({ actor }) => actor?.scope),
+        ["customer", "admin"],
+      );
+      assert.equal(view.history[1].actor?.name, staffName);
+      const text = JSON.stringify(view.history);
+      assert.ok(!text.includes("@") && !text.includes("phone"));
+    }
+    const answers = [
+      created,
+      await shop.call("orders.create", input),
+      await shop.call("orders.get", { orderId }),
+      await shop.call("orders.list", undefined),
+      await shop.call("orders.change", {
+        idempotencyKey: key(),
+        orderId,
+        version: saved.version,
+        kind: "cancel",
+        reason: "Đổi kế hoạch",
+      }),
+    ];
+    for (const answer of answers) {
+      assert.ok(!JSON.stringify(answer).includes(staffName));
+      assert.ok(!JSON.stringify(answer).includes('"actor"'));
+    }
+  } finally {
+    await db.user.update({
+      where: { id: "owner" },
+      data: { name: staff.name },
+    });
+  }
+});
+
 test("no-show closes only a confirmed order past pickup and frees its dates", async () => {
   await stocked("missed");
   const missed = await placed("missed", -1, 3, "confirmed");

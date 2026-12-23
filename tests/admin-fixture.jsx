@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { screen } from "@testing-library/react";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
 import {
   PathnameContext,
@@ -13,6 +14,12 @@ export const staffProfile = (permissions, id = "staff-1") => ({
   phone: "",
   permissions,
 });
+/** Chooses an order step, writes the note and confirms. */
+export async function takeStep(user, name, note) {
+  await user.click(await screen.findByRole("button", { name }));
+  await user.type(screen.getByLabelText("Ghi chú nhân viên"), note);
+  await user.click(screen.getByRole("button", { name: /^Xác nhận/ }));
+}
 /** One page of a list, the way the server answers. */
 export const pageOf = (items, total = items.length, page = 1) => ({
   items,

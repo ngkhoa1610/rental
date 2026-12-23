@@ -9,7 +9,7 @@ export default function AdminError({
   retry: () => void;
 }) {
   return (
-    <section className="admin-panel" role="alert">
+    <section className="admin-panel justify-items-start" role="alert">
       <h2>
         <T>{"A small interruption."}</T>
       </h2>

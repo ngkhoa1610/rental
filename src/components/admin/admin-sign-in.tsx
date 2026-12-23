@@ -12,14 +12,14 @@ function signInError(status: number): string {
 }
 
 /** Signs in without leaving the page, so work kept on screen can continue. */
-export function AdminSignIn({ onSignedIn }: { onSignedIn?: () => void }) {
+export function AdminSignIn({ autoFocus }: { autoFocus?: boolean }) {
   const { refreshSession, notify } = useAdmin();
   const { busy, error, run } = useApiAction();
   return (
     <form
       action="/api/admin/auth/login"
       method="post"
-      className="store-api-form"
+      className="admin-form"
       aria-label="Đăng nhập"
       aria-busy={busy}
       onSubmit={(event) => {
@@ -42,7 +42,6 @@ export function AdminSignIn({ onSignedIn }: { onSignedIn?: () => void }) {
           if (!(await refreshSession(true)))
             throw new Error("Không thể tải phiên tài khoản. Vui lòng thử lại.");
           notify("Signed in successfully.");
-          onSignedIn?.();
         });
       }}
     >
@@ -52,6 +51,7 @@ export function AdminSignIn({ onSignedIn }: { onSignedIn?: () => void }) {
           type="email"
           name="email"
           autoComplete="username"
+          autoFocus={autoFocus}
           maxLength={254}
           required
           disabled={busy}
@@ -67,11 +67,9 @@ export function AdminSignIn({ onSignedIn }: { onSignedIn?: () => void }) {
           disabled={busy}
         />
       </label>
-      <div className="store-api-actions">
-        <Button type="submit" disabled={busy}>
-          {busy ? "Đang xử lý…" : "Đăng nhập"}
-        </Button>
-      </div>
+      <Button type="submit" disabled={busy}>
+        {busy ? "Đang xử lý…" : "Đăng nhập"}
+      </Button>
       {error && <p role="alert">{error}</p>}
     </form>
   );

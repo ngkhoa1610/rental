@@ -15,8 +15,9 @@ import { lockProducts } from "@/server/db/transaction";
 import type { Principal } from "@/server/auth/policy";
 import type { RentalServices, ServiceContext } from "./services";
 import { audit, mutation, requireVersion } from "./unit-of-work";
-import { orderRelations } from "./prisma-repository";
+import { adminOrderRelations, orderRelations } from "./prisma-repository";
 import {
+  mapAdminOrder,
   mapCustomerOrder,
   mapOrder,
   rentalDate,
@@ -64,13 +65,20 @@ export function orderServices(
         order.lines.map((l) => l.productId),
       );
       await work(tx, actor, order);
-      return (actor.scope === "customer" ? mapCustomerOrder : mapOrder)(
-        await tx.rentalOrder.update({
-          where: { id: order.id, version: input.version },
-          data: { version: { increment: 1 } },
-          include: orderRelations,
-        }),
-      );
+      const change = {
+        where: { id: order.id, version: input.version },
+        data: { version: { increment: 1 } },
+      } satisfies Prisma.RentalOrderUpdateArgs;
+      return actor.scope === "customer"
+        ? mapCustomerOrder(
+            await tx.rentalOrder.update({ ...change, include: orderRelations }),
+          )
+        : mapAdminOrder(
+            await tx.rentalOrder.update({
+              ...change,
+              include: adminOrderRelations,
+            }),
+          );
     });
   }
   return {

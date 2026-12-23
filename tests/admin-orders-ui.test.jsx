@@ -1,0 +1,346 @@
+import "./dom-setup.mjs";
+import React from "react";
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {
+  AdminApp,
+  adminRuntime,
+  staffProfile,
+  takeStep,
+} from "./admin-fixture.jsx";
+import {
+  orderProgress,
+  orderSteps,
+} from "../src/components/admin/admin-order-steps.tsx";
+import { AdminOrders } from "../src/components/admin/admin-orders.tsx";
+import { AdminOverview } from "../src/components/admin/admin-overview.tsx";
+import { AdminShell } from "../src/components/admin/admin-shell.tsx";
+import { ApiError } from "../src/lib/api/contracts.ts";
+import { orderTransitions } from "../src/lib/order-workflow.ts";
+
+afterEach(cleanup);
+
+const manager = staffProfile(["catalog:manage", "orders:manage"]);
+const order = {
+  id: "order-1",
+  customerId: "customer-1",
+  contact: { name: "Khách A", phone: "0900 000 000" },
+  pickupDate: "2999-01-01",
+  returnDate: "2999-01-02",
+  lines: [],
+  notes: "",
+  status: "pending",
+  version: 1,
+  createdAt: "2030-01-01T12:00:00.000Z",
+  history: [],
+};
+const entry = (action, actor, note = "") => ({
+  action,
+  note,
+  at: "2030-01-01T12:00:00.000Z",
+  ...(actor ? { actor } : {}),
+});
+const focused = (element) =>
+  waitFor(() => assert.ok(document.activeElement === element));
+function openOrder(value, transition) {
+  const runtime = adminRuntime(manager, {
+    "admin.orders.get": () => value,
+    "admin.orders.transition": async (input) =>
+      (value = await transition(input)),
+  });
+  render(
+    <AdminApp runtime={runtime} url="/admin/orders?order=order-1">
+      <AdminOrders />
+    </AdminApp>,
+  );
+  return runtime;
+}
+
+test("each status offers exactly the steps of the workflow, the usual one first", () => {
+  const first = {
+    pending: "Duyệt đơn",
+    confirmed: "Giao đồ",
+    renting: "Đã nhận trả",
+    returned: "Hoàn tất",
+    cleaning: "Sẵn sàng cho thuê",
+  };
+  for (const [status, allowed] of Object.entries(orderTransitions)) {
+    const steps = orderSteps({ ...order, status }, "2030-01-01");
+    assert.deepEqual(
+      steps.map((step) => step.status),
+      allowed,
+    );
+    assert.equal(steps[0]?.label, first[status]);
+    assert.ok(!steps[0]?.ends);
+    for (const step of steps)
+      assert.equal(
+        Boolean(step.ends),
+        step.status === "rejected" || step.status === "cancelled",
+      );
+  }
+  assert.deepEqual(
+    orderSteps(
+      { status: "confirmed", pickupDate: "2029-12-31" },
+      "2030-01-01",
+    ).map(({ label }) => label),
+    ["Giao đồ", "Hủy đơn", "Khách không đến lấy"],
+  );
+});
+
+test("a step needs a note, keeps it between steps and returns focus to its button", async () => {
+  const user = userEvent.setup();
+  const runtime = openOrder(order, () => assert.fail("nothing was confirmed"));
+  const approve = await screen.findByRole("button", { name: "Duyệt đơn" });
+  await user.click(approve);
+  const note = screen.getByLabelText("Ghi chú nhân viên");
+  await focused(note);
+  await user.type(note, "   ");
+  await user.click(screen.getByRole("button", { name: "Xác nhận duyệt đơn" }));
+  assert.equal(
+    screen.getByRole("alert").textContent,
+    "Nhập ghi chú trước khi xác nhận.",
+  );
+  assert.equal(note.getAttribute("aria-invalid"), "true");
+  await focused(note);
+
+  await user.type(note, "Đang viết");
+  await user.click(screen.getByRole("button", { name: "Từ chối" }));
+  assert.equal(
+    screen.getByLabelText("Ghi chú nhân viên").value,
+    "   Đang viết",
+  );
+  assert.ok(screen.getByText(/không hoàn tác được/));
+  // An irreversible step starts on the button that keeps the order.
+  await focused(screen.getByRole("button", { name: "Giữ đơn" }));
+  await user.keyboard("{Enter}");
+  assert.equal(screen.queryByRole("form", { name: "Từ chối" }), null);
+  await focused(screen.getByRole("button", { name: "Từ chối" }));
+  assert.ok(
+    !runtime.state.calls.some(([name]) => name === "admin.orders.transition"),
+  );
+});
+
+test("a saved step shows the new state and who did it, and a double confirm sends one request", async () => {
+  let answer;
+  const user = userEvent.setup();
+  const runtime = openOrder(
+    order,
+    () => new Promise((resolve) => (answer = resolve)),
+  );
+  await takeStep(user, "Duyệt đơn", "Đã kiểm tra");
+  fireEvent.submit(screen.getByRole("form", { name: "Duyệt đơn" }));
+  await act(async () =>
+    answer({
+      ...order,
+      status: "confirmed",
+      version: 2,
+      history: [
+        entry("Request submitted", { scope: "customer", name: "Tên riêng" }),
+        entry("Confirmed", { scope: "admin", name: "Lan" }, "Đã kiểm tra"),
+        entry("Confirmed", { scope: "admin", name: "" }),
+      ],
+    }),
+  );
+  await screen.findByText("Đã cập nhật trạng thái đơn.");
+  const history = screen.getByText("Lịch sử xử lý").closest("section");
+  assert.ok(within(history).getByText(/· Khách hàng$/));
+  assert.ok(within(history).getByText(/· Lan$/));
+  assert.ok(within(history).getByText(/· Nhân viên$/));
+  assert.equal(within(history).queryByText(/Tên riêng/), null);
+  await focused(screen.getByRole("heading", { name: "Đơn order-1" }));
+  assert.equal(
+    runtime.state.calls.filter(([name]) => name === "admin.orders.transition")
+      .length,
+    1,
+  );
+});
+
+test("progress only counts steps found in the history", () => {
+  const rail = (status, ...actions) =>
+    orderProgress({ status, history: actions.map((name) => entry(name)) }).map(
+      (step) => `${step.status}:${step.progress}`,
+    );
+  assert.deepEqual(rail("renting", "Confirmed", "On rental"), [
+    "pending:passed",
+    "confirmed:passed",
+    "renting:current",
+    "returned:upcoming",
+    "completed:upcoming",
+  ]);
+  // Straight to washing: the plain return never happened.
+  assert.deepEqual(
+    rail("cleaning", "Confirmed", "On rental", "Cleaning and checking").slice(
+      2,
+    ),
+    [
+      "renting:passed",
+      "returned:skipped",
+      "cleaning:current",
+      "completed:upcoming",
+    ],
+  );
+  assert.deepEqual(rail("cancelled", "Confirmed", "Cancelled"), [
+    "pending:passed",
+    "confirmed:passed",
+    "cancelled:current",
+  ]);
+});
+
+test("overview puts late work first and hides orders from staff without that permission", async () => {
+  const late = { ...order, id: "late-1", returnDate: "2030-01-07" };
+  const queue = (key, ...orders) => ({ key, total: orders.length, orders });
+  const queues = [
+    queue("pending", order),
+    queue("pickup"),
+    queue("missed"),
+    queue("return"),
+    queue("overdue", late),
+    queue("cleaning"),
+  ];
+  let summary = { today: "2030-01-10", queues };
+  const runtime = adminRuntime(manager, {
+    "admin.orders.summary": () => summary,
+  });
+  const user = userEvent.setup();
+  render(
+    <AdminApp runtime={runtime}>
+      <AdminOverview />
+    </AdminApp>,
+  );
+  await screen.findByText("Trễ 3 ngày");
+  assert.deepEqual(
+    screen
+      .getAllByRole("region")
+      .map((region) => region.getAttribute("aria-label")),
+    ["Trả quá hạn", "Chờ duyệt"],
+  );
+  assert.equal(
+    screen.getByRole("link", { name: /late-1/ }).getAttribute("href"),
+    "/admin/orders?queue=overdue&order=late-1",
+  );
+  assert.ok(screen.getByRole("link", { name: "Giao hôm nay 0" }));
+
+  summary = {
+    ...summary,
+    queues: queues.map(({ key }) => queue(key)),
+  };
+  await user.click(screen.getByRole("button", { name: "Làm mới" }));
+  await screen.findByText("Hôm nay không có đơn nào cần xử lý.");
+  cleanup();
+
+  const other = adminRuntime(staffProfile(["catalog:manage"]), {});
+  render(
+    <AdminApp runtime={other}>
+      <AdminOverview />
+    </AdminApp>,
+  );
+  const links = within(
+    await screen.findByRole("navigation", { name: "Khu vực quản lý" }),
+  ).getAllByRole("link");
+  assert.deepEqual(
+    links.map((link) => link.getAttribute("href")),
+    ["/admin/products"],
+  );
+  assert.ok(
+    !other.state.calls.some(([name]) => name.startsWith("admin.orders")),
+  );
+});
+
+test("the menu button says if the menu is open, and Escape closes it", async () => {
+  const user = userEvent.setup();
+  render(
+    <AdminApp runtime={adminRuntime(manager, {})} url="/admin/products">
+      <AdminShell>
+        <p>Nội dung</p>
+      </AdminShell>
+    </AdminApp>,
+  );
+  const toggle = await screen.findByRole("button", { name: "Menu" });
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  await user.click(toggle);
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(
+    document.getElementById(toggle.getAttribute("aria-controls")).dataset.open,
+    "true",
+  );
+  await user.tab();
+  await user.keyboard("{Escape}");
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  await focused(toggle);
+});
+
+test("an ended session moves focus to the form, and signing in moves it back to the page", async (context) => {
+  context.mock.method(globalThis, "fetch", async () =>
+    Response.json({ ok: true }),
+  );
+  const runtime = adminRuntime(manager, {});
+  const user = userEvent.setup();
+  render(
+    <AdminApp runtime={runtime} url="/admin/products">
+      <AdminShell>
+        <p>Nội dung</p>
+      </AdminShell>
+    </AdminApp>,
+  );
+  await screen.findByRole("button", { name: "Menu" });
+  runtime.state.profile = null;
+  await act(async () => {
+    window.dispatchEvent(new window.Event("focus"));
+  });
+  const email = await screen.findByLabelText("Email");
+  await focused(email);
+  await user.type(email, "staff@test.invalid");
+  await user.type(screen.getByLabelText("Mật khẩu"), crypto.randomUUID());
+  runtime.state.profile = manager;
+  await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+  await waitFor(() => assert.ok(!email.isConnected));
+  await focused(screen.getByRole("heading", { level: 1 }));
+});
+
+test("the sign-in page sends staff on once, only when the server confirms them", async () => {
+  const open = async (from, change = () => {}) => {
+    const visits = [];
+    const runtime = adminRuntime(manager, {});
+    change(runtime.state);
+    render(
+      <AdminApp
+        runtime={runtime}
+        url={`/admin/login?from=${encodeURIComponent(from)}`}
+        router={{ replace: (path) => visits.push(path) }}
+      >
+        <AdminShell />
+      </AdminApp>,
+    );
+    await waitFor(() => assert.ok(runtime.state.calls.length));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    // Later checks of the same session must not send them again.
+    await act(async () => {
+      window.dispatchEvent(new window.Event("focus"));
+    });
+    cleanup();
+    return visits;
+  };
+  assert.deepEqual(await open("/admin/products"), ["/admin/products"]);
+  for (const unknown of ["/admin/khong-co", "//example.com", "/products"])
+    assert.deepEqual(await open(unknown), ["/admin"]);
+  assert.deepEqual(
+    await open("/admin/products", (state) => (state.profile = null)),
+    [],
+  );
+  assert.deepEqual(
+    await open("/admin/products", (state) => {
+      state.failure = new ApiError("UNAVAILABLE", "down", {}, 503);
+    }),
+    [],
+  );
+});

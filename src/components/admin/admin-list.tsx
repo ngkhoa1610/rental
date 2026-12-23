@@ -115,10 +115,7 @@ export function AdminPager({
   const last = Math.max(1, Math.ceil(data.total / data.pageSize));
   if (last === 1) return null;
   return (
-    <nav
-      className="flex flex-wrap items-center justify-center gap-[12px] mt-[16px]"
-      aria-label={label}
-    >
+    <nav className="admin-pager" aria-label={label}>
       <Button
         type="button"
         variant="outline"
