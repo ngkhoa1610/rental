@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { monthDates, rangeDates, shiftMonth } from "@/lib/rental-calendar";
-import { rentalToday } from "@/lib/rental-dates";
+import { dateLabel, rentalToday } from "@/lib/rental-dates";
 import { errorText } from "@/lib/language";
 import type { AvailabilityMonth, RentalDates } from "@/lib/api/contracts";
 import { useRentalApi } from "./api-provider";
@@ -225,7 +225,7 @@ export function AvailabilityCalendar({
               data-date={date}
               disabled={disabled && !held}
               aria-disabled={held || undefined}
-              aria-label={`${date} · ${t(status)}`}
+              aria-label={`${dateLabel(date)} · ${t(status)}`}
               aria-pressed={selected}
               data-state={
                 disabled ? "disabled" : selected ? "selected" : "available"

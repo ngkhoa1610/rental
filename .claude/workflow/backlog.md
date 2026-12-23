@@ -78,6 +78,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-66 | Thủ tục và thông tin pháp lý trước khi mở bán | Chủ shop yêu cầu ghi lại 24/12/2026. Chi tiết ở mục BL-66. Không phải tư vấn pháp lý | `needs-owner` |
 | BL-67 | Khách tự hủy hoặc đổi ngày | Server còn thao tác `orders.change` và `admin.orders.resolve` nhưng không có đường gọi và không có giao diện. Ai được đổi, hủy và tới lúc nào chưa chốt. Hiện chỉ sửa lời hứa sai (BL-61) | `needs-owner` |
 | BL-68 | Nút dừng banner trang chủ | `hero-carousel.tsx` tự đổi ảnh mỗi 7 giây và không có nút dừng, dù `docs/setup.md` lúc đó yêu cầu kiểm tra nút này. Người bật giảm chuyển động không bị ảnh hưởng | `awaiting-approval` |
+| BL-69 | Lỗi nhỏ từ lượt chạy nghiệm thu toàn bộ | Trên `155c8b9`: gửi từ `/cart` mất size đã chọn (`rental-bag.tsx` không truyền size cho form); ngày dạng 2026-12-25 hiện cho khách và nằm trong tin nhắn; ô đồng ý đăng đánh giá quá to và nằm trên câu của nó; nhân viên đăng xuất thì tiêu điểm rơi về `body` | `awaiting-approval` |
 
 Ngày 22/12/2026 chủ shop yêu cầu không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại, rồi nói "Bắt đầu" cho giai đoạn 1 (BL-20). Ngày 23/12/2026 chủ shop nói "làm đợt 2 đi nhé", nên giới hạn này được gỡ cho toàn bộ phạm vi giai đoạn 2 (BL-30), gồm bỏ miễn trừ `isFrozenAdmin` trong `tests/translations.test.mjs`. Cùng ngày, chủ shop duyệt merge giai đoạn 2 và cho làm giai đoạn 3 kèm thiết kế lại giao diện các trang quản trị (BL-31). Các giai đoạn sau chỉ làm khi chủ shop cho bắt đầu: 4 (sản phẩm, lịch kho), 5 (khách, feedback, nhân viên, tài khoản, mật khẩu), 6 (vận hành).
 
@@ -865,6 +866,17 @@ Nhóm phát triển không tự viết nội dung pháp lý. Khi có đủ nội
 ### BL-67: việc của chủ shop
 
 Đề xuất: khách tự hủy khi đơn còn "Chờ duyệt". Đơn đã xác nhận thì khách nhắn shop và nhân viên hủy trong Admin. Đổi ngày bằng cách hủy rồi gửi yêu cầu mới, vì giá và lịch phải tính lại. Cần chủ shop chốt thêm về tiền cọc khi hủy, để web không hứa sai. Chưa chốt thì không mở nút nào.
+
+### BL-69: tiêu chí nghiệm thu
+
+Quy tắc và UAT: `docs/feature.md`, mục "2. Trang khách" và "4. Đơn thuê". Không đổi quy tắc kinh doanh, giá, API hay database. File: `store-details.ts`, `rental-dates.ts`, các component khu khách, `store.css`, `admin-shell.tsx`, test.
+
+- **AC1. Size từ giỏ.** Size đã chọn của từng món trong giỏ, trừ phụ kiện, hiện trên form và nằm trong ghi chú đơn, cùng câu chữ với trang sản phẩm. Món không còn trong giỏ thì không có size.
+- **AC2. Giới hạn 1000 ký tự.** Lời nhắn 600 và địa chỉ 200 ký tự luôn còn nguyên và đơn gửi được. Thiếu chỗ thì gộp món theo size, rồi rút ngắn tên món. Vẫn không đủ thì ghi rõ để shop hỏi lại. Form hiện đúng phần sẽ gửi.
+- **AC3. Không gửi trùng.** Gửi lại cùng nội dung dùng cùng mã, kể cả khi shop đổi thứ tự sản phẩm.
+- **AC4. Ngày** trong khu khách và tin nhắn viết 25/12/2026. Chưa chọn ngày thì tin nhắn không có ngày. Giá trị API và ô nhập không đổi.
+- **AC5. Ô đồng ý** cỡ thường, nằm cạnh câu, bấm vào câu cũng chọn được, vùng bấm cao ít nhất 44 px.
+- **AC6. Đăng xuất Admin** đưa tiêu điểm tới ô Email. Mở trang lần đầu thì không kéo tiêu điểm.
 
 ## Tên mục cũ trong tài liệu
 

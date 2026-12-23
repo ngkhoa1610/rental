@@ -5,7 +5,8 @@ import { CalendarDays, ChevronDown, Loader2, X } from "lucide-react";
 import { useCatalogData } from "./catalog-data";
 import { Button } from "@/components/ui/button";
 import { categories, type Product } from "@/lib/catalog";
-import { rentalDateError } from "@/lib/rental-dates";
+import { dateLabel, rentalDateError } from "@/lib/rental-dates";
+import { chosenSizes } from "@/lib/store-details";
 import { ApiError } from "@/lib/api/contracts";
 import { useRentalApi, useApiAction } from "./api-provider";
 import { useLanguage } from "./language-provider";
@@ -82,7 +83,8 @@ export function QuickBooking({
             <strong>{t("Check available dates")}</strong>
             {dayCount && (
               <span>
-                {draft.pickupDate} → {draft.returnDate} ({dayCount}
+                {dateLabel(draft.pickupDate)} → {dateLabel(draft.returnDate)} (
+                {dayCount}
                 {t(" days")})
               </span>
             )}
@@ -274,7 +276,10 @@ export function QuickBooking({
                     product={product}
                     availability="Available for selected dates"
                   />
-                  <BookingDrawer slugs={[product.slug]} />
+                  <BookingDrawer
+                    slugs={[product.slug]}
+                    sizes={chosenSizes([product.slug], [product], draft.sizes)}
+                  />
                 </div>
               ))}
             </div>

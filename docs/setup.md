@@ -52,8 +52,8 @@ Hai tài khoản này không đăng nhập được vào web thật. Muốn đ�
 
 ## 3. Chạy đủ tính năng trên máy
 
-1. Cài PostgreSQL và tạo một database trống dành riêng cho việc thử. **Không dùng database của cửa hàng.** CI chạy trên PostgreSQL 17.
-2. Chép `.env.example` thành `.env`, rồi điền:
+1. Cài PostgreSQL và tạo một database trống dành riêng cho việc thử. **Không dùng database của cửa hàng.** CI chạy trên PostgreSQL 17 và 18.
+2. Chạy `npm ci` nếu chưa chạy ở mục 2. Chép `.env.example` thành `.env` (đã có `.env` thì giữ nguyên và chỉ thêm biến còn thiếu), rồi điền:
 
    ```dotenv
    DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME?schema=public
@@ -80,6 +80,8 @@ Hai tài khoản này không đăng nhập được vào web thật. Muốn đ�
 
    `db:default` áp dụng migration rồi kiểm tra database. Lệnh thứ hai thêm sáu sản phẩm mẫu, giá một ngày, đang hiển thị. Lệnh thứ ba tạo năm tài khoản và in mật khẩu ra màn hình **một lần**. Bỏ `-- --apply` thì hai lệnh nạp chỉ xem trước.
 
+   Lệnh nạp sản phẩm **không** kiểm tra database có nằm trên máy hay không. Xem kỹ `SEED_DATABASE_URL` trước khi thêm `--apply`, vì sản phẩm mẫu hiện ngay cho khách. Chạy lại không ghi đè sản phẩm đã có.
+
 4. Chạy `npm run dev`. Mở <http://localhost:3000>, rồi <http://localhost:3000/api/health>: phải thấy `{"status":"ok"}`.
 5. Đăng nhập khách ở `/account`, điền số điện thoại, gửi một yêu cầu thuê. Ở cửa sổ khác, đăng nhập chủ shop tại `/admin/login` và duyệt đơn.
 
@@ -101,7 +103,7 @@ Muốn chạy như bản thật trên máy: `npm run build` rồi `npm run start
 
 - Muốn tự chọn mật khẩu chung, điền `SEED_ACCOUNT_PASSWORD` từ 15 đến 128 ký tự.
 - Chạy lại lệnh sẽ đặt lại mật khẩu, quyền và đăng xuất năm tài khoản này. Tài khoản khác giữ nguyên. Database đã có chủ shop khác thì lệnh bỏ qua chủ shop mẫu.
-- Lệnh từ chối chế độ production và database không nằm trên máy. Với database thử ở xa, thêm `--remote`.
+- Lệnh tạo tài khoản mẫu từ chối chế độ production và database không nằm trên máy. Với database thử ở xa, thêm `--remote`.
 - Địa chỉ `.test` không nhận được thư.
 
 ### Tài khoản thật
@@ -127,6 +129,8 @@ npm run staff:password-reset -- --email staff@example.com
 Lệnh in tên máy chủ và database trước khi hỏi mật khẩu mới. Sai database thì bấm Ctrl+C. Lệnh đăng xuất người đó ở mọi nơi, không đổi quyền, không mở khóa tài khoản đã khóa và không dùng cho khách.
 
 ## 5. Biến môi trường
+
+Không đặt mật khẩu hay khóa bí mật vào biến có tên bắt đầu bằng `NEXT_PUBLIC_`: ai mở web cũng đọc được.
 
 Cột "Mở bán" cho biết có cần biến đó khi web chạy thật không.
 
@@ -230,7 +234,7 @@ Muốn đóng lại, xóa `ALLOW_SEARCH_INDEXING` và triển khai lại. Google
 
 ## 7. Đưa lên Render và Vercel
 
-Repo đã nối với Vercel: merge vào `main` là Vercel tự triển khai. Database chưa tự cập nhật. Tình trạng tài khoản Vercel, tên miền và database chạy thật do chủ shop xác nhận ([BL-11](feature.md#11-còn-chờ-chủ-shop)).
+Repo đã nối với Vercel: merge vào `main` có thể tự đưa web lên, hãy coi như luôn xảy ra. Database chưa tự cập nhật. Tình trạng tài khoản Vercel, tên miền và database chạy thật do chủ shop xác nhận ([BL-11](feature.md#11-còn-chờ-chủ-shop)).
 
 Làm đúng thứ tự:
 
@@ -239,7 +243,7 @@ Làm đúng thứ tự:
 3. **Tên miền.** Gắn tên miền vào dự án Vercel. Chọn Node.js 22 trở lên.
 4. **Biến môi trường.** Điền mọi biến "Bắt buộc" ở [mục 5](#5-biến-môi-trường) cho môi trường Production. Đừng cho bản Preview dùng chung database thật.
 5. **Triển khai lại**, rồi mở `/api/health`: phải thấy `{"status":"ok"}`.
-6. **Chủ shop.** Tạo [tài khoản thật](#tài-khoản-thật), đăng nhập, rồi tạo tài khoản nhân viên.
+6. **Chủ shop.** Trên máy, điền `DATABASE_URL` của database chạy thật vào `.env` và kiểm tra lại. Tạo [tài khoản thật](#tài-khoản-thật) cho chủ shop và nhân viên, rồi trả `.env` về database thử. Đăng nhập thử ở `/admin/login`.
 7. **Kho ảnh và email.** Bật theo [mục 6](#6-bật-từng-phần) và gửi thư thử.
 8. **Sản phẩm thật.** Nhập ảnh, số lượng, giá một ngày, rồi chuyển sang "Đang hiển thị". Không nạp dữ liệu mẫu vào database này.
 9. **Việc của chủ shop.** Xem [bảng còn chờ](feature.md#11-còn-chờ-chủ-shop): kênh liên hệ, trang chính sách, giấy phép font, thủ tục pháp lý.
@@ -259,7 +263,7 @@ npx prisma migrate status
 npm run db:default
 ```
 
-Lệnh giữa liệt kê migration còn thiếu. Chạy `db:default` lần hai không đổi gì thêm. Xong thì trả `.env` về database thử.
+Lệnh giữa liệt kê migration còn thiếu. Chạy `db:default` lần hai không đổi gì thêm. Chỉ muốn kiểm tra database mà không sửa gì thì chạy `npm run db:verify`. Xong thì trả `.env` về database thử.
 
 **Cách 2, từ GitHub:** vào Actions → Database → Run workflow, chọn `main`, bật `migrate_render`. Lần đầu cần chuẩn bị ở Settings → Environments: tạo môi trường `render`, chỉ cho nhánh `main`, đặt secret `DATABASE_URL` là External Database URL của Render có đúng `?sslmode=verify-full`. Workflow chạy lại mọi kiểm tra rồi mới migrate. Nó không triển khai web và không tạo tài khoản.
 
@@ -299,7 +303,7 @@ Không dùng `prisma db push`. Không sửa migration đã chạy.
 | Đăng nhập hoặc lưu bị từ chối                | `APP_ORIGIN` khác địa chỉ đang mở, có `/` cuối, hoặc chưa HTTPS ở bản thật; thiếu `AUTH_SECRET`                                                                    |
 | Xem được lịch nhưng không có báo giá         | `RENTAL_PRICING_MODE` và `RENTAL_PRICING_VERSION`                                                                                                                  |
 | Khách bị báo gửi quá nhanh dù mới dùng       | `TRUST_PROXY_IP` chưa là `true` trên Vercel                                                                                                                        |
-| Không tải được ảnh sản phẩm                  | `PRODUCT_IMAGE_STORAGE_URL`; ảnh trên 4 MB hoặc sai loại                                                                                                           |
+| Không tải được ảnh sản phẩm                  | `PRODUCT_IMAGE_STORAGE_URL`; ảnh trên 4 MB, trên 16 triệu điểm ảnh hoặc sai loại                                                                                   |
 | Quên mật khẩu báo chưa gửi được thư          | Các biến `EMAIL_*`; chạy `email:test`                                                                                                                              |
 | Form sản phẩm báo phần số đo chưa dùng được  | Chưa chạy migration `product_details`                                                                                                                              |
 | Đổi `.env` mà web không đổi                  | Khởi động lại; trên Vercel phải sửa biến ở đó và triển khai lại                                                                                                    |

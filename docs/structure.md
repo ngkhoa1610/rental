@@ -61,9 +61,9 @@ flowchart LR
 4. `service.ts` ghép các hàm xử lý. `authorize` trong `unit-of-work.ts` kiểm quyền bằng dữ liệu vừa đọc từ database.
 5. `mappers.ts` chỉ trả trường được phép. Không trả thẳng dòng Prisma.
 
-Thao tác ghi đi qua `mutation` trong `unit-of-work.ts`. Hàm này gói quyền, khóa chống gửi trùng và phần ghi trong **một** giao dịch. Nghiệp vụ bên trong kiểm `version` và ghi `AuditEvent`.
+Thao tác ghi nghiệp vụ đi qua `mutation` trong `unit-of-work.ts`, trừ tạo báo giá, sửa hồ sơ, đăng xuất, tải ảnh và các thao tác đăng nhập, mật khẩu. Hàm này gói quyền, khóa chống gửi trùng và phần ghi trong **một** giao dịch. Nghiệp vụ bên trong kiểm `version` và ghi `AuditEvent`.
 
-**Giao dịch.** `serializable` trong `src/server/db/transaction.ts` thử lại tối đa 8 lần trong 5 giây khi nhiều người ghi cùng lúc. Vì hàm bên trong có thể chạy nhiều lần, nó chỉ được làm việc với database: không gửi thư, không gọi mạng. Khi cần khóa, khóa báo giá (`lockQuotes`) trước rồi mới khóa sản phẩm (`lockProducts`).
+**Giao dịch.** `serializable` trong `src/server/db/transaction.ts` thử lại tối đa 8 lần trong 5 giây khi nhiều người ghi cùng lúc. Vì hàm bên trong có thể chạy nhiều lần, nó chỉ được làm việc với database: không gửi thư, không gọi mạng. Khi cần khóa, khóa báo giá (`lockQuotes`) trước rồi mới khóa sản phẩm (`lockProducts`). Khi chuyển bước đơn, khóa đơn trước rồi mới khóa sản phẩm.
 
 **Địa chỉ API**
 
@@ -92,7 +92,7 @@ Mỗi quy tắc có một chủ. Tìm chủ trước khi sửa, đừng viết l
 | Danh mục, dịp, tìm và lọc sản phẩm                  | `src/lib/catalog.ts`                                                                  |
 | Số đo, chất liệu                                    | `src/lib/product-details.ts`; `src/server/rental/product-details.ts`                  |
 | Mô tả có định dạng                                  | `src/lib/rich-text.ts`                                                                |
-| Kênh liên hệ, ghi chú giao hàng                     | `src/lib/store-details.ts`                                                            |
+| Kênh liên hệ, ghi chú giao hàng, size tư vấn        | `src/lib/store-details.ts`                                                            |
 | Dữ liệu này của khách nào                           | `src/lib/customer-account.ts`                                                         |
 | Giỏ và yêu thích trên thiết bị                      | `src/lib/rental-selection.ts`                                                         |
 | Nhớ lần gửi đơn chưa rõ kết quả                     | `src/lib/customer-account.ts`, `send-request.ts`                                      |

@@ -1,7 +1,9 @@
 import "./dom-setup.mjs";
 import React from "react";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
+import postcss from "postcss";
 import {
   act,
   cleanup,
@@ -1233,4 +1235,39 @@ test("BL-14 AC10: focus and typing elsewhere stay when the list changes", async 
   act(() => kept.focus());
   await comeBack([dearer]);
   assertFocused(kept);
+});
+
+test("BL-69: the review consent box is small and sits beside its sentence", () => {
+  const shop = store({ profile: customer });
+  render(shop.app(<ReviewForm order={order} onUpdated={() => {}} />));
+  const box = document.querySelector("[name=consent]");
+  const label = box.closest("label");
+  assert.equal(label.control, box);
+  // jsdom applies no Tailwind, so read which form rules reach these elements.
+  const applied = (element) => {
+    let found = "";
+    postcss
+      .parse(
+        readFileSync(
+          new URL("../src/app/styles/store.css", import.meta.url),
+          "utf8",
+        ),
+      )
+      .walkAtRules("utility", (utility) => {
+        if (utility.params !== "store-api-form") return;
+        utility.each((rule) => {
+          if (rule.type !== "rule" || rule.selector.includes(":focus")) return;
+          if (element.matches(rule.selector.replaceAll("&", ".store-api-form")))
+            found += rule.nodes
+              .map((node) => ` ${node.params ?? node}`)
+              .join("");
+        });
+      });
+    return found;
+  };
+  const last = (text, pattern) => text.match(pattern).at(-1).trim();
+  assert.equal(last(applied(box), / w-\S+/g), "w-[18px]");
+  assert.equal(last(applied(box), / min-h-\S+/g), "min-h-[18px]");
+  assert.equal(last(applied(label), / (?:grid|flex)(?= )/g), "flex");
+  assert.match(applied(label), / min-h-\[44px\]/);
 });

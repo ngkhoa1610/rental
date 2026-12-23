@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  dateLabel,
   parseRentalDate,
   rentalDateError,
   rentalToday,
@@ -41,4 +42,10 @@ test("today, same-day and next-day dates pass; past pickup and reversed ranges f
     ),
     /before pickup/,
   );
+});
+
+test("dates are read as day, month, year, and an empty or damaged date as nothing", () => {
+  assert.equal(dateLabel("2026-12-25"), "25/12/2026");
+  for (const value of ["", "2026-02-30", "25/12/2026"])
+    assert.equal(dateLabel(value), "");
 });

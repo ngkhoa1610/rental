@@ -59,7 +59,10 @@ function harness({ profile, getQuote, submit }) {
 function form(runtime, slugs = ["muse-dress"]) {
   return (
     <ApiProvider runtime={runtime}>
-      <RentalRequest slugs={slugs} advice="Size advice: S" />
+      <RentalRequest
+        slugs={slugs}
+        sizes={[{ name: "Muse Dress", size: "S" }]}
+      />
     </ApiProvider>
   );
 }
@@ -157,7 +160,10 @@ test("rental request submits advisory size and delivery as notes, once, and show
   assert.equal(submissions.length, 1);
   assert.equal(submissions[0].quoteId, quote.id);
   assert.ok(submissions[0].idempotencyKey);
-  assert.match(submissions[0].notes, /Size advice: S/);
+  assert.match(
+    submissions[0].notes,
+    /Muse Dress · Size thường mặc \(cần shop tư vấn\): S/,
+  );
   assert.match(submissions[0].notes, /12 Street/);
   assert.match(submissions[0].notes, /<script>keep this<\/script>/);
   assert.equal(document.querySelector("script"), null);

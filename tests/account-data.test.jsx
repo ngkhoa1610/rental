@@ -1,5 +1,5 @@
 import "./dom-setup.mjs";
-import React from "react";
+import React, { useState } from "react";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
@@ -14,7 +14,10 @@ import userEvent from "@testing-library/user-event";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { dress, set, top } from "./catalog-view-fixture.mjs";
 import { SiteHeader } from "../src/components/layout/site-header.tsx";
-import { ApiProvider } from "../src/components/store/api-provider.tsx";
+import {
+  ApiProvider,
+  useRentalApi,
+} from "../src/components/store/api-provider.tsx";
 import { CatalogDataProvider } from "../src/components/store/catalog-data.tsx";
 import { ProductBooking } from "../src/components/store/product-booking.tsx";
 import { RentalBag } from "../src/components/store/rental-bag.tsx";
@@ -184,7 +187,7 @@ const send = () => click("Gửi yêu cầu thuê");
 const quoteShown = () => text().includes("Chính sách thử");
 const recheck = /Sản phẩm trong báo giá vừa thay đổi/;
 const secrets =
-  /Khách An|0900000001|ORDER-|12 Phố Thử|Giao buổi sáng|2099-02|Chính sách thử/;
+  /Khách An|0900000001|ORDER-|12 Phố Thử|Giao buổi sáng|2099-02|\/02\/2099|Chính sách thử/;
 function same(element) {
   assert.ok(element, "The expected element is missing");
   assert.ok(document.activeElement === element, "Focus is elsewhere");
@@ -599,7 +602,10 @@ for (const [name, reload] of [
     tab.replies["session.get"] = () => ({ profile: an, csrfToken: fakeCsrf() });
     tab.replies["orders.list"] = "wait";
     await tab.focus();
-    assert.doesNotMatch(page(), /ORDER-|12 Phố Thử|Giao buổi sáng|2099-02/);
+    assert.doesNotMatch(
+      page(),
+      /ORDER-|12 Phố Thử|Giao buổi sáng|2099-02|\/02\/2099/,
+    );
   });
 
 test("AC8: a refused sign-out changes nothing", async () => {
@@ -696,7 +702,7 @@ for (const [name, reply] of [
     assert.notEqual(localStorage.getItem(markerKey), tab.mark);
     assert.equal(/Đã đăng xuất/.test(text()), name === "200" || name === "401");
     await signIn(tab, an);
-    assert.doesNotMatch(page(), /12 Phố Thử|Giao buổi sáng|2099-02/);
+    assert.doesNotMatch(page(), /12 Phố Thử|Giao buổi sáng|2099-02|\/02\/2099/);
     fill();
     assert.ok(!quoteShown());
     await check();
@@ -1495,7 +1501,7 @@ for (const [name, goOn] of Object.entries(waysOn))
     const notice = earlierNotice();
     assert.ok(notice);
     assert.match(notice.textContent, /ORDER-1/);
-    assert.match(notice.textContent, /2099-02-01.*2099-02-03/);
+    assert.match(notice.textContent, /01\/02\/2099.*03\/02\/2099/);
     assert.match(notice.textContent, /Chờ duyệt/);
     assert.match(
       notice.textContent,
@@ -2021,7 +2027,7 @@ for (const [status, title] of [
     same(shown());
     assert.equal(shown().querySelector("h3").textContent, title);
     assert.match(shown().textContent, /ORDER-1/);
-    assert.match(shown().textContent, new RegExp(dates.pickupDate));
+    assert.match(shown().textContent, /01\/02\/2099/);
     assert.ok(shown().querySelector(`[data-status=${status}]`));
     assert.equal(Boolean(shown().querySelector(".text-success")), !closed);
     assert.equal(text().includes("Đã nhận yêu cầu của bạn."), !closed);
@@ -2112,4 +2118,78 @@ test("BL-51 AC11: spaces around the search text do not hide orders", async () =>
     assert.equal(cards(), count, JSON.stringify(value));
     assert.equal(field.value, value);
   }
+});
+
+// BL-69 D1
+const advice = (product, size) =>
+  `${product.name} · Size thường mặc (cần shop tư vấn): ${size}`;
+const pickSize = async (user, size) => {
+  const group = await screen.findByRole("group", {
+    name: "Size bạn thường mặc",
+  });
+  await user.click(within(group).getByRole("button", { name: size }));
+};
+test("BL-69: the bag sends the sizes chosen on product pages, for its own products only", async () => {
+  const purse = { ...top, slug: "purse", name: "Túi", category: "Accessories" };
+  let products = [dress, set, top, purse];
+  const user = userEvent.setup();
+  function Pages() {
+    const [at, setAt] = useState(dress);
+    const { setDraft } = useRentalApi();
+    const sizes = { [purse.slug]: "L" };
+    return (
+      <>
+        {[dress, top, set].map((item) => (
+          <button key={item.slug} onClick={() => setAt(item)}>
+            go {item.slug}
+          </button>
+        ))}
+        <button onClick={() => setAt(null)}>go cart</button>
+        <button
+          onClick={() =>
+            setDraft((d) => ({ ...d, sizes: { ...d.sizes, ...sizes } }))
+          }
+        >
+          size of an accessory
+        </button>
+        {at ? <ProductBooking product={at} /> : <RentalBag />}
+      </>
+    );
+  }
+  const tab = await open(<Pages />, {
+    bag: [set.slug, dress.slug, purse.slug],
+    first: {
+      "availability.calendar": unavailable,
+      "catalog.list": () => products,
+    },
+  });
+  await pickSize(user, "S");
+  await click(`go ${top.slug}`);
+  await pickSize(user, "L");
+  await click(`go ${set.slug}`);
+  await pickSize(user, "M");
+  await click("size of an accessory");
+  await click("go cart");
+  const lines = `${advice(set, "M")}\n${advice(dress, "S")}`;
+  const shown = () =>
+    [...document.querySelectorAll("#rental-bag p")].map((p) => p.textContent);
+  assert.ok(shown().includes(lines));
+  tab.replies["availability.quote"] = () => quoteFor(set, dress, purse);
+  fill();
+  await check();
+  tab.replies["orders.create"] = unavailable;
+  await send();
+  // The shop reorders its list; the same request must still be the same.
+  products = [purse, top, set, dress];
+  await tab.focus();
+  tab.replies["orders.create"] = () => orderOf(an, "ORDER-1");
+  await send();
+  const [first, second] = tab.of("orders.create").map(({ input }) => input);
+  assert.ok(first.notes.startsWith(`${lines}\nĐề nghị giao hàng`));
+  assert.ok(first.notes.endsWith("12 Phố Thử\nGiao buổi sáng"));
+  assert.deepEqual(second, first);
+
+  await click(`Xóa ${set.name} khỏi giỏ thuê`);
+  assert.ok(shown().includes(advice(dress, "S")));
+  assert.ok(!text().includes(advice(set, "M")));
 });

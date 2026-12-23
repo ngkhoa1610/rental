@@ -19,14 +19,19 @@ import { RemovalHandoff, useDisabledHandoff } from "./focus";
 import { SessionPanel } from "./session-panel";
 import { BookingConfirmation, EarlierRequest } from "./booking-confirmation";
 import { sendRequest, type SendOutcome } from "@/lib/send-request";
-import { requestNotes } from "@/lib/store-details";
+import {
+  fittingSizeAdvice,
+  requestNotes,
+  type ChosenSize,
+} from "@/lib/store-details";
 
 export function RentalRequest({
   slugs,
-  advice = "",
+  sizes = [],
 }: {
   slugs: readonly string[];
-  advice?: string;
+  /** Sizes chosen for these products, sent to the store as advice. */
+  sizes?: readonly ChosenSize[];
 }) {
   const { t } = useLanguage();
   const { products, revisions } = useCatalogData();
@@ -55,6 +60,8 @@ export function RentalRequest({
     if (submitted) quotesAnswered(submitted.quoteIds);
   }, [submitted, quotesAnswered]);
   const { delivery, address } = draft;
+  // Shown as it will be sent, which can be shorter next to long notes.
+  const advice = fittingSizeAdvice(sizes, draft.notes, delivery, address);
   const [clock, setClock] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
@@ -115,7 +122,7 @@ export function RentalRequest({
       )}
       <SessionPanel />
       {advice && (
-        <p className="p-[12px] [background:var(--secondary)] rounded-[9px] text-[12px]">
+        <p className="p-[12px] [background:var(--secondary)] rounded-[9px] text-[12px] whitespace-pre-line wrap-anywhere">
           {advice}
         </p>
       )}

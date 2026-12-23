@@ -1,4 +1,5 @@
 "use client";
+import { dateLabel } from "@/lib/rental-dates";
 import { ReviewForm } from "./review-form";
 
 import Link from "next/link";
@@ -176,13 +177,6 @@ function OrderCard({
   onUpdated: (order: RentalOrder) => void;
 }) {
   const { t } = useLanguage();
-  const dateLabel = (value: string) =>
-    new Intl.DateTimeFormat("vi-VN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      timeZone: "Asia/Ho_Chi_Minh",
-    }).format(new Date(`${value}T00:00:00Z`));
   return (
     <article
       className="store-order-card"

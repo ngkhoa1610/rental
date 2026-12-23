@@ -572,3 +572,31 @@ test("admin and customer code share only language, neutral UI and small helpers"
   ];
   assert.deepEqual(crossing, []);
 });
+
+test("BL-69: signing out moves focus to the sign-in form, and arriving signed out does not", async () => {
+  const runtime = adminRuntime(manager, {
+    "admin.products.list": () => [product],
+    "session.logout": () => undefined,
+  });
+  const page = () => (
+    <AdminApp runtime={runtime} url="/admin/products">
+      <AdminShell>
+        <AdminProducts />
+      </AdminShell>
+    </AdminApp>
+  );
+  const user = userEvent.setup();
+  render(page());
+  const signOut = await screen.findByRole("button", { name: "Đăng xuất" });
+  signOut.focus();
+  await user.keyboard("{Enter}");
+  const email = await screen.findByLabelText("Email");
+  await waitFor(() => assert.ok(document.activeElement === email));
+  cleanup();
+
+  runtime.state.profile = null;
+  render(page());
+  await screen.findByLabelText("Email");
+  await focusWindow();
+  assert.ok(document.activeElement === document.body);
+});

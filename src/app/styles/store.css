@@ -348,6 +348,14 @@
     accent-color: var(--primary);
     @apply shrink-0;
   }
+  & label:has(> input[type="checkbox"]) {
+    @apply flex items-center gap-[9px] min-h-[44px] cursor-pointer;
+  }
+  & input[type="checkbox"] {
+    @apply w-[18px] h-[18px] min-h-[18px] p-0;
+    accent-color: var(--primary);
+    @apply shrink-0;
+  }
 }
 @utility store-password {
   @apply grid gap-4 w-full max-w-[440px] min-w-0;

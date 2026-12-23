@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import type { Product } from "@/lib/catalog";
+import { dateLabel } from "@/lib/rental-dates";
+import { chosenSizes, sizeAdvice } from "@/lib/store-details";
 import { useRentalApi } from "./api-provider";
 import { useLanguage } from "./language-provider";
 import { AvailabilityCalendar } from "./availability-calendar";
@@ -13,9 +15,17 @@ export function ProductBooking({ product }: { product: Product }) {
   const { draft, setDraft } = useRentalApi();
   const isAccessory = product.category === "Accessories";
   const size = draft.sizes[product.slug] ?? "";
-  const advice = size
-    ? `${product.name} · Size thường mặc (cần shop tư vấn): ${size}`
-    : "";
+  const sizes = chosenSizes([product.slug], [product], draft.sizes);
+  const dates = [draft.pickupDate, draft.returnDate].map(dateLabel);
+  const question = [
+    isAccessory
+      ? `Nhờ shop tư vấn về phụ kiện ${product.name}.`
+      : `Nhờ shop tư vấn ${product.name}.`,
+    sizeAdvice(sizes),
+    dates.every(Boolean) && dates.join(" – "),
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <div className="store-product-booking">
       <AvailabilityCalendar
@@ -61,16 +71,12 @@ export function ProductBooking({ product }: { product: Product }) {
           </Link>
         </fieldset>
       )}
-      <BookingDrawer slugs={[product.slug]} advice={advice} />
+      <BookingDrawer slugs={[product.slug]} sizes={sizes} />
       <ContactOptions
         label={
           isAccessory ? "Ask about this accessory" : "Ask about sizing on Zalo"
         }
-        message={
-          isAccessory
-            ? `Nhờ shop tư vấn về phụ kiện ${product.name}. ${draft.pickupDate} – ${draft.returnDate}`
-            : `Nhờ shop tư vấn ${product.name}. ${advice} ${draft.pickupDate} – ${draft.returnDate}`
-        }
+        message={question}
       />
     </div>
   );

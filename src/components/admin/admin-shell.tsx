@@ -49,6 +49,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const checkedFor = useRef<string | null>(undefined);
   const title = useRef<HTMLHeadingElement>(null);
   const awaitingSignIn = useRef(false);
+  const wasSignedIn = useRef(false);
+  const signInPanel = useRef<HTMLElement>(null);
   /** The session known on arrival at the sign-in page; a later one is confirmed. */
   const arrivedWith = useRef<Session | null>(null);
   const sentBack = useRef(false);
@@ -85,13 +87,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [refreshSession, router, session, signingIn]);
   useEffect(() => {
     if (!ready) return;
+    if (!signedIn && wasSignedIn.current && !owner) {
+      // Staff signed out here, and the button they used is gone.
+      if (document.activeElement === document.body)
+        signInPanel.current?.querySelector("input")?.focus();
+    }
+    wasSignedIn.current = signedIn;
     if (!signedIn || signingIn) awaitingSignIn.current = true;
     else if (awaitingSignIn.current) {
       awaitingSignIn.current = false;
       // The sign-in form is gone; keyboard users continue from the page's title.
       if (document.activeElement === document.body) title.current?.focus();
     }
-  }, [ready, signedIn, signingIn]);
+  }, [owner, ready, signedIn, signingIn]);
 
   return (
     <div className="admin-workspace">
@@ -215,6 +223,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           !signedOutTitle &&
           (signingIn || owner || !sessionError) && (
             <section
+              ref={signInPanel}
               className="admin-panel admin-login"
               aria-label={t("Admin sign in")}
             >

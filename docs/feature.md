@@ -156,9 +156,9 @@ Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu
 
 ### Khách gửi yêu cầu
 
-- Khách kiểm tra lịch khi chưa đăng nhập được, nhưng phải đăng nhập và có tên, số điện thoại mới gửi được. Báo giá lấy lúc chưa đăng nhập không dùng để gửi: đăng nhập xong, khách kiểm tra lịch lại.
+- Khách chưa đăng nhập vẫn kiểm tra lịch được. Muốn gửi yêu cầu thì phải đăng nhập và có tên, số điện thoại. Báo giá lấy lúc chưa đăng nhập không dùng để gửi: đăng nhập xong, khách kiểm tra lịch lại.
 - Báo giá có hạn, mặc định 5 phút. Hết hạn thì kiểm tra lịch lại.
-- Khách chọn thử và lấy tại shop, hoặc đề nghị giao kèm địa chỉ. Đề nghị giao và size tư vấn được ghi vào ghi chú của đơn. Shop xác nhận khu vực và phí ở ngoài app.
+- Khách chọn thử và lấy tại shop, hoặc đề nghị giao kèm địa chỉ. Đề nghị giao và size đã chọn của từng món, kể cả khi gửi từ giỏ, được ghi vào ghi chú của đơn. Ghi chú, size và địa chỉ cộng lại tối đa 1.000 ký tự; quá dài thì tên món được rút ngắn, hoặc đơn ghi rõ để shop hỏi lại size. Shop xác nhận khu vực và phí ở ngoài app.
 - Đơn lưu tên, số điện thoại, tên món và tiền tại lúc gửi. Sửa hồ sơ hay giá sau đó không đổi đơn cũ.
 - Nhiều khách có thể cùng gửi yêu cầu cho món cuối, vì đơn chờ duyệt không giữ đồ. Khi duyệt, chỉ duyệt được trong số còn lại.
 
@@ -171,7 +171,7 @@ Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu
 ### Nhân viên chuyển bước
 
 - Mỗi trạng thái có một nút chính và các nút phụ, theo [sơ đồ ở mục 1](#1-tổng-quan-trong-một-trang). Bấm nút, đọc phần xác nhận, nhập ghi chú rồi xác nhận.
-- Mọi bước cần ghi chú. Riêng "Khách không đến lấy" dùng câu có sẵn.
+- Mọi bước cần ghi chú, tối đa 1.000 ký tự. Riêng "Khách không đến lấy" dùng câu có sẵn.
 - **Duyệt đơn** kiểm tra lại ngày và số món. Ngày nhận đã qua hoặc hết đồ thì không duyệt được, đơn vẫn chờ.
 - **"Khách không đến lấy"** chỉ có ở đơn đã xác nhận và đã qua ngày nhận. Nút này hủy đơn và nhả lịch. App không tự hủy.
 - **Giặt/kiểm đồ** là bước tùy chọn. Đồ chỉ cho thuê lại sau khi nhân viên bấm "Sẵn sàng cho thuê".
@@ -190,7 +190,7 @@ Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu
 
 ## 5. Giá thuê theo ngày
 
-Tiền = giá một ngày × số ngày × số lượng. Ngày nhận và ngày trả đều tính.
+Tiền = giá một ngày × số ngày × số lượng. Ngày nhận và ngày trả đều tính. Cách đếm này còn chờ chủ shop xác nhận ([mục 11](#11-còn-chờ-chủ-shop)).
 
 | Nhận và trả              | Số ngày | Giá 100.000đ một ngày |
 | ------------------------ | ------- | --------------------- |
@@ -242,7 +242,7 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 | Quên hoặc vừa đổi mật khẩu      | Chủ tài khoản                        | Liên kết đặt lại, hoặc lời báo          |
 
 - Thư về đơn không chứa tên, số điện thoại, ghi chú hay tiền.
-- Gửi thư lỗi không làm hỏng đơn. App thử lại sau 1, 5, 30 và 120 phút, tối đa 5 lần, rồi bỏ sau 24 giờ. Việc thử lại chạy khi có người thao tác trên web, nên thư có thể tới muộn lúc vắng khách.
+- Gửi thư lỗi không làm hỏng đơn. App thử lại sau 1, 5, 30 và 120 phút, tối đa 5 lần, rồi bỏ sau 24 giờ. Việc thử lại chạy khi có người gửi hoặc lưu gì đó trên web, nên thư có thể tới muộn lúc vắng khách.
 - Mỗi ngày, một tài khoản tạo tối đa 5 thư "đã nhận yêu cầu" cho khách và 20 thư báo đơn mới cho shop. Đơn vượt mức vẫn được nhận, chỉ không có thư.
 - Chưa có email cho giao đồ, nhận trả, nhắc lịch; chưa có SMS hay Zalo.
 
@@ -254,7 +254,7 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Thông tin            | Tên, danh mục, bộ sưu tập, dịp, mô tả tối đa 5.000 ký tự có tiêu đề, đậm, nghiêng, danh sách                           |
 | Số đo và chất liệu   | Không bắt buộc. Size trên nhãn, ngực, eo, mông, chiều dài, chất liệu, bảo quản. Phụ kiện không có size, ngực, eo, mông |
-| Ảnh                  | Tối đa 8 ảnh, ảnh đầu là ảnh đại diện. JPEG, PNG hoặc WebP, tối đa 4 MB mỗi ảnh. Ảnh cần mô tả                         |
+| Ảnh                  | Tối đa 8 ảnh, ảnh đầu là ảnh đại diện. JPEG, PNG hoặc WebP, tối đa 4 MB và 16 triệu điểm ảnh mỗi ảnh. Ảnh cần mô tả    |
 | Giá thuê và số lượng | Giá một ngày. Số lượng từ 0 đến 100, không giảm được dưới số đang giữ cho khách                                        |
 | Trang sản phẩm       | Đường dẫn tự điền theo tên và **không đổi được sau khi tạo**. Chọn "Đang ẩn" hoặc "Đang hiển thị"                      |
 
@@ -272,7 +272,7 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 `/feedback` gộp hai nguồn:
 
 - **Shop đưa lên:** ảnh khách mặc đồ, ảnh chụp tin nhắn, tin nhắn chép lại. Cách thêm ở [setup.md](setup.md#thêm-feedback-của-khách). Hiện chưa có nội dung nào.
-- **Khách gửi:** đơn hoàn tất có form đánh giá gồm điểm 1 đến 5, nội dung tối đa 2.000 ký tự và tối đa 3 ảnh. Mỗi đơn một đánh giá.
+- **Khách gửi:** đơn hoàn tất có form đánh giá gồm điểm 1 đến 5, nội dung tối đa 2.000 ký tự và tối đa 3 ảnh, cùng giới hạn như ảnh sản phẩm. Mỗi đơn một đánh giá.
 
 Đánh giá chỉ công khai khi khách đồng ý **và** nhân viên duyệt. Khách không đồng ý thì không duyệt được. Quyết định nào cũng cần lý do và có thể đổi lại.
 
@@ -294,6 +294,7 @@ Nhóm phát triển không tự đặt giá, chính sách hay thông tin liên h
 | Việc cần trả lời hoặc cung cấp                                                                                                   | Vì sao cần                                                      | Mã           |
 | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------ |
 | Sản phẩm thật: tên, ảnh, số lượng, **giá một ngày**, số đo, chất liệu                                                            | Chưa có thì web chưa cho thuê được                              | BL-60, BL-65 |
+| Xác nhận: nhận hôm nay, trả ngày mai tính là 2 ngày (web đang tính như vậy)                                                      | Ảnh hưởng tiền của mọi đơn                                      | BL-60        |
 | Vercel có phải nơi chạy chính thức không, tên miền, database, ai giữ mật khẩu hệ thống                                           | Cần để mở bán                                                   | BL-11        |
 | Dịch vụ email và địa chỉ gửi                                                                                                     | Báo đơn, đặt lại mật khẩu                                       | BL-63        |
 | Zalo, Facebook, hotline công khai                                                                                                | Nút liên hệ đang trống, trong khi hướng dẫn bảo khách nhắn shop | BL-07        |
@@ -302,6 +303,8 @@ Nhóm phát triển không tự đặt giá, chính sách hay thông tin liên h
 | Web hứa "giảm trực tiếp 20% thứ Hai đến thứ Sáu, áp dụng tự động" nhưng **báo giá không trừ**. Sửa câu chữ hay làm phần tự giảm? | Khách có thể thấy web nói sai giá                               | Chưa có mã   |
 | Chính sách 5 Không nói ship 3 mẫu thử tận nơi cho khách; trang hướng dẫn nói chỉ dành cho khách thuê lần đầu. Câu nào đúng?      | Hai trang nói khác nhau                                         | Chưa có mã   |
 | Bước 1 trên trang chủ bảo khách "chọn số lượng" nhưng form thuê luôn gửi một món mỗi mẫu. Bỏ chữ hay thêm ô số lượng?            | Lời hướng dẫn không khớp form                                   | Chưa có mã   |
+| Nhân viên bấm "Giao đồ" trước ngày nhận thì lịch vẫn báo còn đồ cho tới ngày nhận. Chặn, cảnh báo hay giữ lịch từ ngày giao?     | Khách khác có thể đặt món đã rời shop                           | Chưa có mã   |
+| Trang chủ ghi "không cọc giữ giấy tờ cá nhân", nhưng một ưu đãi cùng trang yêu cầu thẻ sinh viên và CCCD. Có đúng ý shop không?  | Hai câu dễ bị hiểu là trái nhau                                 | Chưa có mã   |
 | Quyền dùng font trên web: Funky Bird ghi **chỉ dùng cá nhân**; Sofia Sans VN chưa rõ giấy phép. Mua giấy phép hay đổi font?      | Web bán hàng là mục đích thương mại                             | BL-09        |
 | Khách có được tự hủy, đổi ngày không; tới lúc nào; cọc xử lý ra sao                                                              | Hiện chỉ nhân viên hủy                                          | BL-67        |
 | Có cần nhắc ngày nhận, ngày trả và gửi lại email theo giờ không                                                                  | Cần dịch vụ hẹn giờ                                             | BL-41        |

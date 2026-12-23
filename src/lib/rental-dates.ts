@@ -20,6 +20,13 @@ export function parseRentalDate(value: string): number | null {
     : null;
 }
 
+/** A rental date as people read it: 25/12/2026. Empty when there is no valid date. */
+export function dateLabel(value: string): string {
+  return parseRentalDate(value) === null
+    ? ""
+    : value.split("-").reverse().join("/");
+}
+
 export function rentalDateError(
   dates: { pickupDate: string; returnDate: string },
   now = Date.now(),

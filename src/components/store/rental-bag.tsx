@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/store/page-heading";
 import { WishlistButton } from "@/components/store/selection-actions";
 import { useSelection } from "@/components/store/selection-provider";
 import { formatPrice, rentalUnit } from "@/lib/catalog";
+import { chosenSizes } from "@/lib/store-details";
 import { listedSubtotal, selectedProducts } from "@/lib/rental-selection";
 import { useRentalApi } from "./api-provider";
 import { RentalRequest } from "./rental-request";
@@ -31,7 +32,7 @@ export function RentalBag() {
   const { products } = useCatalogData();
   const { selection, dispatch } = useSelection();
   const region = useRef<HTMLDivElement>(null);
-  const { claimFocus } = useRentalApi();
+  const { claimFocus, draft } = useRentalApi();
   const restoreFocus = () => {
     claimFocus();
     requestAnimationFrame(() => region.current?.focus());
@@ -167,7 +168,10 @@ export function RentalBag() {
               </p>
             </>
           )}
-          <RentalRequest slugs={selection.bag} />
+          <RentalRequest
+            slugs={selection.bag}
+            sizes={chosenSizes(selection.bag, products, draft.sizes)}
+          />
           {items.length > 0 && (
             <details className="mt-6 [border-top:1px_solid_var(--home-line)] [&_summary]:cursor-pointer [&_summary]:py-4 [&_summary]:font-semibold [&_p]:text-[color:var(--home-muted)] [&_p]:text-[0.9375rem] [&_p]:leading-[1.7]">
               <summary>
