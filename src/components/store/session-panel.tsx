@@ -3,8 +3,9 @@ import { T, useLanguage } from "@/components/store/language-provider";
 
 import { AuthSignIn } from "./auth-sign-in";
 import { usePathname } from "next/navigation";
-import { useCallback, useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useFocusHandoff } from "./focus";
 import { useAccountState, useApiAction, useRentalApi } from "./api-provider";
 
 /**
@@ -15,14 +16,7 @@ import { useAccountState, useApiAction, useRentalApi } from "./api-provider";
 export function AccountStatus({ focusId }: { focusId: string }) {
   const { known, error, refreshSession } = useRentalApi();
   const { busy, run } = useApiAction();
-  // Must keep its identity: React runs the cleanup whenever the ref changes.
-  const ref = useCallback(
-    (button: HTMLButtonElement) => () => {
-      if (document.activeElement === button)
-        document.getElementById(focusId)?.focus();
-    },
-    [focusId],
-  );
+  const ref = useFocusHandoff(focusId);
   if (!error)
     return known ? null : (
       <p role="status">
@@ -48,6 +42,9 @@ export function AccountStatus({ focusId }: { focusId: string }) {
   );
 }
 
+/** The orders on their own page, which also show the account status there. */
+export const ordersRegionId = "rental-orders";
+
 export function SessionPanel() {
   const { t } = useLanguage();
   const {
@@ -61,7 +58,18 @@ export function SessionPanel() {
   const id = useId();
   // The orders page shows the account status next to the orders instead.
   const besideOrders = usePathname() === "/account/orders";
-  const { busy, error, run, clearError, outcomeRef } = useApiAction();
+  // Looked up late: on the orders page this panel is rebuilt after each check.
+  const landing = () =>
+    document.getElementById(id) ??
+    (besideOrders ? document.getElementById(ordersRegionId) : null);
+  const contact = useRef<HTMLDetailsElement>(null);
+  // After saving, the contact form stays open or folds away. It goes on sign-out.
+  const { busy, error, run, clearError, outcomeRef } = useApiAction(() => {
+    if (!contact.current) return landing();
+    return contact.current.open
+      ? null
+      : contact.current.querySelector("summary");
+  });
   const profile = session.profile;
   const [saved, setSaved] = useAccountState<boolean>();
   const [signedOut, setSignedOut] = useState(false);
@@ -95,14 +103,17 @@ export function SessionPanel() {
               {"Your contact details will be used for your rental request."}
             </T>
           </p>
-          <AuthSignIn onSignedIn={() => setSignedOut(false)} />
+          <AuthSignIn
+            landing={landing}
+            onSignedIn={() => setSignedOut(false)}
+          />
         </div>
       )}
       {profile && (
         <>
           <h2>{profile.name || t("Your profile")}</h2>
           <p>{profile.phone || t("Add a contact number before submitting.")}</p>
-          <details open={!profile.name || !profile.phone}>
+          <details ref={contact} open={!profile.name || !profile.phone}>
             <summary>
               <T>{"Edit contact details"}</T>
             </summary>

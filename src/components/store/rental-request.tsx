@@ -15,6 +15,7 @@ import {
   useRentalApi,
   useRequestKey,
 } from "./api-provider";
+import { useDisabledHandoff } from "./focus";
 import { SessionPanel } from "./session-panel";
 import { BookingConfirmation, EarlierRequest } from "./booking-confirmation";
 import { sendRequest, type SendOutcome } from "@/lib/send-request";
@@ -83,6 +84,9 @@ export function RentalRequest({
   const quote =
     quoted?.fingerprint === fingerprint && !outdated ? quoted.quote : null;
   const expired = quote ? Date.parse(quote.expiresAt) <= clock : false;
+  const quotePanel = useRef<HTMLDivElement>(null);
+  const expiredNotice = useRef<HTMLParagraphElement>(null);
+  useDisabledHandoff(quotePanel, expiredNotice);
   const setNotes = (notes: string) => {
     setDraft((previous) => ({ ...previous, notes }));
     setSubmitted(null);
@@ -218,7 +222,7 @@ export function RentalRequest({
         </p>
       )}
       {quote && !submitted && (
-        <div className="store-api-panel">
+        <div ref={quotePanel} className="store-api-panel">
           <h3>
             <T>{"Rental quote"}</T>
           </h3>
@@ -249,7 +253,7 @@ export function RentalRequest({
             </T>
           </p>
           {expired && (
-            <p role="alert">
+            <p ref={expiredNotice} tabIndex={-1} role="alert">
               {t("Your quote expired. Check availability again.")}
             </p>
           )}

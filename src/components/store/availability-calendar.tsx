@@ -7,6 +7,7 @@ import { rentalToday } from "@/lib/rental-dates";
 import { errorText } from "@/lib/language";
 import type { AvailabilityMonth, RentalDates } from "@/lib/api/contracts";
 import { useRentalApi } from "./api-provider";
+import { LockableButton, useDisabledHandoff, useFocusHandoff } from "./focus";
 import { useLanguage } from "./language-provider";
 
 export function AvailabilityCalendar({
@@ -30,6 +31,12 @@ export function AvailabilityCalendar({
   const [loaded, setLoaded] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  /** Keeps focus on this day while the calendar reloads. */
+  const [heldDay, setHeldDay] = useState("");
+  const region = useRef<HTMLElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const retryRef = useFocusHandoff(id);
+  useDisabledHandoff(grid, region);
   const [choosingReturn, setChoosingReturn] = useState(false);
   const key = `${slug}:${month}:${revision}`;
   const data = loaded === key ? snapshots[`${slug}:${month}`] : undefined;
@@ -73,10 +80,25 @@ export function AvailabilityCalendar({
     };
   }, [api, slug, month, key]);
   useEffect(() => {
-    const refresh = () => setRevision((value) => value + 1);
+    const refresh = () => {
+      const active = document.activeElement as HTMLElement | null;
+      const day = grid.current?.contains(active) ? active?.dataset.date : "";
+      setHeldDay(day ?? "");
+      setRevision((value) => value + 1);
+    };
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, []);
+  function reload() {
+    setError("");
+    setHeldDay("");
+    setRevision((value) => value + 1);
+  }
+  function showMonth(offset: number) {
+    setError("");
+    setHeldDay("");
+    setMonth(shiftMonth(month, offset));
+  }
   const days = monthDates(month);
   const leading = days.length
     ? (new Date(`${days[0]}T00:00:00Z`).getUTCDay() + 6) % 7
@@ -118,7 +140,13 @@ export function AvailabilityCalendar({
     );
   }
   return (
-    <section className="store-calendar" aria-labelledby={`${id}-heading`}>
+    <section
+      id={id}
+      ref={region}
+      tabIndex={-1}
+      className="store-calendar"
+      aria-labelledby={`${id}-heading`}
+    >
       <div className="flex items-center justify-between gap-[12px] [&_h3]:text-[15px] [&_h3]:font-[650] [&_button]:min-w-[40px] [&_button]:min-h-[40px]">
         <h3 id={`${id}-heading`}>{t("Availability calendar")}</h3>
         <Button
@@ -126,28 +154,21 @@ export function AvailabilityCalendar({
           size="icon"
           variant="ghost"
           aria-label={t("Refresh availability")}
-          onClick={() => {
-            setError("");
-            setRevision((v) => v + 1);
-          }}
+          onClick={reload}
         >
           <RefreshCw aria-hidden="true" />
         </Button>
       </div>
       <div className="store-calendar-month">
-        <Button
-          type="button"
+        <LockableButton
           size="icon"
           variant="ghost"
           aria-label={t("Previous month")}
-          disabled={!month || month <= today.slice(0, 7)}
-          onClick={() => {
-            setError("");
-            setMonth(shiftMonth(month, -1));
-          }}
+          locked={!month || month <= today.slice(0, 7)}
+          onClick={() => showMonth(-1)}
         >
           <ChevronLeft />
-        </Button>
+        </LockableButton>
         <strong aria-live="polite">
           {month
             ? new Date(`${month}-01T00:00:00Z`).toLocaleDateString("vi-VN", {
@@ -157,21 +178,18 @@ export function AvailabilityCalendar({
               })
             : t("Loading calendar…")}
         </strong>
-        <Button
-          type="button"
+        <LockableButton
           size="icon"
           variant="ghost"
           aria-label={t("Next month")}
-          disabled={!month || month >= "2100-12"}
-          onClick={() => {
-            setError("");
-            setMonth(shiftMonth(month, 1));
-          }}
+          locked={!month || month >= "2100-12"}
+          onClick={() => showMonth(1)}
         >
           <ChevronRight />
-        </Button>
+        </LockableButton>
       </div>
       <div
+        ref={grid}
         className="store-calendar-grid"
         aria-label={t("Choose pickup and return dates")}
       >
@@ -190,6 +208,7 @@ export function AvailabilityCalendar({
           const available = availableByDay.get(date);
           const disabled =
             !data || Boolean(error) || date < today || available === 0;
+          const held = date === heldDay && !data && !error;
           const selected = date >= dates.pickupDate && date <= dates.returnDate;
           const status =
             date < today
@@ -203,7 +222,9 @@ export function AvailabilityCalendar({
             <button
               key={date}
               type="button"
-              disabled={disabled}
+              data-date={date}
+              disabled={disabled && !held}
+              aria-disabled={held || undefined}
               aria-label={`${date} · ${t(status)}`}
               aria-pressed={selected}
               data-state={
@@ -215,7 +236,9 @@ export function AvailabilityCalendar({
                   ? true
                   : undefined
               }
-              onClick={() => select(date)}
+              onClick={() => {
+                if (!disabled) select(date);
+              }}
               onKeyDown={(event) => {
                 const offset: Record<string, number> = {
                   ArrowLeft: -1,
@@ -249,9 +272,11 @@ export function AvailabilityCalendar({
           {t(error)}{" "}
           <button
             type="button"
+            ref={retryRef}
             onClick={() => {
-              setError("");
-              setRevision((v) => v + 1);
+              reload();
+              // Safari does not focus a clicked button.
+              region.current?.focus();
             }}
           >
             {t("Retry")}

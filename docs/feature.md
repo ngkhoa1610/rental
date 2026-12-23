@@ -123,9 +123,9 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 
 ## Chữ tiếng Việt trong khu khách
 
-**Quy tắc giới hạn:** mọi chữ do ứng dụng viết mà khách thấy hoặc trình đọc màn hình đọc trong khu khách là tiếng Việt: tiêu đề tab, mô tả trang, nút, nhãn ẩn, chữ thay ảnh, gợi ý trong ô nhập, trang không tìm thấy và trang lỗi. Tiêu đề tab theo mẫu "Tên trang — Elmee". Thương hiệu trong khu khách là ELMEE; không còn "Rental Store" và không gọi trang đang chạy là "bản trải nghiệm". Tên thương hiệu, tên kênh và từ đã quen trong giao diện (Elmee, Local Brand Fashion, Zalo, Fanpage, Hotline, Email, Size, Freesize, Feedback, Menu, Check) được giữ. Dữ liệu shop hoặc khách tự nhập hiện nguyên văn. Trang chi tiết của phụ kiện không gọi món đó là trang phục, không hướng dẫn đo ngực, eo, hông và không hỏi size S/M/L; các bước chọn ngày, thêm giỏ và gửi yêu cầu giống sản phẩm khác. Không thêm kênh liên hệ, giá, chính sách hay cam kết của shop. Thiếu bản dịch thì test tự động đỏ. Khu Admin và trang `/layout-preview` nằm ngoài quy tắc này.
+**Quy tắc giới hạn:** mọi chữ do ứng dụng viết mà khách thấy hoặc trình đọc màn hình đọc trong khu khách là tiếng Việt: tiêu đề tab, mô tả trang, nút, nhãn ẩn, chữ thay ảnh, gợi ý trong ô nhập, trang không tìm thấy và trang lỗi. Tiêu đề tab theo mẫu "Tên trang — Elmee". Thương hiệu trong khu khách là ELMEE; không còn "Rental Store" và không gọi trang đang chạy là "bản trải nghiệm". Tên thương hiệu, tên kênh và từ đã quen trong giao diện (Elmee, Local Brand Fashion, Zalo, Fanpage, Hotline, Email, Size, Freesize, Feedback, Menu, Check) được giữ. Dữ liệu shop hoặc khách tự nhập hiện nguyên văn. Trang chi tiết của phụ kiện không gọi món đó là trang phục, không hướng dẫn đo ngực, eo, hông và không hỏi size S/M/L; các bước chọn ngày, thêm giỏ và gửi yêu cầu giống sản phẩm khác. Chỗ nói chung về cả danh mục (menu, tìm kiếm, giỏ thuê, yêu thích, phiếu thuê) dùng "sản phẩm" hoặc "món". "Trang phục" chỉ dùng khi nói riêng về quần áo, hoặc đi cùng "phụ kiện". Không thêm kênh liên hệ, giá, chính sách hay cam kết của shop. Thiếu bản dịch thì test tự động đỏ. Khu Admin và trang `/layout-preview` nằm ngoài quy tắc này.
 
-**UAT:** dùng DB thử nghiệm có một trang phục, một phụ kiện và một đơn của khách, ở 390 và 1440 px. (1) Mở lần lượt mọi trang khách, đọc tiêu đề tab. (2) Mở một đường dẫn sai và một sản phẩm không tồn tại. (3) Mở trang chi tiết của trang phục rồi của phụ kiện, so phần chọn size, số đo và nút hỏi shop. (4) Mở bảng liên hệ, form gửi yêu cầu và ảnh lớn; dùng bàn phím tới nút đóng và nghe hoặc đọc tên nút. (5) Mở đơn vừa gửi, xem tên thương hiệu và phần cập nhật đơn. Không trang nào có câu tiếng Anh, "Rental Store" hay "bản trải nghiệm", không tràn ngang.
+**UAT:** dùng DB thử nghiệm có một trang phục, một phụ kiện và một đơn của khách, ở 390 và 1440 px. (1) Mở lần lượt mọi trang khách, đọc tiêu đề tab. (2) Mở một đường dẫn sai và một sản phẩm không tồn tại. (3) Mở trang chi tiết của trang phục rồi của phụ kiện, so phần chọn size, số đo và nút hỏi shop. (4) Mở bảng liên hệ, form gửi yêu cầu và ảnh lớn; dùng bàn phím tới nút đóng và nghe hoặc đọc tên nút. (5) Mở đơn vừa gửi, xem tên thương hiệu và phần cập nhật đơn. (6) Chỉ để phụ kiện trong giỏ và yêu thích, rồi mở menu điện thoại, `/cart`, hộp xóa giỏ, `/wishlist`, cả khi hai trang trống, và ô tìm ở `/products`: không câu nào của ứng dụng gọi món là trang phục; tên bộ sưu tập shop nhập hiện nguyên văn. Không trang nào có câu tiếng Anh, "Rental Store" hay "bản trải nghiệm", không tràn ngang.
 
 ## Tra lịch cả danh mục trong một yêu cầu
 
@@ -150,6 +150,31 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 **Quy tắc giới hạn:** ở khu khách, một lần tải hoặc gửi bị lỗi không được làm mất món đã lưu, dữ liệu đang nhập hay vị trí bàn phím, và không được báo điều app chưa biết. Khi chưa tải được danh sách sản phẩm lần nào, `/cart` và `/wishlist` báo chưa tải được và có nút "Thử lại" tại chỗ; không ghi "Đang tải…" mãi, không hiện số món và không nói giỏ hay yêu thích đang trống. Lựa chọn lưu trên thiết bị không bị ghi hay xóa trong lúc đó. Sau "Thử lại", tiêu điểm ở vùng nội dung vừa tải hoặc nội dung chính của trang, kể cả trang lỗi và trang 404. Gửi form bị lỗi thì tiêu điểm về nút hoặc ô vừa dùng; nếu nút đó còn bị khóa thì tới câu lỗi. App không kéo tiêu điểm về khi khách đã chuyển sang chỗ khác. Chuyển động do app tạo khi đổi bộ lọc, đổi trang và mở form trên điện thoại ngừng khi khách bật giảm chuyển động. Báo giá, tồn kho, chống gửi trùng và khu Admin không đổi.
 
 **UAT:** ở 390 và 1440 px, dùng DB thử nghiệm. (1) Lưu hai món vào giỏ và một món vào yêu thích, chặn yêu cầu danh sách rồi mở lại `/cart` và `/wishlist`: thấy báo lỗi và "Thử lại", không có câu trống. Bấm "Thử lại" bằng bàn phím khi còn chặn, rồi bỏ chặn và bấm lại: đủ món cũ, tiêu điểm ở vùng nội dung. (2) Xóa dữ liệu trên thiết bị rồi làm lại bước 1: chỉ sau khi tải được mới báo trống. (3) Vẫn chặn, mở một đường dẫn sai và bấm "Thử lại" ở đầu trang: tiêu điểm ở nội dung chính. (4) Chặn danh sách rồi mở form thuê ở trang chi tiết: không có mục món đã chọn bị trống. (5) Ở `/cart` và ở ngăn đặt thuê, ngắt mạng rồi kiểm tra lịch và gửi yêu cầu bằng Enter: câu lỗi hiện, tiêu điểm ở nút vừa bấm, dữ liệu còn nguyên. Nối mạng, nhấn Enter: có đúng một đơn chờ duyệt. (6) Làm chậm yêu cầu gửi, chuyển tiêu điểm sang liên kết khác khi đang chờ: tiêu điểm ở nguyên đó. (7) Đăng nhập sai mật khẩu bằng Enter: tiêu điểm ở ô hoặc nút vừa dùng. (8) Bật giảm chuyển động, đổi bộ lọc, đổi trang, mở form chọn ngày và bộ lọc trên điện thoại: không có chuyển động.
+
+## Tiêu điểm khi nút vừa dùng biến mất
+
+**Quy tắc giới hạn:** ở khu khách, khi điều khiển đang giữ tiêu điểm biến mất hoặc bị khóa do thao tác của khách, tiêu điểm tới một chỗ có nghĩa, không rơi về đầu trang.
+
+- **Tài khoản.** Đăng nhập, đăng ký, đăng xuất xong thì tiêu điểm tới vùng tài khoản đang hiện. Lưu liên hệ xong mà form thu lại thì tiêu điểm tới dòng "Sửa thông tin liên hệ".
+- **Nút còn trên trang nhưng hết dùng được.** Thêm vào giỏ, sang trang cuối hoặc về trang đầu của danh mục, về tháng hiện tại của lịch: tiêu điểm ở lại nút đó, trình đọc màn hình biết nút không dùng được, bấm nữa không có tác dụng.
+- **Lịch từng mẫu.** "Thử lại" đưa tiêu điểm tới vùng lịch. Quay lại cửa sổ khi đang ở một ngày thì lịch cập nhật mà tiêu điểm vẫn ở ngày đó; ngày đó không còn chọn được thì tiêu điểm tới vùng lịch. Không chọn được ngày khi lịch chưa tải xong.
+- **Đơn thuê.** "Làm mới" xong thì tiêu điểm về nút này. Gửi đánh giá xong thì tiêu điểm tới dòng trạng thái đánh giá. Báo giá hết hạn khi tiêu điểm đang ở nút gửi thì tiêu điểm tới câu báo hết hạn.
+- **Thông báo nổi.** Đóng thông báo thì tiêu điểm về chỗ khách vừa rời; chỗ đó không còn thì tới nội dung chính. Đóng bằng chuột hoặc chạm thì trang không cuộn.
+- **Không giành tiêu điểm.** Khách đã chuyển sang chỗ khác, hoặc vừa bắt đầu một yêu cầu khác, thì kết quả của yêu cầu trước không kéo tiêu điểm về.
+
+Dữ liệu, API, chống gửi trùng, giảm chuyển động và khu Admin không đổi.
+
+**UAT:** ở 390 và 1440 px, dùng DB thử nghiệm, chỉ dùng bàn phím. Sau mỗi bước, tiêu điểm nhìn thấy được, hoặc ở vùng chứa kết quả, và Tab đi tiếp từ đó.
+
+1. Ở `/account`, `/account/orders`, `/cart` và ngăn đặt thuê: đăng nhập bằng nút rồi bằng Enter trong ô mật khẩu, đăng xuất. Đăng ký tài khoản mới, lưu liên hệ lần đầu.
+2. Chặn yêu cầu tải phiên rồi đăng nhập: tiêu điểm ở vùng báo lỗi tài khoản. Bỏ chặn, bấm "Tải lại tài khoản".
+3. Ở `/account/orders`, bấm "Làm mới". Gửi đánh giá cho một đơn hoàn tất.
+4. Ở trang chi tiết, sang tháng sau rồi về tháng này. Đứng ở một ngày, chuyển cửa sổ rồi quay lại. Chặn yêu cầu lịch, bấm "Thử lại", bỏ chặn, bấm lại.
+5. Bấm "Thêm vào giỏ thuê", rồi Enter lần nữa: giỏ có một món.
+6. Ở danh mục trên sáu sản phẩm, sang tới trang cuối rồi về trang đầu.
+7. Lưu liên hệ với phản hồi chậm, trong lúc chờ bấm "Kiểm tra lịch thuê": lưu xong không kéo tiêu điểm về form liên hệ.
+8. Đóng thông báo nổi bằng nút của nó.
+9. Lặp lại một lần gửi sai mật khẩu, xóa món khỏi giỏ, bỏ yêu thích và đóng kết quả tra lịch: kết quả như trước.
 
 ## Giữ dữ liệu khi tải lại, đúng người khi đổi tài khoản
 
@@ -179,7 +204,7 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 
 - **Không tự thành hai đơn.** App nhớ các lần gửi chưa rõ kết quả, kể cả khi khách kiểm tra lịch lại, sửa ghi chú, đổi ngày, rời `/cart` rồi quay lại, mở form ở trang chi tiết, tải lại trang, đóng trang rồi mở lại hoặc gửi từ tab khác của cùng trình duyệt. Lần gửi sau báo cho server biết các báo giá đó. Nếu một báo giá đã có đơn thì server không tạo đơn mới. Nếu chưa có thì server bỏ các báo giá đó và tạo đơn mới trong cùng giao dịch, nên lần gửi cũ tới muộn cũng không thành đơn.
 - **Nhớ trên thiết bị.** App lưu mã báo giá và thời điểm gửi trong `localStorage`, không lưu gì về khách, nội dung yêu cầu hay đơn. Mã được lưu trước khi gửi, bỏ khi mã đơn đã hiện, và không dùng nữa sau 7 ngày. Mã không mở được báo giá hay đơn. Trình duyệt không cho lưu thì app chỉ nhớ trong lần mở trang, và vẫn gửi được.
-- **Nói rõ, không chặn.** Khi yêu cầu trước đã tới shop, app hiện mã, ngày và trạng thái của đơn đó, nói yêu cầu vừa bấm chưa được gửi, và chỉ cách gửi thêm: kiểm tra lịch lại rồi gửi. Lần gửi đó tạo đơn thứ hai như thường. App không so hai đơn có giống nhau hay không, không gộp và không sửa đơn đã nhận. Gửi lại y nguyên thì hiện đơn đầu với trạng thái hiện tại, không ghi chờ duyệt khi shop đã đổi trạng thái.
+- **Nói rõ, không chặn.** Khi yêu cầu trước đã tới shop, app hiện mã, ngày và trạng thái của đơn đó, nói yêu cầu vừa bấm chưa được gửi, và chỉ cách gửi thêm: kiểm tra lịch lại rồi gửi. Lần gửi đó tạo đơn thứ hai như thường. App không so hai đơn có giống nhau hay không, không gộp và không sửa đơn đã nhận. Gửi lại y nguyên thì hiện đơn đầu với trạng thái hiện tại, không ghi chờ duyệt khi shop đã đổi trạng thái. Đơn đầu đã bị từ chối hoặc đã hủy thì app nói rõ điều đó, không dùng dấu tích xanh hay câu "Đã nhận yêu cầu của bạn.", và chỉ cách gửi yêu cầu mới.
 - **Đúng người.** Chỉ báo giá và đơn của chính khách được xét. Đăng xuất thành công ở tab này hoặc trang thấy khách khác đăng nhập thì app quên các lần gửi chưa rõ, cả trên thiết bị. Phiên hết hạn, đăng xuất ở tab khác hoặc đăng xuất không rõ kết quả rồi cùng khách đăng nhập lại trong trang đang mở thì còn nhớ. Sau khi tải lại, app không biết mã đã lưu là của ai, nên khách khác có thể gửi kèm mã cũ; server bỏ qua mã đó, và khách này không thấy gì của khách trước.
 - **Đăng xuất chậm.** Khi yêu cầu đăng xuất chưa có kết quả, đăng nhập và đăng ký trong cùng tab chờ kết quả đó rồi mới gửi, nên phản hồi muộn không làm mất phiên mới. Đăng nhập được rồi thì không còn câu "Đã đăng xuất".
 - **Tìm đơn.** Khoảng trắng ở đầu và cuối ô tìm được bỏ qua. Ô chỉ có khoảng trắng thì hiện đủ đơn.
@@ -202,6 +227,7 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 11. Mất phản hồi ở khách A, xem bộ nhớ thiết bị: chỉ có mã báo giá và thời điểm. Đăng xuất: mục đó mất. Làm lại, cho phiên A hết hạn, tải lại, đăng nhập B rồi gửi: B có một đơn của mình và không thấy gì của A.
 12. Chặn bộ nhớ của trình duyệt rồi làm lại bước 1: kết quả như bước 1.
 13. Mất phản hồi, staff duyệt đơn đó, khách bấm gửi lại mà không sửa gì: đơn đầu hiện "Đã xác nhận", không có câu chờ duyệt.
+14. Làm lại bước 13 nhưng staff từ chối đơn, rồi lần nữa với đơn đã hủy: thấy mã đơn và trạng thái đó, không có dấu tích xanh hay câu đã nhận yêu cầu. Kiểm tra lịch rồi gửi: có đơn mới chờ duyệt.
 
 ## Cần chốt trước khi dùng thật
 

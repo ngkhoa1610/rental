@@ -17,6 +17,7 @@ import { dress, set, top } from "./catalog-view-fixture.mjs";
 import ErrorPage from "../src/app/error.tsx";
 import NotFound from "../src/app/not-found.tsx";
 import StoreError from "../src/app/(store)/error.tsx";
+import { AvailabilityCalendar } from "../src/components/store/availability-calendar.tsx";
 import { AccountNavigation } from "../src/components/store/account-navigation.tsx";
 import { ApiProvider } from "../src/components/store/api-provider.tsx";
 import { BookingDrawer } from "../src/components/store/booking-drawer.tsx";
@@ -25,8 +26,10 @@ import { CatalogDataProvider } from "../src/components/store/catalog-data.tsx";
 import { QuickBooking } from "../src/components/store/quick-booking.tsx";
 import { RentalBag } from "../src/components/store/rental-bag.tsx";
 import { RentalRequest } from "../src/components/store/rental-request.tsx";
+import { RentalOrders } from "../src/components/store/rental-orders.tsx";
 import { ReviewForm } from "../src/components/store/review-form.tsx";
 import { SavedLooks } from "../src/components/store/saved-looks.tsx";
+import { AddToBagButton } from "../src/components/store/selection-actions.tsx";
 import {
   SelectionNotice,
   SelectionProvider,
@@ -35,6 +38,7 @@ import { SessionPanel } from "../src/components/store/session-panel.tsx";
 import { ApiError } from "../src/lib/api/contracts.ts";
 import { selectionStorageKey } from "../src/lib/rental-selection.ts";
 
+const fakeCsrf = (id = "test") => `csrf-${id}`;
 const unavailable = () =>
   new ApiError("UNAVAILABLE", "PRIVATE database host", {}, 503);
 const customer = {
@@ -119,10 +123,10 @@ function store({ profile = null, path = "/cart" } = {}) {
     setCsrf() {},
     api: {
       call(operation, input) {
-        if (operation === "session.get")
+        if (operation === "session.get" && !answers[operation])
           return Promise.resolve({
             profile: current,
-            csrfToken: current ? "csrf" : null,
+            csrfToken: current ? fakeCsrf() : null,
           });
         if (answers[operation]) return answers[operation](input);
         const request = Promise.withResolvers();
@@ -137,6 +141,7 @@ function store({ profile = null, path = "/cart" } = {}) {
     of,
     answers,
     signOut: () => (current = null),
+    signIn: (next) => (current = next),
     app: (children) => (
       <PathnameContext.Provider value={path}>
         <ApiProvider runtime={runtime}>
@@ -300,8 +305,7 @@ test("retry on the store error page reloads data and focuses the content", async
 });
 
 test("the request form hides its list of looks until the names are known", async () => {
-  const { app, answers, of, settle } = store();
-  answers["availability.quote"] = async () => quote;
+  const { app, of, settle } = store();
   render(app(<RentalRequest slugs={[dress.slug]} />));
   const heading = () => document.querySelector(".store-request-selection");
   assert.ok(!heading());
@@ -309,11 +313,16 @@ test("the request form hides its list of looks until the names are known", async
   assert.ok(!heading());
   fillDates();
   await press(button("Kiểm tra lịch thuê"));
-  await screen.findByText("Test policy");
+  assert.equal(of("availability.quote").length, 1);
+  assert.deepEqual(of("availability.quote")[0].input.items, [
+    { productSlug: dress.slug, quantity: 1 },
+  ]);
+  await settle("availability.quote", quote);
+  assert.ok(text().includes("Test policy"));
+  assert.ok(!heading());
   await press(screen.getAllByRole("button", { name: "Thử lại" })[0]);
   await settle("catalog.list", [dress]);
   assert.ok(heading().textContent.includes(dress.name));
-  assert.equal(of("availability.quote").length, 0);
 });
 
 const checkButton = () => button("Kiểm tra lịch thuê");
@@ -553,3 +562,570 @@ for (const reduced of [true, false])
       { behavior: reduced ? "instant" : "smooth", block: "start" },
     ]);
   });
+
+// BL-27: the control that was used goes away or is locked.
+const accountRegion = () =>
+  screen.getByRole("region", { name: "Thông tin tài khoản" });
+const field = (label) => screen.getByLabelText(label);
+const enter = (label, value) =>
+  fireEvent.change(field(label), { target: { value } });
+const locked = (element) => element.getAttribute("aria-disabled") === "true";
+
+const accountPages = {
+  "/account": <SessionPanel />,
+  "/account/orders": (
+    <>
+      <SessionPanel />
+      <RentalOrders />
+    </>
+  ),
+  "/cart": <RentalRequest slugs={[dress.slug]} />,
+  drawer: <BookingDrawer slugs={[dress.slug]} label="Mở form" />,
+};
+async function openAccount(path, options) {
+  const shop = store({
+    path: path === "drawer" ? "/products/x" : path,
+    ...options,
+  });
+  shop.answers["catalog.list"] = async () => [dress];
+  shop.answers["orders.list"] = async () => [];
+  shop.answers["session.logout"] = async () => void shop.signOut();
+  render(
+    shop.app(
+      main(
+        <>
+          <a href="#elsewhere">Chỗ khác</a>
+          {accountPages[path]}
+        </>,
+      ),
+    ),
+  );
+  await finish(() => {});
+  if (path === "drawer") await press(button("Mở form"));
+  return shop;
+}
+/** Types the credentials and sends them; the returned function answers. */
+async function startSignIn(shop, { key = "button", registering = false } = {}) {
+  if (registering) {
+    await press(button("Tạo tài khoản"));
+    enter("Họ và tên", customer.name);
+  }
+  enter("Email", "khach@example.test");
+  enter(/Mật khẩu/, "mat-khau-thu-nghiem");
+  const response = Promise.withResolvers();
+  globalThis.fetch = () => response.promise;
+  await press(
+    key === "button"
+      ? button(registering ? "Đăng ký" : "Đăng nhập")
+      : field(/Mật khẩu/),
+  );
+  assert.ok(field(/Mật khẩu/).disabled);
+  return (next = customer) =>
+    finish(() => {
+      shop.signIn(next);
+      response.resolve(Response.json({ ok: true }));
+    });
+}
+
+for (const path of Object.keys(accountPages))
+  for (const key of ["button", "Enter in the password"])
+    test(`BL-27 AC1: signing in (${key}) and out on ${path} leads to the account`, async () => {
+      const shop = await openAccount(path);
+      await (
+        await startSignIn(shop, { key })
+      )();
+      assertFocused(accountRegion());
+      assert.match(accountRegion().textContent, /Khách thử/);
+      await press(button("Đăng xuất"));
+      await finish(() => {});
+      assertFocused(accountRegion());
+      assert.match(accountRegion().textContent, /Đã đăng xuất/);
+    });
+
+for (const path of ["/account", "/cart"])
+  test(`BL-27 AC1: registering on ${path} leads to the account, not into a field`, async () => {
+    const shop = await openAccount(path);
+    const answer = await startSignIn(shop, { registering: true });
+    await answer({ ...customer, phone: "" });
+    assertFocused(accountRegion());
+  });
+
+for (const path of ["/account", "/account/orders"])
+  test(`BL-27 AC1: signed in on ${path} but the session fails, focus goes to the error and its retry`, async () => {
+    const shop = await openAccount(path);
+    const answer = await startSignIn(shop);
+    shop.answers["session.get"] = async () => {
+      throw unavailable();
+    };
+    await answer();
+    const region = document.activeElement;
+    assert.ok(region !== document.body && region.id !== "store-main");
+    within(region).getByRole("alert");
+    const retry = within(region).getByRole("button", {
+      name: "Tải lại tài khoản",
+    });
+    delete shop.answers["session.get"];
+    await press(retry);
+    await finish(() => {});
+    assertFocused(region.isConnected ? region : accountRegion());
+    assert.match(text(), /Khách thử/);
+  });
+
+test("BL-27 AC2: contact details that fold away after saving lead to their summary", async () => {
+  const shop = await openAccount("/account", {
+    profile: { ...customer, phone: "" },
+  });
+  enter("Số điện thoại", customer.phone);
+  await press(button("Lưu liên hệ"));
+  shop.signIn(customer);
+  await shop.settle("profile.update", customer);
+  const summary = screen.getByText("Sửa thông tin liên hệ");
+  assert.ok(!summary.closest("details").open);
+  assertFocused(summary);
+
+  // Opened by hand it stays open, and focus stays where it was used.
+  summary.closest("details").open = true;
+  for (const control of [button("Lưu liên hệ"), field("Số điện thoại")]) {
+    await press(control);
+    await shop.settle("profile.update", customer);
+    assertFocused(control);
+  }
+});
+
+test("BL-27 AC2: a clicked save that never had focus, as in Safari, moves it only when the form folds away", async () => {
+  const shop = await openAccount("/account", {
+    profile: { ...customer, phone: "" },
+  });
+  enter("Số điện thoại", customer.phone);
+  const save = async () => {
+    act(() => document.activeElement.blur());
+    fireEvent.click(button("Lưu liên hệ"), { detail: 1 });
+    assert.ok(document.activeElement === document.body);
+    shop.signIn(customer);
+    await shop.settle("profile.update", customer);
+    assert.match(accountRegion().textContent, /Đã lưu/);
+  };
+  await save();
+  const summary = screen.getByText("Sửa thông tin liên hệ");
+  assertFocused(summary);
+  summary.closest("details").open = true;
+  await save();
+  assert.ok(summary.closest("details").open);
+  assertFocused(document.body);
+});
+
+test("BL-27 AC3: the bag button keeps focus and adds once", async () => {
+  const shop = store();
+  shop.answers["catalog.list"] = async () => [dress];
+  render(
+    shop.app(main(<AddToBagButton slug={dress.slug} name={dress.name} />)),
+  );
+  await finish(() => {});
+  await press(button("Thêm vào giỏ thuê"));
+  const added = button("Đã có trong giỏ");
+  assertFocused(added);
+  assert.ok(locked(added));
+  const saved = localStorage.getItem(selectionStorageKey);
+  await userEvent.setup().keyboard("{Enter} ");
+  await userEvent.setup().click(added);
+  assertFocused(added);
+  assert.equal(localStorage.getItem(selectionStorageKey), saved);
+  assert.deepEqual(JSON.parse(saved).bag, [dress.slug]);
+});
+
+test("BL-27 AC3: the first and last catalog page keep focus on their button", async (context) => {
+  let scrolls = 0;
+  window.Element.prototype.scrollIntoView = () => (scrolls += 1);
+  context.after(() => delete window.Element.prototype.scrollIntoView);
+  const { app, answers } = store({ path: "/products" });
+  answers["catalog.list"] = async () =>
+    Array.from({ length: 8 }, (_, index) => ({ ...set, slug: `o-${index}` }));
+  render(app(<Catalog />));
+  await finish(() => {});
+  for (const [name, page] of [
+    ["Sau", "Trang 2 / 2"],
+    ["Trước", "Trang 1 / 2"],
+  ]) {
+    const control = button(name);
+    await press(control);
+    assertFocused(control);
+    assert.ok(locked(control));
+    assert.ok(text().includes(page));
+    scrolls = 0;
+    await userEvent.setup().keyboard("{Enter} ");
+    await userEvent.setup().click(control);
+    assert.ok(text().includes(page));
+    assert.equal(scrolls, 0);
+    assertFocused(control);
+  }
+});
+
+/** The calendar in February 2099; the test answers each load. */
+async function openCalendar() {
+  const shop = store();
+  shop.answers["catalog.list"] = async () => [dress];
+  const chosen = [];
+  render(
+    shop.app(
+      main(
+        <AvailabilityCalendar
+          slug={dress.slug}
+          dates={{ pickupDate: "", returnDate: "" }}
+          onChange={(value) => chosen.push(value)}
+        />,
+      ),
+    ),
+  );
+  await finish(() => {});
+  const load = (soldOut = "") => {
+    const { month } = shop.of("availability.calendar").at(-1).input;
+    return shop.settle("availability.calendar", {
+      productSlug: dress.slug,
+      month,
+      checkedAt: "2099-01-01T00:00:00.000Z",
+      days: Array.from({ length: 28 }, (_, index) => {
+        const date = `${month}-${String(index + 1).padStart(2, "0")}`;
+        return { date, available: date === soldOut ? 0 : 1 };
+      }),
+    });
+  };
+  const region = screen.getByRole("region", { name: /Lịch/ });
+  const stops = () =>
+    region.querySelectorAll(".store-calendar-grid button:not(:disabled)")
+      .length;
+  await load();
+  return { ...shop, chosen, load, region, stops };
+}
+
+test("BL-27 AC3: going back to this month keeps focus on the button", async () => {
+  const { of, load } = await openCalendar();
+  await press(button("Tháng sau"));
+  assertFocused(button("Tháng sau"));
+  await load();
+  const previous = button("Tháng trước");
+  await press(previous);
+  await load();
+  assertFocused(previous);
+  assert.ok(locked(previous));
+  const loads = of("availability.calendar").length;
+  await userEvent.setup().keyboard("{Enter} ");
+  await userEvent.setup().click(previous);
+  assert.equal(of("availability.calendar").length, loads);
+  assertFocused(previous);
+});
+
+test("BL-27 AC4: retrying the calendar keeps focus in it, failed or not", async () => {
+  const { settle, load, region } = await openCalendar();
+  await press(button("Cập nhật lịch trống"));
+  await settle("availability.calendar", unavailable());
+  for (const answer of [
+    () => settle("availability.calendar", unavailable()),
+    () => load(),
+  ]) {
+    await press(button("Thử lại"));
+    assertFocused(region);
+    await answer();
+    assertFocused(region);
+  }
+  assert.ok(!screen.queryByRole("alert"));
+});
+
+test("BL-27 AC4: an automatic reload that removes the focused retry keeps focus in the calendar", async () => {
+  const { settle, reload, load, region } = await openCalendar();
+  await press(button("Cập nhật lịch trống"));
+  await settle("availability.calendar", unavailable());
+  act(() => button("Thử lại").focus());
+  await reload();
+  await load();
+  assert.ok(!screen.queryByRole("button", { name: "Thử lại" }));
+  assertFocused(region);
+});
+
+test("BL-27 AC4: coming back to the window keeps focus on the day while it reloads", async () => {
+  const { settle, reload, chosen, load, region, stops } = await openCalendar();
+  await press(button("Tháng sau"));
+  await load();
+  const all = stops();
+  const day = region.querySelectorAll(".store-calendar-grid button")[11];
+  const { date } = day.dataset;
+  act(() => day.focus());
+  await reload();
+  assertFocused(day);
+  assert.ok(locked(day));
+  assert.match(day.getAttribute("aria-label"), /Chưa kiểm tra/i);
+  assert.equal(stops(), 1);
+  await userEvent.setup().keyboard("{Enter} ");
+  fireEvent.click(day);
+  assert.equal(chosen.length, 0);
+  await load();
+  assertFocused(day);
+  assert.ok(!locked(day));
+  assert.equal(stops(), all);
+
+  await reload();
+  await load(date);
+  assertFocused(region);
+
+  const other = region.querySelectorAll(".store-calendar-grid button")[4];
+  act(() => other.focus());
+  await reload();
+  await settle("availability.calendar", unavailable());
+  assertFocused(region);
+});
+
+for (const result of [unavailable(), []])
+  test(`BL-27 AC5: refreshing orders keeps focus on the button when it ${Array.isArray(result) ? "works" : "fails"}`, async () => {
+    const { answers, of, settle } = await openAccount("/account/orders", {
+      profile: customer,
+    });
+    delete answers["orders.list"];
+    const refresh = button("Làm mới");
+    await press(refresh);
+    assertFocused(refresh);
+    assert.ok(locked(refresh));
+    await userEvent.setup().keyboard("{Enter}");
+    assert.equal(of("orders.list").length, 1);
+    await settle("orders.list", result);
+    assertFocused(refresh);
+    assert.ok(!locked(refresh));
+  });
+
+test("BL-27 AC5: refreshing orders after the session ended leads to the orders region", async () => {
+  const { answers, settle, signOut } = await openAccount("/account/orders", {
+    profile: customer,
+  });
+  delete answers["orders.list"];
+  await press(button("Làm mới"));
+  signOut();
+  await settle(
+    "orders.list",
+    new ApiError("UNAUTHENTICATED", "Please sign in to continue.", {}, 401),
+  );
+  assert.ok(document.activeElement !== document.body);
+  assert.match(document.activeElement.textContent, /Đăng nhập để xem/);
+});
+
+test("BL-27 AC5: a sent review leads to the review status of that order", async () => {
+  const shop = store({ profile: customer, path: "/account/orders" });
+  shop.answers["orders.list"] = async () =>
+    ["order-1", "order-2"].map((id) => ({ ...order, id, status: "completed" }));
+  render(shop.app(<RentalOrders />));
+  await finish(() => {});
+  const card = screen.getByRole("article", { name: /order-2/ });
+  const story = card.querySelector("textarea");
+  story.closest("details").open = true;
+  fireEvent.change(story, { target: { value: "Váy đẹp" } });
+  await press(within(card).getByRole("button", { name: "Gửi đánh giá" }));
+  await shop.settle("reviews.create", {
+    id: "review-1",
+    orderId: "order-2",
+    rating: 5,
+    story: "Váy đẹp",
+    moderation: "pending",
+  });
+  const status = within(card).getByRole("status");
+  assert.match(status.textContent, /Đánh giá của bạn/);
+  assertFocused(status);
+});
+
+for (const onButton of [true, false])
+  test(`BL-27 AC5: a quote that expires ${onButton ? "under the send button moves focus to that message" : "leaves focus elsewhere alone"}`, async (context) => {
+    const { settle } = await openRequest("page");
+    const expiresAt = new Date(Date.now() + 60_000).toISOString();
+    await press(checkButton());
+    await settle("availability.quote", { ...quote, expiresAt });
+    act(() => (onButton ? sendButton() : field("Ngày trả")).focus());
+    const now = Date.now();
+    context.mock.method(Date, "now", () => now + 120_000);
+    const message = await screen.findByText(
+      /Báo giá.*hết hạn/,
+      {},
+      { timeout: 3000 },
+    );
+    assertFocused(onButton ? message : field("Ngày trả"));
+  });
+
+/** A page with both floating notices on it, and focus still on the last button. */
+async function openNotices(more) {
+  const shop = store({ profile: { ...customer, phone: "" } });
+  shop.answers["catalog.list"] = async () => [dress];
+  render(
+    shop.app(
+      main(
+        <>
+          <SessionPanel />
+          <AddToBagButton slug={dress.slug} name={dress.name} />
+          {more}
+        </>,
+      ),
+    ),
+  );
+  await finish(() => {});
+  enter("Số điện thoại", customer.phone);
+  await press(button("Lưu liên hệ"));
+  shop.signIn(customer);
+  await shop.settle("profile.update", customer);
+  const add = button("Thêm vào giỏ thuê");
+  await press(add);
+  assertFocused(add);
+  return { ...shop, add };
+}
+const notices = ["Đóng thông báo thao tác", "Đóng thông báo"];
+for (const name of notices)
+  test(`BL-27 AC6: closing "${name}" by key returns focus, or goes to the content`, async () => {
+    const { add } = await openNotices();
+    const close = () => screen.queryByRole("button", { name });
+    await press(close());
+    assert.ok(!close());
+    assertFocused(add);
+  });
+
+test("BL-27 AC6: a closed notice leads to the content when the previous place is gone", async () => {
+  const { add } = await openNotices();
+  act(() => button(notices[1]).focus());
+  add.remove();
+  await userEvent.setup().keyboard("{Enter}");
+  assertFocused(document.getElementById("store-main"));
+});
+
+test("BL-27 AC6: tapping a notice away never focuses a text field", async () => {
+  await openNotices();
+  const phone = field("Số điện thoại");
+  phone.closest("details").open = true;
+  act(() => phone.focus());
+  await userEvent.setup().click(button(notices[1]));
+  assertFocused(document.getElementById("store-main"));
+  act(() => phone.focus());
+  // Safari keeps focus where it is when a button is tapped.
+  fireEvent.click(button(notices[0]), { detail: 1 });
+  assertFocused(phone);
+});
+
+for (const name of notices) {
+  for (const byKey of [true, false])
+    test(`BL-27 AC6: closing "${name}" by ${byKey ? "key scrolls to the previous place" : "click leaves the page where it is"}`, async () => {
+      const { add } = await openNotices();
+      // jsdom does not scroll, so this looks at what the browser is asked.
+      const asked = [];
+      const { focus } = window.HTMLElement.prototype;
+      // An assignment is ignored: user-event defines `focus` without a setter.
+      Object.defineProperty(add, "focus", {
+        value(options) {
+          asked.push(options?.preventScroll ?? false);
+          focus.call(add, options);
+        },
+      });
+      if (byKey) await press(button(name));
+      else await userEvent.setup().click(button(name));
+      assertFocused(add);
+      assert.deepEqual(asked, [!byKey]);
+    });
+
+  for (const through of ["another control", "an empty place"])
+    test(`BL-27 AC6: "${name}" forgets the previous place once the customer went on to ${through}`, async (context) => {
+      await openNotices();
+      context.mock.method(document, "hasFocus", () => true);
+      act(() => button(name).focus());
+      if (through === "another control") act(() => button("Đăng xuất").focus());
+      act(() => document.activeElement.blur());
+      await userEvent.setup().click(button(name));
+      assertFocused(document.getElementById("store-main"));
+    });
+
+  test(`BL-27 AC6: "${name}" remembers the previous place while the window is left`, async (context) => {
+    const { add } = await openNotices();
+    act(() => button(name).focus());
+    context.mock.method(document, "hasFocus", () => false);
+    act(() => document.activeElement.blur());
+    context.mock.restoreAll();
+    await press(button(name));
+    assertFocused(add);
+  });
+
+  test(`BL-27 AC7: a slow request does not take focus after closing "${name}"`, async () => {
+    const { settle } = await openNotices(<QuickBooking />);
+    fillDates();
+    await press(checkButton());
+    assertFocused(document.body);
+    await press(button(name));
+    const content = document.getElementById("store-main");
+    assertFocused(content);
+    await settle("availability.check", unavailable());
+    assertFocused(content);
+  });
+}
+
+test("BL-27 AC7: a slow check does not take focus from a catalogue retry", async () => {
+  const shop = store({ profile: customer });
+  shop.answers["catalog.list"] = async () => [dress];
+  render(
+    shop.app(
+      <>
+        <AccountNavigation />
+        {main(<RentalRequest slugs={[dress.slug]} />)}
+      </>,
+    ),
+  );
+  await finish(() => {});
+  delete shop.answers["catalog.list"];
+  await shop.reload();
+  await shop.settle("catalog.list", unavailable());
+  fillDates();
+  await press(checkButton());
+  assertFocused(document.body);
+  await press(button("Thử lại"));
+  const content = document.getElementById("store-main");
+  assertFocused(content);
+  await shop.settle("availability.quote", unavailable());
+  assertFocused(content);
+});
+
+test("BL-27 AC7: a slow save does not take focus from a check that started later", async () => {
+  for (const saveFirst of [true, false]) {
+    const { settle } = await openRequest("page");
+    const summary = screen.getByText("Sửa thông tin liên hệ");
+    summary.closest("details").open = true;
+    await press(button("Lưu liên hệ"));
+    await press(checkButton());
+    assert.ok(document.activeElement === document.body);
+    if (saveFirst) {
+      await settle("profile.update", customer);
+      assert.ok(document.activeElement === document.body);
+    }
+    await settle("availability.quote", quote);
+    assertFocused(checkButton());
+    if (!saveFirst) {
+      await settle("profile.update", customer);
+      assertFocused(checkButton());
+    }
+    cleanup();
+  }
+});
+
+test("BL-27 AC7: signing in leaves focus where the customer moved it", async () => {
+  const shop = await openAccount("/account");
+  const answer = await startSignIn(shop);
+  const elsewhere = screen.getByRole("link", { name: "Chỗ khác" });
+  act(() => elsewhere.focus());
+  await answer();
+  assertFocused(elsewhere);
+  await press(button("Đăng xuất"));
+  await finish(() => {});
+  assertFocused(accountRegion());
+});
+
+test("BL-27 AC7: removing an item while a request runs keeps focus in the bag", async () => {
+  localStorage.setItem(selectionStorageKey, stored);
+  const shop = store({ profile: customer });
+  shop.answers["catalog.list"] = async () => [dress, set, top];
+  render(shop.app(main(<RentalBag />)));
+  await finish(() => {});
+  fillDates();
+  await press(checkButton());
+  await press(button(`Xóa ${set.name} khỏi giỏ thuê`));
+  await finish(() => {});
+  const bag = document.getElementById("rental-bag");
+  assertFocused(bag);
+  await shop.settle("availability.quote", unavailable());
+  assertFocused(bag);
+});

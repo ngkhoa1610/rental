@@ -129,8 +129,11 @@ test("save and add stay in context, persist, and announce the action", async () 
   await user.click(
     await screen.findByRole("button", { name: t("Add to rental bag") }),
   );
-  assert.ok(
-    screen.getByRole("button", { name: t("In your rental bag") }).disabled,
+  assert.equal(
+    screen
+      .getByRole("button", { name: t("In your rental bag") })
+      .getAttribute("aria-disabled"),
+    "true",
   );
   assert.deepEqual(
     JSON.parse(localStorage.getItem("rental-store.selection.v1")).bag,
@@ -504,8 +507,11 @@ test("blocked storage preserves the action and clearly discloses its lifetime", 
   await user.click(
     await screen.findByRole("button", { name: t("Add to rental bag") }),
   );
-  assert.ok(
-    screen.getByRole("button", { name: t("In your rental bag") }).disabled,
+  assert.equal(
+    screen
+      .getByRole("button", { name: t("In your rental bag") })
+      .getAttribute("aria-disabled"),
+    "true",
   );
   assert.match(
     screen.getByRole("status").textContent,

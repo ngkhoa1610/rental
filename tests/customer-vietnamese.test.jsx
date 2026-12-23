@@ -11,10 +11,19 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
+import CartPage from "../src/app/(store)/cart/page.tsx";
+import WishlistPage from "../src/app/(store)/wishlist/page.tsx";
+import { SiteHeader } from "../src/components/layout/site-header.tsx";
 import { ApiProvider } from "../src/components/store/api-provider.tsx";
+import { Catalog } from "../src/components/store/catalog.tsx";
+import { CatalogDataProvider } from "../src/components/store/catalog-data.tsx";
 import { ContactOptions } from "../src/components/store/contact-options.tsx";
 import { ProductBooking } from "../src/components/store/product-booking.tsx";
 import { RentalOrders } from "../src/components/store/rental-orders.tsx";
+import { SelectionProvider } from "../src/components/store/selection-provider.tsx";
+import { translate } from "../src/lib/language.ts";
+import { selectionStorageKey } from "../src/lib/rental-selection.ts";
 import { monthDates } from "../src/lib/rental-calendar.ts";
 import { dress } from "./catalog-view-fixture.mjs";
 
@@ -47,7 +56,10 @@ const calendar = {
     days: monthDates(month).map((date) => ({ date, available: 1 })),
   }),
 };
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 test("a new order shows Elmee and a Vietnamese system note, and keeps typed notes", async () => {
   const typed = "Please call me.\n  Gọi sau 18h nhé";
@@ -190,4 +202,107 @@ test("an accessory has no size choice and is not called clothing", async () => {
   assert.doesNotMatch(page, /size|trang phục/i);
   assert.match(message, /^Nhờ shop tư vấn về phụ kiện Túi Mây\./);
   assert.doesNotMatch(message, /size|trang phục/i);
+});
+
+// BL-21: the catalogue holds clothing and accessories.
+const bag = { ...dress, name: "Túi Mây", category: "Accessories" };
+/** Everything the app says, seen or heard, including the open menu. */
+const said = () =>
+  [
+    document.body.textContent,
+    ...["aria-label", "placeholder", "alt"].flatMap((name) =>
+      [...document.querySelectorAll(`[${name}]`)].map((element) =>
+        element.getAttribute(name),
+      ),
+    ),
+  ].join("\n");
+
+for (const filled of [true, false])
+  for (const [path, page, expected] of [
+    [
+      "/cart",
+      <CartPage key="c" />,
+      filled
+        ? ["1 sản phẩm đã chọn", "Tóm tắt giỏ thuê"]
+        : [
+            "Giỏ đang chờ món bạn thích.",
+            "Giỏ thuê đang trống. Khám phá bộ sưu tập và chọn món bạn thích nhé.",
+          ],
+    ],
+    [
+      "/wishlist",
+      <WishlistPage key="w" />,
+      filled
+        ? ["1 sản phẩm yêu thích", "Sản phẩm đã lưu"]
+        : [
+            "Chạm biểu tượng trái tim để lưu sản phẩm yêu thích vào đây.",
+            "Lưu các sản phẩm yêu thích để dễ tìm lại khi cần.",
+          ],
+    ],
+    ["/products", <Catalog key="p" />, ["Tìm sản phẩm"]],
+    [
+      "/account/orders",
+      <RentalOrders key="o" />,
+      ["Chọn sản phẩm yêu thích rồi gửi yêu cầu từ giỏ thuê nhé."],
+    ],
+  ])
+    test(`${path} ${filled ? "with an accessory" : "without items"} never calls every item clothing`, async () => {
+      const user = userEvent.setup();
+      if (filled)
+        localStorage.setItem(
+          selectionStorageKey,
+          JSON.stringify({ version: 1, wishlist: [bag.slug], bag: [bag.slug] }),
+        );
+      render(
+        <PathnameContext.Provider value={path}>
+          <ApiProvider
+            runtime={runtime({
+              "catalog.list": () => [bag],
+              "orders.list": () => [],
+            })}
+          >
+            <CatalogDataProvider>
+              <SelectionProvider>
+                <SiteHeader />
+                <main>{page}</main>
+              </SelectionProvider>
+            </CatalogDataProvider>
+          </ApiProvider>
+        </PathnameContext.Provider>,
+      );
+      await waitFor(() => {
+        for (const phrase of expected) assert.ok(said().includes(phrase));
+      });
+      if (path === "/products") {
+        await user.type(screen.getByRole("searchbox"), "zzzz");
+        assert.match(said(), /Thử từ khóa khác .* để xem thêm sản phẩm\./);
+      }
+      if (path === "/cart" && filled) {
+        await user.click(screen.getByRole("button", { name: "Xóa giỏ" }));
+        assert.match(said(), /Xóa tất cả sản phẩm trong giỏ\?/);
+        await user.click(screen.getByRole("button", { name: "Giữ lại" }));
+      }
+      const shown = said();
+      await user.click(screen.getByRole("button", { name: "Mở menu" }));
+      assert.match(said(), /Tìm sản phẩm cho kế hoạch tiếp theo\./);
+      assert.doesNotMatch(
+        [shown, said()].join("\n").replaceAll(bag.collection, ""),
+        /trang phục/i,
+      );
+    });
+
+test("the remaining phrases for every item name products", () => {
+  assert.equal(
+    translate("Loading your saved looks…"),
+    "Đang tải sản phẩm đã lưu…",
+  );
+  assert.equal(translate("{count} selected looks"), "{count} sản phẩm đã chọn");
+  assert.equal(translate("{count} saved looks"), "{count} sản phẩm yêu thích");
+  assert.match(
+    readFileSync(
+      new URL("../src/app/(store)/page.tsx", import.meta.url),
+      "utf8",
+    ),
+    /description:\s*"Khám phá trang phục và phụ kiện, xem lịch trống và gửi yêu cầu thuê để Elmee xác nhận\."/,
+  );
 });

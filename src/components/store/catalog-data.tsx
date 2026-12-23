@@ -11,6 +11,7 @@ import { usePathname } from "next/navigation";
 import type { Product } from "@/lib/catalog";
 import { errorText } from "@/lib/language";
 import { useRentalApi } from "./api-provider";
+import { useFocusHandoff } from "./focus";
 import { useLanguage } from "./language-provider";
 import { Button } from "@/components/ui/button";
 const CatalogData = createContext<{
@@ -58,21 +59,16 @@ export function RetryButton({
 }) {
   const { t } = useLanguage();
   const { retry } = useCatalogData();
-  // An automatic reload can also remove the button. Must keep its identity:
-  // React runs the cleanup whenever the ref changes.
-  const ref = useCallback(
-    (button: HTMLButtonElement) => () => {
-      if (document.activeElement === button)
-        document.getElementById(focusId)?.focus();
-    },
-    [focusId],
-  );
+  const { claimFocus } = useRentalApi();
+  // An automatic reload can also remove the button.
+  const ref = useFocusHandoff(focusId);
   return (
     <Button
       ref={ref}
       className={className}
       onClick={() => {
         retry();
+        claimFocus();
         // Safari does not focus a clicked button.
         document.getElementById(focusId)?.focus();
       }}

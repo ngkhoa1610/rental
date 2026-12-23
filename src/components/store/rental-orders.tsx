@@ -2,23 +2,23 @@
 import { ReviewForm } from "./review-form";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/catalog";
 import { ApiError, type RentalOrder } from "@/lib/api/contracts";
 import { errorText } from "@/lib/language";
 import { isSystemNote, orderStatusLabels } from "@/lib/order-workflow";
 import { useRentalApi } from "./api-provider";
-import { AccountStatus } from "./session-panel";
+import { LockableButton, useFocusHandoff } from "./focus";
+import { AccountStatus, ordersRegionId } from "./session-panel";
 import { Flower2 } from "lucide-react";
 import { T, useLanguage } from "./language-provider";
 
 export function RentalOrders() {
   const { session, known, visit } = useRentalApi();
-  const id = useId();
   return (
-    <div id={id} tabIndex={-1} className="store-api-form">
-      <AccountStatus focusId={id} />
+    <div id={ordersRegionId} tabIndex={-1} className="store-api-form">
+      <AccountStatus focusId={ordersRegionId} />
       {session.profile ? (
         <OrderList key={visit} />
       ) : (
@@ -44,6 +44,8 @@ function OrderList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  // The list goes away when the session turns out to have ended.
+  const refreshRef = useFocusHandoff(ordersRegionId);
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -94,9 +96,10 @@ function OrderList() {
         <h2>
           <T>{"Your requests"}</T>
         </h2>
-        <Button
+        <LockableButton
+          ref={refreshRef}
           variant="outline"
-          disabled={loading}
+          locked={loading}
           onClick={() => {
             setLoading(true);
             setError("");
@@ -104,7 +107,7 @@ function OrderList() {
           }}
         >
           <T>{"Refresh orders"}</T>
-        </Button>
+        </LockableButton>
       </div>
       {loading && (
         <p role="status">

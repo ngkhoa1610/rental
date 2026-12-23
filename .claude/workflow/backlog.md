@@ -4,7 +4,7 @@ Nguồn trạng thái chung của năm agent. Business Analyst sở hữu file n
 
 Trạng thái: `ready` (làm được ngay), `needs-owner` (chờ thông tin từ chủ shop), `in-progress`, `awaiting-approval` (đã gửi summary), `done`.
 
-Lần đối chiếu source gần nhất: 23/12/2026, commit `c6937df`.
+Lần đối chiếu source gần nhất: 23/12/2026, commit `e9d60ba`.
 
 ## 1. Tiêu chí "app hoàn thiện"
 
@@ -45,20 +45,21 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-17 | Khách vãng lai dùng chung một hạn mức yêu cầu | `security.ts:130-138`: khi `TRUST_PROXY_IP` không phải `true` (mặc định), mọi khách chưa đăng nhập có chung định danh `anonymous`. Cả cửa hàng cộng lại chỉ được 20 báo giá mỗi phút và 120 lần cho mỗi thao tác đọc. Bật biến này chỉ an toàn khi proxy đáng tin ghi đè `x-forwarded-for`, nên phụ thuộc nơi chạy ở BL-11 | `needs-owner` |
 | BL-18 | Test quyền cho từng thao tác Admin | Bỏ kiểm tra quyền trong `requirePermission` thì chỉ một test integration đỏ (ảnh Cloudinary), 14 test vẫn đạt. `rental-service.test.ts:372` chỉ thử thu hồi nhân viên; `auth-boundary.test.ts:47` chỉ thử hàm. Chưa có test nhân viên thiếu quyền gọi từng thao tác `admin.*`, nên gán sai quyền cho một thao tác có thể lọt. Làm trong BL-30 (AC7) | `done` (PR 11, trong BL-30) |
 | BL-20 | Admin xây lại, giai đoạn 1: đúng tồn và dễ chẩn đoán | Trên `ad0b32c`: `stock.ts:63` chỉ giữ tồn tới ngày trả đã hẹn nên đồ trả muộn vẫn báo trống; `order-workflow.ts:14` không có bước giặt/kiểm; `admin-orders.tsx:44` bỏ sót đơn đã xác nhận quá ngày lấy; `admin-availability.tsx:360` bắt đổi ngày đầu của khóa đã chạy; `admin-service.ts:113` tính cả đơn và khóa đã qua khi giảm số lượng; `mappers.ts:34` làm hỏng cả danh sách vì một sản phẩm; `handler.ts:166` không ghi log ở production | `done` |
-| BL-21 | Lời gọi "trang phục" cho phụ kiện ngoài trang chi tiết | Phụ kiện nằm chung `/products` nhưng `vi.json` vẫn gọi mọi món là trang phục: giỏ thuê (`Your selection`), yêu thích (`{count} saved looks`), trạng thái trống (`catalog.tsx:592`), mô tả trang. BL-05 đã dùng "sản phẩm" cho nhãn chung, nên phần còn lại dùng cùng từ. Gồm cả menu điện thoại (`site-header.tsx:181`) | `ready` |
+| BL-21 | Lời gọi "trang phục" cho phụ kiện ngoài trang chi tiết | Phụ kiện nằm chung `/products` nhưng menu điện thoại, giỏ thuê, yêu thích, ô tìm và phiếu thuê trống vẫn gọi mọi món là trang phục. Đã đọc từng câu trên trình duyệt với `e9d60ba`. Danh sách ở mục BL-27 và BL-21 | `awaiting-approval` |
 | BL-22 | Gửi đơn khi nhiều khách gửi cùng lúc | Đã tái hiện trên `bb42292` với PostgreSQL 16 tạm. 8 khách gửi cùng lúc cho 8 sản phẩm khác nhau: 14 trong 160 yêu cầu trả 503, 61 trả 409. Từ 4 khách cùng một sản phẩm: một phần tư trả 409 dù còn đồ. Nguyên nhân ở `transaction.ts:17-21`. Chi tiết ở mục BL-22 | `done` |
 | BL-23 | Cuộn trang theo chế độ giảm chuyển động | `catalog.tsx:218,242` luôn cuộn mượt khi đổi bộ lọc hoặc đổi trang danh mục; `section-button.tsx:18` đã theo `prefers-reduced-motion`. Hiệu ứng mở form chọn ngày trên điện thoại (`.store-quick-bar-shell.is-open`, `products.css:1307`) cũng chưa theo. Làm trong BL-24 | `done` (PR 16) |
 | BL-24 | Giỏ thuê và yêu thích khi danh sách tải lỗi | Lần tải danh sách đầu tiên lỗi thì `/cart` (`rental-bag.tsx:36`) và `/wishlist` (`saved-looks.tsx:17`) ghi "Đang tải trang phục đã lưu…" mãi, dù đầu trang đã báo lỗi | `done` (PR 16) |
 | BL-25 | Tiêu điểm sau "Thử lại" ở trang lỗi và trang 404 | Thông báo tải lỗi hiện ở mọi trang nhưng nút đưa tiêu điểm về `store-main`, chỉ có trong `(store)/layout.tsx`. Ở `src/app/not-found.tsx` và `src/app/error.tsx` tiêu điểm rơi về `body`. Làm trong BL-24 | `done` (PR 16) |
 | BL-26 | Tiêu điểm bàn phím sau khi gửi đơn lỗi | QA BL-22: ở `/cart`, gửi bằng Enter rồi lỗi thì nút bị khóa lúc đang gửi (`rental-request.tsx`), tiêu điểm rơi về `body`, phải nhấn Tab 48 lần mới về lại nút. Làm trong BL-24 | `done` (PR 16) |
-| BL-27 | Tiêu điểm khi nút vừa bấm biến mất ở tài khoản và lịch | Đọc source `c54c9cd`; trên `51eea95` mới tái hiện đăng xuất (tiêu điểm về `body`): đăng nhập, đăng xuất hoặc "Tải lại tài khoản" thành công thì khối chứa nút bị gỡ (`session-panel.tsx:23-49`); "Thử lại" ở lịch từng mẫu cũng mất ngay khi bấm (`availability-calendar.tsx:247-258`); gửi đánh giá xong thì form bị thay (`review-form.tsx:21`). Không chỗ nào chuyển tiêu điểm. QA BL-24 đã thấy ở đăng nhập, đăng ký, đăng xuất và cả khi lưu liên hệ thành công. Còn thêm: hai yêu cầu chạy cùng lúc trong `/cart` có thể kéo tiêu điểm về form cũ (`api-provider.tsx:64`); bấm gửi trong giây báo giá vừa hết hạn; test ẩn danh sách món trong `focus-recovery.test.jsx` cần gửi thật thay cho kiểm tra luôn đúng. Để sau BL-28 vì cùng sửa `api-provider.tsx`, `session-panel.tsx` | `ready` |
+| BL-27 | Tiêu điểm khi nút vừa bấm biến mất ở tài khoản và lịch | Tái hiện bằng bàn phím trên bản build của `e9d60ba`: 15 thao tác làm tiêu điểm rơi về `body`, một trường hợp bị kéo về form cũ. Gồm câu xác nhận sai khi gửi lại đơn đã bị từ chối hoặc đã hủy. Chi tiết ở mục BL-27 và BL-21 | `awaiting-approval` |
 | BL-28 | Giỏ mất địa chỉ khi danh sách sản phẩm vừa thay đổi | Đã tái hiện trên `51eea95` bằng provider thật: quay lại cửa sổ khi shop vừa thêm hoặc ẩn một sản phẩm bất kỳ thì địa chỉ, báo giá và mã đơn vừa hiện đều mất (`selection-provider.tsx:38-41`, `saved-region.tsx:29`). Chi tiết ở mục BL-28 | `done` (PR 18) |
 | BL-29 | Tài khoản và đơn thuê báo sai khi chưa biết dữ liệu | Đã tái hiện trên `51eea95`: tải lại phiên lỗi 503 thì `/account/orders` trống hẳn, không báo lỗi, không có nút thử lại; `/account` và `/cart` hiện form đăng nhập (`api-provider.tsx:127-132`, `rental-orders.tsx:17`). Tìm đơn không khớp thì ghi "Chưa có phiếu thuê". Làm trong BL-28 | `done` (PR 18) |
 | BL-50 | Địa chỉ và mã đơn của khách trước còn hiện cho khách sau | Đã tái hiện trên `51eea95`: ở `/cart`, khách A gửi đơn có địa chỉ giao rồi đăng xuất, khách B đăng nhập cùng trang thì vẫn thấy địa chỉ và mã đơn của A. `rental-request.tsx:33-35,278` không gắn dữ liệu với tài khoản; ghi chú ở `api-provider.tsx:111` cũng vậy. Làm trong BL-28 | `done` (PR 18) |
 | BL-51 | Mất phản hồi khi gửi, kiểm tra lịch lại rồi gửi thành hai đơn | QA BL-28, có cả trên `51eea95`: server đã nhận đơn nhưng phản hồi bị mất. Khách kiểm tra lịch lại thì có báo giá mới, khóa chống gửi trùng mới, và gửi tạo đơn chờ duyệt thứ hai. Rời `/cart` rồi quay lại cũng vậy vì khóa chỉ nằm trong form (`useRequestKey` ở `api-actions.ts`, `rental-request.tsx`). Gửi lại ngay bằng báo giá cũ thì không bị. Đã tái hiện trên `30da4fe`, chi tiết ở mục BL-51 | `done` (PR 20) |
 | BL-52 | Phản hồi đăng xuất đến muộn, tìm đơn bằng khoảng trắng | Đã tái hiện trên `30da4fe`: form đăng nhập gửi được khi đăng xuất chưa có kết quả; 204 về muộn mang `Set-Cookie` xóa đúng tên cookie của phiên mới (`src/server/http/handler.ts`, nhánh `session.logout`); 401 về muộn lúc tải phiên lỗi thì hiện "Đã đăng xuất". Không lộ dữ liệu. Tìm bằng ba khoảng trắng hoặc mã có khoảng trắng hai đầu thì ẩn hết đơn (`rental-orders.tsx`). Phần trong một tab làm trong BL-51; phần cookie ở server tách sang BL-54 | `done` (PR 20, trong BL-51) |
-| BL-53 | Nhớ lần gửi chưa rõ kết quả sau khi tải lại trang | BL-51 chỉ nhớ trong bộ nhớ của trang (`src/lib/customer-account.ts`). Mất phản hồi, tải lại trang rồi gửi vẫn thành hai đơn. Đã tái hiện trên trình duyệt với `c6937df`, cả khi đóng trang và ở tab thứ hai. Gồm cả câu "chờ duyệt" sai khi gửi lại y nguyên mà shop đã duyệt. Chi tiết ở mục BL-53 | `awaiting-approval` |
+| BL-53 | Nhớ lần gửi chưa rõ kết quả sau khi tải lại trang | BL-51 chỉ nhớ trong bộ nhớ của trang (`src/lib/customer-account.ts`). Mất phản hồi, tải lại trang rồi gửi vẫn thành hai đơn. Đã tái hiện trên trình duyệt với `c6937df`, cả khi đóng trang và ở tab thứ hai. Gồm cả câu "chờ duyệt" sai khi gửi lại y nguyên mà shop đã duyệt. Chi tiết ở mục BL-53 | `done` (PR 21) |
 | BL-54 | Đăng xuất và đăng nhập ở hai tab | `src/server/http/handler.ts`, nhánh `session.logout`, luôn gửi `Set-Cookie` xóa cookie theo tên chung. Đăng xuất chậm ở tab một, đăng nhập ở tab hai thì phiên mới có thể mất cookie; phải đăng nhập lại, không lộ dữ liệu. Server không biết trình duyệt đã có cookie mới chưa, nên phải đổi cách đặt tên hoặc cách xóa cookie. Đây là thay đổi xác thực, `AGENTS.md` yêu cầu duyệt phạm vi riêng | `needs-owner` |
+| BL-55 | Tiêu điểm khi nội dung tự đổi, và khi đóng thông báo ở Admin | Đọc source `e9d60ba`, chưa tái hiện: `/cart` tải lại danh sách làm báo giá cũ hết hiệu lực thì cả khối chứa nút gửi bị gỡ (`rental-request.tsx`, `quote && !submitted`); Admin dùng chung `action-notice.tsx` nên nút đóng thông báo cũng biến mất cùng tiêu điểm (`admin-provider.tsx:192`) | `ready` |
 | BL-30 | Admin xây lại, giai đoạn 2: khung quản trị mới | Trên `037a50c`: `admin-read-service.ts` (`admin.orders.list`, `admin.customers.list`, `admin.reviews.list`) trả toàn bộ dòng, Tổng quan tải hết đơn chỉ để đếm; `admin-shell.tsx` chỉ kiểm phiên và quyền ở trình duyệt; `app/layout.tsx` bọc cả `/admin` bằng provider của khu khách; `policy.ts` vẫn trả quyền cũ `payments:write` nên `response-validation.ts` từ chối phản hồi; `tests/translations.test.mjs:85` miễn trừ Admin | `done` (PR 11) |
 | BL-31 | Admin xây lại, giai đoạn 3: đơn, tổng quan, giao diện | Trên `33e9fad`: `admin-orders.tsx:578` đổi trạng thái bằng ô chọn rồi mới lưu; `admin-orders.tsx:237-250` không hiện người xử lý dù `AuditEvent.actorId` có sẵn; `admin-overview.tsx` cho sáu hàng việc cùng độ nổi, hàng trống vẫn chiếm một khung; `admin-shell.tsx` dùng menu chữ xuống dòng trên điện thoại | `done` (PR 13) |
 | BL-32 | Mã nội bộ nhân viên trong phản hồi đơn cho khách | `mappers.ts:161` đưa `actorId` vào mọi mục lịch sử, `mapCustomerOrder` và `orders.create` (`order-service.ts:165`) trả nguyên trường này cho khách; `response-validation.ts:121` bắt buộc có. Đây là mã, không phải tên hay liên hệ, và giao diện khách không hiện. Cần đổi contract khu khách nên không làm trong BL-31 | `ready` |
@@ -69,7 +70,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 
 Ngày 22/12/2026 chủ shop yêu cầu không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại, rồi nói "Bắt đầu" cho giai đoạn 1 (BL-20). Ngày 23/12/2026 chủ shop nói "làm đợt 2 đi nhé", nên giới hạn này được gỡ cho toàn bộ phạm vi giai đoạn 2 (BL-30), gồm bỏ miễn trừ `isFrozenAdmin` trong `tests/translations.test.mjs`. Cùng ngày, chủ shop duyệt merge giai đoạn 2 và cho làm giai đoạn 3 kèm thiết kế lại giao diện các trang quản trị (BL-31). Các giai đoạn sau chỉ làm khi chủ shop cho bắt đầu: 4 (sản phẩm, lịch kho), 5 (khách, feedback, nhân viên, tài khoản, mật khẩu), 6 (vận hành).
 
-Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15), PR 8 (BL-03), PR 9 (BL-20). PR 10 (BL-05), PR 11 (BL-30, gồm BL-13 và BL-18) và PR 12 (BL-16), PR 13 (BL-31), PR 14 (BL-22), PR 15 (BL-40), PR 16 (BL-24, gồm BL-23, BL-25, BL-26), PR 17 (BL-33, BL-34), PR 18 (BL-28, gồm BL-29, BL-50), PR 19 (script tạo tài khoản mẫu, làm ở luồng khác) và PR 20 (BL-51, BL-52) vào `main` ngày 23/12/2026. Chủ shop đã áp dụng migration của BL-20 vào DB lúc 18:01 UTC ngày 22/12/2026 (01:01 ngày 23/12 giờ Việt Nam).
+Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15), PR 8 (BL-03), PR 9 (BL-20). PR 10 (BL-05), PR 11 (BL-30, gồm BL-13 và BL-18) và PR 12 (BL-16), PR 13 (BL-31), PR 14 (BL-22), PR 15 (BL-40), PR 16 (BL-24, gồm BL-23, BL-25, BL-26), PR 17 (BL-33, BL-34), PR 18 (BL-28, gồm BL-29, BL-50), PR 19 (script tạo tài khoản mẫu, làm ở luồng khác), PR 20 (BL-51, BL-52) và PR 21 (BL-53) vào `main` ngày 23/12/2026. Chủ shop đã áp dụng migration của BL-20 vào DB lúc 18:01 UTC ngày 22/12/2026 (01:01 ngày 23/12 giờ Việt Nam).
 
 Mã BL-19 được bỏ trống có chủ ý để tránh trùng mã giữa hai luồng làm song song. Vì lý do đó, luồng Admin dùng mã từ BL-30 trở lên. Luồng khu khách dùng BL-50 đến BL-59 cho hạng mục mới.
 
@@ -451,6 +452,80 @@ Lưu ý khi làm:
 - Đơn trả lại ở AC8 phải qua `mapCustomerOrder`; `mapOrder` để lộ `cleaning`. Hàm trong `serializable` có thể chạy nhiều lần, nên không dùng biến bên ngoài để đoán đây là lần gửi lại.
 
 Giới hạn: tab khác còn nhớ một mã đã được trả lời thì có thể báo đơn trước thêm một lần. Sau khi tải lại, app không biết mã đã lưu của ai: khách khác gửi xong thì mã cũ bị bỏ, và khách trước quay lại có thể gửi thành hai đơn. Đăng xuất rồi đăng nhập lại, đổi thiết bị, xóa dữ liệu trình duyệt, chặn lưu trữ hoặc quá 7 ngày cũng vậy. Trang mở từ trước khi có bản này chỉ nhớ trong bộ nhớ.
+
+Câu hỏi cho chủ shop: không có câu nào chặn hạng mục này.
+
+### BL-27 và BL-21: tiêu chí nghiệm thu
+
+Quy tắc và UAT: `docs/feature.md`, mục "Tiêu điểm khi nút vừa dùng biến mất", "Chữ tiếng Việt trong khu khách" (bước 6) và "Gửi yêu cầu bị mất phản hồi và đăng xuất chậm" (bước 14).
+
+Phạm vi: `/account`, `/account/orders`, `/cart`, `/wishlist`, `/products`, `/products/[slug]`, ngăn đặt thuê, menu điện thoại. Chỉ `src/components/store`, `site-header.tsx`, trang của các tuyến này và trang chủ (mô tả), `vi.json`, test. Contract, service, bảng, cookie không đổi. Không sửa `src/server`, `src/components/admin`, `src/app/admin`. `api-actions.ts`, `action-notice.tsx`, `ui/button.tsx` dùng chung với Admin: sửa thì hành vi Admin phải y nguyên.
+
+Đối chiếu trên `e9d60ba`, bản build thật, Chromium, PostgreSQL 16 tạm, chỉ bàn phím. Tiêu điểm rơi về `body`:
+
+| Thao tác                                                                                | Nơi                                                                                                               |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Đăng nhập, đăng ký, đăng xuất thành công                                                | `/account`, `/cart`; đăng nhập, đăng xuất cả ở `/account/orders`. Trong ngăn đặt thuê thì tiêu điểm về khung ngăn |
+| Đăng nhập được nhưng tải phiên lỗi 503                                                  | `/account`                                                                                                        |
+| Lưu liên hệ lần đầu (form thu lại)                                                      | `/account`, `/cart`                                                                                               |
+| "Làm mới" đơn; gửi đánh giá thành công                                                  | `/account/orders`                                                                                                 |
+| Báo giá hết hạn khi tiêu điểm ở nút gửi                                                 | `/cart`                                                                                                           |
+| Lịch: về tháng này; "Thử lại" (lỗi tiếp hoặc được); quay lại cửa sổ khi đang ở một ngày | `/products/[slug]`                                                                                                |
+| "Thêm vào giỏ thuê"                                                                     | `/products/[slug]`                                                                                                |
+| "Sau" tới trang cuối, "Trước" về trang đầu                                              | `/products`                                                                                                       |
+| Đóng thông báo nổi                                                                      | mọi trang khách                                                                                                   |
+
+Sai cách khác: ở `/cart`, lưu liên hệ chậm rồi bấm "Kiểm tra lịch thuê" thì tiêu điểm bị kéo về nút "Lưu liên hệ" khi lưu xong.
+
+Đã đúng, không sửa: đăng nhập sai, lưu liên hệ lại, lưu hoặc đăng xuất lỗi 503, phiên hết hạn khi lưu, "Tải lại tài khoản", chuyển giữa đăng nhập và đăng ký, xóa tìm kiếm, đánh giá lỗi, chọn ngày, "Cập nhật lịch trống", đóng ảnh lớn (thư viện chỉ có một ảnh, không có nút chuyển), gỡ bộ lọc, xóa từng món, món cuối và cả giỏ, bỏ yêu thích, tra lịch nhanh.
+
+- **AC1. Tài khoản.** Đăng nhập, đăng ký, đăng xuất thành công, bằng nút hoặc Enter trong ô, ở bốn nơi trên: tiêu điểm tới vùng "Thông tin tài khoản". Đăng nhập được mà chưa tải được phiên: tới vùng đang có lỗi và "Tải lại tài khoản", kể cả ở `/account/orders`.
+- **AC2. Lưu liên hệ.** Form thu lại sau khi lưu: tiêu điểm tới dòng "Sửa thông tin liên hệ". Form còn mở: tiêu điểm ở nút hoặc ô vừa dùng như hiện nay.
+- **AC3. Nút hết dùng được.** "Đã có trong giỏ thuê", "Trước", "Sau", "Tháng trước", "Tháng sau": tiêu điểm ở lại nút, nút có `aria-disabled` hoặc cách tương đương, nhìn vẫn như bị khóa. Enter, Space hoặc bấm chuột lần nữa không đổi trang, tháng, giỏ và không cuộn.
+- **AC4. Lịch.** "Thử lại": tiêu điểm ở vùng lịch, dù lần tải lỗi hay được. Quay lại cửa sổ: tiêu điểm giữ ở ngày đang đứng; sau khi tải mà ngày đó hết đồ hoặc lịch lỗi thì tới vùng lịch. Trong lúc tải, bấm vào ngày không đổi ngày đã chọn và trạng thái vẫn là "chưa kiểm tra". Số điểm dừng Tab của lưới ngày không tăng.
+- **AC5. Đơn thuê.** "Làm mới" xong, lỗi hay được: tiêu điểm ở nút này. Đánh giá gửi xong: ở dòng trạng thái đánh giá của đúng đơn. Báo giá hết hạn khi tiêu điểm ở nút gửi: ở câu báo hết hạn.
+- **AC6. Thông báo nổi.** Đóng bằng bàn phím: tiêu điểm về phần tử đứng trước khi vào thông báo nếu còn dùng được, nếu không thì `store-main`. Thông báo tự hiện không lấy tiêu điểm.
+- **AC7. Không giành.** Khách đã sang chỗ khác khi đang chờ thì tiêu điểm ở nguyên đó. Có yêu cầu mới hơn đang chạy hoặc đã xong thì yêu cầu cũ không đổi tiêu điểm, cả khi `document.activeElement` là `body` vì nút mới đang khóa.
+- **AC8. Chữ.** Các câu ở bảng dưới đổi đúng như ghi. Trên menu điện thoại, `/cart`, `/wishlist`, `/products` và phiếu thuê trống, chữ do ứng dụng viết không gọi chung các món là trang phục.
+- **AC9. Gửi lại đơn đã đóng.** Gửi lại y nguyên khi đơn đầu đã `rejected` hoặc `cancelled`: `role="status"` có tiêu đề "Yêu cầu này đã bị từ chối." hoặc "Yêu cầu này đã hủy.", mã đơn, nhãn trạng thái, ngày và câu "Muốn thuê, hãy kiểm tra lịch thuê rồi gửi yêu cầu mới."; không có dấu tích xanh, không có "Đã nhận yêu cầu của bạn.". Tiêu điểm tới vùng này. Sau đó kiểm tra lịch rồi gửi thì có đơn mới. Các trạng thái khác hiện như cũ. Chỉ sửa `booking-confirmation.tsx` và `vi.json`.
+- **AC10. Test và cổng.** Test giao diện với provider thật cho AC1 đến AC9; test của AC1 đến AC9 đỏ trên `e9d60ba`, trừ phần chỉ giữ hành vi cũ. Test "hides its list of looks until the names are known" trong `focus-recovery.test.jsx` gửi thật một lần kiểm tra lịch thay cho câu kiểm tra luôn đúng `of("availability.quote").length === 0`. `format:check`, `lint`, `npm test`, `test:server`, `build`, `test:smoke` và `check-translations.mjs` đạt. UAT ở 390 và 1440 px, không tràn ngang, giảm chuyển động giữ nguyên; đóng thông báo và form ở Admin không đổi.
+
+Câu phải đổi. Giữ nguyên khóa tiếng Anh, chỉ đổi giá trị trong `vi.json`, trừ hai dòng cuối viết thẳng trong trang:
+
+| Khóa hoặc nơi                                                                               | Câu mới                                                                                   |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `Find your next look.` (mô tả ẩn của menu điện thoại)                                       | Tìm sản phẩm cho kế hoạch tiếp theo.                                                      |
+| `Review the looks you are considering. No item is reserved.`                                | Kiểm tra sản phẩm, chọn ngày và gửi yêu cầu. Sản phẩm chỉ được giữ khi cửa hàng xác nhận. |
+| `{count} selected look`, `{count} selected looks`                                           | {count} sản phẩm đã chọn                                                                  |
+| `Your selection` (đầu cột tạm tính; ngay dưới đã có "Sản phẩm đã chọn")                     | Tóm tắt giỏ thuê                                                                          |
+| `Clear your rental bag?`                                                                    | Xóa tất cả sản phẩm trong giỏ?                                                            |
+| `A little room for your next look.`                                                         | Giỏ đang chờ món bạn thích.                                                               |
+| `Your rental bag is empty. Explore the collection and save a piece you would like to wear.` | Giỏ thuê đang trống. Khám phá bộ sưu tập và chọn món bạn thích nhé.                       |
+| `Loading your saved looks…`                                                                 | Đang tải sản phẩm đã lưu…                                                                 |
+| `Saved looks` (nhãn vùng yêu thích)                                                         | Sản phẩm đã lưu                                                                           |
+| `{count} saved look`, `{count} saved looks`                                                 | {count} sản phẩm yêu thích                                                                |
+| `Tap the heart on a look to collect your favourites here.`                                  | Chạm biểu tượng trái tim để lưu sản phẩm yêu thích vào đây.                               |
+| `Search looks` (nhãn ô tìm)                                                                 | Tìm sản phẩm                                                                              |
+| `Try another word or remove an applied filter above to explore the collection.`             | Thử từ khóa khác hoặc bỏ bớt bộ lọc để xem thêm sản phẩm.                                 |
+| `Choose your looks and send a request from your rental bag.`                                | Chọn sản phẩm yêu thích rồi gửi yêu cầu từ giỏ thuê nhé.                                  |
+| Mô tả `/wishlist`                                                                           | Lưu các sản phẩm yêu thích để dễ tìm lại khi cần.                                         |
+| `metadata.description` của trang chủ                                                        | Khám phá trang phục và phụ kiện, xem lịch trống và gửi yêu cầu thuê để Elmee xác nhận.    |
+
+Giữ nguyên:
+
+- Chỉ nói về quần áo: `Featured outfits`, "Bộ trang phục Luna" và "Chọn mẫu trang phục" ở băng ảnh trang chủ (ba mẫu quần áo); "Danh mục trang phục nổi bật" ở trang chủ; phần số đo và câu hỏi size ở trang chi tiết (phụ kiện đã có câu riêng).
+- Đã nêu cả hai hoặc là câu của thương hiệu: tiêu đề và mô tả gốc "trang phục và phụ kiện", tiêu đề tab trang chủ, "Tủ đồ Elmee", "Một bộ đồ đẹp. Một kế hoạch mới.".
+- Từ dùng được cho cả hai: "mẫu", "món", "đồ".
+- Dữ liệu shop: tên bộ sưu tập như "Trang phục dự tiệc". Khóa dịch không còn nơi dùng, khu Admin và `/layout-preview` cũng để nguyên.
+
+Lưu ý khi làm:
+
+- Sau đăng nhập và đăng xuất, `SessionPanel` ở `/account/orders` trả `null` khi `known` là `false`, rồi dựng lại phần tử mới. Phần tử lấy trước lúc gửi đã rời trang; phải tìm lại nơi đến sau khi phiên đã rõ. Nếu phiên không tải được, nơi đến là khung đơn thuê chứa `AccountStatus`.
+- `AuthSignIn` bị gỡ khi thành công nên hiệu ứng khôi phục trong `useApiAction` của nó không chạy tới. Nơi giữ việc chuyển tiêu điểm phải còn trên trang.
+- `useApiAction` có một bản cho mỗi form, nên AC7 cần biết yêu cầu nào mới nhất trên toàn trang khách. Đặt phần này ở `api-provider.tsx`, không ở `api-actions.ts`.
+- Đổi `disabled` sang `aria-disabled` thì nút vẫn nhận bấm: phải chặn trong hàm xử lý, và CSS theo `:disabled` (`shell.css`, `store.css`, `booking.css`, `.ui-button`) không còn áp dụng. Không sửa CSS làm đổi nút Admin.
+- Trong ngăn đặt thuê, Radix tự đưa tiêu điểm về khung ngăn khi phần tử biến mất; chuyển tiêu điểm sau bước đó.
+- `account-data.test.jsx:251` cấm chữ "Đang tải trang phục"; đổi cùng câu mới, nếu không câu kiểm tra luôn đúng.
 
 Câu hỏi cho chủ shop: không có câu nào chặn hạng mục này.
 

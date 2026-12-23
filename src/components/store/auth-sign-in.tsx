@@ -14,10 +14,17 @@ function credentialError(status: number, registering: boolean): string {
 }
 
 /** Refresh this workspace in place so an interrupted rental request stays intact. */
-export function AuthSignIn({ onSignedIn }: { onSignedIn: () => void }) {
+export function AuthSignIn({
+  onSignedIn,
+  landing,
+}: {
+  onSignedIn: () => void;
+  /** Where focus goes after signing in, which removes this form. */
+  landing: () => HTMLElement | null;
+}) {
   const [registering, setRegistering] = useState(false);
   const { refreshSession, signedIn, signOutSettled, notify } = useRentalApi();
-  const { busy, error, run, clearError } = useApiAction();
+  const { busy, error, run, clearError } = useApiAction(landing);
   const endpoint = registering ? "/api/auth/register" : "/api/auth/login";
   const action = registering ? "Đăng ký" : "Đăng nhập";
 

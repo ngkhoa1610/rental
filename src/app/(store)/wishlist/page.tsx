@@ -11,7 +11,7 @@ export default function WishlistPage() {
       <PageHeading
         title="Your favourites, together."
         eyebrow="Wishlist"
-        description="Lưu các trang phục yêu thích để dễ tìm lại khi cần."
+        description="Lưu các sản phẩm yêu thích để dễ tìm lại khi cần."
       />
       <SelectionNotice />
       <SavedLooks />
