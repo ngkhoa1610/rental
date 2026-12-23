@@ -143,6 +143,7 @@ export interface OrderQueueSummary {
 export interface Mutation {
   idempotencyKey: string;
 }
+export const maxUnansweredQuotes = 20;
 export interface OrderMutation extends Mutation {
   orderId: string;
   version: number;
@@ -172,7 +173,12 @@ export interface ApiOperations {
   "availability.check": Operation<RentalDates, AvailabilityCheck>;
   "availability.quote": Operation<RentalDates & { items: RentalItem[] }, Quote>;
   "orders.create": Operation<
-    Mutation & { quoteId: string; notes: string },
+    Mutation & {
+      quoteId: string;
+      notes: string;
+      /** Quotes of earlier sends that never got an answer; see `orders.create`. */
+      unansweredQuoteIds?: string[];
+    },
     RentalOrder
   >;
   "orders.list": Operation<void, RentalOrder[]>;

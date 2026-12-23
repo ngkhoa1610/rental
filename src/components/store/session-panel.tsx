@@ -95,7 +95,7 @@ export function SessionPanel() {
               {"Your contact details will be used for your rental request."}
             </T>
           </p>
-          <AuthSignIn />
+          <AuthSignIn onSignedIn={() => setSignedOut(false)} />
         </div>
       )}
       {profile && (

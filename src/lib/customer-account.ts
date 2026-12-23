@@ -1,4 +1,4 @@
-import type { Session } from "./api/contracts";
+import { maxUnansweredQuotes, type Session } from "./api/contracts";
 
 /** What a customer types for a rental. It belongs to whoever typed it. */
 export interface RentalDraft {
@@ -69,6 +69,11 @@ export function createAccountStore(
     unknown: false,
     marker: undefined as string | null | undefined,
   };
+  /**
+   * Quotes sent as a request whose order has not been shown. In memory only, and
+   * kept when the session expires, for when the same customer signs in again.
+   */
+  let sent = { owner: null as string | null, quoteIds: [] as string[] };
   /** The marker when the account was last confirmed. Undefined: unreadable. */
   let seen: string | null | undefined;
   /** Other tabs could not leave a mark, or a reply suggests another account. */
@@ -144,6 +149,7 @@ export function createAccountStore(
     if (typed.owner !== null ? !sameOwner : changed) discard();
     typed.unknown = false;
     if (id) typed.owner = id;
+    if (id && id !== sent.owner) sent = { owner: id, quoteIds: [] };
     seen = left;
     doubtful = seen === undefined || (Boolean(id) && seen === null);
     publish({ session, known: true, error: "" });
@@ -186,8 +192,23 @@ export function createAccountStore(
     },
     signedOut() {
       discard();
+      sent = { owner: null, quoteIds: [] };
       writeMarker();
       confirm(noSession);
+    },
+    /**
+     * Remembers a quote as sent, and returns the others that are still unanswered.
+     * Sending the same quote again returns the same list.
+     */
+    sendingQuote(quoteId: string): string[] {
+      if (!sent.quoteIds.includes(quoteId)) sent.quoteIds.push(quoteId);
+      return sent.quoteIds
+        .filter((id) => id !== quoteId)
+        .slice(-maxUnansweredQuotes);
+    },
+    /** The customer has seen which order these sends led to. */
+    quotesAnswered(quoteIds: readonly string[]) {
+      sent.quoteIds = sent.quoteIds.filter((id) => !quoteIds.includes(id));
     },
     /** Checking failed: keep what is known only if nothing suggests a change. */
     fail(error: string) {

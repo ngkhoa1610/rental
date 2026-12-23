@@ -12,7 +12,7 @@ import {
   orderStatusLabels,
 } from "@/lib/order-workflow";
 import { rentalToday } from "@/lib/rental-dates";
-import { lockProducts } from "@/server/db/transaction";
+import { lockProducts, lockQuotes } from "@/server/db/transaction";
 import type { Principal } from "@/server/auth/policy";
 import type { RentalServices, ServiceContext } from "./services";
 import { audit, mutation, requireVersion } from "./unit-of-work";
@@ -95,6 +95,24 @@ export function orderServices(
   return {
     "orders.create": (input, ctx) =>
       mutation(db, "orders.create", input, ctx, async (tx, actor) => {
+        const { quoteId, unansweredQuoteIds = [] } = input;
+        const quoteIds = [quoteId, ...unansweredQuoteIds];
+        await lockQuotes(tx, actor.userId, quoteIds);
+        const quotes = await tx.rentalQuote.findMany({
+          where: { id: { in: quoteIds }, userId: actor.userId },
+          include: { lines: true, order: { select: { id: true } } },
+          orderBy: { createdAt: "desc" },
+        });
+        const quote = quotes.find(({ id }) => id === quoteId);
+        // One of these sends arrived, so the customer already has the order.
+        const earlier =
+          quote?.order ?? quotes.find(({ order }) => order)?.order;
+        if (earlier)
+          throw new ApiError(
+            "CONFLICT",
+            "This quote already belongs to an order.",
+            { orderId: earlier.id },
+          );
         const user = await tx.user.findUniqueOrThrow({
           where: { id: actor.userId },
         });
@@ -103,19 +121,10 @@ export function orderServices(
             "VALIDATION",
             "Complete your name and phone in your profile first.",
           );
-        const quote = await tx.rentalQuote.findFirst({
-          where: { id: input.quoteId, userId: actor.userId },
-          include: { lines: true, order: { select: { id: true } } },
-        });
         if (!quote)
           throw new ApiError(
             "NOT_FOUND",
             "Quote not found. Check availability again.",
-          );
-        if (quote.order)
-          throw new ApiError(
-            "CONFLICT",
-            "This quote already belongs to an order.",
           );
         if (quote.expiresAt <= ctx.now)
           throw new ApiError(
@@ -150,6 +159,13 @@ export function orderServices(
             "The pricing policy changed. Check availability again.",
           );
         await requireStock(tx, quote.lines, range);
+        // Without its quote, a send that is still on its way cannot become an order.
+        await tx.rentalQuote.deleteMany({
+          where: {
+            id: { in: unansweredQuoteIds, not: quoteId },
+            userId: actor.userId,
+          },
+        });
         const order = await tx.rentalOrder.create({
           data: {
             customerId: actor.userId,

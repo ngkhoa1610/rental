@@ -94,7 +94,11 @@ interface ApiContextValue extends AccountSnapshot {
   /** The sign-in request succeeded, or ended without a clear answer. */
   signedIn: (certain: boolean) => void;
   notify: (message: string) => void;
+  /** Resolves when no sign-out of this tab is waiting for its result. */
+  signOutSettled: () => Promise<unknown>;
   setDraft: (update: (previous: RentalDraft) => RentalDraft) => void;
+  sendingQuote: (quoteId: string) => string[];
+  quotesAnswered: (quoteIds: readonly string[]) => void;
 }
 const ApiContext = createContext<ApiContextValue | null>(null);
 
@@ -200,7 +204,9 @@ export function ApiProvider({
     },
     [account],
   );
-  const [api] = useState<RentalApi>(() => ({
+  const signOut = useRef<Promise<unknown>>(Promise.resolve());
+  const signOutSettled = useCallback(() => signOut.current, []);
+  const [accountApi] = useState<RentalApi>(() => ({
     async call<K extends OperationName>(
       operation: K,
       input: Input<K>,
@@ -282,6 +288,14 @@ export function ApiProvider({
       }
     },
   }));
+  const [api] = useState<RentalApi>(() => ({
+    call(operation, input, options) {
+      const result = accountApi.call(operation, input, options);
+      if (operation === "session.logout")
+        signOut.current = Promise.allSettled([signOut.current, result]);
+      return result;
+    },
+  }));
   return (
     <ApiContext
       value={{
@@ -290,7 +304,10 @@ export function ApiProvider({
         refreshSession,
         signedIn,
         notify,
+        signOutSettled,
         setDraft: account.setDraft,
+        sendingQuote: account.sendingQuote,
+        quotesAnswered: account.quotesAnswered,
       }}
     >
       {children}

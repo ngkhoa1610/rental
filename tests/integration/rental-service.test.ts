@@ -2816,3 +2816,204 @@ test("one account gets 5 request emails a day; its orders keep working", async (
     ["DAILY_LIMIT"],
   );
 });
+
+const earlierConflict = {
+  code: "CONFLICT",
+  message: "This quote already belongs to an order.",
+};
+
+test("a quote that already has an order is refused with that order, before any other check", async (t) => {
+  await mailbox(t);
+  await stocked("lost-reply", 5);
+  const [person, stranger] = [await visitor("lost"), await visitor("lost-2")];
+  const quoteId = async (who = person) =>
+    (await who.quote("lost-reply")).data.id as string;
+  const [first, second, unused] = [
+    await quoteId(),
+    await quoteId(),
+    await quoteId(),
+  ];
+  const requestKey = key();
+  const body = { quoteId: first, notes: "Fixture" };
+  const { data: order } = await person.send("me/orders", body, requestKey);
+  const state = async () =>
+    JSON.stringify([
+      await db.rentalOrder.findMany({ where: { customerId: person.id } }),
+      await db.rentalQuote.findMany({
+        where: { userId: person.id },
+        include: { lines: true },
+        orderBy: { id: "asc" },
+      }),
+      await db.auditEvent.count({ where: { actorId: person.id } }),
+      await db.idempotencyRecord.count({ where: { actorId: person.id } }),
+      (await queued()).map(({ id }) => id),
+    ]);
+  const refused = async (input: Record<string, unknown>) => {
+    const before = await state();
+    const reply = await person.send("me/orders", input);
+    assert.equal(reply.status, 409);
+    assert.deepEqual(reply.error, {
+      ...earlierConflict,
+      fields: { orderId: order.id },
+    });
+    assert.equal(await state(), before);
+  };
+  const next = {
+    quoteId: second,
+    notes: "",
+    unansweredQuoteIds: [unused, first],
+  };
+  await refused({ quoteId: first, notes: "Different" });
+  await refused(next);
+  // Sold out, hidden, and a new quote that is too old or gone.
+  await db.product.update({
+    where: { id: "lost-reply" },
+    data: { quantity: 0, visibility: "draft" },
+  });
+  await refused(next);
+  await db.rentalQuote.update({
+    where: { id: second },
+    data: {
+      createdAt: new Date("2020-01-01T00:00:00Z"),
+      expiresAt: new Date("2020-01-01T00:10:00Z"),
+    },
+  });
+  await refused(next);
+  await refused({ ...next, quoteId: "missing" });
+  const replay = await person.send("me/orders", body, requestKey);
+  assert.equal(replay.status, 200);
+  assert.equal(replay.data.id, order.id);
+
+  // Somebody else's quote ids say nothing and change nothing.
+  await db.product.update({
+    where: { id: "lost-reply" },
+    data: { quantity: 5, visibility: "published" },
+  });
+  const before = await state();
+  const own = await stranger.send("me/orders", {
+    quoteId: await quoteId(stranger),
+    notes: "",
+    unansweredQuoteIds: [first, unused, "missing"],
+  });
+  assert.equal(own.status, 200);
+  assert.notEqual(own.data.id, order.id);
+  assert.equal(
+    JSON.stringify(JSON.parse(await state()).slice(0, 4)),
+    JSON.stringify(JSON.parse(before).slice(0, 4)),
+  );
+  const foreign = await stranger.send("me/orders", {
+    quoteId: first,
+    notes: "",
+  });
+  assert.equal(foreign.status, 404);
+  assert.deepEqual(foreign.error.fields, {});
+});
+
+test("a new request replaces unanswered ones, all or nothing", async () => {
+  await stocked("replaced", 5);
+  const person = await visitor("replaced");
+  const [first, second, third] = await Promise.all(
+    [1, 2, 3].map(async () => (await person.quote("replaced")).data.id),
+  );
+  const kept = () =>
+    db.rentalQuote.count({ where: { id: { in: [first, second, third] } } });
+  const next = {
+    quoteId: third,
+    notes: "",
+    // The quote itself and a repeated id do no harm.
+    unansweredQuoteIds: [first, second, second, third],
+  };
+  await db.product.update({ where: { id: "replaced" }, data: { quantity: 0 } });
+  assert.equal((await person.send("me/orders", next)).status, 409);
+  assert.equal(await kept(), 3);
+  await db.product.update({ where: { id: "replaced" }, data: { quantity: 5 } });
+  const { status, data } = await person.send("me/orders", next);
+  assert.equal(status, 200);
+  assert.equal(await kept(), 1);
+  assert.equal(
+    await db.quoteLine.count({ where: { quoteId: { in: [first, second] } } }),
+    0,
+  );
+  for (const late of [first, second])
+    assert.equal((await person.order(late)).status, 404);
+  const orders = await db.rentalOrder.findMany({
+    where: { customerId: person.id },
+  });
+  assert.deepEqual(
+    orders.map(({ id }) => id),
+    [data.id],
+  );
+});
+
+test("unanswered quote ids are checked: at most 20 texts", async () => {
+  await stocked("listed", 5);
+  const person = await visitor("listed");
+  const { data: quote } = await person.quote("listed");
+  const send = (unansweredQuoteIds: unknown, extra = {}) =>
+    person.send("me/orders", {
+      quoteId: quote.id,
+      notes: "",
+      unansweredQuoteIds,
+      ...extra,
+    });
+  const ids = (count: number) =>
+    Array.from({ length: count }, (_, index) => `missing-${index}`);
+  for (const wrong of [
+    ids(21),
+    "missing",
+    [1],
+    [""],
+    ["a\0"],
+    [null],
+    null,
+    {},
+  ])
+    assert.equal((await send(wrong)).status, 400, JSON.stringify(wrong));
+  assert.equal((await send([], { unanswered: [] })).status, 400);
+  assert.equal((await send(ids(20))).status, 200);
+});
+
+test("40 pairs of an old and a new send make one order each", async () => {
+  await stocked("pairs", 500);
+  const people = await visitors("pair", 40);
+  const delay = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+  const winners = { old: 0, new: 0 };
+  for (let start = 0; start < people.length; start += 4)
+    await Promise.all(
+      people.slice(start, start + 4).map(async (person, lane) => {
+        const [old, next] = await Promise.all([
+          person.quote("pairs"),
+          person.quote("pairs"),
+        ]);
+        // From the old send well ahead to the new one well ahead.
+        const lead = ((start + lane) % 20) * 2 - 14;
+        const replies = await Promise.all([
+          delay(Math.max(0, -lead)).then(() => person.order(old.data.id)),
+          delay(Math.max(0, lead)).then(() =>
+            person.send("me/orders", {
+              quoteId: next.data.id,
+              notes: "New",
+              unansweredQuoteIds: [old.data.id],
+            }),
+          ),
+        ]);
+        const orders = await db.rentalOrder.findMany({
+          where: { customerId: person.id },
+        });
+        const detail = JSON.stringify([lead, replies]);
+        assert.equal(orders.length, 1, detail);
+        const [first, second] = replies;
+        if (first.status === 200) {
+          winners.old++;
+          assert.equal(second.status, 409, detail);
+          assert.deepEqual(second.error.fields, { orderId: orders[0].id });
+        } else {
+          winners.new++;
+          assert.equal(first.status, 404, detail);
+          assert.equal(second.status, 200, detail);
+        }
+      }),
+    );
+  assert.ok(winners.old && winners.new, JSON.stringify(winners));
+});

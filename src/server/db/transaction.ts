@@ -66,6 +66,21 @@ export async function serializable<T>(
   }
 }
 
+/**
+ * Lock a customer's quotes in stable order, always before any product. A request
+ * that waited here still reads old data: writing then conflicts, and `serializable`
+ * starts it again.
+ */
+export async function lockQuotes(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  quoteIds: readonly string[],
+): Promise<void> {
+  await tx.$queryRaw(
+    Prisma.sql`SELECT "id" FROM "RentalQuote" WHERE "id" IN (${Prisma.join([...quoteIds])}) AND "userId"=${userId} ORDER BY "id" FOR UPDATE`,
+  );
+}
+
 /** Lock in stable order before checking overlapping rentals and inventory blocks. */
 export async function lockProducts(
   tx: Prisma.TransactionClient,

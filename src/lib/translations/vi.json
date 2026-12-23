@@ -911,5 +911,7 @@
   "Ask the store": "Hỏi shop",
   "Ask about this accessory": "Hỏi shop về phụ kiện này",
   "Need help with this accessory?": "Cần tư vấn về phụ kiện này?",
-  "Ask the store about this accessory and how to style it. Availability and prices are confirmed separately.": "Hỏi shop thông tin về phụ kiện này và cách phối đồ. Shop sẽ xác nhận lịch trống và giá riêng."
+  "Ask the store about this accessory and how to style it. Availability and prices are confirmed separately.": "Hỏi shop thông tin về phụ kiện này và cách phối đồ. Shop sẽ xác nhận lịch trống và giá riêng.",
+  "The store already has your earlier request.": "Shop đã nhận yêu cầu trước của bạn.",
+  "The request you just sent was not submitted. To send another one, check availability again, then send it.": "Yêu cầu bạn vừa bấm gửi chưa được gửi đi. Nếu muốn gửi thêm, hãy kiểm tra lịch thuê lại rồi gửi."
 }

@@ -8,7 +8,7 @@ import { rentalDateError } from "@/lib/rental-dates";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/catalog";
-import type { Quote, RentalOrder } from "@/lib/api/contracts";
+import type { Quote } from "@/lib/api/contracts";
 import {
   useAccountState,
   useApiAction,
@@ -16,7 +16,8 @@ import {
   useRequestKey,
 } from "./api-provider";
 import { SessionPanel } from "./session-panel";
-import { BookingConfirmation } from "./booking-confirmation";
+import { BookingConfirmation, EarlierRequest } from "./booking-confirmation";
+import { sendRequest, type SendOutcome } from "@/lib/send-request";
 import { requestNotes } from "@/lib/store-details";
 
 export function RentalRequest({
@@ -28,7 +29,16 @@ export function RentalRequest({
 }) {
   const { t } = useLanguage();
   const { products, revisions } = useCatalogData();
-  const { api, session, known, draft, draftId, setDraft } = useRentalApi();
+  const {
+    api,
+    session,
+    known,
+    draft,
+    draftId,
+    setDraft,
+    sendingQuote,
+    quotesAnswered,
+  } = useRentalApi();
   const { busy, error, run, clearError, outcomeRef } = useApiAction();
   const requestKey = useRequestKey();
   const [quoted, setQuoted] = useAccountState<{
@@ -36,7 +46,13 @@ export function RentalRequest({
     fingerprint: string;
     revisions: typeof revisions;
   }>();
-  const [submitted, setSubmitted] = useAccountState<RentalOrder>();
+  const [submitted, setSubmitted] = useAccountState<
+    SendOutcome & { quoteIds: readonly string[] }
+  >();
+  useEffect(() => {
+    // Only once it is on the page. A reply that arrives after leaving is not seen.
+    if (submitted) quotesAnswered(submitted.quoteIds);
+  }, [submitted, quotesAnswered]);
   const { delivery, address } = draft;
   const [clock, setClock] = useState(0);
   useEffect(() => {
@@ -261,17 +277,28 @@ export function RentalRequest({
                   throw new Error(
                     "Your quote expired. Check availability again.",
                   );
+                const notes = requestNotes(
+                  draft.notes,
+                  advice,
+                  delivery,
+                  address,
+                );
+                const unanswered = sendingQuote(quote.id);
                 const payload = {
                   quoteId: quote.id,
-                  notes: requestNotes(draft.notes, advice, delivery, address),
+                  notes,
+                  ...(unanswered.length && { unansweredQuoteIds: unanswered }),
                 };
-                const order = await api.call("orders.create", {
+                const outcome = await sendRequest(api, {
                   ...payload,
                   idempotencyKey: requestKey({ draftId, payload }),
                 });
-                setSubmitted(order);
-                // Only an unsent quote returns when the session is renewed.
-                setQuoted(quoted);
+                setSubmitted({
+                  ...outcome,
+                  quoteIds: [quote.id, ...unanswered],
+                });
+                // Another request needs a new check.
+                setQuoted(null);
               })
             }
           >
@@ -313,11 +340,20 @@ export function RentalRequest({
           role="status"
           className="store-api-panel"
         >
-          <p className="store-api-hint">
-            <T>{"Request"}</T> {submitted.id}
-            <T>{" is pending approval."}</T>
-          </p>
-          <BookingConfirmation order={submitted} />
+          {submitted.order && !submitted.earlier ? (
+            <>
+              <p className="store-api-hint">
+                <T>{"Request"}</T> {submitted.orderId}
+                <T>{" is pending approval."}</T>
+              </p>
+              <BookingConfirmation order={submitted.order} />
+            </>
+          ) : (
+            <EarlierRequest
+              orderId={submitted.orderId}
+              order={submitted.order}
+            />
+          )}
         </div>
       )}
     </div>
