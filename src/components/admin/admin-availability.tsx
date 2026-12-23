@@ -128,7 +128,7 @@ function AvailabilityWorkspace({
           <div>
             <h2 id="admin-stock-title">Số món còn cho thuê từng ngày</h2>
             <p className="text-muted-foreground">
-              “Khách đặt” gồm đơn đã duyệt, đang thuê, trả quá hạn và đồ đang
+              “Khách đặt” gồm đơn đã xác nhận, đang thuê, trả quá hạn và đồ đang
               giặt/kiểm.
             </p>
           </div>

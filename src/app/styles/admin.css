@@ -974,10 +974,6 @@
     & fieldset {
       padding-top: 8px;
     }
-    /* A field reached by keyboard must clear the bar with the save button. */
-    & :is(input, select, textarea, button) {
-      scroll-margin-block: 80px;
-    }
     /* A floated legend sits inside its panel as a title, not on the border. */
     & legend {
       float: left;
@@ -1058,6 +1054,14 @@
         grid-template-columns: 180px minmax(0, 1fr);
       }
     }
+  }
+  .admin-photo-row .ui-button {
+    flex-shrink: 1;
+    height: auto;
+  }
+  /* A focused field must clear the phone header and the bar with the save button. */
+  html:has(.admin-product-form) {
+    scroll-padding-block: 90px;
   }
   .admin-photo-empty {
     display: grid;

@@ -327,7 +327,7 @@ function ProductEditor({
       photo.url === coverImage ||
       additionalPhotos.some(({ url }) => url === photo.url)
     ) {
-      throw new Error("Ảnh này đã có trong album.");
+      throw new Error("Sản phẩm đã có ảnh này rồi.");
     }
     setAdditionalPhotos([...additionalPhotos, photo]);
   };
@@ -395,7 +395,7 @@ function ProductEditor({
               )
             ) {
               throw new Error(
-                "Đường dẫn đã đổi sau khi tải ảnh. Gỡ các ảnh phụ, tải lại rồi lưu.",
+                "Đường dẫn đã đổi sau khi tải ảnh. Dùng lại đường dẫn cũ, hoặc bỏ ảnh đã tải rồi tải lại.",
               );
             }
 
@@ -464,8 +464,9 @@ function ProductEditor({
                 required
                 maxLength={100}
                 onChange={(event) => {
-                  // Photos already sent belong to the current path.
-                  if (!existing && !pathTyped && !additionalPhotos.length)
+                  // Photos sent, or being sent, belong to the current path.
+                  const sent = busy || additionalPhotos.length || coverImage;
+                  if (!existing && !pathTyped && !sent)
                     setPath(pathFrom(event.target.value));
                 }}
               />

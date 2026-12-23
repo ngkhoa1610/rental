@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 export const metadata: Metadata = {
-  title: "Tổng quan — Quản trị Rental Store",
+  title: "Tổng quan — Quản trị Elmee",
 };
 import { AdminOverview } from "@/components/admin/admin-overview";
 import { adminPage } from "@/server/auth/admin-page";

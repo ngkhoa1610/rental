@@ -488,3 +488,38 @@ test("a new product's path follows its name until staff edit it, and the price i
   await user.type(days, "3");
   assert.match(example(), /1 đến 3 ngày: 350\.000.*Từ 4 đến 6 ngày: 700\.000/);
 });
+
+test("the path stays put once a photo was sent for it, even as the main photo", async (context) => {
+  const sent = [];
+  context.mock.method(globalThis, "fetch", async (_, { headers }) => {
+    sent.push(headers["X-Product-Slug"]);
+    return Response.json({
+      data: { url: `/media/product/dam-hoa/${"a".repeat(64)}` },
+    });
+  });
+  const user = userEvent.setup();
+  render(
+    <AdminApp
+      runtime={adminRuntime(staffProfile(["catalog:manage"]), {
+        "admin.products.list": () => [],
+      })}
+      url="/admin/products"
+    >
+      <AdminProducts />
+    </AdminApp>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Thêm sản phẩm" }),
+  );
+  await user.type(screen.getByLabelText("Tên sản phẩm"), "Đầm hoa");
+  await user.upload(
+    screen.getByLabelText("Thêm ảnh phụ"),
+    new File(["photo"], "photo.webp", { type: "image/webp" }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Dùng làm ảnh đại diện" }),
+  );
+  await user.type(screen.getByLabelText("Tên sản phẩm"), " mới");
+  assert.equal(screen.getByLabelText(/^Đường dẫn/).value, "dam-hoa");
+  assert.deepEqual(sent, ["dam-hoa"]);
+});
