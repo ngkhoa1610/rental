@@ -94,6 +94,7 @@
   }
 }
 @utility store-quick-results {
+  --result-rule: color-mix(in srgb, var(--primary) 14%, transparent);
   @apply mt-[24px] pt-[20px];
   border-top: 1px solid var(--border);
   & > p {
@@ -104,6 +105,77 @@
   }
   & .store-booking-trigger {
     @apply w-full mt-[12px];
+  }
+  & .store-quick-results-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--result-rule);
+  }
+  & .store-quick-results-title {
+    margin: 0.15rem 0 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  & .store-quick-results-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--result-rule);
+    background: transparent;
+    color: var(--foreground);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  & .store-quick-results-close:hover {
+    background: color-mix(in srgb, var(--primary) 6%, transparent);
+    border-color: var(--primary);
+  }
+  & .store-quick-result-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  & .store-card-badge {
+    position: absolute;
+    max-width: calc(100% - 4rem);
+    overflow-wrap: anywhere;
+    top: 0.6rem;
+    left: 0.6rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    color: var(--success, #2e6b4e);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  & .store-card-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  @media (max-width: 639px) {
+    & .store-card-badge {
+      top: 0.45rem;
+      left: 0.45rem;
+      padding: 0.2rem 0.45rem;
+    }
   }
 }
 @utility store-calendar {

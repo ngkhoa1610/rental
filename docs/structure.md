@@ -132,6 +132,8 @@ Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang
 
 `/products` ghép mục tra lịch `quick-booking.tsx` và danh mục `catalog.tsx` thành hai vùng độc lập. `products.css` đặt khung tra lịch ngang toàn vùng nội dung và áp dụng bố cục thanh lọc riêng cho danh mục. Tra lịch gửi một yêu cầu `availability.check` cho mọi sản phẩm công khai, lọc theo danh mục trên danh sách đã tải và hiển thị kết quả trong mục tra ngày. Danh mục dùng từ khóa, bộ lọc và sắp xếp cục bộ.
 
+`catalog-data.tsx` giữ danh sách sản phẩm dùng chung. `ready` nghĩa là đã có một danh sách và vẫn đúng khi lần tải lại sau đó bị lỗi, `error` là lỗi của lần tải mới nhất. Chưa có cả hai nghĩa là đang tải. Lần tải mới hủy lần tải cũ. Kiểu của kết quả tra lịch, gồm nút "Đóng" và nhãn còn trống, nằm ở `store-quick-results` trong `booking.css` để `/products` và `/availability` dùng chung. Test: `tests/catalog-loading.test.jsx`.
+
 `src/app/(store)/products/[slug]/page.tsx` nhận slug và đọc sản phẩm công khai qua `storefront.ts`. Hai tuyến dùng utility trực tiếp trong JSX và các utility cho biểu mẫu, mục thu gọn trong `src/app/styles/products.css`.
 
 Chuyển động khu khách nằm trong CSS của ảnh trang chủ, thẻ danh mục và khung tra lịch. Mỗi hiệu ứng chuyển động chỉ chạy khi thiết bị cho phép; viền focus và trạng thái mở của khung lịch vẫn hiển thị khi bật giảm chuyển động.
