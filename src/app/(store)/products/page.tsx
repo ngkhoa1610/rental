@@ -1,10 +1,15 @@
 // src/app/(store)/products/page.tsx
-import type { Metadata } from "next";
 import { QuickBooking } from "@/components/store/quick-booking";
 import { Catalog } from "@/components/store/catalog";
 import { PageHeading } from "@/components/store/page-heading";
+import { publicMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = { title: "Danh mục sản phẩm — Elmee" };
+export const metadata = publicMetadata({
+  path: "/products",
+  title: "Danh mục sản phẩm — Elmee",
+  description:
+    "Xem trang phục và phụ kiện cho thuê tại Elmee, lọc theo dịp và tra lịch trống.",
+});
 
 // Outlines follow the 400 × 600 coordinate system of the three catalog photos.
 const models = [

@@ -182,6 +182,7 @@ Trang xem trước chạy mà không cần DB hoặc secret. Tạo đơn cần P
 | `DATABASE_URL`              | URL PostgreSQL do người quản trị DB/provider cấp                                  | HTTP/Auth cần DB. Đổi URL là trỏ sang dữ liệu khác; DB cũ vẫn còn. Migration tác động **DB đang trỏ tới**. |
 | `AUTH_SECRET`               | Secret ngẫu nhiên của operator/hosting                                            | Thiếu thì đăng nhập không chạy; đổi có thể làm người dùng phải đăng nhập lại, không xóa DB.                |
 | `APP_ORIGIN`                | URL chính xác của site, ví dụ `https://shop.example`, không `/` cuối              | Sai host/protocol làm xác thực và mutation lỗi. Production dùng HTTPS.                                     |
+| `ALLOW_SEARCH_INDEXING`     | Tùy chọn; chỉ đặt `true` khi chủ shop muốn site xuất hiện trên Google             | Trống hoặc giá trị khác: mọi trang báo Google không lập chỉ mục. Xem mục 8, "Mở site cho Google".          |
 | `RENTAL_PRICING_MODE`       | Chỉ đặt `per-block` sau khi shop duyệt cách tính                                  | Thiếu/sai: quote HTTP bị chặn `POLICY_REQUIRED`.                                                           |
 | `RENTAL_PRICING_VERSION`    | Tên phiên bản chính sách do shop đặt, ví dụ `2026-10-approved`                    | Thiếu: quote bị chặn. Đổi nhãn policy có thể khiến quote cũ phải báo lại; đơn đã tạo lưu snapshot của nó.  |
 | `RENTAL_QUOTE_TTL_SECONDS`  | Tùy chọn, 30–3600; mặc định 300 giây                                              | Giá trị sai phạm vi dùng mặc định. Đổi ảnh hưởng quote mới; quote cũ đã có hạn lưu riêng.                  |
@@ -212,6 +213,20 @@ Trong `.env` cục bộ hoặc mục Secrets của hosting, điền duy nhất `
 Các tính năng phía server có thể gọi `createFileStorage` bằng URL kết nối hoặc cấu hình chứa đủ thông tin xác thực của nhà cung cấp. Khi đọc tệp, truyền khóa đối tượng hoặc URL gốc thuộc cấu hình đang dùng. Muốn hỗ trợ dịch vụ khác, bổ sung adapter trong `src/server/storage/file-storage.ts`.
 
 Trong `/admin/products`, nhập slug trước khi tải ảnh. Thử tải ảnh đại diện và ảnh phụ, bấm lưu, mở lại sản phẩm rồi xác nhận ảnh và thứ tự. Thử mở đường dẫn ảnh dưới phiên khách khi sản phẩm ở trạng thái nháp và công khai. Khi thiếu cấu hình, lượt tải ảnh sản phẩm mới báo lỗi. Đổi cấu hình chọn dịch vụ cho các lượt tải mới; cần chuyển ảnh đã tải và cập nhật liên kết tương ứng trước khi ngừng dùng cấu hình cũ. Ảnh đã tải lên nhưng chưa được lưu vào sản phẩm có thể còn trong bucket, ví dụ khi hủy biểu mẫu. Bỏ ảnh khỏi album chỉ gỡ liên kết trong ứng dụng.
+
+### Mở site cho Google
+
+Mặc định site không cho Google lập chỉ mục. Quy tắc đầy đủ: [feature.md](feature.md#tìm-kiếm-trên-google-và-chia-sẻ-liên-kết).
+
+1. Chốt địa chỉ sẽ dùng lâu dài. Đổi địa chỉ sau khi Google đã ghi nhận thì phải làm thêm chuyển hướng.
+2. Kiểm tra khách mở được site trong cửa sổ ẩn danh, không bị hỏi đăng nhập Vercel. Nếu bị hỏi, tắt Deployment Protection cho bản chính thức trong Vercel.
+3. Trong Vercel, chỉ ở môi trường Production, đặt `APP_ORIGIN` là địa chỉ đó và `ALLOW_SEARCH_INDEXING=true`. Giữ tùy chọn tự cung cấp biến hệ thống của Vercel để app nhận ra bản xem trước qua `VERCEL_ENV`.
+4. Triển khai lại. Header, `robots.txt` và các trang tĩnh đọc `APP_ORIGIN`, `ALLOW_SEARCH_INDEXING` và `VERCEL_ENV` lúc build, nên chỉ khởi động lại là chưa đủ.
+5. Mở `/robots.txt` và `/sitemap.xml`, kiểm tra địa chỉ đúng, rồi gửi sơ đồ site trong Google Search Console nếu muốn.
+
+Để đóng lại, xóa `ALLOW_SEARCH_INDEXING` rồi triển khai lại. Google cần thời gian để gỡ kết quả cũ.
+
+`npm run test:smoke` kiểm tra bản build ở trạng thái đóng. Nếu `.env` cục bộ có `ALLOW_SEARCH_INDEXING=true`, xóa dòng đó rồi build lại trước khi chạy.
 
 ### Email thông báo đơn thuê
 

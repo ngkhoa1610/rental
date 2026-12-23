@@ -1,7 +1,14 @@
-import type { Metadata } from "next";
 import { QuickBooking } from "@/components/store/quick-booking";
 import { PageHeading } from "@/components/store/page-heading";
-export const metadata: Metadata = { title: "Lịch trống — Elmee" };
+import { publicMetadata } from "@/lib/site-metadata";
+
+export const metadata = publicMetadata({
+  path: "/availability",
+  title: "Lịch trống — Elmee",
+  description:
+    "Chọn ngày nhận và ngày trả để xem sản phẩm còn trống. Cửa hàng xác nhận từng yêu cầu trước khi giữ đồ.",
+});
+
 export default function AvailabilityPage() {
   return (
     <>

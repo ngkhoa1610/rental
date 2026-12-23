@@ -159,6 +159,7 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 - **Nút còn trên trang nhưng hết dùng được.** Thêm vào giỏ, sang trang cuối hoặc về trang đầu của danh mục, về tháng hiện tại của lịch: tiêu điểm ở lại nút đó, trình đọc màn hình biết nút không dùng được, bấm nữa không có tác dụng.
 - **Lịch từng mẫu.** "Thử lại" đưa tiêu điểm tới vùng lịch. Quay lại cửa sổ khi đang ở một ngày thì lịch cập nhật mà tiêu điểm vẫn ở ngày đó; ngày đó không còn chọn được thì tiêu điểm tới vùng lịch. Không chọn được ngày khi lịch chưa tải xong.
 - **Đơn thuê.** "Làm mới" xong thì tiêu điểm về nút này. Gửi đánh giá xong thì tiêu điểm tới dòng trạng thái đánh giá. Báo giá hết hạn khi tiêu điểm đang ở nút gửi thì tiêu điểm tới câu báo hết hạn.
+- **Nội dung tự đổi.** Quay lại cửa sổ mà danh sách sản phẩm vừa đổi có thể gỡ đúng chỗ khách đang đứng ở `/cart` hoặc `/wishlist`. Báo giá mất hiệu lực thì tiêu điểm tới câu báo phải kiểm tra lịch lại. Món bị ẩn thì tới vùng giỏ thuê hoặc vùng yêu thích.
 - **Thông báo nổi.** Đóng thông báo thì tiêu điểm về chỗ khách vừa rời; chỗ đó không còn thì tới nội dung chính. Đóng bằng chuột hoặc chạm thì trang không cuộn.
 - **Không giành tiêu điểm.** Khách đã chuyển sang chỗ khác, hoặc vừa bắt đầu một yêu cầu khác, thì kết quả của yêu cầu trước không kéo tiêu điểm về.
 
@@ -175,6 +176,7 @@ Dữ liệu, API, chống gửi trùng, giảm chuyển động và khu Admin kh
 7. Lưu liên hệ với phản hồi chậm, trong lúc chờ bấm "Kiểm tra lịch thuê": lưu xong không kéo tiêu điểm về form liên hệ.
 8. Đóng thông báo nổi bằng nút của nó.
 9. Lặp lại một lần gửi sai mật khẩu, xóa món khỏi giỏ, bỏ yêu thích và đóng kết quả tra lịch: kết quả như trước.
+10. Ở `/cart`, kiểm tra lịch cho hai món rồi đứng ở nút gửi. Đổi giá một món trong Admin, quay lại cửa sổ: tiêu điểm ở câu báo sản phẩm trong báo giá đã đổi. Đứng ở nút "Xóa" của một món, ẩn món đó rồi quay lại: tiêu điểm ở vùng giỏ thuê. Ẩn cả món cuối: tiêu điểm vẫn ở vùng này. Làm tương tự với nút yêu thích ở `/wishlist`. Lặp lại khi đang đứng ở ô ghi chú: tiêu điểm và chữ đang gõ còn nguyên.
 
 ## Giữ dữ liệu khi tải lại, đúng người khi đổi tài khoản
 
@@ -228,6 +230,28 @@ Dữ liệu, API, chống gửi trùng, giảm chuyển động và khu Admin kh
 12. Chặn bộ nhớ của trình duyệt rồi làm lại bước 1: kết quả như bước 1.
 13. Mất phản hồi, staff duyệt đơn đó, khách bấm gửi lại mà không sửa gì: đơn đầu hiện "Đã xác nhận", không có câu chờ duyệt.
 14. Làm lại bước 13 nhưng staff từ chối đơn, rồi lần nữa với đơn đã hủy: thấy mã đơn và trạng thái đó, không có dấu tích xanh hay câu đã nhận yêu cầu. Kiểm tra lịch rồi gửi: có đơn mới chờ duyệt.
+
+## Tìm kiếm trên Google và chia sẻ liên kết
+
+**Quy tắc giới hạn:** trang công khai có thông tin đúng khi chia sẻ. Google chỉ được đưa site vào kết quả tìm kiếm khi chủ shop đã mở.
+
+- **Mặc định đóng.** Site chỉ mở cho tìm kiếm khi đủ ba điều kiện: chủ shop bật `ALLOW_SEARCH_INDEXING=true`, `APP_ORIGIN` là địa chỉ HTTPS hợp lệ, và bản đang chạy không phải bản xem trước của Vercel. Thiếu một điều kiện thì mọi phản hồi báo không lập chỉ mục. Khách vẫn dùng site bình thường.
+- **Địa chỉ của site.** Chỉ lấy từ `APP_ORIGIN`. Không viết sẵn địa chỉ trong code, không đoán từ yêu cầu hay từ biến của Vercel. Thiếu hoặc sai thì bỏ địa chỉ chính thức và ảnh chia sẻ; trang vẫn mở và build vẫn đạt.
+- **Trang được tìm thấy.** Trang chủ, `/products`, từng sản phẩm công khai, `/availability`, `/rental-guide`, `/feedback`. Mỗi trang có tiêu đề, mô tả, địa chỉ chính thức và ảnh chia sẻ riêng của nó.
+- **Trang không được tìm thấy.** `/cart`, `/wishlist`, `/account`, `/admin`, `/api`, ảnh khách gửi, trang và sản phẩm không có hoặc đang ẩn. `robots.txt` không chặn các đường dẫn này, vì Google phải đọc được trang mới biết là không lập chỉ mục, và `/products` cần gọi API để hiện sản phẩm.
+- **Sơ đồ site.** `/sitemap.xml` chỉ có các trang tìm được và sản phẩm khách đang xem được. Không có sản phẩm nháp. Mất DB thì vẫn trả các trang cố định. Khi đang đóng, sơ đồ trống và không đọc DB.
+- **Ảnh chia sẻ.** Sản phẩm dùng ảnh bìa của nó. Trang khác dùng một ảnh chung làm từ nền giấy, màu của shop và font Geist, chỉ có chữ "Elmee" và "Thuê trang phục và phụ kiện". Không dùng Funky Bird hay Sofia Sans VN vì chưa rõ giấy phép. Không đưa giá, ưu đãi, liên hệ hay cam kết vào ảnh và mô tả.
+
+**UAT:** dùng bản build thật và DB thử nghiệm có sản phẩm công khai và sản phẩm nháp. Cách đặt biến nằm ở [setup.md](setup.md#mở-site-cho-google).
+
+1. Build và chạy khi chưa đặt `ALLOW_SEARCH_INDEXING`: mọi trang có `X-Robots-Tag: noindex`; `/robots.txt` trả 200, không có dòng Sitemap; `/sitemap.xml` trả 200, không có địa chỉ nào.
+2. Đặt `ALLOW_SEARCH_INDEXING=true` và `APP_ORIGIN` HTTPS thử nghiệm, build lại: các trang tìm được không còn báo không lập chỉ mục, các trang riêng tư vẫn báo. `/robots.txt` chỉ tới sơ đồ site.
+3. Mở `/sitemap.xml`: có năm trang cố định và đủ sản phẩm công khai. Ẩn một sản phẩm trong Admin rồi mở lại: sản phẩm đó mất.
+4. Tắt DB, mở `/sitemap.xml`: còn năm trang cố định. Bật lại DB: đủ sản phẩm.
+5. Thêm `VERCEL_ENV=preview`, build lại: kết quả như bước 1.
+6. Xem nguồn trang chủ, danh mục, một sản phẩm, trang hướng dẫn: tiêu đề, mô tả, địa chỉ chính thức và ảnh chia sẻ đúng với trang. Mở địa chỉ ảnh trong cửa sổ ẩn danh: ảnh hiện. Mở một sản phẩm không có: không có địa chỉ chính thức hay ảnh chia sẻ.
+7. Bỏ `APP_ORIGIN` rồi build lại: trang mở được, không có thẻ nào chứa `localhost`.
+8. Khi site đã mở công khai: gửi liên kết trang chủ và một sản phẩm qua Zalo và Facebook, kiểm tra ảnh, tiêu đề và mô tả.
 
 ## Cần chốt trước khi dùng thật
 

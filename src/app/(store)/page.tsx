@@ -8,16 +8,17 @@ import {
 import { T } from "@/components/store/language-provider";
 import { FaqHeading, RentalFaq } from "@/components/store/rental-faq";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { publicMetadata } from "@/lib/site-metadata";
 import { ArrowRight, Shirt, TicketPercent } from "lucide-react";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
+export const metadata = publicMetadata({
+  path: "/",
   title: "Elmee — Thuê trang phục cho dịp của bạn",
   description:
     "Khám phá trang phục và phụ kiện, xem lịch trống và gửi yêu cầu thuê để Elmee xác nhận.",
-};
+});
 
 export default function HomePage() {
   if (

@@ -784,7 +784,7 @@ test("every customer page has its own Vietnamese tab title", () => {
   const withoutTitle = pages.filter((file) => {
     const code = readFileSync(new URL(file, root), "utf8");
     const metadata = code.match(
-      /export (const metadata\b[^]*?\n?\};|async function generateMetadata\b[^]*?\n\}\n)/,
+      /export (const metadata\b[^]*?\n?\}\)?;|async function generateMetadata\b[^]*?\n\}\n)/,
     )?.[0];
     return !/title:\s*["`][^"`]*(— Elmee|Elmee — )/.test(metadata ?? "");
   });

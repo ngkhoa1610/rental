@@ -17,6 +17,11 @@ import { RichText } from "@/components/store/rich-text";
 import { formatPrice } from "@/lib/catalog";
 import { translate } from "@/lib/language";
 import { plainRichText } from "@/lib/rich-text";
+import {
+  productPath,
+  publicMetadata,
+  shortDescription,
+} from "@/lib/site-metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -25,13 +30,17 @@ export async function generateMetadata({
 }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const product = await storeProduct((await params).slug);
   return product
-    ? {
+    ? publicMetadata({
+        path: productPath(product.slug),
         title: `${product.name} — Elmee`,
-        description: plainRichText(translate(product.description)).slice(
-          0,
-          160,
+        description: shortDescription(
+          plainRichText(translate(product.description)),
         ),
-      }
+        image: {
+          url: product.image,
+          alt: translate(product.imageAlt).trim() || product.name,
+        },
+      })
     : { title: "Không tìm thấy sản phẩm — Elmee" };
 }
 

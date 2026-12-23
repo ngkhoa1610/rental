@@ -15,7 +15,7 @@ import {
   useRentalApi,
   useRequestKey,
 } from "./api-provider";
-import { useDisabledHandoff } from "./focus";
+import { RemovalHandoff, useDisabledHandoff } from "./focus";
 import { SessionPanel } from "./session-panel";
 import { BookingConfirmation, EarlierRequest } from "./booking-confirmation";
 import { sendRequest, type SendOutcome } from "@/lib/send-request";
@@ -87,6 +87,7 @@ export function RentalRequest({
   const quotePanel = useRef<HTMLDivElement>(null);
   const expiredNotice = useRef<HTMLParagraphElement>(null);
   useDisabledHandoff(quotePanel, expiredNotice);
+  const outdatedNotice = useRef<HTMLParagraphElement>(null);
   const setNotes = (notes: string) => {
     setDraft((previous) => ({ ...previous, notes }));
     setSubmitted(null);
@@ -217,10 +218,16 @@ export function RentalRequest({
         </Button>
       </form>
       {outdated && !submitted && (
-        <p role="status" className="store-api-panel">
+        <p
+          ref={outdatedNotice}
+          tabIndex={-1}
+          role="status"
+          className="store-api-panel"
+        >
           {t("A product in your quote changed. Check availability again.")}
         </p>
       )}
+      <RemovalHandoff area={quotePanel} target={outdatedNotice} />
       {quote && !submitted && (
         <div ref={quotePanel} className="store-api-panel">
           <h3>

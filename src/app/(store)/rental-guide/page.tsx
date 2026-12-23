@@ -1,11 +1,14 @@
-import type { Metadata } from "next";
 import { ContactOptions } from "@/components/store/contact-options";
 import { rentalSteps } from "@/components/store/home-rental-policy";
 import { RentalFaq } from "@/components/store/rental-faq";
+import { publicMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = {
+export const metadata = publicMetadata({
+  path: "/rental-guide",
   title: "Size & hướng dẫn thuê — Elmee",
-};
+  description:
+    "Cách đo để chọn đúng size, sáu bước thuê đồ và những mốc thời gian nàng cần nhớ.",
+});
 
 const sections = [
   { id: "chon-size", title: "Chọn size" },

@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import { SessionPanel } from "@/components/store/session-panel";
+import { privatePage } from "@/lib/site-metadata";
+
+export const metadata: Metadata = { robots: privatePage };
+
 export default function AccountLayout({
   children,
 }: {

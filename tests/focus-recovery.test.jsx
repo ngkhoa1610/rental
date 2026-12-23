@@ -1129,3 +1129,108 @@ test("BL-27 AC7: removing an item while a request runs keeps focus in the bag", 
   await shop.settle("availability.quote", unavailable());
   assertFocused(bag);
 });
+
+// BL-55: the list reloads when the customer comes back, and takes away the control in use.
+/** Two items in the bag and a quote for both; `focusOn` picks the control. */
+async function openQuotedBag() {
+  localStorage.setItem(selectionStorageKey, stored);
+  const shop = store({ profile: customer });
+  let list = [dress, set, top];
+  shop.answers["catalog.list"] = async () => list;
+  render(shop.app(main(<RentalBag />)));
+  await finish(() => {});
+  fillDates();
+  await press(checkButton());
+  await shop.settle("availability.quote", {
+    ...quote,
+    lines: [line, { ...line, productSlug: set.slug, name: set.name }],
+  });
+  return {
+    ...shop,
+    bag: document.getElementById("rental-bag"),
+    comeBack: async (next) => {
+      list = next;
+      await shop.reload();
+      await finish(() => {});
+    },
+  };
+}
+const outdatedQuote = () =>
+  screen.getByText(
+    "Sản phẩm trong báo giá vừa thay đổi. Vui lòng kiểm tra lịch thuê lại.",
+  );
+const dearer = { ...dress, price: dress.price + 1 };
+
+for (const [change, next] of [
+  ["changed", [dearer, set, top]],
+  ["hidden", [set, top]],
+])
+  test(`BL-14 AC10: a ${change} product under the send button leads to the notice`, async () => {
+    const { comeBack } = await openQuotedBag();
+    act(() => sendButton().focus());
+    await comeBack(next);
+    assert.ok(!screen.queryByRole("button", { name: "Gửi yêu cầu thuê" }));
+    assertFocused(outdatedQuote());
+  });
+
+test("BL-14 AC10: a hidden item under focus leads to the bag, also for the last one", async () => {
+  const { bag, comeBack } = await openQuotedBag();
+  act(() => button(`Xóa ${dress.name} khỏi giỏ thuê`).focus());
+  await comeBack([set, top]);
+  assertFocused(bag);
+  act(() => button(`Xóa ${set.name} khỏi giỏ thuê`).focus());
+  await comeBack([top]);
+  assert.match(bag.textContent, /Giỏ thuê đang trống/);
+  assertFocused(bag);
+});
+
+for (const [name, control] of [
+  ["the notes", () => field(/Ghi chú|Lời nhắn/)],
+  ["the send button", () => sendButton()],
+])
+  test(`BL-14 AC10: a bag that empties while focus is on ${name} leads to the bag`, async () => {
+    const { bag, comeBack } = await openQuotedBag();
+    act(() => control().focus());
+    await comeBack([top]);
+    assert.match(bag.textContent, /Giỏ thuê đang trống/);
+    assertFocused(bag);
+  });
+
+test("BL-14 AC10: a hidden favourite under focus leads to the saved looks", async () => {
+  localStorage.setItem(
+    selectionStorageKey,
+    JSON.stringify({ version: 1, wishlist: [top.slug, set.slug], bag: [] }),
+  );
+  const shop = store({ path: "/wishlist" });
+  let list = [dress, set, top];
+  shop.answers["catalog.list"] = async () => list;
+  render(shop.app(main(<SavedLooks />)));
+  await finish(() => {});
+  for (const [item, next] of [
+    [top, [dress, set]],
+    [set, [dress]],
+  ]) {
+    act(() => button(`Bỏ ${item.name} khỏi yêu thích`).focus());
+    list = next;
+    await shop.reload();
+    await finish(() => {});
+    assertFocused(document.getElementById("saved-looks"));
+  }
+});
+
+test("BL-14 AC10: focus and typing elsewhere stay when the list changes", async () => {
+  const { comeBack } = await openQuotedBag();
+  const notes = field(/Ghi chú|Lời nhắn/);
+  fireEvent.change(notes, { target: { value: "Đang gõ" } });
+  act(() => notes.focus());
+  await comeBack([dearer, set, top]);
+  assert.ok(outdatedQuote());
+  assertFocused(notes);
+  await comeBack([dearer, top]);
+  assertFocused(notes);
+  assert.equal(notes.value, "Đang gõ");
+  const kept = button(`Xóa ${dress.name} khỏi giỏ thuê`);
+  act(() => kept.focus());
+  await comeBack([dearer]);
+  assertFocused(kept);
+});
