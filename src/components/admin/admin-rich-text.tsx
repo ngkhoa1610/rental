@@ -195,6 +195,9 @@ export function cleanPaste(html: string): string {
   return body.innerHTML;
 }
 
+/** Keeps the cursor clear of the phone header and the bar with Save. */
+const clearOfBars = { top: 80, right: 0, bottom: 90, left: 0 };
+
 function Tool({
   label,
   active,
@@ -349,7 +352,14 @@ export function AdminRichText({
         class: "store-rich-text",
       },
       transformPastedHTML: cleanPaste,
+      scrollThreshold: clearOfBars,
+      scrollMargin: clearOfBars,
     },
+    // Coming back with Shift+Tab can leave the cursor under the phone header.
+    onFocus: ({ editor }) =>
+      requestAnimationFrame(() => {
+        if (!editor.isDestroyed) editor.commands.scrollIntoView();
+      }),
     onUpdate: ({ editor }) => onChange(fromDocument(editor.getJSON())),
   });
 
