@@ -157,20 +157,26 @@ Các cặp này chỉ dùng trong form mô phỏng trên `/layout-preview`. Đă
 
 Trang xem trước chạy mà không cần DB hoặc secret. Tạo đơn cần PostgreSQL, cấu hình xác thực và chính sách giá đã phê duyệt.
 
-| Biến                        | Lấy/điền ở đâu                                                        | Nếu thiếu hoặc đổi                                                                                         |
-| --------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`              | URL PostgreSQL do người quản trị DB/provider cấp                      | HTTP/Auth cần DB. Đổi URL là trỏ sang dữ liệu khác; DB cũ vẫn còn. Migration tác động **DB đang trỏ tới**. |
-| `AUTH_SECRET`               | Secret ngẫu nhiên của operator/hosting                                | Thiếu thì đăng nhập không chạy; đổi có thể làm người dùng phải đăng nhập lại, không xóa DB.                |
-| `APP_ORIGIN`                | URL chính xác của site, ví dụ `https://shop.example`, không `/` cuối  | Sai host/protocol làm xác thực và mutation lỗi. Production dùng HTTPS.                                     |
-| `RENTAL_PRICING_MODE`       | Chỉ đặt `per-block` sau khi shop duyệt cách tính                      | Thiếu/sai: quote HTTP bị chặn `POLICY_REQUIRED`.                                                           |
-| `RENTAL_PRICING_VERSION`    | Tên phiên bản chính sách do shop đặt, ví dụ `2026-10-approved`        | Thiếu: quote bị chặn. Đổi nhãn policy có thể khiến quote cũ phải báo lại; đơn đã tạo lưu snapshot của nó.  |
-| `RENTAL_QUOTE_TTL_SECONDS`  | Tùy chọn, 30–3600; mặc định 300 giây                                  | Giá trị sai phạm vi dùng mặc định. Đổi ảnh hưởng quote mới; quote cũ đã có hạn lưu riêng.                  |
-| `TRUST_PROXY_IP`            | Mặc định `false`; chỉ operator sau khi cấu hình trusted reverse proxy | Bật sai có thể khiến rate limit tin IP giả trong header. Không cần đổi để chạy local.                      |
-| `DATABASE_POOL_SIZE`        | Tùy chọn, server; code giới hạn tối đa 10, `1` cho trường hợp test    | Đổi số kết nối/hiệu năng và giới hạn của provider, không đổi dữ liệu.                                      |
-| `PRODUCT_IMAGE_STORAGE_URL` | Tùy chọn, URL kết nối Cloudinary hoặc Supabase theo mục 8             | Thiếu: không tải được ảnh sản phẩm mới. Đổi chỉ áp dụng cho lượt tải mới.                                  |
-| `SEED_DATABASE_URL`         | Tùy chọn, URL PostgreSQL phát triển để nạp sản phẩm mẫu               | Chỉ `db:seed:products -- --apply` dùng. Thiếu thì lệnh ghi dừng. Không đặt URL DB cửa hàng.                |
-| `RENTAL_BUILD_DIR`          | Tùy chọn, thư mục output Next thay `.next`                            | Đổi nơi chứa build; build/start cần cùng cấu hình, không đổi DB.                                           |
-| `NODE_ENV`                  | Next/npm thường tự đặt theo dev/production                            | Ảnh hưởng cookie bảo mật và kiểm HTTPS; không đặt `production` giả khi chạy HTTP local.                    |
+| Biến                        | Lấy/điền ở đâu                                                                    | Nếu thiếu hoặc đổi                                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | URL PostgreSQL do người quản trị DB/provider cấp                                  | HTTP/Auth cần DB. Đổi URL là trỏ sang dữ liệu khác; DB cũ vẫn còn. Migration tác động **DB đang trỏ tới**. |
+| `AUTH_SECRET`               | Secret ngẫu nhiên của operator/hosting                                            | Thiếu thì đăng nhập không chạy; đổi có thể làm người dùng phải đăng nhập lại, không xóa DB.                |
+| `APP_ORIGIN`                | URL chính xác của site, ví dụ `https://shop.example`, không `/` cuối              | Sai host/protocol làm xác thực và mutation lỗi. Production dùng HTTPS.                                     |
+| `RENTAL_PRICING_MODE`       | Chỉ đặt `per-block` sau khi shop duyệt cách tính                                  | Thiếu/sai: quote HTTP bị chặn `POLICY_REQUIRED`.                                                           |
+| `RENTAL_PRICING_VERSION`    | Tên phiên bản chính sách do shop đặt, ví dụ `2026-10-approved`                    | Thiếu: quote bị chặn. Đổi nhãn policy có thể khiến quote cũ phải báo lại; đơn đã tạo lưu snapshot của nó.  |
+| `RENTAL_QUOTE_TTL_SECONDS`  | Tùy chọn, 30–3600; mặc định 300 giây                                              | Giá trị sai phạm vi dùng mặc định. Đổi ảnh hưởng quote mới; quote cũ đã có hạn lưu riêng.                  |
+| `TRUST_PROXY_IP`            | Mặc định `false`; chỉ operator sau khi cấu hình trusted reverse proxy             | Bật sai có thể khiến rate limit tin IP giả trong header. Không cần đổi để chạy local.                      |
+| `DATABASE_POOL_SIZE`        | Tùy chọn, server; code giới hạn tối đa 10, `1` cho trường hợp test                | Đổi số kết nối/hiệu năng và giới hạn của provider, không đổi dữ liệu.                                      |
+| `PRODUCT_IMAGE_STORAGE_URL` | Tùy chọn, URL kết nối Cloudinary hoặc Supabase theo mục 8                         | Thiếu: không tải được ảnh sản phẩm mới. Đổi chỉ áp dụng cho lượt tải mới.                                  |
+| `SEED_DATABASE_URL`         | Tùy chọn, URL PostgreSQL phát triển để nạp sản phẩm mẫu                           | Chỉ `db:seed:products -- --apply` dùng. Thiếu thì lệnh ghi dừng. Không đặt URL DB cửa hàng.                |
+| `EMAIL_SMTP_HOST`           | Tùy chọn, địa chỉ máy chủ SMTP do dịch vụ email cấp                               | Trống: tắt mọi email thông báo, đơn vẫn chạy. Xem mục 8.                                                   |
+| `EMAIL_SMTP_PORT`           | `465` hoặc `587` theo dịch vụ; mặc định `465`                                     | Sai: không gửi được. Vercel chặn cổng 25.                                                                  |
+| `EMAIL_SMTP_USER`           | Tên đăng nhập SMTP do dịch vụ cấp                                                 | Thiếu: tắt gửi email và ghi log.                                                                           |
+| `EMAIL_SMTP_PASSWORD`       | Mật khẩu ứng dụng hoặc khóa SMTP, giữ bí mật                                      | Thiếu hoặc sai: không gửi được.                                                                            |
+| `EMAIL_FROM`                | Tên và địa chỉ người gửi đã xác minh với dịch vụ, dạng `Elmee <shop@example.com>` | Thiếu hoặc sai dạng: tắt gửi email. Địa chỉ chưa xác minh có thể bị dịch vụ từ chối.                       |
+| `NOTIFICATION_STAFF_EMAILS` | Email shop nhận báo đơn mới, cách nhau bằng dấu phẩy                              | Trống: chỉ khách nhận email.                                                                               |
+| `RENTAL_BUILD_DIR`          | Tùy chọn, thư mục output Next thay `.next`                                        | Đổi nơi chứa build; build/start cần cùng cấu hình, không đổi DB.                                           |
+| `NODE_ENV`                  | Next/npm thường tự đặt theo dev/production                                        | Ảnh hưởng cookie bảo mật và kiểm HTTPS; không đặt `production` giả khi chạy HTTP local.                    |
 
 **Giá thật:** `src/server/rental/pricing.ts` tính số block bằng cách làm tròn lên số ngày thuê (tính cả ngày nhận/trả) chia `Product.rentalDays`, rồi nhân `Product.price` và số lượng. Owner cần duyệt đơn giá, độ dài block, cọc, giao nhận trước khi vận hành; đặt `per-block` và version không tự tạo mức cọc hay phí ship. Sản phẩm mới thường ở trạng thái draft; chỉ published xuất hiện ở catalog HTTP.
 
@@ -186,6 +192,21 @@ Các tính năng phía server có thể gọi `createFileStorage` bằng URL k�
 
 Trong `/admin/products`, nhập slug trước khi tải ảnh. Thử tải ảnh đại diện và ảnh phụ, bấm lưu, mở lại sản phẩm rồi xác nhận ảnh và thứ tự. Thử mở đường dẫn ảnh dưới phiên khách khi sản phẩm ở trạng thái nháp và công khai. Khi thiếu cấu hình, lượt tải ảnh sản phẩm mới báo lỗi. Đổi cấu hình chọn dịch vụ cho các lượt tải mới; cần chuyển ảnh đã tải và cập nhật liên kết tương ứng trước khi ngừng dùng cấu hình cũ. Ảnh đã tải lên nhưng chưa được lưu vào sản phẩm có thể còn trong bucket, ví dụ khi hủy biểu mẫu. Bỏ ảnh khỏi album chỉ gỡ liên kết trong ứng dụng.
 
+### Email thông báo đơn thuê
+
+Web gửi email qua SMTP, chuẩn mà hầu hết dịch vụ email đều có. Muốn đổi dịch vụ, chỉ đổi giá trị các biến `EMAIL_*` rồi triển khai lại, không cần sửa code.
+
+Khi chọn dịch vụ, cần lấy năm thông tin: máy chủ SMTP, cổng, tên đăng nhập, mật khẩu hoặc khóa SMTP, và địa chỉ gửi đã xác minh. Khi chưa có tên miền, có thể thử bằng Gmail: bật xác minh hai bước, tạo mật khẩu ứng dụng, rồi dùng `smtp.gmail.com`, cổng `465`, và để `EMAIL_FROM` trùng với tài khoản Gmail đó. Gmail cá nhân giới hạn khoảng 500 người nhận mỗi 24 giờ. Khi có tên miền, nên chuyển sang dịch vụ gửi email chuyên dụng và xác minh tên miền ở đó.
+
+Bật tính năng trên bản chạy thật theo thứ tự:
+
+1. Áp dụng migration `20261223080000_order_notifications` theo mục [Migration Render và GitHub Actions](#migration-render-và-github-actions). Migration chỉ thêm một bảng. Nếu bật email trước bước này, đơn vẫn chạy nhưng không có email nào được gửi.
+2. Điền các biến vào `.env` trên máy, chạy `npm run email:test -- ban@example.com`. Lệnh gửi một thư thử, không cần DB.
+3. Điền cùng các biến ở phần Environment Variables của hosting, rồi triển khai lại.
+4. Gửi một yêu cầu thuê thử và kiểm tra hộp thư, cả mục thư rác.
+
+Lệnh thử chỉ in mã lỗi. `EAUTH`: sai tên đăng nhập hoặc mật khẩu. `ESOCKET`, `ECONNECTION`, `ETIMEDOUT`, `EDNS`: sai máy chủ hoặc cổng, hoặc mạng chặn. `EENVELOPE`: dịch vụ từ chối địa chỉ gửi hoặc nhận. Trên hosting, tìm dòng log có `"operation":"notifications"` hoặc `"operation":"email"`. Thư bỏ cuộc nằm trong bảng `OrderNotification` với trạng thái `failed`.
+
 | Địa chỉ/dịch vụ                                                  | Dùng để làm gì                                        | Ai cần cấu hình?                                                                                                                                                                                 |
 | ---------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `http://localhost:3000`                                          | Site trên máy khi chạy dev                            | Không cần mua domain; production đổi sang HTTPS domain thật qua `APP_ORIGIN`/hosting.                                                                                                            |
@@ -196,7 +217,7 @@ Trong `/admin/products`, nhập slug trước khi tải ảnh. Thử tải ảnh
 | `/api/v1/*`, `/media/[id]`                                       | API nghiệp vụ, ảnh do hệ thống phục vụ                | App cùng origin; server kiểm session/quyền/Origin.                                                                                                                                               |
 | `src/lib/store-details.ts`                                       | Zalo, Facebook, hotline **công khai**                 | Shop xác minh thông tin rồi developer điền và deploy. Zalo phải `https://zalo.me/...`; Facebook dùng `facebook.com`, `www.facebook.com` hoặc `m.me`; số điện thoại 8–15 chữ số, có thể thêm `+`. |
 
-Staff tự kiểm tra và thỏa thuận thanh toán ngoài app rồi cập nhật trạng thái đơn. App không hiển thị hướng dẫn chuyển khoản, không ghi thu/hoàn tiền và không xác nhận tiền. Không có SMS/Zalo API, payment gateway hay push realtime được cấu hình sẵn.
+Staff tự kiểm tra và thỏa thuận thanh toán ngoài app rồi cập nhật trạng thái đơn. App không hiển thị hướng dẫn chuyển khoản, không ghi thu/hoàn tiền và không xác nhận tiền. Email báo đơn là tùy chọn. Không có SMS/Zalo API, payment gateway hay push realtime được cấu hình sẵn.
 
 ## 9. Những file cấu hình khác: sửa thì mất/đổi gì?
 
