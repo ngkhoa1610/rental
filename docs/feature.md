@@ -178,11 +178,11 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 
 **Phạm vi đã duyệt:** giữ Admin. Hoàn thiện Tổng quan, Đơn thuê, Sản phẩm với một ảnh đại diện và Lịch kho. Đơn chỉ đổi trạng thái theo luồng hiện hành. Sản phẩm ngừng cho thuê chuyển về nháp, giữ liên kết lịch sử. Lịch kho cho tạo, sửa và gỡ khóa. Phiên, quyền Admin và quy tắc tính tồn hiện hành tiếp tục áp dụng.
 
-| Entity                  | Trường phục vụ vận hành                                                                                                                        | Trường do hệ thống quản lý                                                                                  |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| RentalOrder / OrderLine | Mã đơn, liên hệ lúc đặt, ngày nhận/trả, trạng thái, ngày tạo, tên mẫu, số lượng, tiền từng dòng/tổng, ghi chú khách và lịch sử xử lý           | ID liên kết khách, báo giá và sản phẩm, số khả dụng tại báo giá, version, thời gian cập nhật, dấu vết audit |
-| Product / ProductImage  | Slug khi tạo, tên, mô tả, danh mục, bộ sưu tập, dịp sử dụng, giá mỗi block, số ngày/block, số lượng, nháp/công khai, ảnh đại diện và mô tả ảnh | ID, version, thời gian tạo/cập nhật, thứ tự ảnh đại diện 0 và liên kết đơn                                  |
-| InventoryBlock          | Sản phẩm, ngày bắt đầu/kết thúc, lượng khóa, lý do                                                                                             | ID, version, người và thời gian tạo, audit                                                                  |
+| Entity                  | Trường phục vụ vận hành                                                                                                                         | Trường do hệ thống quản lý                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| RentalOrder / OrderLine | Mã đơn, liên hệ lúc đặt, ngày nhận/trả, trạng thái, ngày tạo, tên mẫu, số lượng, tiền từng dòng/tổng, ghi chú khách và lịch sử xử lý            | ID liên kết khách, báo giá và sản phẩm, số khả dụng tại báo giá, version, thời gian cập nhật, dấu vết audit |
+| Product / ProductImage  | Slug khi tạo, tên, mô tả, danh mục, bộ sưu tập, dịp sử dụng, giá thuê, số ngày của mức giá, số lượng, nháp/công khai, ảnh đại diện và mô tả ảnh | ID, version, thời gian tạo/cập nhật, thứ tự ảnh đại diện 0 và liên kết đơn                                  |
+| InventoryBlock          | Sản phẩm, ngày bắt đầu/kết thúc, lượng khóa, lý do                                                                                              | ID, version, người và thời gian tạo, audit                                                                  |
 
 **UAT:** ở 1440px và 390px, mở hàng việc hôm nay từ dashboard, tìm đơn, xem chi tiết và chuyển trạng thái hợp lệ. Tạo/sửa sản phẩm, xem trước ảnh và chuyển nháp/công khai. Tạo/sửa/gỡ khóa, đối chiếu số đã giữ/đang khóa/còn trống ở cả hai đầu khoảng ngày. Đơn chờ duyệt chưa giữ tồn. Nhân viên chỉ có quyền lịch kho vẫn nhập/chọn sản phẩm được, còn phiên khách không truy cập API mới. Thử gửi dữ liệu cũ hoặc số lượng xung đột, giữ form và hiện lỗi.
 
@@ -298,6 +298,34 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 9. Đang nhập ghi chú đơn thì cho hết phiên rồi xác nhận: focus tới form đăng nhập. Đăng nhập lại: focus về nội dung, ghi chú còn nguyên. Khi còn phiên, mở `/admin/login?from=/admin/products`: tới Sản phẩm.
 10. Thêm một sản phẩm đủ các trường, một ảnh đại diện và hai ảnh phụ, mở lại thấy đúng như đã nhập. Đổi từng trường, thay, đổi thứ tự và gỡ ảnh. Thử tệp không phải ảnh, ảnh quá 4 MB, ảnh trùng và slug trùng. Ẩn sản phẩm: khách không mở được trang và ảnh.
 11. So ảnh trang khách trước và sau thay đổi: không khác. Làm lại các bước 3, 5, 6 và 7 trong UAT của giai đoạn 2.
+
+## Câu chữ và form Admin
+
+**Chủ shop yêu cầu ngày 23/12/2026:** "Các word chưa chuẩn còn khó hiểu, mỗi block là gì? Và layout form hơi tệ".
+
+**Quy tắc giới hạn.**
+
+- **Từ ngữ.** Giao diện Admin nói bằng lời của shop, không dùng "block", "slug", "khóa lịch", "quyền tác vụ". Giá ghi là giá cho mấy ngày, kèm ví dụ tính sẵn giống cách server báo giá: 3 ngày giá 350.000 thì thuê 4 đến 6 ngày là 700.000. "Khóa lịch" gọi là "Tạm ngưng cho thuê", gỡ khóa gọi là "Cho thuê lại". Bản nháp gọi là "Đang ẩn".
+- **Form sản phẩm.** Chia bốn nhóm: Thông tin, Ảnh, Giá thuê và số lượng, Trang sản phẩm. Hai cột từ 1100 px, một cột ở màn hình nhỏ hơn. Nút Lưu luôn trong tầm với. Nút chọn ảnh có chữ tiếng Việt và dùng được bằng bàn phím.
+- **Đường dẫn.** Khi thêm sản phẩm, đường dẫn tự điền theo tên, bỏ dấu. Dừng tự điền khi nhân viên tự sửa đường dẫn, đang tải ảnh hoặc đã tải một ảnh lên. Không đổi được sau khi tạo.
+- **Lịch kho.** Form tạm ngưng mở ngay đầu trang, không nằm dưới các ngày trong tháng.
+- **Giữ nguyên.** Trường, giá trị gửi, giới hạn, API, quyền, cách tính giá, schema và khu khách.
+
+**UAT.** Ở 390 và 1440 px: thêm một sản phẩm chỉ bằng bàn phím và một sản phẩm bằng chuột, đủ ảnh đại diện và ảnh phụ; đường dẫn tự điền đúng, tự sửa thì không bị ghi đè. Đổi giá và số ngày thì ví dụ đổi theo và khớp báo giá thật. Sửa sản phẩm, đổi thứ tự và bỏ ảnh. Tạo, sửa và bỏ một lịch tạm ngưng. Đổi quyền một nhân viên, duyệt một đánh giá. Không tràn ngang ở 320 px, focus không bị thanh Lưu che.
+
+## Soạn mô tả sản phẩm và ô chọn Admin
+
+**Chủ shop yêu cầu ngày 23/12/2026:** mô tả "kiểu md docs để admin có thể thêm thắt tùy ý chỉnh sửa như Microsoft word (nhưng giới hạn char để không tràn db nhé)", và sửa "1 vài lỗi design khác về các box, dropdown".
+
+**Quy tắc giới hạn.**
+
+- **Soạn thảo.** Khung mô tả hiện đúng như khách sẽ thấy. Có: chữ thường, hai cỡ tiêu đề, đậm, nghiêng, danh sách chấm, danh sách số, xóa định dạng, hoàn tác, làm lại. Danh sách một cấp. Dán từ Word hoặc trang web giữ tiêu đề, đậm, nghiêng, danh sách; mỗi hàng của bảng thành một dòng. Chưa có ảnh, liên kết, bảng, màu và cỡ chữ tự do.
+- **Lưu.** Mô tả lưu là văn bản Markdown trong cột `Product.description` đang có, không migration. Mô tả cũ giữ nguyên chữ; dòng bắt đầu bằng `-`, `#` hoặc `1.` hiện thành danh sách hay tiêu đề, dấu `*` trong "64\*66" vẫn là chữ. In nghiêng áp dụng cho cả từ. Dòng trống dư được bỏ khi lưu. Mở sản phẩm mà không sửa mô tả thì lưu lại đúng chuỗi cũ.
+- **Giới hạn.** Tối đa 5.000 ký tự, tính cả ký hiệu định dạng, kiểm ở form và ở server. Quá giới hạn thì báo và không lưu, không tự cắt chữ.
+- **An toàn.** Trang khách dựng mô tả thành phần tử React từ tập cú pháp trên. HTML và liên kết trong mô tả chỉ hiện là chữ. Tìm kiếm và thẻ mô tả trang dùng phần chữ, không có ký hiệu.
+- **Ô chọn và box.** Mọi ô chọn Admin cùng kiểu, mũi tên cách viền; trình duyệt hỗ trợ thì danh sách mở ra cùng kiểu với trang, trình duyệt khác dùng danh sách của máy. Trên điện thoại, bộ lọc xếp theo cặp, không ô nào đứng lẻ nửa hàng; nhãn trong thẻ sản phẩm thẳng cột. Tháng ở Lịch kho chọn bằng hai ô Tháng và Năm, trong khoảng 5 năm trước và sau. Quyền nhân viên không còn khung lồng khung.
+
+**UAT.** Ở 390 và 1440 px: soạn mô tả có tiêu đề, chữ đậm, nghiêng, hai loại danh sách, xuống dòng; lưu, mở lại thấy như cũ; trang khách hiện giống khung soạn. Dán từ Word hoặc trang web, dán `<script>`. Sửa sản phẩm có mô tả cũ một đoạn. Vượt 5.000 ký tự thì có báo. Chỉ dùng bàn phím vẫn soạn, chọn định dạng và rời khung được. Mở mọi ô chọn, đổi tháng và năm ở Lịch kho. Không tràn ngang ở 320 px.
 
 ## Thông báo đơn thuê qua email, bước 1
 

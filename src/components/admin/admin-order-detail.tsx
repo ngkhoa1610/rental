@@ -85,7 +85,7 @@ function OrderContent({
             <span>
               <strong>Có thể thiếu đồ cho đơn này:</strong>{" "}
               {order.stockConflict.join(", ")}. Kiểm tra đơn trả quá hạn, đồ
-              đang giặt/kiểm và khóa lịch trước ngày nhận.
+              đang giặt/kiểm và lịch tạm ngưng trước ngày nhận.
             </span>
           </p>
         )}
@@ -146,7 +146,7 @@ function OrderContent({
           <h3>Khách và lịch thuê</h3>
           <dl className="admin-facts">
             <div>
-              <dt>Khách thuê lúc đặt</dt>
+              <dt>Người đặt</dt>
               <dd>{order.contact.name}</dd>
             </div>
             <div>

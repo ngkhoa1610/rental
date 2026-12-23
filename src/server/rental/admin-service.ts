@@ -67,7 +67,7 @@ export function adminServices(
         if (existing && value.version === 0)
           throw new ApiError(
             "CONFLICT",
-            "Slug này đã được dùng cho sản phẩm khác. Nhập slug khác rồi lưu lại.",
+            "Đường dẫn này đã dùng cho sản phẩm khác. Sửa đường dẫn rồi lưu lại.",
           );
         requireVersion(existing, value.version);
         const remote = new Map<string, { active?: string; bound?: string }>();

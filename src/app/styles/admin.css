@@ -92,6 +92,23 @@
       color: var(--muted-foreground);
       opacity: 1;
     }
+    /* Every list box looks the same, with its arrow clear of the edge. */
+    & select {
+      appearance: none;
+      padding-right: 38px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b5f59' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+      background-position: right 12px center;
+      background-repeat: no-repeat;
+      overflow-wrap: anywhere;
+      text-overflow: ellipsis;
+      white-space: normal;
+      cursor: pointer;
+
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+    }
     & textarea {
       min-height: 88px;
       resize: vertical;
@@ -307,6 +324,7 @@
   }
   .admin-surface,
   .admin-panel,
+  .admin-page-actions,
   .admin-toolbar {
     & h2 {
       margin: 0;
@@ -345,6 +363,15 @@
 
     & > :first-child {
       margin-right: auto;
+    }
+    @media (max-width: 480px) {
+      & > .admin-action-group {
+        width: 100%;
+
+        & > .ui-button {
+          flex: 1 1 auto;
+        }
+      }
     }
   }
   .admin-title,
@@ -499,6 +526,31 @@
   }
   .admin-filter-row {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+
+    /* Pairs on a phone, with no box left alone in half a row. */
+    @media (min-width: 361px) and (max-width: 700px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      & > .admin-filter-wide {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  .admin-month {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .admin-workspace .admin-permissions {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+    gap: 0 12px;
+    padding: 0;
+    border: 0;
+
+    & legend {
+      margin-bottom: 2px;
+      padding: 0;
+    }
   }
 
   /* Tables: one card per row on a phone */
@@ -570,6 +622,9 @@
         gap: 10px;
         padding: 5px 0;
         border: 0;
+        text-align: left;
+      }
+      & tbody .admin-number {
         text-align: left;
       }
       & td[data-label]::before {
@@ -958,28 +1013,204 @@
     outline: 1px solid rgb(0 0 0 / 0.08);
     outline-offset: -1px;
   }
-  .admin-photo-row {
-    display: grid;
-    grid-template-columns: 80px minmax(0, 1fr);
+  /* Two columns on a desk, one on a phone; saving stays in reach on both. */
+  .admin-product-form {
     align-items: start;
-    gap: 12px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--admin-line);
+    gap: var(--admin-gap);
 
-    & img {
-      grid-row: span 2;
-      border-radius: 6px;
+    @media (min-width: 1100px) {
+      grid-template-columns: minmax(0, 1fr) 340px;
+
+      & > :is(.admin-warning, .admin-form-actions) {
+        grid-column: 1 / -1;
+      }
     }
-    @media (max-width: 480px) {
-      grid-template-columns: minmax(0, 1fr);
+    & fieldset {
+      padding-top: 8px;
+    }
+    /* A floated legend sits inside its panel as a title, not on the border. */
+    & legend {
+      float: left;
+      width: 100%;
+      padding: 8px 0 0;
+      font-size: 16px;
+      font-weight: 650;
     }
   }
-  .admin-form-actions {
+  .admin-group-label {
+    font-size: 13.5px;
+    font-weight: 550;
+  }
+  .admin-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    column-gap: 16px;
+  }
+  .admin-price {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: end;
+    gap: 12px;
+  }
+  .admin-form label.admin-upload {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: start;
+    gap: 8px;
+    min-height: var(--admin-control);
+    padding: 8px 14px;
+    border: 1px dashed var(--admin-control-line);
+    border-radius: 8px;
+    color: var(--admin-accent-ink);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--primary);
+      background: var(--admin-accent-soft);
+    }
+    &:focus-within {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+    &:has(:disabled) {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+    & svg {
+      flex: none;
+      width: 18px;
+      height: 18px;
+    }
+  }
+  .admin-rich-text {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .admin-editor {
+    border: 1px solid var(--admin-control-line);
+    border-radius: 8px;
+    background: var(--card);
+
+    &:focus-within:has(.tiptap:focus-visible) {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+    & .tiptap {
+      min-height: 180px;
+      max-width: none;
+      padding: 12px;
+      outline: none !important; /* The whole box shows the focus. */
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+  }
+  .admin-tools {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 2px;
+    padding: 4px;
+    border-bottom: 1px solid var(--admin-line);
+
+    & select {
+      width: 136px;
+      margin-right: 4px;
+    }
+    & .ui-button {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      color: var(--foreground);
+
+      &:hover {
+        background: var(--muted);
+      }
+      &[aria-pressed="true"] {
+        background: var(--admin-accent-soft);
+        color: var(--admin-accent-ink);
+      }
+    }
+    & svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+  .admin-editor-notes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 12px;
+    font-variant-numeric: tabular-nums;
+
+    & [data-over] {
+      color: #9a2734;
+      font-weight: 600;
+    }
+  }
+  .admin-photo-row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
     padding-top: 14px;
     border-top: 1px solid var(--admin-line);
+
+    & > :is(img, .admin-photo-empty) {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      border-radius: 8px;
+      background: var(--secondary);
+      object-fit: cover;
+    }
+    & .admin-stacked {
+      gap: 10px;
+    }
+    @media (min-width: 700px) {
+      &[data-cover] {
+        grid-template-columns: 180px minmax(0, 1fr);
+      }
+    }
+  }
+  .admin-photo-row .ui-button {
+    flex-shrink: 1;
+    height: auto;
+  }
+  /* A focused field must clear the phone header and the bar with the save button. */
+  html:has(.admin-product-form) {
+    scroll-padding-bottom: 90px;
+  }
+  .admin-photo-empty {
+    display: grid;
+    place-items: center;
+    padding: 8px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    text-align: center;
+  }
+  .admin-form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--admin-line);
+    background: var(--admin-canvas);
+
+    & [role="alert"] {
+      margin-right: auto;
+    }
+    @media (max-width: 480px) {
+      & .ui-button {
+        width: 100%;
+      }
+    }
   }
   .admin-record {
     display: grid;
@@ -1022,6 +1253,48 @@
     max-width: 220px;
     height: auto;
     border-radius: 8px;
+  }
+
+  /* Where the browser allows it, the opened list matches the rest of the page. */
+  @supports (appearance: base-select) {
+    .admin-workspace select {
+      &,
+      &::picker(select) {
+        appearance: base-select;
+      }
+      &::picker-icon {
+        display: none;
+      }
+      &::picker(select) {
+        max-width: max(anchor-size(width), 240px);
+        max-height: 320px;
+        margin-block: 4px;
+        padding: 4px;
+        border: 1px solid var(--admin-line);
+        border-radius: 10px;
+        background: var(--card);
+        box-shadow: 0 8px 24px rgb(48 34 28 / 14%);
+        color: var(--foreground);
+      }
+      & option {
+        min-height: var(--admin-control);
+        padding: 8px 10px;
+        border-radius: 6px;
+        outline-offset: -2px !important; /* The list would clip an outer ring. */
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+      & option:is(:hover, :focus-visible) {
+        background: var(--admin-accent-soft);
+        color: var(--admin-accent-ink);
+      }
+      & option:checked {
+        font-weight: 600;
+      }
+      & option:disabled {
+        color: var(--muted-foreground);
+      }
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

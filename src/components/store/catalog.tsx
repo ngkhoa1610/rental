@@ -32,6 +32,7 @@ import {
   sortOptions,
   type CatalogFilters,
 } from "@/lib/catalog";
+import { plainRichText } from "@/lib/rich-text";
 
 const normalizeSearch = (value: string) =>
   value
@@ -105,7 +106,7 @@ export function Catalog() {
     return products.filter((product) => {
       const terms = [
         product.name,
-        product.description,
+        plainRichText(product.description),
         product.category,
         product.collection,
         ...product.occasions,

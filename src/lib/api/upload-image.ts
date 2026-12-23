@@ -68,7 +68,7 @@ export async function uploadProductImage(
     slug.trim() !== slug ||
     !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
   )
-    throw new Error("Nhập slug sản phẩm hợp lệ trước khi tải ảnh.");
+    throw new Error("Nhập tên và đường dẫn sản phẩm trước khi tải ảnh.");
   const data = await sendImage(
     "/api/v1/admin/products/media",
     file,

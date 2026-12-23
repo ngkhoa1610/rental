@@ -10,6 +10,7 @@ import { categories, occasions } from "@/lib/catalog";
 import { permissions } from "@/lib/access";
 import { isCalendarDate } from "@/lib/rental-dates";
 import { parseProductPhotoPath } from "@/server/storage/product-photos";
+import { maxDescriptionLength } from "@/lib/rich-text";
 const text = (max: number) => z.string().trim().min(1).max(max);
 const id = text(128);
 const slug = z
@@ -116,7 +117,7 @@ export const inputSchemas = {
       slug,
       version,
       name: text(100),
-      description: text(1000),
+      description: text(maxDescriptionLength),
       category: z.enum(categories),
       collection: text(100),
       occasions: z.array(z.enum(occasions)).max(5),

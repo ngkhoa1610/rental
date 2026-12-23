@@ -125,8 +125,8 @@ function OrderList({
               ))}
             </select>
           </label>
-          <label>
-            Lọc theo
+          <label className="admin-filter-wide">
+            Lọc ngày theo
             <select
               value={dateKind}
               onChange={(event) => filter({ dateKind: event.target.value })}

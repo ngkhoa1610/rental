@@ -359,11 +359,11 @@ test("a block that already started can be extended without moving its start date
       <AdminAvailability />
     </AdminApp>,
   );
-  await user.click(await screen.findByRole("button", { name: "Sửa khóa" }));
+  await user.click(await screen.findByRole("button", { name: "Sửa" }));
   const start = screen.getByLabelText("Từ ngày");
   assert.equal(start.value, "2020-01-01");
   assert.ok(start.checkValidity());
-  await user.click(screen.getByRole("button", { name: "Lưu khóa lịch" }));
-  await screen.findByText("Đã lưu khóa lịch.");
+  await user.click(screen.getByRole("button", { name: "Lưu lịch tạm ngưng" }));
+  await screen.findByText("Đã lưu lịch tạm ngưng.");
   assert.equal(saved.pickupDate, "2020-01-01");
 });
