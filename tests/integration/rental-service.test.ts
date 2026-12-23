@@ -19,6 +19,7 @@ import sharp from "sharp";
 import net from "node:net";
 import { sendDueNotifications } from "../../src/server/notifications/outbox";
 import { rentalToday } from "../../src/lib/rental-dates";
+import { orderStatusLabels } from "../../src/lib/order-workflow";
 import { healthResponse } from "../../src/server/http/health";
 import { adminAccess } from "../../src/server/auth/admin-access";
 import { adminNavigation, permissions } from "../../src/lib/access";
@@ -2907,6 +2908,85 @@ test("a quote that already has an order is refused with that order, before any o
   });
   assert.equal(foreign.status, 404);
   assert.deepEqual(foreign.error.fields, {});
+});
+
+test("the same request again returns its order as it is now, and writes nothing", async (t) => {
+  await mailbox(t);
+  await stocked("replayed", 5);
+  const [person, stranger] = [
+    await visitor("replayed"),
+    await visitor("replayed-2"),
+  ];
+  const requestKey = key();
+  const body = {
+    quoteId: (await person.quote("replayed")).data.id,
+    notes: "Fixture",
+  };
+  const again = () => person.send("me/orders", body, requestKey);
+  const first = await again();
+  assert.equal(first.data.status, "pending");
+  assert.deepEqual(await again(), first);
+  const orderId = first.data.id;
+  const state = async () =>
+    JSON.stringify([
+      await db.rentalOrder.findMany({ where: { customerId: person.id } }),
+      await db.auditEvent.count(),
+      await db.idempotencyRecord.findMany({ where: { actorId: person.id } }),
+      (await queued()).map(({ id }) => id),
+    ]);
+  for (const [status, shown] of [
+    ["confirmed", "confirmed"],
+    ["renting", "renting"],
+    ["cleaning", "returned"],
+    ["completed", "completed"],
+    ["cancelled", "cancelled"],
+  ] as const) {
+    await db.rentalOrder.update({
+      where: { id: orderId },
+      data: { status, version: { increment: 1 } },
+    });
+    await db.auditEvent.create({
+      data: {
+        actorId: person.id,
+        scope: "admin",
+        entity: "order",
+        entityId: orderId,
+        orderId,
+        action: orderStatusLabels[status],
+        note: `PRIVATE ${status}`,
+      },
+    });
+    const before = await state();
+    const replies = await Promise.all([again(), again()]);
+    assert.equal(await state(), before);
+    const { data: current } = await person.send(
+      `me/orders/detail?orderId=${orderId}`,
+    );
+    for (const reply of replies) {
+      assert.equal(reply.status, 200);
+      assert.equal(reply.data.status, shown);
+      assert.deepEqual(reply.data, current);
+      assert.doesNotMatch(JSON.stringify(reply), /leaning/);
+    }
+  }
+  const changed = await person.send(
+    "me/orders",
+    { ...body, notes: "Different" },
+    requestKey,
+  );
+  assert.equal(changed.status, 409);
+  assert.equal(
+    (await stranger.send("me/orders", body, requestKey)).status,
+    404,
+  );
+  // A saved response does not give access to an order that is not theirs.
+  await db.rentalOrder.update({
+    where: { id: orderId },
+    data: { customerId: stranger.id },
+  });
+  const foreign = await again();
+  assert.equal(foreign.status, 404);
+  assert.equal(foreign.data, undefined);
 });
 
 test("a new request replaces unanswered ones, all or nothing", async () => {

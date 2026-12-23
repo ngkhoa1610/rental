@@ -283,7 +283,7 @@ export function RentalRequest({
                   delivery,
                   address,
                 );
-                const unanswered = sendingQuote(quote.id);
+                const unanswered = sendingQuote(quote.id, notes);
                 const payload = {
                   quoteId: quote.id,
                   notes,
@@ -342,10 +342,12 @@ export function RentalRequest({
         >
           {submitted.order && !submitted.earlier ? (
             <>
-              <p className="store-api-hint">
-                <T>{"Request"}</T> {submitted.orderId}
-                <T>{" is pending approval."}</T>
-              </p>
+              {submitted.order.status === "pending" && (
+                <p className="store-api-hint">
+                  <T>{"Request"}</T> {submitted.orderId}
+                  <T>{" is pending approval."}</T>
+                </p>
+              )}
               <BookingConfirmation order={submitted.order} />
             </>
           ) : (

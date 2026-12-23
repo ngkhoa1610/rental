@@ -94,120 +94,135 @@ export function orderServices(
   }
   return {
     "orders.create": (input, ctx) =>
-      mutation(db, "orders.create", input, ctx, async (tx, actor) => {
-        const { quoteId, unansweredQuoteIds = [] } = input;
-        const quoteIds = [quoteId, ...unansweredQuoteIds];
-        await lockQuotes(tx, actor.userId, quoteIds);
-        const quotes = await tx.rentalQuote.findMany({
-          where: { id: { in: quoteIds }, userId: actor.userId },
-          include: { lines: true, order: { select: { id: true } } },
-          orderBy: { createdAt: "desc" },
-        });
-        const quote = quotes.find(({ id }) => id === quoteId);
-        // One of these sends arrived, so the customer already has the order.
-        const earlier =
-          quote?.order ?? quotes.find(({ order }) => order)?.order;
-        if (earlier)
-          throw new ApiError(
-            "CONFLICT",
-            "This quote already belongs to an order.",
-            { orderId: earlier.id },
-          );
-        const user = await tx.user.findUniqueOrThrow({
-          where: { id: actor.userId },
-        });
-        if (!user.name?.trim() || !/^\+?[\d ()-]{8,20}$/.test(user.phone))
-          throw new ApiError(
-            "VALIDATION",
-            "Complete your name and phone in your profile first.",
-          );
-        if (!quote)
-          throw new ApiError(
-            "NOT_FOUND",
-            "Quote not found. Check availability again.",
-          );
-        if (quote.expiresAt <= ctx.now)
-          throw new ApiError(
-            "QUOTE_EXPIRED",
-            "Your quote expired. Check availability again.",
-          );
-        const range = dateRange(
-          {
-            pickupDate: rentalDate(quote.pickupDate),
-            returnDate: rentalDate(quote.returnDate),
-          },
-          ctx.now,
-        );
-        await lockProducts(
-          tx,
-          quote.lines.map((l) => l.productId),
-        );
-        const active = await tx.product.count({
-          where: {
-            id: { in: quote.lines.map((l) => l.productId) },
-            visibility: "published",
-          },
-        });
-        if (active !== quote.lines.length)
-          throw new ApiError(
-            "UNAVAILABLE",
-            "Some products are no longer offered. Check availability again.",
-          );
-        if (quote.policyVersion !== pricing.version || !pricing.mode)
-          throw new ApiError(
-            "QUOTE_EXPIRED",
-            "The pricing policy changed. Check availability again.",
-          );
-        await requireStock(tx, quote.lines, range);
-        // Without its quote, a send that is still on its way cannot become an order.
-        await tx.rentalQuote.deleteMany({
-          where: {
-            id: { in: unansweredQuoteIds, not: quoteId },
-            userId: actor.userId,
-          },
-        });
-        const order = await tx.rentalOrder.create({
-          data: {
-            customerId: actor.userId,
-            quoteId: quote.id,
-            contactName: user.name,
-            contactPhone: user.phone,
-            ...range,
-            total: quote.total,
-            notes: input.notes,
-            lines: {
-              create: quote.lines.map((l) => ({
-                productId: l.productId,
-                productSlug: l.productSlug,
-                name: l.name,
-                quantity: l.quantity,
-                amount: l.amount,
-                available: l.available,
-              })),
+      mutation(
+        db,
+        "orders.create",
+        input,
+        ctx,
+        async (tx, actor) => {
+          const { quoteId, unansweredQuoteIds = [] } = input;
+          const quoteIds = [quoteId, ...unansweredQuoteIds];
+          await lockQuotes(tx, actor.userId, quoteIds);
+          const quotes = await tx.rentalQuote.findMany({
+            where: { id: { in: quoteIds }, userId: actor.userId },
+            include: { lines: true, order: { select: { id: true } } },
+            orderBy: { createdAt: "desc" },
+          });
+          const quote = quotes.find(({ id }) => id === quoteId);
+          // One of these sends arrived, so the customer already has the order.
+          const earlier =
+            quote?.order ?? quotes.find(({ order }) => order)?.order;
+          if (earlier)
+            throw new ApiError(
+              "CONFLICT",
+              "This quote already belongs to an order.",
+              { orderId: earlier.id },
+            );
+          const user = await tx.user.findUniqueOrThrow({
+            where: { id: actor.userId },
+          });
+          if (!user.name?.trim() || !/^\+?[\d ()-]{8,20}$/.test(user.phone))
+            throw new ApiError(
+              "VALIDATION",
+              "Complete your name and phone in your profile first.",
+            );
+          if (!quote)
+            throw new ApiError(
+              "NOT_FOUND",
+              "Quote not found. Check availability again.",
+            );
+          if (quote.expiresAt <= ctx.now)
+            throw new ApiError(
+              "QUOTE_EXPIRED",
+              "Your quote expired. Check availability again.",
+            );
+          const range = dateRange(
+            {
+              pickupDate: rentalDate(quote.pickupDate),
+              returnDate: rentalDate(quote.returnDate),
             },
-          },
-          include: orderRelations,
-        });
-        await audit(
-          tx,
-          actor,
-          "order",
-          order.id,
-          "Request submitted",
-          "Pending approval; no reservation or payment.",
-          order.id,
-        );
-        await queueNotifications(tx, order.id, [
-          "customer.order_received",
-          "staff.order_requested",
-        ]);
-        return mapOrder(
-          await tx.rentalOrder.findUniqueOrThrow({
-            where: { id: order.id },
+            ctx.now,
+          );
+          await lockProducts(
+            tx,
+            quote.lines.map((l) => l.productId),
+          );
+          const active = await tx.product.count({
+            where: {
+              id: { in: quote.lines.map((l) => l.productId) },
+              visibility: "published",
+            },
+          });
+          if (active !== quote.lines.length)
+            throw new ApiError(
+              "UNAVAILABLE",
+              "Some products are no longer offered. Check availability again.",
+            );
+          if (quote.policyVersion !== pricing.version || !pricing.mode)
+            throw new ApiError(
+              "QUOTE_EXPIRED",
+              "The pricing policy changed. Check availability again.",
+            );
+          await requireStock(tx, quote.lines, range);
+          // Without its quote, a send that is still on its way cannot become an order.
+          await tx.rentalQuote.deleteMany({
+            where: {
+              id: { in: unansweredQuoteIds, not: quoteId },
+              userId: actor.userId,
+            },
+          });
+          const order = await tx.rentalOrder.create({
+            data: {
+              customerId: actor.userId,
+              quoteId: quote.id,
+              contactName: user.name,
+              contactPhone: user.phone,
+              ...range,
+              total: quote.total,
+              notes: input.notes,
+              lines: {
+                create: quote.lines.map((l) => ({
+                  productId: l.productId,
+                  productSlug: l.productSlug,
+                  name: l.name,
+                  quantity: l.quantity,
+                  amount: l.amount,
+                  available: l.available,
+                })),
+              },
+            },
             include: orderRelations,
-          }),
-        );
-      }),
+          });
+          await audit(
+            tx,
+            actor,
+            "order",
+            order.id,
+            "Request submitted",
+            "Pending approval; no reservation or payment.",
+            order.id,
+          );
+          await queueNotifications(tx, order.id, [
+            "customer.order_received",
+            "staff.order_requested",
+          ]);
+          return mapOrder(
+            await tx.rentalOrder.findUniqueOrThrow({
+              where: { id: order.id },
+              include: orderRelations,
+            }),
+          );
+        },
+        async (tx, actor, saved) => {
+          // The store may have reviewed the order since the first reply was lost.
+          const order = await tx.rentalOrder.findFirst({
+            where: { id: saved.id, customerId: actor.userId },
+            include: orderRelations,
+          });
+          if (!order) throw new ApiError("NOT_FOUND", "Order not found.");
+          return mapCustomerOrder(order);
+        },
+      ),
     "orders.change": (input, ctx) =>
       modify(input, "orders.change", ctx, async (tx, actor, order) => {
         if (

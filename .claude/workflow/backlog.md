@@ -4,7 +4,7 @@ Nguồn trạng thái chung của năm agent. Business Analyst sở hữu file n
 
 Trạng thái: `ready` (làm được ngay), `needs-owner` (chờ thông tin từ chủ shop), `in-progress`, `awaiting-approval` (đã gửi summary), `done`.
 
-Lần đối chiếu source gần nhất: 23/12/2026, commit `30da4fe`.
+Lần đối chiếu source gần nhất: 23/12/2026, commit `c6937df`.
 
 ## 1. Tiêu chí "app hoàn thiện"
 
@@ -55,9 +55,9 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-28 | Giỏ mất địa chỉ khi danh sách sản phẩm vừa thay đổi | Đã tái hiện trên `51eea95` bằng provider thật: quay lại cửa sổ khi shop vừa thêm hoặc ẩn một sản phẩm bất kỳ thì địa chỉ, báo giá và mã đơn vừa hiện đều mất (`selection-provider.tsx:38-41`, `saved-region.tsx:29`). Chi tiết ở mục BL-28 | `done` (PR 18) |
 | BL-29 | Tài khoản và đơn thuê báo sai khi chưa biết dữ liệu | Đã tái hiện trên `51eea95`: tải lại phiên lỗi 503 thì `/account/orders` trống hẳn, không báo lỗi, không có nút thử lại; `/account` và `/cart` hiện form đăng nhập (`api-provider.tsx:127-132`, `rental-orders.tsx:17`). Tìm đơn không khớp thì ghi "Chưa có phiếu thuê". Làm trong BL-28 | `done` (PR 18) |
 | BL-50 | Địa chỉ và mã đơn của khách trước còn hiện cho khách sau | Đã tái hiện trên `51eea95`: ở `/cart`, khách A gửi đơn có địa chỉ giao rồi đăng xuất, khách B đăng nhập cùng trang thì vẫn thấy địa chỉ và mã đơn của A. `rental-request.tsx:33-35,278` không gắn dữ liệu với tài khoản; ghi chú ở `api-provider.tsx:111` cũng vậy. Làm trong BL-28 | `done` (PR 18) |
-| BL-51 | Mất phản hồi khi gửi, kiểm tra lịch lại rồi gửi thành hai đơn | QA BL-28, có cả trên `51eea95`: server đã nhận đơn nhưng phản hồi bị mất. Khách kiểm tra lịch lại thì có báo giá mới, khóa chống gửi trùng mới, và gửi tạo đơn chờ duyệt thứ hai. Rời `/cart` rồi quay lại cũng vậy vì khóa chỉ nằm trong form (`useRequestKey` ở `api-actions.ts`, `rental-request.tsx`). Gửi lại ngay bằng báo giá cũ thì không bị. Đã tái hiện trên `30da4fe`, chi tiết ở mục BL-51 | `awaiting-approval` |
-| BL-52 | Phản hồi đăng xuất đến muộn, tìm đơn bằng khoảng trắng | Đã tái hiện trên `30da4fe`: form đăng nhập gửi được khi đăng xuất chưa có kết quả; 204 về muộn mang `Set-Cookie` xóa đúng tên cookie của phiên mới (`src/server/http/handler.ts`, nhánh `session.logout`); 401 về muộn lúc tải phiên lỗi thì hiện "Đã đăng xuất". Không lộ dữ liệu. Tìm bằng ba khoảng trắng hoặc mã có khoảng trắng hai đầu thì ẩn hết đơn (`rental-orders.tsx`). Phần trong một tab làm trong BL-51; phần cookie ở server tách sang BL-54 | `awaiting-approval` |
-| BL-53 | Nhớ lần gửi chưa rõ kết quả sau khi tải lại trang | BL-51 chỉ nhớ trong bộ nhớ của trang (`src/lib/customer-account.ts`). Mất phản hồi, tải lại trang rồi gửi vẫn thành hai đơn. Cần chọn nơi lưu trên thiết bị mà không để lại dữ liệu cho khách sau | `ready` |
+| BL-51 | Mất phản hồi khi gửi, kiểm tra lịch lại rồi gửi thành hai đơn | QA BL-28, có cả trên `51eea95`: server đã nhận đơn nhưng phản hồi bị mất. Khách kiểm tra lịch lại thì có báo giá mới, khóa chống gửi trùng mới, và gửi tạo đơn chờ duyệt thứ hai. Rời `/cart` rồi quay lại cũng vậy vì khóa chỉ nằm trong form (`useRequestKey` ở `api-actions.ts`, `rental-request.tsx`). Gửi lại ngay bằng báo giá cũ thì không bị. Đã tái hiện trên `30da4fe`, chi tiết ở mục BL-51 | `done` (PR 20) |
+| BL-52 | Phản hồi đăng xuất đến muộn, tìm đơn bằng khoảng trắng | Đã tái hiện trên `30da4fe`: form đăng nhập gửi được khi đăng xuất chưa có kết quả; 204 về muộn mang `Set-Cookie` xóa đúng tên cookie của phiên mới (`src/server/http/handler.ts`, nhánh `session.logout`); 401 về muộn lúc tải phiên lỗi thì hiện "Đã đăng xuất". Không lộ dữ liệu. Tìm bằng ba khoảng trắng hoặc mã có khoảng trắng hai đầu thì ẩn hết đơn (`rental-orders.tsx`). Phần trong một tab làm trong BL-51; phần cookie ở server tách sang BL-54 | `done` (PR 20, trong BL-51) |
+| BL-53 | Nhớ lần gửi chưa rõ kết quả sau khi tải lại trang | BL-51 chỉ nhớ trong bộ nhớ của trang (`src/lib/customer-account.ts`). Mất phản hồi, tải lại trang rồi gửi vẫn thành hai đơn. Đã tái hiện trên trình duyệt với `c6937df`, cả khi đóng trang và ở tab thứ hai. Gồm cả câu "chờ duyệt" sai khi gửi lại y nguyên mà shop đã duyệt. Chi tiết ở mục BL-53 | `awaiting-approval` |
 | BL-54 | Đăng xuất và đăng nhập ở hai tab | `src/server/http/handler.ts`, nhánh `session.logout`, luôn gửi `Set-Cookie` xóa cookie theo tên chung. Đăng xuất chậm ở tab một, đăng nhập ở tab hai thì phiên mới có thể mất cookie; phải đăng nhập lại, không lộ dữ liệu. Server không biết trình duyệt đã có cookie mới chưa, nên phải đổi cách đặt tên hoặc cách xóa cookie. Đây là thay đổi xác thực, `AGENTS.md` yêu cầu duyệt phạm vi riêng | `needs-owner` |
 | BL-30 | Admin xây lại, giai đoạn 2: khung quản trị mới | Trên `037a50c`: `admin-read-service.ts` (`admin.orders.list`, `admin.customers.list`, `admin.reviews.list`) trả toàn bộ dòng, Tổng quan tải hết đơn chỉ để đếm; `admin-shell.tsx` chỉ kiểm phiên và quyền ở trình duyệt; `app/layout.tsx` bọc cả `/admin` bằng provider của khu khách; `policy.ts` vẫn trả quyền cũ `payments:write` nên `response-validation.ts` từ chối phản hồi; `tests/translations.test.mjs:85` miễn trừ Admin | `done` (PR 11) |
 | BL-31 | Admin xây lại, giai đoạn 3: đơn, tổng quan, giao diện | Trên `33e9fad`: `admin-orders.tsx:578` đổi trạng thái bằng ô chọn rồi mới lưu; `admin-orders.tsx:237-250` không hiện người xử lý dù `AuditEvent.actorId` có sẵn; `admin-overview.tsx` cho sáu hàng việc cùng độ nổi, hàng trống vẫn chiếm một khung; `admin-shell.tsx` dùng menu chữ xuống dòng trên điện thoại | `done` (PR 13) |
@@ -69,7 +69,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 
 Ngày 22/12/2026 chủ shop yêu cầu không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại, rồi nói "Bắt đầu" cho giai đoạn 1 (BL-20). Ngày 23/12/2026 chủ shop nói "làm đợt 2 đi nhé", nên giới hạn này được gỡ cho toàn bộ phạm vi giai đoạn 2 (BL-30), gồm bỏ miễn trừ `isFrozenAdmin` trong `tests/translations.test.mjs`. Cùng ngày, chủ shop duyệt merge giai đoạn 2 và cho làm giai đoạn 3 kèm thiết kế lại giao diện các trang quản trị (BL-31). Các giai đoạn sau chỉ làm khi chủ shop cho bắt đầu: 4 (sản phẩm, lịch kho), 5 (khách, feedback, nhân viên, tài khoản, mật khẩu), 6 (vận hành).
 
-Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15), PR 8 (BL-03), PR 9 (BL-20). PR 10 (BL-05), PR 11 (BL-30, gồm BL-13 và BL-18) và PR 12 (BL-16), PR 13 (BL-31), PR 14 (BL-22), PR 15 (BL-40), PR 16 (BL-24, gồm BL-23, BL-25, BL-26), PR 17 (BL-33, BL-34) và PR 18 (BL-28, gồm BL-29, BL-50) vào `main` ngày 23/12/2026. Chủ shop đã áp dụng migration của BL-20 vào DB lúc 18:01 UTC ngày 22/12/2026 (01:01 ngày 23/12 giờ Việt Nam).
+Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15), PR 8 (BL-03), PR 9 (BL-20). PR 10 (BL-05), PR 11 (BL-30, gồm BL-13 và BL-18) và PR 12 (BL-16), PR 13 (BL-31), PR 14 (BL-22), PR 15 (BL-40), PR 16 (BL-24, gồm BL-23, BL-25, BL-26), PR 17 (BL-33, BL-34), PR 18 (BL-28, gồm BL-29, BL-50), PR 19 (script tạo tài khoản mẫu, làm ở luồng khác) và PR 20 (BL-51, BL-52) vào `main` ngày 23/12/2026. Chủ shop đã áp dụng migration của BL-20 vào DB lúc 18:01 UTC ngày 22/12/2026 (01:01 ngày 23/12 giờ Việt Nam).
 
 Mã BL-19 được bỏ trống có chủ ý để tránh trùng mã giữa hai luồng làm song song. Vì lý do đó, luồng Admin dùng mã từ BL-30 trở lên. Luồng khu khách dùng BL-50 đến BL-59 cho hạng mục mới.
 
@@ -410,6 +410,49 @@ Lưu ý khi làm, thấy từ bản thử: không làm báo giá hết hạn b�
 Giới hạn: tải lại trang (BL-53) và hai tab (BL-54). Nếu shop đã xác nhận đơn đầu và món đó hết, bước kiểm tra lịch báo hết đồ trước khi khách biết đơn đầu đã tới.
 
 Câu hỏi cho chủ shop: không có câu nào chặn hạng mục này. BL-54 cần chủ shop duyệt phạm vi xác thực.
+
+### BL-53: tiêu chí nghiệm thu
+
+Quy tắc và UAT: `docs/feature.md`, mục "Gửi yêu cầu bị mất phản hồi và đăng xuất chậm".
+
+Phạm vi: `/cart`, ngăn đặt thuê ở `/products/[slug]`. App: `customer-account.ts`, `booking-confirmation.tsx`, `rental-request.tsx`. Server: chỉ câu trả lời khi gửi lại cùng khóa của `orders.create` (`order-service.ts`, `unit-of-work.ts`). Contract, bảng, cookie và CSRF giữ nguyên, không migration. Không sửa `src/components/admin`, `src/app/admin`, `src/server/auth`.
+
+Đối chiếu trên `c6937df`, bản build thật, Chromium và PostgreSQL 16 tạm. Server đã có đơn đầu, sau đó khách nhập lại, kiểm tra lịch rồi gửi:
+
+- Tải lại sau khi mất phản hồi, tải lại khi đang gửi, đóng trang rồi mở trang mới, hoặc gửi từ tab thứ hai: hai đơn, không có câu báo đơn trước.
+- Đăng xuất rồi cùng khách đăng nhập lại: hai đơn, đúng giới hạn đã ghi ở BL-51.
+- Gửi lại y nguyên sau khi đơn đã `confirmed`: màn hình vẫn ghi "Chờ shop duyệt". `mutation` trả bản lưu của lần đầu, và `booking-confirmation.tsx` ghi cứng câu này.
+
+Quyết định: lưu mã báo giá đã gửi trong `localStorage`, dùng lại nguyên quy tắc server của BL-51.
+
+- **Chỉ ở server, tìm đơn chờ gần đây của khách:** server không biết khách đã thấy đơn đó chưa, nên báo nhầm khách cố ý đặt đơn thứ hai, và không chặn được lần gửi cũ còn trên đường. Muốn biết thì phải thêm bước xác nhận đã xem; trang mở từ trước không gửi bước này.
+- **`sessionStorage`:** mất khi đóng trang và không thấy ở tab khác.
+- **Lưu kèm mã khách, hoặc lưu cả yêu cầu:** để lại dữ liệu của khách trên máy dùng chung.
+- **Chọn:** chỉ lưu mã báo giá và thời điểm gửi. Mã này không mở được báo giá hay đơn, và server bỏ qua mã không thuộc khách đang đăng nhập (AC4 của BL-51). Bản thử trong thư mục tạm: bốn trường hợp ở dòng đầu còn đúng một đơn, đơn thứ hai cố ý sau đó vẫn tạo được.
+
+Tiêu chí, phần nhớ lần gửi:
+
+- **AC1. Không thành hai đơn.** Sau khi mất phản hồi hoặc trong lúc đang gửi, mỗi lối sau chỉ có đơn đầu và hiện câu báo ở AC6 của BL-51: tải lại trang; đóng trang rồi mở trang mới; gửi từ tab khác đã mở sẵn; phiên hết hạn, tải lại rồi cùng khách đăng nhập lại. Mã được lưu trước khi yêu cầu rời trình duyệt.
+- **AC2. Chưa tới server.** Lần đầu không tới server, tải lại rồi gửi: đúng một đơn theo nội dung mới, không báo có đơn trước.
+- **AC3. Đơn thứ hai cố ý.** Mã rời thiết bị khi mã đơn đã hiện trên trang. Sau đó tải lại hoặc sang tab khác, kiểm tra lịch rồi gửi thì tạo đơn mới, không có câu báo. Phản hồi về khi khách đã rời form thì chưa tính là đã hiện.
+- **AC4. Chỉ lưu mã.** Khóa mới có phiên bản, mỗi mục chỉ có mã báo giá và thời điểm gửi. Không có mã khách, tên, số điện thoại, email, ghi chú, địa chỉ, ngày, món, mã đơn hay khóa chống gửi trùng. Hết mục thì xóa khóa.
+- **AC5. Đúng người.** Đăng xuất xong ở tab này (204 hoặc 401) thì xóa cả khóa. Đăng xuất chưa rõ kết quả hoặc phiên hết hạn thì giữ. Khi trang thấy tài khoản đổi sang khách khác, trang bỏ các mã nó đã gửi cho khách trước và không đụng mã do tab khác lưu. Khách khác đăng nhập sau khi tải lại: có đúng một đơn của mình, không thấy mã đơn hay nội dung nào của khách trước, kể cả khi mã cũ được gửi kèm.
+- **AC6. Giới hạn danh sách.** Mục quá 7 ngày bị bỏ qua và bị xóa ở lần ghi kế tiếp. Mỗi lần gửi kèm tối đa 20 mã mới nhất, không lặp, không có mã đang gửi, gồm cả mã trong bộ nhớ của trang. Dữ liệu hỏng, sai kiểu hoặc mã server sẽ từ chối thì bị bỏ qua, không làm hỏng lần gửi.
+- **AC7. Thiết bị không cho lưu.** Bộ nhớ bị chặn hoặc đầy, khi đọc, ghi hoặc xóa: gửi vẫn chạy, không có lỗi mới, và trong lần mở trang vẫn đúng như BL-51.
+
+Tiêu chí, phần trạng thái đơn:
+
+- **AC8. Trạng thái thật.** Gửi lại cùng khóa và cùng nội dung sau khi shop đổi trạng thái: server trả 200 với cùng mã đơn và trạng thái hiện tại theo cách khách được xem (`cleaning` hiện "Đã trả"); không có thêm đơn, audit, thông báo hay bản ghi idempotency. Màn hình hiện trạng thái đó, không còn câu nào nói đang chờ duyệt. Đơn còn `pending` thì hiện như cũ. Các thao tác khác dùng `mutation` không đổi.
+- **AC9. Test và cổng.** Test giao diện với provider thật cho AC1 đến AC8, dựng lại provider để thay cho tải lại trang, và test integration cho AC8. Test của AC1 và AC8 đỏ trên `c6937df`. Sáu test "BL-51 AC9" chỉ bỏ câu kiểm tra không có mã báo giá trong bộ nhớ thiết bị, thay bằng AC4 và AC5; danh sách gửi kèm trong các test đó giữ nguyên. `format:check`, `lint`, `npm test`, `test:server`, `test:integration`, `build`, `test:smoke` đạt. UAT trên trình duyệt ở 390 và 1440 px bằng chuột và bàn phím, không tràn ngang.
+
+Lưu ý khi làm:
+
+- Đọc lại thiết bị ngay trước mỗi lần ghi, và chỉ thêm hoặc bỏ đúng mã liên quan. Ghi đè bằng danh sách trong bộ nhớ sẽ xóa mã của tab khác.
+- Đơn trả lại ở AC8 phải qua `mapCustomerOrder`; `mapOrder` để lộ `cleaning`. Hàm trong `serializable` có thể chạy nhiều lần, nên không dùng biến bên ngoài để đoán đây là lần gửi lại.
+
+Giới hạn: tab khác còn nhớ một mã đã được trả lời thì có thể báo đơn trước thêm một lần. Sau khi tải lại, app không biết mã đã lưu của ai: khách khác gửi xong thì mã cũ bị bỏ, và khách trước quay lại có thể gửi thành hai đơn. Đăng xuất rồi đăng nhập lại, đổi thiết bị, xóa dữ liệu trình duyệt, chặn lưu trữ hoặc quá 7 ngày cũng vậy. Trang mở từ trước khi có bản này chỉ nhớ trong bộ nhớ.
+
+Câu hỏi cho chủ shop: không có câu nào chặn hạng mục này.
 
 ### BL-20: tiêu chí nghiệm thu
 

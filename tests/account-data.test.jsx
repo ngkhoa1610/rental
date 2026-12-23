@@ -23,6 +23,7 @@ import { SavedLooks } from "../src/components/store/saved-looks.tsx";
 import { SelectionProvider } from "../src/components/store/selection-provider.tsx";
 import { SessionPanel } from "../src/components/store/session-panel.tsx";
 import { ApiError } from "../src/lib/api/contracts.ts";
+import { createAccountStore } from "../src/lib/customer-account.ts";
 import { selectionStorageKey } from "../src/lib/rental-selection.ts";
 
 // Written out, so this file also runs on the source from before the marker.
@@ -1343,20 +1344,23 @@ test("the account panel says nothing about the previous customer", async () => {
 
 // BL-51: a request whose reply is lost.
 /** Follows the server's rule for quotes that already have an order. */
-function shop(tab, before = {}) {
-  let made = 0;
-  const server = {
+function shop(tab, before = {}, server = {}) {
+  Object.assign(server, {
+    made: 0,
+    kept: new Map(),
+    dead: new Set(),
     orders: [],
     /** "after": the order is made, but the reply is lost. "before": nothing arrives. */
     lose: null,
     loss: failure("NETWORK", 0),
     ...before,
-  };
-  const kept = new Map();
-  const dead = new Set();
+    // A page that is opened later finds the same server.
+    ...server,
+  });
+  const { kept, dead } = server;
   tab.replies["availability.quote"] = () => ({
     ...quoteFor(dress),
-    id: `quote-${++made}`,
+    id: `quote-${++server.made}`,
   });
   const answer = (input) => {
     if (server.lose === "before") return server.loss;
@@ -1425,6 +1429,21 @@ const earlierNotice = () =>
     .find((region) =>
       /Shop đã nhận yêu cầu trước của bạn/.test(region.textContent),
     );
+const sentKey = "rental-store.sent-quotes.v1";
+/** The device holds these quotes with the time of sending, and nothing else. */
+function assertOnlyQuotes(ids) {
+  const raw = localStorage.getItem(sentKey);
+  if (!ids.length) return assert.equal(raw, null);
+  const entries = JSON.parse(raw);
+  assert.deepEqual(
+    entries.map(({ id }) => id),
+    ids,
+  );
+  for (const entry of entries) {
+    assert.deepEqual(Object.keys(entry).sort(), ["at", "id"]);
+    assert.ok(Math.abs(Date.now() - entry.at) < 60000);
+  }
+}
 const inDrawer = async () => {
   await click("go product");
   await click("Gửi yêu cầu thuê");
@@ -1665,15 +1684,338 @@ for (const [name, between, next, list] of [
     const { tab } = await sentAndLost();
     const stored = () =>
       JSON.stringify([{ ...localStorage }, { ...window.sessionStorage }]);
-    assert.doesNotMatch(stored(), /quote-/);
+    assertOnlyQuotes(["quote-1"]);
     await between(tab);
     assert.equal(tab.profile, next);
+    assertOnlyQuotes(list ?? []);
     fill();
     await recheckAndSend();
     assert.deepEqual(sentInputs(tab).at(-1).unansweredQuoteIds, list);
     if (next === binh) assert.doesNotMatch(page(), /Khách An|ORDER-1/);
     assert.doesNotMatch(stored(), /quote-/);
   });
+
+// BL-53: what is still known after a reload and in other tabs.
+/** A new page of the same browser: only the device's storage is left. */
+async function reload(server, options) {
+  cleanup();
+  const tab = await open(<Pages />, options);
+  shop(tab, {}, server);
+  return tab;
+}
+const writeAndSend = async () => {
+  fill();
+  await recheckAndSend();
+};
+const day = 86400000;
+const store = (entries) =>
+  localStorage.setItem(
+    sentKey,
+    typeof entries === "string" ? entries : JSON.stringify(entries),
+  );
+
+test("BL-53 AC1, AC3, AC4: a lost reply and a reload lead to the first order, once", async () => {
+  const { server } = await sentAndLost();
+  assertOnlyQuotes(["quote-1"]);
+  assert.doesNotMatch(
+    localStorage.getItem(sentKey),
+    /customer-|Khách|09000|ORDER|2099|Phố|buổi/,
+  );
+  let tab = await reload(server);
+  await writeAndSend();
+  assert.equal(server.orders.length, 1);
+  assert.match(earlierNotice().textContent, /ORDER-1/);
+  assert.match(earlierNotice().textContent, /chưa được gửi đi/);
+  assertOnlyQuotes([]);
+  tab = await reload(server);
+  await writeAndSend();
+  assert.equal(server.orders.length, 2);
+  assert.ok(!earlierNotice());
+  assert.ok(!("unansweredQuoteIds" in sentInputs(tab).at(-1)));
+  assertOnlyQuotes([]);
+});
+
+test("BL-53 AC1: the quote is on the device before the request leaves, also for a reload meanwhile", async () => {
+  const tab = await open(<Pages />, { bag: [dress.slug] });
+  const server = shop(tab);
+  const reply = tab.replies["orders.create"];
+  let leaving;
+  tab.replies["orders.create"] = (input) => {
+    leaving = localStorage.getItem(sentKey);
+    void reply(input);
+    return new Promise(() => {});
+  };
+  await writeAndSend();
+  assert.match(leaving ?? "", /quote-1/);
+  await reload(server);
+  await writeAndSend();
+  assert.equal(server.orders.length, 1);
+  assert.match(earlierNotice().textContent, /ORDER-1/);
+});
+
+test("BL-53 AC1: an expired session, a reload and the same customer again", async () => {
+  const { server } = await sentAndLost();
+  const tab = await reload(server, { profile: null });
+  assertOnlyQuotes(["quote-1"]);
+  await signIn(tab, an);
+  await writeAndSend();
+  assert.equal(server.orders.length, 1);
+  assert.match(earlierNotice().textContent, /ORDER-1/);
+});
+
+test("BL-53 AC1, AC3: a tab that is already open knows what another tab sent", async () => {
+  const tab = await open(<Pages />, { bag: [dress.slug] });
+  const server = shop(tab);
+  const other = createAccountStore(
+    () => window.localStorage,
+    () => {},
+  );
+  other.confirm({ profile: an, csrfToken: fakeCsrf() });
+  assert.deepEqual(other.sendingQuote("quote-other", ""), []);
+  server.orders.push({ ...orderOf(an, "ORDER-1"), quoteId: "quote-other" });
+  await writeAndSend();
+  assert.equal(server.orders.length, 1);
+  assert.match(earlierNotice().textContent, /ORDER-1/);
+  assertOnlyQuotes([]);
+});
+
+test("BL-53 AC1: the same request again is identical, whatever other tabs stored", async () => {
+  const { tab, server } = await sentAndLost();
+  store([
+    { id: "quote-1", at: Date.now() },
+    { id: "quote-other", at: Date.now() },
+  ]);
+  await resend();
+  const [first, second] = sentInputs(tab);
+  assert.deepEqual(first, second);
+  assert.equal(server.orders.length, 1);
+  assert.match(text(), /Đã nhận yêu cầu của bạn/);
+  // The answer was about this page's send only.
+  assertOnlyQuotes(["quote-other"]);
+});
+
+test("BL-53 AC1: other notes for the same quote take along what other tabs sent", async () => {
+  const { tab, server } = await sentAndLost("before");
+  store([{ id: "quote-other", at: Date.now() }]);
+  server.orders.push({ ...orderOf(an, "ORDER-1"), quoteId: "quote-other" });
+  await waysOn["new notes"]();
+  assert.deepEqual(sentInputs(tab).at(-1).unansweredQuoteIds, ["quote-other"]);
+  assert.equal(server.orders.length, 1);
+  assert.match(earlierNotice().textContent, /ORDER-1/);
+});
+
+test("BL-53 AC2: a request that never arrived is replaced after a reload", async () => {
+  const { server } = await sentAndLost("before");
+  const tab = await reload(server);
+  await writeAndSend();
+  assert.deepEqual(sentInputs(tab).at(-1).unansweredQuoteIds, ["quote-1"]);
+  assert.deepEqual(
+    server.orders.map(({ quoteId }) => quoteId),
+    ["quote-2"],
+  );
+  assert.ok(!earlierNotice());
+  assertOnlyQuotes([]);
+});
+
+test("BL-53 AC3: a reply that arrives after leaving the form is not seen", async () => {
+  const tab = await open(<Pages />, { bag: [dress.slug] });
+  const server = shop(tab);
+  const reply = tab.replies["orders.create"];
+  tab.replies["orders.create"] = "wait";
+  await writeAndSend();
+  await click("go product");
+  const order = await reply(tab.of("orders.create")[0].input);
+  await tab.answer("orders.create", order);
+  assertOnlyQuotes(["quote-1"]);
+  await reload(server);
+  await writeAndSend();
+  assert.equal(server.orders.length, 1);
+  assert.match(earlierNotice().textContent, /ORDER-1/);
+});
+
+test("BL-53 AC5: another customer after a reload gets one order and sees nothing of the first", async () => {
+  const { server } = await sentAndLost();
+  const tab = await reload(server, { profile: null });
+  await signIn(tab, binh);
+  await writeAndSend();
+  assert.deepEqual(sentInputs(tab).at(-1).unansweredQuoteIds, ["quote-1"]);
+  assert.deepEqual(
+    server.orders.map(({ customerId }) => customerId),
+    [an.id, binh.id],
+  );
+  assert.ok(!earlierNotice());
+  assert.match(text(), /ORDER-2/);
+  assert.doesNotMatch(page(), /Khách An|0900000001|ORDER-1/);
+});
+
+test("BL-53 AC5: another customer removes only what this page sent", async () => {
+  const { tab } = await sentAndLost();
+  const [mine] = JSON.parse(localStorage.getItem(sentKey));
+  store([{ id: "quote-other", at: Date.now() }, mine]);
+  await tab.otherTab(binh);
+  assertOnlyQuotes(["quote-other"]);
+});
+
+for (const [name, reply, kept] of [
+  ["204", undefined, false],
+  ["401", expired, false],
+  ["504", () => failure("INVALID_RESPONSE", 504), true],
+  ["no answer", () => failure("TIMEOUT", 0), true],
+])
+  test(`BL-53 AC5: a sign-out that ends with ${name} ${kept ? "keeps" : "clears"} the device`, async () => {
+    const { tab, server } = await sentAndLost();
+    if (reply) tab.replies["session.logout"] = reply;
+    const [mine] = JSON.parse(localStorage.getItem(sentKey));
+    store([{ id: "quote-other", at: Date.now() }, mine]);
+    tab.profile = null;
+    await click("Đăng xuất");
+    assertOnlyQuotes(kept ? ["quote-other", "quote-1"] : []);
+    await reload(server, { profile: null });
+    assertOnlyQuotes(kept ? ["quote-other", "quote-1"] : []);
+  });
+
+test("BL-53 AC6: at most the 20 newest of the last 7 days are sent along, without repeats", async () => {
+  const now = Date.now();
+  const recent = Array.from({ length: 24 }, (_, index) => ({
+    id: `old-${index}`,
+    at: now - day - index * 1000,
+  }));
+  store([
+    ...recent,
+    { id: "old-3", at: now - 5 * day },
+    { id: "quote-1", at: now - 1000 },
+    { id: "just-old", at: now - 7 * day - 1000 },
+    { id: "ahead", at: now + 400 * day },
+  ]);
+  const tab = await open(<Pages />, { bag: [dress.slug] });
+  shop(tab, { lose: "before" });
+  await writeAndSend();
+  const { quoteId, unansweredQuoteIds } = sentInputs(tab)[0];
+  assert.equal(quoteId, "quote-1");
+  assert.deepEqual(unansweredQuoteIds, [
+    ...recent
+      .slice(0, 19)
+      .map(({ id }) => id)
+      .reverse(),
+    "ahead",
+  ]);
+  const written = JSON.parse(localStorage.getItem(sentKey));
+  assert.ok(written.every(({ at }) => at > now - 7 * day && at <= Date.now()));
+  assert.ok(!written.some(({ id }) => id === "just-old"));
+  assert.equal(written.length, 26);
+});
+
+for (const [name, value] of Object.entries({
+  "not JSON": "{oops",
+  null: "null",
+  "an object": '{"id":"a","at":1}',
+  "a text": '"quote-9"',
+  "wrong entries": JSON.stringify([
+    null,
+    1,
+    "quote-9",
+    [],
+    {},
+    { id: "no-time" },
+    { id: "text-time", at: String(Date.now()) },
+    { id: 5, at: Date.now() },
+    ...["", "   ", " padded ", "nul\0", "x".repeat(129), "\ud800"].map(
+      (id) => ({
+        id,
+        at: Date.now(),
+      }),
+    ),
+  ]),
+}))
+  test(`BL-53 AC6: stored data that is ${name} does not harm a request`, async () => {
+    store(value);
+    const tab = await open(<Pages />, { bag: [dress.slug] });
+    const server = shop(tab);
+    await writeAndSend();
+    assert.ok(!("unansweredQuoteIds" in sentInputs(tab)[0]));
+    assert.equal(server.orders.length, 1);
+    assert.match(text(), /Đã nhận yêu cầu của bạn/);
+    assertOnlyQuotes([]);
+  });
+
+test("BL-53 AC6: an id that the server accepts at its limit is still sent", async () => {
+  const longest = "x".repeat(128);
+  store([{ id: longest, at: Date.now() }]);
+  const tab = await open(<Pages />, { bag: [dress.slug] });
+  shop(tab);
+  await writeAndSend();
+  assert.deepEqual(sentInputs(tab)[0].unansweredQuoteIds, [longest]);
+});
+
+for (const [name, methods] of Object.entries({
+  ...storages,
+  "not removable": ["removeItem"],
+}))
+  test(`BL-53 AC7: with ${name} storage a page still behaves as before`, async (context) => {
+    localStorage.setItem(
+      selectionStorageKey,
+      JSON.stringify({ version: 1, wishlist: [], bag: [dress.slug] }),
+    );
+    // The bag is read before storage stops working.
+    const tab = await open(<Pages />);
+    const server = shop(tab, { lose: "after" });
+    for (const method of methods)
+      context.mock.method(window.Storage.prototype, method, () => {
+        throw new Error("PRIVATE storage");
+      });
+    await writeAndSend();
+    server.lose = null;
+    await recheckAndSend();
+    assert.equal(server.orders.length, 1);
+    assert.match(earlierNotice().textContent, /ORDER-1/);
+    assert.equal(screen.queryAllByRole("alert").length, 0);
+    await recheckAndSend();
+    assert.equal(server.orders.length, 2);
+    assert.ok(!("unansweredQuoteIds" in sentInputs(tab).at(-1)));
+    assert.doesNotMatch(page(), /PRIVATE/);
+  });
+
+for (const [status, label] of [
+  ["confirmed", "Đã xác nhận"],
+  ["returned", "Đã trả"],
+  ["rejected", "Từ chối"],
+  ["cancelled", "Đã hủy"],
+])
+  test(`BL-53 AC8: the same request again shows that its order is ${status}`, async () => {
+    const { server } = await sentAndLost();
+    server.orders[0].status = status;
+    await resend();
+    assert.equal(server.orders.length, 1);
+    const shown = document.querySelector(".store-api-panel[role=status]");
+    assert.match(shown.textContent, /ORDER-1/);
+    assert.match(shown.textContent, new RegExp(label));
+    const everything = screen
+      .queryAllByRole("status")
+      .map((region) => region.textContent)
+      .join("\n");
+    assert.doesNotMatch(
+      everything,
+      /[Cc]hờ|sẽ xem lại|duyệt|Đã gửi yêu cầu thuê/,
+    );
+    const copied = [];
+    Object.defineProperty(window.navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (value) => copied.push(value) },
+    });
+    await click("Sao chép thông tin đơn");
+    assert.match(copied.at(-1), /ORDER-1/);
+    assert.doesNotMatch(copied.at(-1), /xác nhận yêu cầu/);
+  });
+
+test("BL-53 AC8: a request that is still pending is shown as before", async () => {
+  await sentAndLost();
+  await resend();
+  assert.match(text(), /ORDER-1 ?đang chờ cửa hàng duyệt/);
+  assert.match(text(), /Chờ shop duyệt/);
+  assert.ok(button("Liên hệ shop để duyệt đơn"));
+  assert.match(text(), /Shop sẽ xem lại trước khi xác nhận/);
+  assert.match(text(), /Đã gửi yêu cầu thuê/);
+});
 
 // BL-51: a slow sign-out.
 for (const registering of [false, true])

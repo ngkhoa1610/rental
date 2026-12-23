@@ -10,6 +10,15 @@ import { ContactOptions, CopyMessage } from "./contact-options";
 const panelStyle =
   "grid gap-[16px] [&_h3]:text-[24px] [&_h3]:leading-[1.25] [&_h3]:tracking-[-0.03em] [&_h3]:font-[650] [&_p]:text-[13px]";
 
+function StatusBadge({ order }: { order: RentalOrder }) {
+  const { t } = useLanguage();
+  return (
+    <span className="store-api-badge w-max" data-status={order.status}>
+      {t(orderStatusLabels[order.status])}
+    </span>
+  );
+}
+
 function OrderDates({ order }: { order: RentalOrder }) {
   const { t } = useLanguage();
   return (
@@ -46,9 +55,7 @@ export function EarlierRequest({
       </p>
       {order && (
         <>
-          <span className="store-api-badge w-max" data-status={order.status}>
-            {t(orderStatusLabels[order.status])}
-          </span>
+          <StatusBadge order={order} />
           <OrderDates order={order} />
         </>
       )}
@@ -64,6 +71,7 @@ export function EarlierRequest({
   );
 }
 
+/** The order may be reviewed already: the same request again shows it as it is now. */
 export function BookingConfirmation({ order }: { order: RentalOrder }) {
   const { t } = useLanguage();
   return (
@@ -78,20 +86,30 @@ export function BookingConfirmation({ order }: { order: RentalOrder }) {
           {order.id}
         </strong>
       </p>
-      <span className="inline-flex w-max max-w-full items-center gap-[6px] [background:#f5ecd8] text-[color:#78551f] [padding:6px_10px] rounded-[30px] text-[11px] [&_svg]:w-[14px] [&_svg]:h-[14px]">
-        <Clock3 aria-hidden="true" />
-        {t("Awaiting store approval")}
-      </span>
-      <p>
-        {t(
-          "Your request is recorded. The store will review it before confirming your rental.",
-        )}
-      </p>
+      {order.status === "pending" ? (
+        <>
+          <span className="inline-flex w-max max-w-full items-center gap-[6px] [background:#f5ecd8] text-[color:#78551f] [padding:6px_10px] rounded-[30px] text-[11px] [&_svg]:w-[14px] [&_svg]:h-[14px]">
+            <Clock3 aria-hidden="true" />
+            {t("Awaiting store approval")}
+          </span>
+          <p>
+            {t(
+              "Your request is recorded. The store will review it before confirming your rental.",
+            )}
+          </p>
+        </>
+      ) : (
+        <StatusBadge order={order} />
+      )}
       <OrderDates order={order} />
       <CopyMessage message={bookingMessage(order)} />
       <ContactOptions
         message={bookingMessage(order)}
-        label="Send booking details to the store"
+        label={
+          order.status === "pending"
+            ? "Send booking details to the store"
+            : "Quick advice"
+        }
       />
       <Link href="/account/orders" className="store-text-link">
         {t("View your requests")}
