@@ -4,7 +4,7 @@ import { rentalSteps } from "@/components/store/home-rental-policy";
 import { RentalFaq } from "@/components/store/rental-faq";
 
 export const metadata: Metadata = {
-  title: "Bảng size & Quy định — Rental Store",
+  title: "Size & hướng dẫn thuê — Elmee",
 };
 
 const sections = [

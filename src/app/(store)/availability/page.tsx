@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { QuickBooking } from "@/components/store/quick-booking";
 import { PageHeading } from "@/components/store/page-heading";
-export const metadata: Metadata = { title: "Lịch trống — Rental Store" };
+export const metadata: Metadata = { title: "Lịch trống — Elmee" };
 export default function AvailabilityPage() {
   return (
     <>

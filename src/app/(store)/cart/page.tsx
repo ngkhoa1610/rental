@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PageHeading } from "@/components/store/page-heading";
 import { RentalBag } from "@/components/store/rental-bag";
 
-export const metadata: Metadata = { title: "Rental Bag — Rental Store" };
+export const metadata: Metadata = { title: "Giỏ thuê — Elmee" };
 
 export default function CartPage() {
   return (

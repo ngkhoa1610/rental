@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeading } from "@/components/store/page-heading";
-export const metadata: Metadata = { title: "Hồ sơ — Rental Store" };
+export const metadata: Metadata = { title: "Hồ sơ — Elmee" };
 export default function AccountPage() {
   return (
     <PageHeading

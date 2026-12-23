@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/catalog";
 import { ApiError, type RentalOrder } from "@/lib/api/contracts";
 import { errorText } from "@/lib/language";
-import { orderStatusLabels } from "@/lib/order-workflow";
+import { isSystemNote, orderStatusLabels } from "@/lib/order-workflow";
 import { useRentalApi } from "./api-provider";
 import { Flower2 } from "lucide-react";
 import { T, useLanguage } from "./language-provider";
@@ -149,7 +149,7 @@ function OrderCard({
       <header className="store-receipt-header">
         <div className="store-receipt-brand flex items-center gap-[0.45rem] mb-[1.2rem] text-[color:#9a5262] text-[0.7rem] font-[750] tracking-[0.18em] [&_svg]:w-[22px] [&_svg]:h-[22px]">
           <Flower2 aria-hidden="true" />
-          <span>RENTAL STORE</span>
+          <span>ELMEE</span>
         </div>
         <div className="flex flex-wrap gap-[0.65rem] items-center justify-between [&_h3]:text-[clamp(1.1rem,2vw,1.4rem)] [&_h3]:font-[750] [&_h3]:tracking-[-0.02em]">
           <h3>
@@ -230,7 +230,9 @@ function OrderCard({
               <strong>
                 <T>{entry.action}</T>
               </strong>
-              <p className="whitespace-pre-wrap wrap-anywhere">{entry.note}</p>
+              <p className="whitespace-pre-wrap wrap-anywhere">
+                {isSystemNote(entry) ? t(entry.note) : entry.note}
+              </p>
               <small>
                 {new Intl.DateTimeFormat("vi-VN", {
                   dateStyle: "short",
