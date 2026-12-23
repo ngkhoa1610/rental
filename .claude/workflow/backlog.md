@@ -4,7 +4,7 @@ Nguồn trạng thái chung của năm agent. Business Analyst sở hữu file n
 
 Trạng thái: `ready` (làm được ngay), `needs-owner` (chờ thông tin từ chủ shop), `in-progress`, `awaiting-approval` (đã gửi summary), `done`.
 
-Lần đối chiếu source gần nhất: 23/12/2026, commit `33e9fad`.
+Lần đối chiếu source gần nhất: 23/12/2026, commit `bb42292`.
 
 ## 1. Tiêu chí "app hoàn thiện"
 
@@ -40,22 +40,23 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-13 | Phân trang danh sách Admin                             | `admin-read-service.ts` đọc toàn bộ đơn và khách mỗi lần mở. Làm trong BL-30 (AC1 đến AC4), không làm riêng                                                                                                                                                                                                                                                                                                                                        | `done` (PR 11, trong BL-30) |
 | BL-14 | Sitemap, robots và ảnh chia sẻ                         | `src/app` không có `sitemap`, `robots`, `opengraph-image`                                                                                                                                                                                                                                                                                                                                                                                          | `ready`                     |
 | BL-15 | Tra lịch cả danh mục trong một yêu cầu                 | `quick-booking.tsx` gửi một yêu cầu báo giá cho mỗi mẫu, server cho 20 lần mỗi phút (`security.ts:160`): danh mục trên 20 mẫu luôn báo quá nhanh, 6 mẫu thì lần tra thứ tư trong một phút bị chặn                                                                                                                                                                                                                                                  | `done`                      |
-| BL-16 | Danh mục không báo trống khi chưa tải xong             | Đối chiếu lại trên `7dc1c26`, mọi điểm QA nêu vẫn còn, thêm một lỗi mất lựa chọn trong giỏ khi tải lại danh sách bị lỗi. Chi tiết ở mục BL-16                                                                                                                                                                                                                                                                                                      | `awaiting-approval`         |
+| BL-16 | Danh mục không báo trống khi chưa tải xong             | Đối chiếu lại trên `7dc1c26`, mọi điểm QA nêu vẫn còn, thêm một lỗi mất lựa chọn trong giỏ khi tải lại danh sách bị lỗi. Chi tiết ở mục BL-16                                                                                                                                                                                                                                                                                                      | `done`                      |
 | BL-17 | Khách vãng lai dùng chung một hạn mức yêu cầu          | `security.ts:130-138`: khi `TRUST_PROXY_IP` không phải `true` (mặc định), mọi khách chưa đăng nhập có chung định danh `anonymous`. Cả cửa hàng cộng lại chỉ được 20 báo giá mỗi phút và 120 lần cho mỗi thao tác đọc. Bật biến này chỉ an toàn khi proxy đáng tin ghi đè `x-forwarded-for`, nên phụ thuộc nơi chạy ở BL-11                                                                                                                         | `needs-owner`               |
 | BL-18 | Test quyền cho từng thao tác Admin                     | Bỏ kiểm tra quyền trong `requirePermission` thì chỉ một test integration đỏ (ảnh Cloudinary), 14 test vẫn đạt. `rental-service.test.ts:372` chỉ thử thu hồi nhân viên; `auth-boundary.test.ts:47` chỉ thử hàm. Chưa có test nhân viên thiếu quyền gọi từng thao tác `admin.*`, nên gán sai quyền cho một thao tác có thể lọt. Làm trong BL-30 (AC7)                                                                                                | `done` (PR 11, trong BL-30) |
 | BL-20 | Admin xây lại, giai đoạn 1: đúng tồn và dễ chẩn đoán   | Trên `ad0b32c`: `stock.ts:63` chỉ giữ tồn tới ngày trả đã hẹn nên đồ trả muộn vẫn báo trống; `order-workflow.ts:14` không có bước giặt/kiểm; `admin-orders.tsx:44` bỏ sót đơn đã xác nhận quá ngày lấy; `admin-availability.tsx:360` bắt đổi ngày đầu của khóa đã chạy; `admin-service.ts:113` tính cả đơn và khóa đã qua khi giảm số lượng; `mappers.ts:34` làm hỏng cả danh sách vì một sản phẩm; `handler.ts:166` không ghi log ở production    | `done`                      |
 | BL-21 | Lời gọi "trang phục" cho phụ kiện ngoài trang chi tiết | Phụ kiện nằm chung `/products` nhưng `vi.json` vẫn gọi mọi món là trang phục: giỏ thuê (`Your selection`), yêu thích (`{count} saved looks`), trạng thái trống (`catalog.tsx:592`), mô tả trang. BL-05 đã dùng "sản phẩm" cho nhãn chung, nên phần còn lại dùng cùng từ. Gồm cả menu điện thoại (`site-header.tsx:181`)                                                                                                                            | `ready`                     |
-| BL-22 | Gửi đơn khi nhiều khách gửi cùng lúc                   | QA BL-05: trong 8 yêu cầu gần như đồng thời, một `POST /me/orders` trả 503. Chưa rõ nguyên nhân; cần tái hiện, kiểm retry giao dịch và giới hạn kết nối trước khi kết luận                                                                                                                                                                                                                                                                         | `ready`                     |
+| BL-22 | Gửi đơn khi nhiều khách gửi cùng lúc                   | Đã tái hiện trên `bb42292` với PostgreSQL 16 tạm. 8 khách gửi cùng lúc cho 8 sản phẩm khác nhau: 14 trong 160 yêu cầu trả 503, 61 trả 409. Từ 4 khách cùng một sản phẩm: một phần tư trả 409 dù còn đồ. Nguyên nhân ở `transaction.ts:17-21`. Chi tiết ở mục BL-22                                                                                                                                                                                 | `awaiting-approval`         |
 | BL-23 | Cuộn trang theo chế độ giảm chuyển động                | `catalog.tsx:218,242` luôn cuộn mượt khi đổi bộ lọc hoặc đổi trang danh mục; `section-button.tsx:18` đã theo `prefers-reduced-motion`. Hiệu ứng mở form chọn ngày trên điện thoại (`.store-quick-bar-shell.is-open`, `products.css:1307`) cũng chưa theo                                                                                                                                                                                           | `ready`                     |
 | BL-24 | Giỏ thuê và yêu thích khi danh sách tải lỗi            | Lần tải danh sách đầu tiên lỗi thì `/cart` (`rental-bag.tsx:36`) và `/wishlist` (`saved-looks.tsx:17`) ghi "Đang tải trang phục đã lưu…" mãi, dù đầu trang đã báo lỗi                                                                                                                                                                                                                                                                              | `ready`                     |
 | BL-25 | Tiêu điểm sau "Thử lại" ở trang lỗi và trang 404       | Thông báo tải lỗi hiện ở mọi trang nhưng nút đưa tiêu điểm về `store-main`, chỉ có trong `(store)/layout.tsx`. Ở `src/app/not-found.tsx` và `src/app/error.tsx` tiêu điểm rơi về `body`                                                                                                                                                                                                                                                            | `ready`                     |
+| BL-26 | Tiêu điểm bàn phím sau khi gửi đơn lỗi                 | QA BL-22: ở `/cart`, gửi bằng Enter rồi lỗi thì nút bị khóa lúc đang gửi (`rental-request.tsx`), tiêu điểm rơi về `body`, phải nhấn Tab 48 lần mới về lại nút                                                                                                                                                                                                                                                                                      | `ready`                     |
 | BL-30 | Admin xây lại, giai đoạn 2: khung quản trị mới         | Trên `037a50c`: `admin-read-service.ts` (`admin.orders.list`, `admin.customers.list`, `admin.reviews.list`) trả toàn bộ dòng, Tổng quan tải hết đơn chỉ để đếm; `admin-shell.tsx` chỉ kiểm phiên và quyền ở trình duyệt; `app/layout.tsx` bọc cả `/admin` bằng provider của khu khách; `policy.ts` vẫn trả quyền cũ `payments:write` nên `response-validation.ts` từ chối phản hồi; `tests/translations.test.mjs:85` miễn trừ Admin                | `done` (PR 11)              |
 | BL-31 | Admin xây lại, giai đoạn 3: đơn, tổng quan, giao diện  | Trên `33e9fad`: `admin-orders.tsx:578` đổi trạng thái bằng ô chọn rồi mới lưu; `admin-orders.tsx:237-250` không hiện người xử lý dù `AuditEvent.actorId` có sẵn; `admin-overview.tsx` cho sáu hàng việc cùng độ nổi, hàng trống vẫn chiếm một khung; `admin-shell.tsx` dùng menu chữ xuống dòng trên điện thoại                                                                                                                                    | `in-progress`               |
 | BL-32 | Mã nội bộ nhân viên trong phản hồi đơn cho khách       | `mappers.ts:161` đưa `actorId` vào mọi mục lịch sử, `mapCustomerOrder` và `orders.create` (`order-service.ts:165`) trả nguyên trường này cho khách; `response-validation.ts:121` bắt buộc có. Đây là mã, không phải tên hay liên hệ, và giao diện khách không hiện. Cần đổi contract khu khách nên không làm trong BL-31                                                                                                                           | `ready`                     |
 
 Ngày 22/12/2026 chủ shop yêu cầu không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại, rồi nói "Bắt đầu" cho giai đoạn 1 (BL-20). Ngày 23/12/2026 chủ shop nói "làm đợt 2 đi nhé", nên giới hạn này được gỡ cho toàn bộ phạm vi giai đoạn 2 (BL-30), gồm bỏ miễn trừ `isFrozenAdmin` trong `tests/translations.test.mjs`. Cùng ngày, chủ shop duyệt merge giai đoạn 2 và cho làm giai đoạn 3 kèm thiết kế lại giao diện các trang quản trị (BL-31). Các giai đoạn sau chỉ làm khi chủ shop cho bắt đầu: 4 (sản phẩm, lịch kho), 5 (khách, feedback, nhân viên, tài khoản, mật khẩu), 6 (vận hành).
 
-Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15), PR 8 (BL-03), PR 9 (BL-20). PR 10 (BL-05) và PR 11 (BL-30, gồm BL-13 và BL-18; `33e9fad`, không có migration) vào `main` ngày 23/12/2026. Chủ shop đã áp dụng migration của BL-20 vào DB lúc 18:01 UTC ngày 22/12/2026 (01:01 ngày 23/12 giờ Việt Nam).
+Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15), PR 8 (BL-03), PR 9 (BL-20). PR 10 (BL-05), PR 11 (BL-30, gồm BL-13 và BL-18) và PR 12 (BL-16) vào `main` ngày 23/12/2026. Chủ shop đã áp dụng migration của BL-20 vào DB lúc 18:01 UTC ngày 22/12/2026 (01:01 ngày 23/12 giờ Việt Nam).
 
 Mã BL-19 được bỏ trống có chủ ý để tránh trùng mã giữa hai luồng làm song song. Vì lý do đó, luồng Admin dùng mã từ BL-30 trở lên.
 
@@ -213,6 +214,56 @@ Trùng với BL-21: chỉ hai chuỗi của danh mục mà hạng mục này bu�
 Ngoài phạm vi: BL-23, BL-24, thứ tự tải phiên khách, và trang chủ, trang chi tiết vốn đọc danh sách từ server.
 
 Giới hạn: danh sách cũ còn hiện sau khi tải lại lỗi có thể thiếu thay đổi mới của shop. Tra lịch, báo giá và gửi yêu cầu vẫn kiểm tra ở server.
+
+Câu hỏi cho chủ shop: không có câu nào chặn hạng mục này.
+
+### BL-22: tiêu chí nghiệm thu
+
+Quy tắc và UAT: `docs/feature.md`, mục "Nhiều khách gửi yêu cầu cùng lúc".
+
+Phạm vi: `POST /api/v1/me/orders` (`orders.create`) và `POST /api/v1/availability/quotes` (`availability.quote`); `src/server/db/transaction.ts`, `src/server/http/handler.ts`, `src/lib/translations/vi.json` và test. Không migration, không đổi bảng, đường dẫn, dữ liệu gửi lên hay phản hồi thành công. Không sửa `src/components/admin`, `src/app/admin`.
+
+Hàm `serializable` dùng chung, nên các thao tác ghi sau của Admin cũng được thử lại nhiều hơn và đổi câu báo khi vẫn trùng: chuyển trạng thái đơn, lưu sản phẩm, lưu và gỡ khóa lịch, duyệt feedback, sửa quyền nhân viên, ghi nhận ảnh sản phẩm đã tải. Phía khách còn có sửa hồ sơ, gửi đánh giá và ảnh đánh giá.
+
+Tái hiện trên `bb42292` (PostgreSQL 16.16 tạm, tối đa 10 kết nối, gọi thẳng `handleRentalRequest`, 20 lượt mỗi dòng, kho đủ đồ):
+
+| Trường hợp gửi cùng lúc                   | 200 | 409 sai | 503 |
+| ----------------------------------------- | --- | ------- | --- |
+| 2 khách, cùng sản phẩm                    | 40  | 0       | 0   |
+| 4 khách, cùng sản phẩm                    | 60  | 20      | 0   |
+| 8 khách, cùng sản phẩm                    | 100 | 60      | 0   |
+| 16 khách, cùng sản phẩm                   | 124 | 196     | 0   |
+| 8 khách, 8 sản phẩm khác nhau             | 85  | 61      | 14  |
+| 1 khách, 8 báo giá khác nhau              | 127 | 33      | 0   |
+| 1 khách, cùng khóa chống trùng, gửi 8 lần | 160 | 0       | 0   |
+
+Có sẵn 3.000 đơn thì vẫn vậy: 7 trong 96 yêu cầu trả 503 ở trường hợp khác sản phẩm. Khi 3 đơn, 3 báo giá, 3 tra lịch và 3 lượt duyệt chạy cùng lúc (15 lượt), 9 trong 45 lượt duyệt và 7 trong 45 đơn trả 409. Chỉ báo giá hoặc chỉ tra lịch chạy cùng lúc thì không lỗi. Không có lần nào đặt trùng hay duyệt quá số lượng.
+
+Nguyên nhân:
+
+- **503.** Mọi lỗi đều là PostgreSQL `40001`. Khi xung đột chỉ lộ ra lúc `COMMIT`, Prisma ném `DriverAdapterError` có `cause.kind` là `TransactionWriteConflict`, không phải `P2034`. `transaction.ts:17-19` chỉ nhận `PrismaClientKnownRequestError` nên không thử lại, còn `handler.ts` coi là lỗi lạ.
+- **409.** `transaction.ts:20-21` chỉ thử 3 lần, chờ cố định 25 rồi 50 ms, nên các yêu cầu thua cùng lúc lại đụng nhau. Hết lượt thì khách thấy câu "Vui lòng làm mới", trong khi làm mới làm mất địa chỉ đang nhập.
+- **Đã loại trừ.** Không gặp hết thời gian chờ kết nối hay giao dịch (`P2028`), và bảng hạn mức `RateLimitBucket` không gây lỗi nào. Chỉ có 1 kết nối thì các giao dịch chạy lần lượt và không lỗi; 3 kết nối vẫn lỗi.
+- **Cảnh báo của `pg`** ("client.query() when the client is already executing a query") không liên quan. Nó đến từ các truy vấn chạy song song trong một giao dịch, thư viện tự xếp hàng. Chỉ thành vấn đề khi lên `pg` 9; `Promise.all` trong `stock.ts` có thể là một nguồn, nên kiểm lại khi nâng cấp.
+
+Thử nghiệm ngoài source (tối đa 8 lần, chờ ngẫu nhiên tăng dần, nhận cả lỗi lúc `COMMIT`): mọi trường hợp trên thành công, kể cả 16 khách, chậm nhất khoảng 1 giây, dùng nhiều nhất 7 lần.
+
+Tiêu chí:
+
+- **AC1. Nhận đúng xung đột.** `serializable` thử lại khi giao dịch bị hủy vì xung đột, dù lỗi đến dạng `P2034` hay `DriverAdapterError` có `cause.kind` là `TransactionWriteConflict`. Lỗi khác của `DriverAdapterError` không được thử lại. Có test trong `test:server` cho cả ba, đỏ trên `bb42292` ở trường hợp lỗi lúc `COMMIT`.
+- **AC2. Thử lại có giới hạn.** Xung đột được chạy tối đa 8 lần, chờ ngẫu nhiên và tăng dần, không bắt đầu lần mới khi đã quá 5 giây từ lần đầu. Trùng khóa duy nhất (`P2002`) giữ tối đa 3 lần như cũ. Lỗi nghiệp vụ (`ApiError`) không thử lại. Mức `Serializable` và thứ tự khóa giữ nguyên.
+- **AC3. Gửi cùng lúc.** Test integration qua `handleRentalRequest`, tối đa 10 kết nối, kho đủ đồ, mỗi trường hợp ít nhất 10 lượt: 8 khách cùng sản phẩm, 8 khách khác sản phẩm, và 1 khách với 8 báo giá. Mọi yêu cầu trả 200, mỗi báo giá có đúng một đơn `pending`. Test đỏ trên `bb42292`. Với 16 khách thì chỉ được có 200 hoặc phản hồi ở AC6.
+- **AC4. Chống trùng.** Gửi 8 lần cùng khóa và cùng dữ liệu: mọi phản hồi 200 cùng một mã đơn, DB có một đơn, một `AuditEvent` tạo đơn và một `IdempotencyRecord`. Cùng báo giá nhưng 8 khóa khác nhau: một 200, còn lại 409 "This quote already belongs to an order." Cùng khóa nhưng khác dữ liệu vẫn 409.
+- **AC5. Tồn kho.** Sản phẩm có 1 món, 4 đơn `pending` trùng ngày: tạo được cả 4 vì đơn chờ không giữ tồn. Duyệt cả 4 cùng lúc thì đúng một đơn `confirmed`, còn lại bị từ chối vì hết đồ. Chạy lẫn gửi đơn, báo giá, tra lịch và duyệt: tổng lượng `confirmed` trong mọi ngày không vượt số lượng, và không có 5xx khi kho đủ đồ.
+- **AC6. Hết lượt thử.** Xung đột vẫn còn sau AC2 thì API trả 503, mã `UNAVAILABLE`, câu "Many requests are being processed. Please send again." cho mọi thao tác dùng `serializable`, cả hai dạng lỗi ở AC1. Không ghi gì vào DB. Có đúng một dòng log theo quy tắc sẵn có, không chứa câu lỗi gốc. `P2002`, `P2025` và sai `version` vẫn trả 409 như cũ.
+- **AC7. Khách gửi lại an toàn.** `vi.json` có câu "Đang có nhiều yêu cầu cùng lúc. Vui lòng bấm gửi lại." Test giao diện: `orders.create` trả lỗi AC6 thì câu này hiện trong `role="alert"`; ngày, ghi chú, cách nhận, địa chỉ và báo giá còn nguyên; nút gửi bấm lại được; lần bấm sau dùng cùng `Idempotency-Key` và thành công.
+- **AC8. Không hồi quy.** Origin, CSRF, quyền, hạn mức và `version` giữ nguyên; thử lại trong server không trừ thêm hạn mức. `format:check`, `lint`, `npm test`, `test:server`, `test:integration`, `build`, `test:smoke` đạt. Test mới làm `test:integration` dài thêm không quá 30 giây, chạy 3 lần liên tiếp đều đạt.
+
+Rủi ro và giới hạn:
+
+- Lúc đông, một yêu cầu có thể chờ lâu hơn trước và giữ kết nối nhiều lần. Đo được khoảng 1 giây với 16 yêu cầu; chưa đo trên Vercel hay DB vận hành. Mốc 5 giây chỉ chặn việc bắt đầu lần mới; lần đang chạy vẫn theo giới hạn giao dịch 10 giây.
+- Mã chạy trong giao dịch phải chỉ làm việc với DB, vì có thể chạy tới 8 lần. Hiện ảnh sản phẩm được tải lên trước khi vào giao dịch.
+- Hạ mức cách ly xuống `ReadCommitted` cũng hết lỗi trong thử nghiệm và nhanh hơn, nhưng cần rà lại từng thao tác ghi dùng chung với Admin. Không làm ở đây.
 
 Câu hỏi cho chủ shop: không có câu nào chặn hạng mục này.
 

@@ -160,6 +160,8 @@ Tailwind CSS v4 được nạp tại root layout qua `src/app/globals.css`. Đ�
 
 `src/server/http/handler.ts` phân biệt lỗi khi đọc phiên, cập nhật bộ đếm và gọi service. Tên thao tác lấy từ hợp đồng API. Phản hồi công khai vẫn qua `errorResponse`. Hàm này gọi `src/server/http/failure-log.ts` để ghi một dòng JSON đã lọc cho mỗi lỗi server, ở mọi môi trường, với cùng mã yêu cầu trong `X-Request-Id`.
 
+`src/server/db/transaction.ts` là nơi duy nhất thử lại giao dịch `Serializable` bị PostgreSQL hủy vì xung đột, kể cả khi xung đột chỉ lộ ra lúc `COMMIT` hoặc trong truy vấn thô khóa dòng. Hết lượt thì hàm này ném lỗi 503 kèm câu mời gửi lại. Mã truyền vào có thể chạy tới 8 lần nên chỉ được làm việc với DB. Test: `tests/server/transaction.test.ts` và các test gửi cùng lúc trong `tests/integration/rental-service.test.ts`.
+
 `GET /api/health` (`src/app/api/health/route.ts` → `src/server/http/health.ts`) đọc thử một đơn theo trạng thái `cleaning`, nên cũng báo 503 khi DB chưa có migration `20261223000000_order_cleaning_status`.
 
 `mappers.ts` bỏ sản phẩm có dữ liệu chưa đủ khỏi danh mục khách và trả sản phẩm đó cho Admin kèm `needsRepair`.
