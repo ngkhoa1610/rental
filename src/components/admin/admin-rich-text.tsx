@@ -148,8 +148,12 @@ export function cleanPaste(html: string): string {
   for (const title of body.querySelectorAll("h4, h5, h6")) rename(title, "h3");
   // A table row becomes one line.
   for (const table of body.querySelectorAll("table")) {
-    for (const part of table.querySelectorAll("br, p, div, li"))
+    for (const part of table.querySelectorAll(
+      "br, p, div, li, h2, h3, td, th",
+    )) {
+      part.before(" ");
       part.after(" ");
+    }
     const rows = Array.from(table.rows, (row) => {
       const line = body.ownerDocument.createElement("p");
       line.textContent = Array.from(

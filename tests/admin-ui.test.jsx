@@ -616,6 +616,12 @@ test("pasted tables, Word lists and nested lists become plain lines and lists", 
     ),
     "<p>Size · S M</p><p>Lụa Ren</p>",
   );
+  assert.equal(
+    cleanPaste(
+      "<table><tr><td>Size<div>S</div></td><td><h3>T</h3><p>x</p></td></tr></table>",
+    ),
+    "<p>Size S · T x</p>",
+  );
   const word = (marker, text) =>
     `<p style="mso-list:l0 level1"><span style="mso-list:Ignore">${marker}</span>${text}</p>`;
   assert.equal(
