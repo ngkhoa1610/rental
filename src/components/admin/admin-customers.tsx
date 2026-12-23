@@ -1,10 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/access";
-import { orderStatusLabels } from "@/lib/order-workflow";
 import { AdminData } from "./admin-data";
 import {
   AdminFilterInput,
@@ -12,8 +10,9 @@ import {
   pageParam,
   useAdminUrl,
 } from "./admin-list";
-import { formatOrderDate } from "./admin-orders";
+import { OrderBadge, formatOrderDate } from "./admin-order-parts";
 import { useAdmin } from "./admin-provider";
+import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 export function AdminCustomers() {
   const { session } = useAdmin();
@@ -22,8 +21,8 @@ export function AdminCustomers() {
   const list = useRef<HTMLParagraphElement>(null);
   const query = (params.get("query") ?? "").slice(0, 100);
   return (
-    <>
-      <div className="admin-form">
+    <section className="admin-surface" aria-label="Khách hàng">
+      <div className="admin-filters">
         <AdminFilterInput
           type="search"
           maxLength={100}
@@ -36,19 +35,31 @@ export function AdminCustomers() {
         operation="admin.customers.list"
         input={{ page: pageParam(params), query }}
       >
-        {(customers) => (
+        {(customers, reload) => (
           <>
-            <p ref={list} tabIndex={-1} aria-live="polite">
-              {customers.total} khách
-            </p>
-            {!customers.items.length && <p>Không tìm thấy khách hàng.</p>}
-            <div className="admin-grid">
+            <div className="admin-toolbar">
+              <p
+                className="admin-count"
+                ref={list}
+                tabIndex={-1}
+                aria-live="polite"
+              >
+                {customers.total} khách
+              </p>
+              <AdminRefresh onClick={() => reload()} />
+            </div>
+            {!customers.items.length && (
+              <AdminEmpty>Không tìm thấy khách hàng.</AdminEmpty>
+            )}
+            <ul>
               {customers.items.map((profile) => (
-                <section key={profile.id} className="admin-surface">
-                  <h2>{profile.name || "Khách chưa có tên"}</h2>
-                  <p>{profile.phone || "Chưa có số điện thoại"}</p>
-                  {can(session.profile, "orders:manage") && (
-                    <>
+                <li key={profile.id} className="admin-record pb-[14px]">
+                  <div className="admin-toolbar">
+                    <div className="admin-stack">
+                      <h2>{profile.name || "Khách chưa có tên"}</h2>
+                      <span>{profile.phone || "Chưa có số điện thoại"}</span>
+                    </div>
+                    {can(session.profile, "orders:manage") && (
                       <Button
                         type="button"
                         variant="outline"
@@ -61,14 +72,15 @@ export function AdminCustomers() {
                       >
                         Lịch sử thuê
                       </Button>
-                      {selected === profile.id && (
-                        <RentalHistory customerId={profile.id} />
-                      )}
-                    </>
-                  )}
-                </section>
+                    )}
+                  </div>
+                  {can(session.profile, "orders:manage") &&
+                    selected === profile.id && (
+                      <RentalHistory customerId={profile.id} />
+                    )}
+                </li>
               ))}
-            </div>
+            </ul>
             <AdminPager
               label="Phân trang khách hàng"
               data={customers}
@@ -80,38 +92,39 @@ export function AdminCustomers() {
           </>
         )}
       </AdminData>
-    </>
+    </section>
   );
 }
 
 function RentalHistory({ customerId }: { customerId: string }) {
-  const { t } = useLanguage();
   const [page, setPage] = useState(1);
   const list = useRef<HTMLParagraphElement>(null);
   return (
-    <AdminData
-      operation="admin.orders.list"
-      input={{ customerId, page }}
-      showRefresh={false}
-    >
+    <AdminData operation="admin.orders.list" input={{ customerId, page }}>
       {(orders) => (
         <>
           <p ref={list} tabIndex={-1} aria-live="polite">
             {orders.total ? `${orders.total} đơn` : "Chưa có đơn thuê."}
           </p>
-          {orders.items.map((order) => (
-            <p key={order.id}>
-              <Link
-                href={`/admin/orders?order=${encodeURIComponent(order.id)}`}
-              >
-                {order.id}
-              </Link>
-              {" · "}
-              {formatOrderDate(order.pickupDate)} –{" "}
-              {formatOrderDate(order.returnDate)} ·{" "}
-              {t(orderStatusLabels[order.status])}
-            </p>
-          ))}
+          <ul className="admin-rows">
+            {orders.items.map((order) => (
+              <li key={order.id} className="admin-toolbar">
+                <span className="admin-stack">
+                  <Link
+                    className="admin-link"
+                    href={`/admin/orders?order=${encodeURIComponent(order.id)}`}
+                  >
+                    {order.id}
+                  </Link>
+                </span>
+                <span>
+                  {formatOrderDate(order.pickupDate)} –{" "}
+                  {formatOrderDate(order.returnDate)}
+                </span>
+                <OrderBadge status={order.status} />
+              </li>
+            ))}
+          </ul>
           <AdminPager
             label="Phân trang lịch sử thuê"
             data={orders}

@@ -118,7 +118,12 @@ const order = (value: unknown) =>
   list(
     value.history,
     (entry) =>
-      record(entry) && fields(entry, ["actorId", "at", "action", "note"]),
+      record(entry) &&
+      fields(entry, ["actorId", "at", "action", "note"]) &&
+      (entry.actor === undefined ||
+        (record(entry.actor) &&
+          fields(entry.actor, ["name"]) &&
+          ["customer", "admin"].includes(String(entry.actor.scope)))),
   );
 
 const managedProduct = (value: unknown) =>

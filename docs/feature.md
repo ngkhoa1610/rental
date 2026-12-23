@@ -263,6 +263,36 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 10. Ngắt DB thử nghiệm rồi mở một trang Admin: hiện trang lỗi tiếng Việt, không có nội dung quản trị hay chi tiết hệ thống.
 11. Làm lại các bước 1 đến 5 trong UAT của giai đoạn 1, rồi xem mẫu và gửi yêu cầu ở khu khách: kết quả như trước.
 
+## Admin xây lại, giai đoạn 3
+
+**Chủ shop đã duyệt:** "Đơn thuê và Tổng quan. Xong khi một đơn đi hết từ chờ duyệt đến hoàn tất ở 390 và 1440 px, dùng được bằng bàn phím." Ngày 23/12/2026 chủ shop cho bắt đầu và yêu cầu dùng skill ECC để thiết kế lại giao diện các trang quản trị. Yêu cầu này thay giới hạn cũ ở mục "Bố cục cửa hàng và quản trị" về việc giữ nhãn và thao tác Admin.
+
+**Quy tắc giới hạn.** Chi tiết bên dưới do nhóm phát triển chọn.
+
+- **Nút theo bước.** Mỗi trạng thái có một nút chính cho bước bình thường tiếp theo và nút phụ cho các bước khác mà quy trình cho phép. Bấm nút mở vùng xác nhận tại chỗ, bấm xác nhận mới gửi. Từ chối, hủy và khách không đến lấy nói rõ không hoàn tác được và đặt focus vào nút an toàn.
+- **Ghi chú.** Bắt buộc ở mọi bước như trước. Khách đọc được ghi chú, trừ ghi chú khi chuyển sang giặt/kiểm và khi kết thúc giặt/kiểm. Vùng xác nhận nói đúng điều này cho từng bước. Riêng "Khách không đến lấy" dùng câu cố định.
+- **Tiến trình.** Chờ duyệt → Đã xác nhận → Đang thuê → Đã trả → Hoàn tất. Giặt/kiểm, từ chối và hủy là nhánh. Bước không có trong lịch sử thì không đánh dấu là đã qua.
+- **Người xử lý.** Lịch sử đơn trong Admin hiện tên nhân viên hoặc "Khách hàng", lấy từ dấu vết đã lưu. Tài khoản không có tên thì ghi "Nhân viên". API khách không trả tên nhân viên.
+- **Tổng quan.** Việc trễ đứng trước, nổi bật bằng chữ và biểu tượng. Mỗi dòng mở đúng đơn, hàng trống thu gọn.
+- **Giao diện.** Mọi trang Admin dùng chung token sakura và một bộ thành phần, ưu tiên gọn và dễ quét. Trên điện thoại có thanh trên và menu mở ra. Sản phẩm, Lịch kho, Khách hàng, Feedback và Nhân viên chỉ đổi cách trình bày.
+- **Đăng nhập lại.** Phiên hết hạn thì focus tới form đăng nhập, đăng nhập xong thì focus tới nội dung. Người còn phiên mở trang đăng nhập có `from` thì tới đúng trang đó.
+- **Trùng slug.** Thêm sản phẩm bằng slug đã có thì báo slug đã được dùng, giữ nguyên form và không ghi đè sản phẩm cũ. Admin không xóa hẳn sản phẩm vì đơn cũ còn tham chiếu; chuyển sang "Bản nháp" để ẩn.
+- **Giữ nguyên.** Bước chuyển, tồn, quyền, cách đăng nhập, thao tác ghi, schema, giao diện khu khách và các quy tắc của giai đoạn 1 và 2.
+
+**UAT.** Ở 390 và 1440 px, dùng DB thử nghiệm. Làm bằng chuột, rồi lặp lại các bước 1 đến 4 chỉ bằng bàn phím.
+
+1. Từ Tổng quan mở một đơn chờ duyệt. Bấm "Duyệt đơn", để trống ghi chú rồi xác nhận: thấy lỗi tại ô. Nhập ghi chú, bấm "Quay lại": chưa có gì đổi. Mở lại và xác nhận: đơn đã xác nhận.
+2. Giao đồ, nhận trả, chuyển sang giặt/kiểm, rồi "Sẵn sàng cho thuê". Sau mỗi bước, nhãn, tiến trình và lịch sử đổi, có tên người vừa làm. Làm một đơn khác không qua giặt/kiểm.
+3. Từ chối một đơn, hủy một đơn, và đóng một đơn quá ngày lấy: focus nằm ở nút an toàn, giữ Enter không làm mất đơn. Tiến trình dừng đúng bước đã qua.
+4. Mở cùng một đơn ở hai tab, chuyển bước ở tab thứ nhất rồi ở tab thứ hai: tab thứ hai báo lỗi tiếng Việt và giữ ghi chú. Duyệt một đơn không còn đủ đồ: báo hết đồ, đơn vẫn chờ duyệt.
+5. Đăng nhập khách sở hữu đơn ở bước 2: thấy ghi chú duyệt, không thấy ghi chú giặt/kiểm, tên nhân viên hay trạng thái giặt/kiểm. Kiểm cả phản hồi trong tab Network.
+6. Mở Tổng quan khi có đơn quá hạn và đơn quá ngày lấy, rồi khi không có việc nào. Mở bằng nhân viên chỉ có quyền lịch kho: không thấy số liệu đơn, vẫn có lối vào Lịch kho.
+7. Mở mọi trang Admin, gồm đăng nhập, không có quyền, không tìm thấy và lỗi, ở 320, 390, 768 và 1440 px: không tràn ngang, focus thấy rõ, chữ đủ tương phản. Bật giảm chuyển động và mở menu điện thoại.
+8. Tạo và sửa một sản phẩm, một khóa lịch, một quyết định feedback và quyền một nhân viên: trường và kết quả như trước.
+9. Đang nhập ghi chú đơn thì cho hết phiên rồi xác nhận: focus tới form đăng nhập. Đăng nhập lại: focus về nội dung, ghi chú còn nguyên. Khi còn phiên, mở `/admin/login?from=/admin/products`: tới Sản phẩm.
+10. Thêm một sản phẩm đủ các trường, một ảnh đại diện và hai ảnh phụ, mở lại thấy đúng như đã nhập. Đổi từng trường, thay, đổi thứ tự và gỡ ảnh. Thử tệp không phải ảnh, ảnh quá 4 MB, ảnh trùng và slug trùng. Ẩn sản phẩm: khách không mở được trang và ảnh.
+11. So ảnh trang khách trước và sau thay đổi: không khác. Làm lại các bước 3, 5, 6 và 7 trong UAT của giai đoạn 2.
+
 ## Đăng nhập bằng email và mật khẩu
 
 **Phạm vi:** khách tự đăng ký tài khoản mới, đăng nhập và đăng xuất. Admin đăng nhập riêng bằng tài khoản được cấp qua CLI và quyền lấy từ StaffProfile. Giữ Prisma, PostgreSQL và lịch sử migration. DB chưa có tài khoản nên không cần bước chuyển đổi tài khoản.

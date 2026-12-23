@@ -75,6 +75,8 @@ export interface AuditEntry {
   at: string;
   action: string;
   note: string;
+  /** Admin only: who did it. The name is empty when the account has none. */
+  actor?: { scope: "customer" | "admin"; name: string };
 }
 export interface PaymentEntry {
   id: string;

@@ -13,7 +13,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { dress, set } from "./catalog-view-fixture.mjs";
 import { AdminOrders } from "../src/components/admin/admin-orders.tsx";
-import { AdminApp, pageOf } from "./admin-fixture.jsx";
+import { AdminApp, pageOf, takeStep } from "./admin-fixture.jsx";
 import { ApiProvider } from "../src/components/store/api-provider.tsx";
 import { AvailabilityCalendar } from "../src/components/store/availability-calendar.tsx";
 import {
@@ -524,18 +524,10 @@ test("an admin version conflict is explained and keeps the staff note", async ()
   await user.click(
     await screen.findByRole("button", { name: "Mở đơn order-1" }),
   );
-  await user.selectOptions(
-    await screen.findByLabelText("Trạng thái tiếp theo"),
-    "confirmed",
-  );
-  await user.type(screen.getByLabelText("Ghi chú nhân viên"), "Đã kiểm tra");
-  await user.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
+  await takeStep(user, "Duyệt đơn", "Đã kiểm tra");
   await alertText("Dữ liệu vừa thay đổi. Vui lòng làm mới trước khi thử lại.");
   assert.equal(screen.getByLabelText("Ghi chú nhân viên").value, "Đã kiểm tra");
-  assert.equal(
-    screen.getByLabelText("Trạng thái tiếp theo").value,
-    "confirmed",
-  );
+  assert.ok(screen.getByRole("form", { name: "Duyệt đơn" }));
 });
 
 test("a network failure during photo upload keeps the review", async (context) => {
