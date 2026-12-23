@@ -34,8 +34,8 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-06 | Trang hợp đồng thuê và chính sách riêng tư | `site-footer.tsx:103,108` trỏ tới `/policies/contract`, `/policies/privacy`; không có route trong `src/app` | `needs-owner` |
 | BL-07 | Kênh liên hệ thật | `store-details.ts` để trống Zalo, Facebook, hotline; mọi nút liên hệ báo "đang cập nhật" | `needs-owner` |
 | BL-08 | Chính sách giá đã duyệt | `pricing.ts:26` chặn báo giá khi thiếu `RENTAL_PRICING_MODE`/`VERSION`, nên chưa gửi được đơn. Chủ shop chốt 24/12/2026: tính giá theo một ngày | `ready` (đã trả lời, làm trong BL-60) |
-| BL-09 | Giấy phép font Funky Bird | `docs/setup.md` ghi `FunkyBird.otf` là PERSONAL USE ONLY; đang dùng ở logo, hero, FAQ. `docs/setup.md` cũng yêu cầu kiểm tra quyền dùng web của `sofia-sans-vn-bold.ttf`, đang dùng ở trang chủ và `/products` | `needs-owner` |
-| BL-10 | Phụ kiện là sản phẩm trong `/products` | Chủ shop chốt 22/12/2026: bỏ trang `/accessories`, phụ kiện dùng model `Product` với danh mục `Accessories`. Tiêu chí: `docs/feature.md`, mục "Phụ kiện là sản phẩm". Sản phẩm phụ kiện thật do shop nhập trong Admin | `done` |
+| BL-09 | Giấy phép font Funky Bird | `docs/feature.md` mục 11 ghi `FunkyBird.otf` là PERSONAL USE ONLY; đang dùng ở logo, hero, FAQ. Mục này cũng yêu cầu kiểm tra quyền dùng web của `sofia-sans-vn-bold.ttf`, đang dùng ở trang chủ và `/products` | `needs-owner` |
+| BL-10 | Phụ kiện là sản phẩm trong `/products` | Chủ shop chốt 22/12/2026: bỏ trang `/accessories`, phụ kiện dùng model `Product` với danh mục `Accessories`. Tiêu chí: `docs/feature.md`, mục "Tìm và lọc sản phẩm". Sản phẩm phụ kiện thật do shop nhập trong Admin | `done` |
 | BL-11 | Triển khai và DB vận hành | Repo đã nối Vercel: homepage GitHub là https://rental-samui4.vercel.app, Vercel dựng preview cho mỗi pull request và báo "Deployment has completed" trên commit `c6a5d40` của `main`. Merge vào `main` có thể tự đưa web lên bản công khai. Không có `vercel.json`; chưa xác minh nhánh production, biến môi trường, DB đang nối hay trang có chạy được không. `database.yml` chỉ migrate Render thủ công, nên code mới có thể lên trước migration. Kiểm tra 23/12/2026: người chưa đăng nhập mở https://rental-samui4.vercel.app bị chuyển sang trang đăng nhập Vercel (302 tới `vercel.com/sso-api`), nên khách chưa vào được site | `needs-owner` |
 | BL-12 | Quên hoặc đổi mật khẩu | Không có route hay UI; `src/server/auth/handler.ts` chỉ có login và register. `AGENTS.md` yêu cầu duyệt phạm vi riêng cho xác thực. Chủ shop chốt đặt lại qua email 22/12/2026, đồng ý làm 24/12/2026 | `ready` (đã duyệt, làm trong BL-63) |
 | BL-13 | Phân trang danh sách Admin | `admin-read-service.ts` đọc toàn bộ đơn và khách mỗi lần mở. Làm trong BL-30 (AC1 đến AC4), không làm riêng | `done` (PR 11, trong BL-30) |
@@ -77,7 +77,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-65 | Số đo, chất liệu và bảo quản của sản phẩm | `products/[slug]/page.tsx` luôn ghi shop chưa cung cấp số đo, chất liệu; model `Product` và form Admin không có chỗ nhập | `awaiting-approval` (đợt 16, có migration) |
 | BL-66 | Thủ tục và thông tin pháp lý trước khi mở bán | Chủ shop yêu cầu ghi lại 24/12/2026. Chi tiết ở mục BL-66. Không phải tư vấn pháp lý | `needs-owner` |
 | BL-67 | Khách tự hủy hoặc đổi ngày | Server còn thao tác `orders.change` và `admin.orders.resolve` nhưng không có đường gọi và không có giao diện. Ai được đổi, hủy và tới lúc nào chưa chốt. Hiện chỉ sửa lời hứa sai (BL-61) | `needs-owner` |
-| BL-68 | Nút dừng banner trang chủ | `hero-carousel.tsx` tự đổi ảnh mỗi 7 giây và không có nút dừng, dù `docs/setup.md` yêu cầu kiểm tra nút này. Người bật giảm chuyển động không bị ảnh hưởng | `awaiting-approval` |
+| BL-68 | Nút dừng banner trang chủ | `hero-carousel.tsx` tự đổi ảnh mỗi 7 giây và không có nút dừng, dù `docs/setup.md` lúc đó yêu cầu kiểm tra nút này. Người bật giảm chuyển động không bị ảnh hưởng | `awaiting-approval` |
 
 Ngày 22/12/2026 chủ shop yêu cầu không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại, rồi nói "Bắt đầu" cho giai đoạn 1 (BL-20). Ngày 23/12/2026 chủ shop nói "làm đợt 2 đi nhé", nên giới hạn này được gỡ cho toàn bộ phạm vi giai đoạn 2 (BL-30), gồm bỏ miễn trừ `isFrozenAdmin` trong `tests/translations.test.mjs`. Cùng ngày, chủ shop duyệt merge giai đoạn 2 và cho làm giai đoạn 3 kèm thiết kế lại giao diện các trang quản trị (BL-31). Các giai đoạn sau chỉ làm khi chủ shop cho bắt đầu: 4 (sản phẩm, lịch kho), 5 (khách, feedback, nhân viên, tài khoản, mật khẩu), 6 (vận hành).
 
@@ -542,7 +542,7 @@ Câu hỏi cho chủ shop: không có câu nào chặn hạng mục này.
 
 ### BL-14: tiêu chí nghiệm thu
 
-Quy tắc và UAT: `docs/feature.md`, mục "Tìm kiếm trên Google và chia sẻ liên kết" và "Tiêu điểm khi nút vừa dùng biến mất" (bước 10). Cách đặt biến: `docs/setup.md`, mục "Mở site cho Google".
+Quy tắc và UAT: `docs/feature.md`, mục "10. Google và chia sẻ liên kết" và "Giỏ, dữ liệu đang nhập và khi có lỗi". Cách đặt biến: `docs/setup.md`, mục "Mở site cho Google".
 
 Phạm vi: `next.config.ts`, `src/app/layout.tsx`, `robots.ts`, `sitemap.ts` (mới), metadata của các trang trong `(store)`, một file quy tắc thuần trong `src/lib`, một ảnh trong `public/images`, `.env.example`, `scripts/smoke-test.mjs`, test. Phần tiêu điểm: `rental-request.tsx`, `rental-bag.tsx`, `saved-looks.tsx`, `saved-region.tsx`, `focus.tsx`. Chỉ đọc `Product` và `ProductImage` qua `storeProducts()`. Contract, bảng, cookie giữ nguyên, không migration. Không sửa `src/components/admin`, `src/app/admin`, `src/server/auth`.
 
@@ -753,7 +753,7 @@ Quy tắc và UAT: `docs/feature.md`, mục "Thông báo đơn thuê qua email, 
 
 ### BL-60: tiêu chí nghiệm thu
 
-Quy tắc và UAT: `docs/feature.md`, mục "Giá thuê theo ngày". Cách bật: `docs/setup.md`, mục "Bật giá thuê theo ngày". Không migration, không đổi API contract, công thức trong `pricing.ts` hay tên chế độ `per-block`.
+Quy tắc và UAT: `docs/feature.md`, mục "5. Giá thuê theo ngày". Cách bật: `docs/setup.md`, mục "Bật giá thuê theo ngày". Không migration, không đổi API contract, công thức trong `pricing.ts` hay tên chế độ `per-block`.
 
 File: `src/server/rental/service.ts` (câu của báo giá), `rental-request.tsx`, `rental-bag.tsx`, `product-card.tsx`, `products/[slug]/page.tsx`, `admin-products.tsx`, một hàm nhãn đơn vị trong `src/lib/catalog.ts`, `fixtures.json`, `vi.json`, `.env.example`, test.
 
@@ -772,7 +772,7 @@ Lưu ý khi làm: đừng thêm chế độ tính mới, vì nhân thẳng giá 
 
 ### BL-61: tiêu chí nghiệm thu
 
-Quy tắc và UAT: `docs/feature.md`, mục "Lời nói đúng về giao nhận, đổi đơn và ảnh minh họa". File: `store-details.ts`, `rental-orders.tsx`, `rental-request.tsx`, `rental-bag.tsx`, `account/page.tsx`, `vi.json`, test. Không migration, không đổi contract hay nội dung ghi chú đã lưu.
+Quy tắc và UAT: `docs/feature.md`, mục "4. Đơn thuê" và "Trang chủ và nội dung chính sách". File: `store-details.ts`, `rental-orders.tsx`, `rental-request.tsx`, `rental-bag.tsx`, `account/page.tsx`, `vi.json`, test. Không migration, không đổi contract hay nội dung ghi chú đã lưu.
 
 - **AC1.** Đơn có dòng bắt đầu bằng đúng tiền tố mà `requestNotes` ghi khi khách chọn ship hiện "Khách đề nghị giao hàng, shop xác nhận khu vực và phí". Đơn khác hiện "Nhận–trả tại cửa hàng".
 - **AC2.** Tiền tố nằm ở một hằng số dùng cho cả lúc ghi và lúc đọc. Test đi từ `requestNotes` tới thẻ đơn, gồm trường hợp có dòng tư vấn size đứng trước, đơn cũ và ghi chú trống.
@@ -796,7 +796,7 @@ Lưu ý: giữ `width="400" height="600"` của `<image>`, vì đường cắt d
 
 ### BL-63: tiêu chí nghiệm thu
 
-Quy tắc và UAT: `docs/feature.md`, mục "Đổi và đặt lại mật khẩu". Vận hành: `docs/setup.md`, mục cùng tên. Không migration.
+Quy tắc và UAT: `docs/feature.md`, mục "6. Tài khoản và mật khẩu". Vận hành: `docs/setup.md`, mục "4. Tài khoản" và "Bật email". Không migration.
 
 Đường đi: `POST /api/auth/{change-password,forgot-password,reset-password}` và cùng ba tên dưới `/api/admin/auth/` → `handleAuth` → `User`, `Session`, `VerificationToken`, `AuditEvent`. Trang: `/forgot-password`, `/reset-password`, `/admin/forgot-password`, `/admin/reset-password`. Form đổi mật khẩu nằm ở `/account` và ở một trang tài khoản trong khu quản trị mà mọi nhân viên mở được. Lệnh `staff:password-reset`.
 
@@ -818,7 +818,7 @@ Giới hạn: form đăng ký vẫn cho biết email đã có tài khoản, như
 
 ### BL-64: tiêu chí nghiệm thu
 
-Quy tắc và UAT: `docs/feature.md`, mục "Giới hạn thử mật khẩu". File: `src/server/http/security.ts`, `src/server/auth/handler.ts`, test. Dùng bảng `RateLimitBucket` hiện có, không migration. Làm trước BL-63 trong cùng đợt.
+Quy tắc và UAT: `docs/feature.md`, mục "6. Tài khoản và mật khẩu". File: `src/server/http/security.ts`, `src/server/auth/handler.ts`, test. Dùng bảng `RateLimitBucket` hiện có, không migration. Làm trước BL-63 trong cùng đợt.
 
 - **AC1.** Hạn mức `auth.account` tính theo cặp địa chỉ mạng và email, 5 lần một phút. `auth.credentials` giữ 20 lần một phút theo địa chỉ mạng.
 - **AC2.** Test tái hiện: `TRUST_PROXY_IP=true`, địa chỉ A sai 5 lần, lần 6 nhận 429; địa chỉ B đăng nhập đúng cùng email nhận 200. Chạy ở cả hai khu. Test đỏ trên `38344c7`.
@@ -830,7 +830,7 @@ Giới hạn: người ở cùng một mạng với chủ shop vẫn chặn đư
 
 ### BL-65: tiêu chí nghiệm thu
 
-Quy tắc và UAT: `docs/feature.md`, mục "Số đo, chất liệu và bảo quản của sản phẩm". Vận hành: `docs/setup.md`, mục "Thêm bảng số đo sản phẩm".
+Quy tắc và UAT: `docs/feature.md`, mục "8. Sản phẩm và ảnh". Vận hành: `docs/setup.md`, mục "8. Migration".
 
 Đường đi: `admin.products.list` và `admin.products.save` → `input.ts` → `admin-service.ts` → bảng mới `ProductDetail`; trang khách đọc qua `storefront.ts`.
 
@@ -865,6 +865,21 @@ Nhóm phát triển không tự viết nội dung pháp lý. Khi có đủ nội
 ### BL-67: việc của chủ shop
 
 Đề xuất: khách tự hủy khi đơn còn "Chờ duyệt". Đơn đã xác nhận thì khách nhắn shop và nhân viên hủy trong Admin. Đổi ngày bằng cách hủy rồi gửi yêu cầu mới, vì giá và lịch phải tính lại. Cần chủ shop chốt thêm về tiền cọc khi hủy, để web không hứa sai. Chưa chốt thì không mở nút nào.
+
+## Tên mục cũ trong tài liệu
+
+Ngày 23/12/2026, ba file trong `docs/` được viết lại theo khu vực. Các hạng mục đã xong bên dưới vẫn trích tên mục và số bước UAT cũ. Muốn đọc nguyên văn, dùng `git log -- docs/feature.md` rồi mở bản trước lần viết lại. Quy tắc còn hiệu lực nằm ở:
+
+| Mục cũ được trích                                                                                                                                        | Mục mới                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Lỗi và thông báo bằng tiếng Việt; Chữ tiếng Việt trong khu khách; Trạng thái danh mục khi tải; Lỗi tải và lỗi gửi…; Tiêu điểm…; Giữ dữ liệu khi tải lại… | `feature.md`, "Giỏ, dữ liệu đang nhập và khi có lỗi"; `structure.md`, mục 7 |
+| Tra lịch cả danh mục trong một yêu cầu                                                                                                                   | `feature.md`, "Tra lịch"                                                    |
+| Nhiều khách gửi yêu cầu cùng lúc; Gửi yêu cầu bị mất phản hồi và đăng xuất chậm                                                                          | `feature.md`, "Khách gửi yêu cầu"; `structure.md`, mục 3                    |
+| Admin xây lại, giai đoạn 1, 2, 3; Câu chữ và form Admin                                                                                                  | `feature.md`, mục 1, 3 và 4                                                 |
+| Soạn mô tả sản phẩm và ô chọn Admin                                                                                                                      | `feature.md`, mục 8                                                         |
+| Thông báo đơn thuê qua email, bước 1                                                                                                                     | `feature.md`, mục 7                                                         |
+| Cổng chất lượng trước khi merge; Test nghiệp vụ PostgreSQL trong CI                                                                                      | `setup.md`, mục 11                                                          |
+| Đưa trạng thái giặt/kiểm đồ lên bản chạy thật                                                                                                            | `setup.md`, mục 8                                                           |
 
 ## 3. Chỉ chủ shop cung cấp được
 

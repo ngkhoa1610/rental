@@ -31,7 +31,7 @@ void main().catch((error: unknown) => {
   console.error(
     error instanceof EmailSettingsError
       ? error.message
-      : `Sending failed: ${failureCode(error)}. See docs/setup.md, section 8.`,
+      : `Sending failed: ${failureCode(error)}. See docs/setup.md, section 6.`,
   );
   process.exitCode = 1;
 });
