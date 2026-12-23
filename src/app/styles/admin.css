@@ -307,6 +307,7 @@
   }
   .admin-surface,
   .admin-panel,
+  .admin-page-actions,
   .admin-toolbar {
     & h2 {
       margin: 0;
@@ -958,28 +959,135 @@
     outline: 1px solid rgb(0 0 0 / 0.08);
     outline-offset: -1px;
   }
-  .admin-photo-row {
-    display: grid;
-    grid-template-columns: 80px minmax(0, 1fr);
+  /* Two columns on a desk, one on a phone; saving stays in reach on both. */
+  .admin-product-form {
     align-items: start;
-    gap: 12px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--admin-line);
+    gap: var(--admin-gap);
 
-    & img {
-      grid-row: span 2;
-      border-radius: 6px;
+    @media (min-width: 1100px) {
+      grid-template-columns: minmax(0, 1fr) 340px;
+
+      & > :is(.admin-warning, .admin-form-actions) {
+        grid-column: 1 / -1;
+      }
     }
-    @media (max-width: 480px) {
-      grid-template-columns: minmax(0, 1fr);
+    & fieldset {
+      padding-top: 8px;
+    }
+    /* A field reached by keyboard must clear the bar with the save button. */
+    & :is(input, select, textarea, button) {
+      scroll-margin-block: 80px;
+    }
+    /* A floated legend sits inside its panel as a title, not on the border. */
+    & legend {
+      float: left;
+      width: 100%;
+      padding: 8px 0 0;
+      font-size: 16px;
+      font-weight: 650;
     }
   }
-  .admin-form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+  .admin-group-label {
+    font-size: 13.5px;
+    font-weight: 550;
+  }
+  .admin-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    column-gap: 16px;
+  }
+  .admin-price {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: end;
+    gap: 12px;
+  }
+  .admin-form label.admin-upload {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: start;
+    gap: 8px;
+    min-height: var(--admin-control);
+    padding: 8px 14px;
+    border: 1px dashed var(--admin-control-line);
+    border-radius: 8px;
+    color: var(--admin-accent-ink);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--primary);
+      background: var(--admin-accent-soft);
+    }
+    &:focus-within {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+    &:has(:disabled) {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+    & svg {
+      flex: none;
+      width: 18px;
+      height: 18px;
+    }
+  }
+  .admin-photo-row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
     padding-top: 14px;
     border-top: 1px solid var(--admin-line);
+
+    & > :is(img, .admin-photo-empty) {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      border-radius: 8px;
+      background: var(--secondary);
+      object-fit: cover;
+    }
+    & .admin-stacked {
+      gap: 10px;
+    }
+    @media (min-width: 700px) {
+      &[data-cover] {
+        grid-template-columns: 180px minmax(0, 1fr);
+      }
+    }
+  }
+  .admin-photo-empty {
+    display: grid;
+    place-items: center;
+    padding: 8px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    text-align: center;
+  }
+  .admin-form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--admin-line);
+    background: var(--admin-canvas);
+
+    & [role="alert"] {
+      margin-right: auto;
+    }
+    @media (max-width: 480px) {
+      & .ui-button {
+        width: 100%;
+      }
+    }
   }
   .admin-record {
     display: grid;

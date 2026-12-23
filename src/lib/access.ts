@@ -31,7 +31,7 @@ export const adminNavigation: readonly {
   { href: "/admin/products", label: "Products", permission: "catalog:manage" },
   {
     href: "/admin/availability",
-    label: "Availability",
+    label: "Stock calendar",
     permission: "availability:manage",
   },
   {

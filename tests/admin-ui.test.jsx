@@ -11,7 +11,13 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ApiProvider } from "../src/components/store/api-provider.tsx";
-import { AdminApp, pageOf, summaryOf } from "./admin-fixture.jsx";
+import {
+  AdminApp,
+  adminRuntime,
+  pageOf,
+  staffProfile,
+  summaryOf,
+} from "./admin-fixture.jsx";
 import { RentalOrders } from "../src/components/store/rental-orders.tsx";
 import { AdminProducts } from "../src/components/admin/admin-products.tsx";
 import { AdminCustomers } from "../src/components/admin/admin-customers.tsx";
@@ -187,7 +193,7 @@ test("admin filters reviews and updates staff through existing protected actions
   );
   const reviewStatus = await screen.findByLabelText("Trạng thái duyệt");
   await user.selectOptions(reviewStatus, "approved");
-  await screen.findByText("Không có feedback phù hợp.");
+  await screen.findByText("Không có đánh giá phù hợp.");
   await user.selectOptions(reviewStatus, "pending");
   const consent = (await screen.findByText(/^Khách đồng ý công khai/)).closest(
     "section",
@@ -217,7 +223,7 @@ test("admin filters reviews and updates staff through existing protected actions
   );
   await screen.findByText(/^Khách đồng ý công khai.*Đã duyệt$/);
   const ownerSection = screen
-    .getByText("Tài khoản quản trị được bảo vệ.")
+    .getByText("Tài khoản này quản lý nhân viên nên không đổi quyền ở đây.")
     .closest("section");
   assert.equal(
     within(ownerSection).queryByRole("button", { name: "Lưu quyền" }),
@@ -226,11 +232,11 @@ test("admin filters reviews and updates staff through existing protected actions
   const staff = screen
     .getByRole("heading", { name: "Staff member" })
     .closest("section");
-  await user.click(within(staff).getByLabelText("Tài khoản hoạt động"));
+  await user.click(within(staff).getByLabelText("Cho phép đăng nhập"));
   await user.click(within(staff).getByRole("button", { name: "Lưu quyền" }));
   await screen.findByText("Đã lưu quyền.");
   await user.selectOptions(
-    await screen.findByLabelText("Trạng thái nhân sự"),
+    await screen.findByLabelText("Trạng thái tài khoản"),
     "inactive",
   );
   assert.ok(await screen.findByRole("heading", { name: "Staff member" }));
@@ -335,11 +341,13 @@ test("album saves a promoted cover and custom alt without retaining a removed ph
   );
   const row = await screen.findByRole("row", { name: /muse-dress/ });
   await user.click(within(row).getByRole("button", { name: /^Chỉnh sửa / }));
-  await user.click(screen.getAllByRole("button", { name: "Lên" })[1]);
   await user.click(
-    screen.getAllByRole("button", { name: "Đặt làm đại diện" })[0],
+    screen.getByRole("button", { name: "Đưa ảnh phụ 2 lên trước" }),
   );
-  await user.click(screen.getAllByRole("button", { name: "Gỡ ảnh" })[1]);
+  await user.click(
+    screen.getAllByRole("button", { name: "Dùng làm ảnh đại diện" })[0],
+  );
+  await user.click(screen.getByRole("button", { name: "Bỏ ảnh phụ 2" }));
   fireEvent.change(screen.getByLabelText("Mô tả ảnh phụ 1"), {
     target: { value: "Góc trước" },
   });
@@ -383,7 +391,7 @@ test("album upload accepts a photo link only for the edited product", async (con
   );
   const row = await screen.findByRole("row", { name: /muse-dress/ });
   await user.click(within(row).getByRole("button", { name: /^Chỉnh sửa / }));
-  const input = screen.getByLabelText("Tải thêm ảnh JPEG, PNG hoặc WebP");
+  const input = screen.getByLabelText("Thêm ảnh phụ");
   const photo = new File(["example"], "product.png", { type: "image/png" });
   await user.upload(input, photo);
   await screen.findByRole("alert");
@@ -432,7 +440,7 @@ test("a retry reuses the uploaded cover for the same product", async (context) =
   const row = await screen.findByRole("row", { name: /muse-dress/ });
   await user.click(within(row).getByRole("button", { name: /^Chỉnh sửa / }));
   await user.upload(
-    screen.getByLabelText(/^Thay ảnh đại diện/),
+    screen.getByLabelText(/^Đổi ảnh đại diện/),
     new File(["example"], "cover.png", { type: "image/png" }),
   );
   const save = screen.getByRole("button", { name: "Lưu sản phẩm" });
@@ -442,4 +450,41 @@ test("a retry reuses the uploaded cover for the same product", async (context) =
   await screen.findByText("Đã lưu sản phẩm.");
   assert.equal(attempts, 2);
   assert.equal(uploads.mock.callCount(), 1);
+});
+
+test("a new product's path follows its name until staff edit it, and the price is explained", async () => {
+  const user = userEvent.setup();
+  render(
+    <AdminApp
+      runtime={adminRuntime(staffProfile(["catalog:manage"]), {
+        "admin.products.list": () => [],
+      })}
+      url="/admin/products"
+    >
+      <AdminProducts />
+    </AdminApp>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Thêm sản phẩm" }),
+  );
+  const name = screen.getByLabelText("Tên sản phẩm");
+  const path = screen.getByLabelText(/^Đường dẫn/);
+  await user.type(name, " Đầm hoa: Ánh Trăng số 1! ");
+  assert.equal(path.value, "dam-hoa-anh-trang-so-1");
+  await user.clear(path);
+  await user.type(path, "dam-rieng");
+  await user.type(name, "2");
+  assert.equal(path.value, "dam-rieng");
+
+  const price = screen.getByLabelText("Giá thuê (đồng)");
+  const days = screen.getByLabelText("Cho mấy ngày");
+  const example = () =>
+    document
+      .getElementById(price.getAttribute("aria-describedby"))
+      .textContent.replace(/\s/g, " ");
+  await user.type(price, "350000");
+  assert.match(example(), /^Mỗi ngày thuê một món: 350\.000/);
+  await user.clear(days);
+  await user.type(days, "3");
+  assert.match(example(), /1 đến 3 ngày: 350\.000.*Từ 4 đến 6 ngày: 700\.000/);
 });

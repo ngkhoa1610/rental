@@ -54,7 +54,7 @@ export function AdminReviews() {
             tabIndex={-1}
             aria-live="polite"
           >
-            {reviews.total} feedback
+            {reviews.total} đánh giá
           </p>
           <div className="admin-grid">
             {reviews.items.map((review) => (
@@ -65,11 +65,11 @@ export function AdminReviews() {
               />
             ))}
             {!reviews.items.length && (
-              <AdminEmpty>Không có feedback phù hợp.</AdminEmpty>
+              <AdminEmpty>Không có đánh giá phù hợp.</AdminEmpty>
             )}
           </div>
           <AdminPager
-            label="Phân trang feedback"
+            label="Phân trang đánh giá"
             data={reviews}
             onPage={(page) => {
               setParams({ page: String(page) }, "push");

@@ -50,7 +50,10 @@ export function uploadMedia(
       await rateLimit(db, request, ctx, "media.upload");
       const slug = request.headers.get("x-product-slug") ?? "";
       if (purpose === "product" && !isProductPhotoSlug(slug))
-        throw new ApiError("VALIDATION", "Nhập slug hợp lệ trước khi tải ảnh.");
+        throw new ApiError(
+          "VALIDATION",
+          "Nhập tên và đường dẫn sản phẩm trước khi tải ảnh.",
+        );
       const orderId = request.headers.get("x-order-id") ?? "";
       if (
         purpose === "review" &&

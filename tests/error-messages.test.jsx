@@ -587,7 +587,7 @@ for (const [name, view] of reads)
 
 test("error text keeps listed Vietnamese and never names missing configuration", () => {
   for (const message of [
-    "Nhập slug hợp lệ trước khi tải ảnh.",
+    "Nhập tên và đường dẫn sản phẩm trước khi tải ảnh.",
     "Chọn tháng hợp lệ.",
     "Không tìm thấy sản phẩm.",
     "Chọn ảnh đại diện cho sản phẩm.",

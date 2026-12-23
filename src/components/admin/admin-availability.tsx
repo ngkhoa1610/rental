@@ -110,13 +110,26 @@ function AvailabilityWorkspace({
 
   return (
     <>
+      {edit && selected && stock && (
+        <BlockEditor
+          key={edit === "new" ? "new" : edit.id}
+          block={edit === "new" ? null : edit}
+          products={stock.products}
+          defaultSlug={selected.slug}
+          defaultDate={
+            month === rentalToday().slice(0, 7) ? rentalToday() : month + "-01"
+          }
+          onCancel={() => setEdit(null)}
+          onSaved={() => refresh("Đã lưu lịch tạm ngưng.")}
+        />
+      )}
       <section className="admin-surface" aria-labelledby="admin-stock-title">
         <div className="admin-page-actions">
           <div>
-            <h2 id="admin-stock-title">Lịch tồn theo sản phẩm</h2>
+            <h2 id="admin-stock-title">Số món còn cho thuê từng ngày</h2>
             <p className="text-muted-foreground">
-              Đã giữ gồm đơn đã xác nhận, đang thuê, trả quá hạn chưa nhận lại
-              và đồ đang giặt/kiểm.
+              “Khách đặt” gồm đơn đã duyệt, đang thuê, trả quá hạn và đồ đang
+              giặt/kiểm.
             </p>
           </div>
           <div className="admin-action-group">
@@ -131,7 +144,7 @@ function AvailabilityWorkspace({
                 setEdit("new");
               }}
             >
-              Tạo khóa lịch
+              Tạm ngưng cho thuê
             </Button>
           </div>
         </div>
@@ -152,7 +165,7 @@ function AvailabilityWorkspace({
               {stock?.products.map((product) => (
                 <option key={product.slug} value={product.slug}>
                   {product.name}
-                  {product.visibility === "draft" ? " · Bản nháp" : ""}
+                  {product.visibility === "draft" ? " · Đang ẩn" : ""}
                 </option>
               ))}
             </select>
@@ -196,7 +209,7 @@ function AvailabilityWorkspace({
         ) : selected ? (
           <>
             <p className="text-muted-foreground">
-              Tổng số lượng trong kho: <strong>{selected.quantity}</strong>
+              Shop có tổng cộng: <strong>{selected.quantity} món</strong>
             </p>
             <div className="admin-days">
               {stock?.days.map((day) => (
@@ -208,15 +221,15 @@ function AvailabilityWorkspace({
                   <time dateTime={day.date}>{formatDay(day.date)}</time>
                   <dl>
                     <div>
-                      <dt>Đã giữ</dt>
+                      <dt>Khách đặt</dt>
                       <dd>{day.reserved}</dd>
                     </div>
                     <div>
-                      <dt>Đang khóa</dt>
+                      <dt>Tạm ngưng</dt>
                       <dd>{day.blocked}</dd>
                     </div>
                     <div>
-                      <dt>Còn trống</dt>
+                      <dt>Còn lại</dt>
                       <dd>
                         <strong>{day.available}</strong>
                       </dd>
@@ -230,25 +243,12 @@ function AvailabilityWorkspace({
           <AdminEmpty>Chưa có sản phẩm để xem lịch kho.</AdminEmpty>
         )}
       </section>
-      {edit && selected && stock && (
-        <BlockEditor
-          key={edit === "new" ? "new" : edit.id}
-          block={edit === "new" ? null : edit}
-          products={stock.products}
-          defaultSlug={selected.slug}
-          defaultDate={
-            month === rentalToday().slice(0, 7) ? rentalToday() : month + "-01"
-          }
-          onCancel={() => setEdit(null)}
-          onSaved={() => refresh("Đã lưu khóa lịch.")}
-        />
-      )}
       {!pending && !stockError && selected && (
         <section className="admin-surface" aria-labelledby="admin-blocks-title">
-          <h2 id="admin-blocks-title">Khóa lịch trong tháng</h2>
+          <h2 id="admin-blocks-title">Đang tạm ngưng trong tháng</h2>
           {visibleBlocks.length === 0 && (
             <AdminEmpty>
-              Không có khóa lịch cho sản phẩm này trong tháng đã chọn.
+              Sản phẩm này không tạm ngưng ngày nào trong tháng.
             </AdminEmpty>
           )}
           {visibleBlocks.map((block) => (
@@ -272,7 +272,7 @@ function AvailabilityWorkspace({
                       setEdit(block);
                     }}
                   >
-                    Sửa khóa
+                    Sửa
                   </Button>
                   <Button
                     variant="outline"
@@ -283,13 +283,13 @@ function AvailabilityWorkspace({
                       setRemoving(block.id);
                     }}
                   >
-                    Gỡ khóa
+                    Cho thuê lại
                   </Button>
                 </div>
               </div>
               {removing === block.id && (
                 <div className="admin-confirm grid gap-[12px]">
-                  <p>Gỡ khóa {block.quantity} món trong khoảng ngày này?</p>
+                  <p>Cho thuê lại {block.quantity} món trong những ngày này?</p>
                   <div className="admin-action-group">
                     <Button
                       disabled={busy}
@@ -303,18 +303,18 @@ function AvailabilityWorkspace({
                             ...payload,
                             idempotencyKey: key(payload),
                           });
-                          refresh("Đã gỡ khóa lịch.");
+                          refresh("Đã cho thuê lại.");
                         });
                       }}
                     >
-                      Xác nhận gỡ
+                      Xác nhận cho thuê lại
                     </Button>
                     <Button
                       variant="outline"
                       disabled={busy}
                       onClick={() => setRemoving(null)}
                     >
-                      Giữ khóa
+                      Vẫn tạm ngưng
                     </Button>
                   </div>
                   {error && <p role="alert">{t(error)}</p>}
@@ -357,12 +357,12 @@ function BlockEditor({
       aria-labelledby="admin-block-editor-title"
     >
       <h2 id="admin-block-editor-title">
-        {block ? "Sửa khóa lịch" : "Tạo khóa lịch"}
+        {block ? "Sửa lịch tạm ngưng" : "Tạm ngưng cho thuê"}
       </h2>
       {block && block.pickupDate < today && (
         <p className="text-muted-foreground">
-          Khoảng khóa đã bắt đầu. Giữ nguyên ngày bắt đầu, hoặc chọn từ hôm nay
-          trở đi.
+          Lịch này đã bắt đầu. Giữ nguyên ngày bắt đầu, hoặc chọn từ hôm nay trở
+          đi.
         </p>
       )}
       <form
@@ -405,7 +405,7 @@ function BlockEditor({
             </select>
           </label>
           <label>
-            Số lượng khóa
+            Số món tạm ngưng
             <input
               name="quantity"
               type="number"
@@ -426,7 +426,7 @@ function BlockEditor({
             />
           </label>
           <label>
-            Đến ngày
+            Đến hết ngày
             <input
               name="end"
               type="date"
@@ -437,9 +437,10 @@ function BlockEditor({
           </label>
         </div>
         <label>
-          Lý do
+          Lý do tạm ngưng
           <textarea
             name="reason"
+            placeholder="Ví dụ: đang sửa khóa kéo"
             maxLength={1000}
             defaultValue={block?.reason}
             required
@@ -448,7 +449,7 @@ function BlockEditor({
         {error && <p role="alert">{t(error)}</p>}
         <div className="admin-action-group">
           <Button disabled={busy}>
-            {busy ? "Đang lưu…" : "Lưu khóa lịch"}
+            {busy ? "Đang lưu…" : "Lưu lịch tạm ngưng"}
           </Button>
           <Button
             type="button"
