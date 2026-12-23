@@ -350,7 +350,7 @@
   }
 }
 @utility store-password {
-  @apply grid gap-4 w-full max-w-[440px] min-w-0 pb-14;
+  @apply grid gap-4 w-full max-w-[440px] min-w-0;
   & h2 {
     @apply text-[1.2rem] font-[650];
   }

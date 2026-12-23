@@ -1,4 +1,5 @@
 import type { CatalogFilters, Product } from "../catalog";
+import type { ProductDetails } from "../product-details";
 
 /** Proposed FE contract v1. Dates are YYYY-MM-DD; money is integer VND. */
 export type Permission =
@@ -310,6 +311,8 @@ export interface ProductPhoto {
 }
 export interface ManagedProduct extends Product {
   additionalPhotos?: ProductPhoto[];
+  /** Absent when read: the database has no place for it yet. Absent when saved: keep it. */
+  details?: ProductDetails;
   version: number;
   quantity: number;
   visibility: "draft" | "published";

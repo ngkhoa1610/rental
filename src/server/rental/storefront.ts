@@ -5,6 +5,7 @@ import type { Product } from "@/lib/catalog";
 import { getDatabase } from "@/server/db/client";
 import { logFailure } from "@/server/http/failure-log";
 import { mapCatalog } from "./mappers";
+import { publishedProductDetails } from "./product-details";
 export const storeProducts = cache(async (): Promise<readonly Product[]> => {
   await connection();
   return mapCatalog(
@@ -18,6 +19,9 @@ export const storeProducts = cache(async (): Promise<readonly Product[]> => {
 export async function storeProduct(slug: string) {
   return (await storeProducts()).find((p) => p.slug === slug);
 }
+/** Read apart from the catalog, which must not depend on this newer table. */
+export const storeProductDetails = (slug: string) =>
+  publishedProductDetails(getDatabase(), slug);
 
 const sitemapLimit = 8000;
 

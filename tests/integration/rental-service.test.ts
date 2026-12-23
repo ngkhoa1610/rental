@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { test, before, after, type TestContext } from "node:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
@@ -31,6 +32,12 @@ import {
   type OperationName,
   type RentalOrder,
 } from "../../src/lib/api/contracts";
+import {
+  emptyProductDetails,
+  type ProductDetails,
+} from "../../src/lib/product-details";
+import { adminReadServices } from "../../src/server/rental/admin-read-service";
+import { publishedProductDetails } from "../../src/server/rental/product-details";
 import type { ServiceContext } from "../../src/server/rental/services";
 const url = process.env.RENTAL_TEST_DATABASE_URL;
 if (!url)
@@ -512,7 +519,8 @@ test("a new product keeps every field, edits replace them, and a used slug says 
   await a.call("admin.products.save", request);
   // A retry after a lost answer is the same product, not a used slug.
   await a.call("admin.products.save", request);
-  assert.deepEqual(await stored(), { ...created, version: 1 });
+  const details = emptyProductDetails;
+  assert.deepEqual(await stored(), { ...created, version: 1, details });
 
   const edited = {
     ...created,
@@ -529,7 +537,7 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     version: 1,
   };
   await save(edited);
-  assert.deepEqual(await stored(), { ...edited, version: 2 });
+  assert.deepEqual(await stored(), { ...edited, version: 2, details });
 
   await assert.rejects(save(created), /Đường dẫn này đã dùng/);
   await assert.rejects(save(edited), rejects("CONFLICT"));
@@ -538,7 +546,7 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     save({ ...edited, version: 2, description: `${edited.description}.` }),
     rejects("VALIDATION"),
   );
-  assert.deepEqual(await stored(), { ...edited, version: 2 });
+  assert.deepEqual(await stored(), { ...edited, version: 2, details });
 });
 test("staff revoke enforces server permissions", async () => {
   const a = createServiceApi(db, admin);
@@ -3130,4 +3138,177 @@ test("40 pairs of an old and a new send make one order each", async () => {
       }),
     );
   assert.ok(winners.old && winners.new, JSON.stringify(winners));
+});
+
+/** The stored product as staff would save it again. */
+async function managed(slug: string) {
+  const found = (await live(admin).call("admin.products.list", undefined)).find(
+    (product) => product.slug === slug,
+  );
+  assert.ok(found);
+  return found;
+}
+const saveProduct = (
+  product: Awaited<ReturnType<typeof managed>>,
+  details?: ProductDetails,
+) =>
+  live(admin).call("admin.products.save", {
+    idempotencyKey: key(),
+    product: { ...product, details },
+  });
+
+test("product details save with the product, once, and are kept or emptied on request", async () => {
+  await stocked("details");
+  const first = await managed("details");
+  assert.deepEqual(first.details, emptyProductDetails);
+  const details = {
+    ...emptyProductDetails,
+    bust: " 82 – 86 ",
+    length: "120.5",
+    material: "Lụa <b>tơ tằm</b>",
+  };
+  const saved = { ...details, bust: "82-86", length: "120,5" };
+  const request = { idempotencyKey: key(), product: { ...first, details } };
+  const answers = [
+    await live(admin).call("admin.products.save", request),
+    await live(admin).call("admin.products.save", request),
+  ];
+  assert.deepEqual(answers[1], answers[0]);
+  const second = await managed("details");
+  assert.equal(second.version, first.version + 1);
+  assert.deepEqual(second.details, saved);
+  assert.deepEqual(await publishedProductDetails(db, "details"), saved);
+  assert.equal(
+    await db.auditEvent.count({
+      where: { entity: "product", entityId: "details" },
+    }),
+    1,
+  );
+
+  // An older open page does not know the boxes: they stay.
+  await saveProduct(second);
+  assert.deepEqual((await managed("details")).details, saved);
+  await assert.rejects(
+    saveProduct(second, emptyProductDetails),
+    rejects("CONFLICT"),
+  );
+  assert.deepEqual((await managed("details")).details, saved);
+
+  // Customers read them only while the product is public.
+  await saveProduct({ ...(await managed("details")), visibility: "draft" });
+  assert.deepEqual(
+    await publishedProductDetails(db, "details"),
+    emptyProductDetails,
+  );
+  await saveProduct(await managed("details"), emptyProductDetails);
+  assert.deepEqual((await managed("details")).details, emptyProductDetails);
+
+  // The public catalog answer has no new field.
+  const listed = await live(customer).call("catalog.list", {});
+  assert.equal(JSON.stringify(listed).includes('"details"'), false);
+});
+
+test("details saved while the list is being read are not undone by the older page", async () => {
+  await stocked("details-race");
+  const fresh = { ...emptyProductDetails, bust: "82" };
+  let raced = false;
+  /** Another person saves right after the first of the two reads. */
+  const afterFirstRead = async <T>(read: Promise<T>) => {
+    const rows = await read;
+    if (!raced) {
+      raced = true;
+      await saveProduct(await managed("details-race"), fresh);
+    }
+    return rows;
+  };
+  const between = db.$extends({
+    query: {
+      product: { findMany: ({ args, query }) => afterFirstRead(query(args)) },
+      productDetail: {
+        findMany: ({ args, query }) => afterFirstRead(query(args)),
+      },
+    },
+  });
+  const listed = await adminReadServices(between as unknown as PrismaClient)[
+    "admin.products.list"
+  ](undefined, admin);
+  const older = listed.find(({ slug }) => slug === "details-race");
+  assert.ok(raced && older);
+  await assert.rejects(
+    saveProduct(older, { ...emptyProductDetails, waist: "64" }),
+    rejects("CONFLICT"),
+  );
+  assert.deepEqual((await managed("details-race")).details, fresh);
+});
+
+test("the server refuses wrong measurements and long texts, and saves nothing", async () => {
+  await stocked("details-wrong");
+  const product = await managed("details-wrong");
+  for (const wrong of [
+    { bust: "abc" },
+    { waist: "-82" },
+    { hips: "86-82" },
+    { length: "301" },
+    { sizeLabel: "M".repeat(31) },
+    { material: "a".repeat(201) },
+    { care: "a".repeat(501) },
+    { care: "a\0b" },
+    { price: "1" },
+  ])
+    await assert.rejects(
+      saveProduct(product, { ...emptyProductDetails, ...wrong }),
+      rejects("VALIDATION"),
+      JSON.stringify(wrong),
+    );
+  assert.deepEqual(await managed("details-wrong"), product);
+  const longest = {
+    ...emptyProductDetails,
+    bust: "299,5-299,9",
+    sizeLabel: "đ".repeat(30),
+    material: "đ".repeat(200),
+    care: "đ".repeat(500),
+  };
+  assert.deepEqual((await saveProduct(product, longest)).details, longest);
+});
+
+test("everything works before the product details migration, and right after it", async () => {
+  await stocked("details-early", 9);
+  await db.$executeRawUnsafe('DROP TABLE "ProductDetail"');
+  try {
+    const before = await managed("details-early");
+    assert.equal("details" in before, false);
+    await live(customer).call("catalog.get", { slug: "details-early" });
+    assert.ok((await live(customer).call("catalog.list", {})).length);
+    assert.equal((await book(customer, "details-early")).status, "pending");
+    assert.deepEqual(
+      await publishedProductDetails(db, "details-early"),
+      emptyProductDetails,
+    );
+    const saved = await saveProduct({ ...before, name: "Tên mới" });
+    assert.equal("details" in saved, false);
+    assert.equal(saved.name, "Tên mới");
+
+    await assert.rejects(
+      saveProduct(
+        { ...saved, name: "Nửa chừng" },
+        { ...emptyProductDetails, bust: "82" },
+      ),
+      (error) => error instanceof ApiError && error.status === 503,
+    );
+    assert.deepEqual(await managed("details-early"), saved);
+  } finally {
+    const [statement, foreignKey] = (
+      await readFile(
+        "prisma/migrations/20261224000000_product_details/migration.sql",
+        "utf8",
+      )
+    ).split("-- AddForeignKey");
+    await db.$executeRawUnsafe(statement);
+    await db.$executeRawUnsafe(foreignKey);
+  }
+  // Same process and same connections: no restart needed.
+  const after = await managed("details-early");
+  assert.deepEqual(after.details, emptyProductDetails);
+  const details = { ...emptyProductDetails, bust: "82" };
+  assert.deepEqual((await saveProduct(after, details)).details, details);
 });

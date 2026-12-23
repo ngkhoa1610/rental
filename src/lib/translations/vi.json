@@ -260,7 +260,7 @@
   "Previous": "Trước",
   "Next": "Sau",
   "Close image": "Đóng ảnh",
-  "Compare the garment measurements with a piece you already like wearing. For your body measurements, use a soft tape around the fullest part of your bust, your natural waist and the fullest part of your hips.": "Đối chiếu số đo trang phục với món đồ bạn thường mặc vừa. Dùng thước dây mềm đo vòng ngực, eo tự nhiên và phần rộng nhất của hông.",
+  "Compare the garment measurements with a piece you already like wearing. For your body measurements, use a soft tape around the fullest part of your bust, your natural waist and the fullest part of your hips.": "Đối chiếu số đo trang phục với món đồ bạn thường mặc vừa. Dùng thước dây mềm đo vòng ngực, eo tự nhiên và phần rộng nhất của mông.",
   "Create a private preview, then share your words. Nothing is posted publicly. Reloading this page clears your draft.": "Tạo bản xem trước riêng rồi chia sẻ khi bạn muốn. Nội dung chưa được đăng công khai; tải lại trang sẽ xóa bản nháp.",
   "Design preview · All stories below are illustrative, not verified customer reviews. Photos are styling images.": "Bản mẫu giao diện · Các câu chuyện dưới đây đều minh họa, chưa phải đánh giá được xác thực. Ảnh dùng để gợi ý phối đồ.",
   "Editorial inspiration, not confirmed inventory photography.": "Ảnh gợi ý phong cách, chưa phải ảnh hàng thực tế đã xác nhận.",
@@ -809,6 +809,7 @@
   "Rental look": "Trang phục cho thuê",
   "Published wardrobe · check dates": "Tủ đồ đang hiển thị · chọn ngày để kiểm tra",
   "Measurements and size options have not been supplied. Ask the store for a size recommendation.": "Cửa hàng chưa cung cấp số đo và size. Hãy hỏi shop để chọn size phù hợp.",
+  "Measurements have not been supplied. Ask the store for a size recommendation.": "Cửa hàng chưa cung cấp số đo. Hãy hỏi shop để chọn size phù hợp.",
   "Fabric composition and care instructions have not been supplied. Check the garment label and confirmed rental instructions before cleaning or altering a piece.": "Cửa hàng chưa cung cấp chất liệu và cách bảo quản. Hãy xem nhãn trên đồ và hướng dẫn thuê đã xác nhận trước khi giặt hoặc sửa đồ.",
   "Check dates and send a rental request. The store confirms the reservation; adding this look to your bag does not place an order.": "Chọn ngày và gửi yêu cầu thuê. Cửa hàng sẽ xác nhận lịch giữ đồ; thêm vào giỏ chưa phải đặt lịch.",
   "The store confirms the reservation. Adding a look to your bag does not place an order.": "Shop xác nhận lịch giữ đồ sau khi duyệt yêu cầu. Thêm sản phẩm vào giỏ chưa tạo đơn thuê.",
@@ -917,5 +918,10 @@
   "Enter a valid email address.": "Hãy nhập đúng địa chỉ email.",
   "Password emails cannot be sent right now. Please try again later.": "Hiện chưa gửi được thư đặt lại mật khẩu. Vui lòng thử lại sau.",
   "This link can no longer be used. Request a new one.": "Liên kết này không dùng được nữa. Hãy xin liên kết mới.",
-  "No reply arrived, so the password may have changed. Try signing in with the new one.": "Không nhận được phản hồi nên có thể mật khẩu đã đổi. Hãy thử đăng nhập bằng mật khẩu mới."
+  "No reply arrived, so the password may have changed. Try signing in with the new one.": "Không nhận được phản hồi nên có thể mật khẩu đã đổi. Hãy thử đăng nhập bằng mật khẩu mới.",
+  "Dimensions": "Kích thước",
+  "These are measurements of the item itself.": "Đây là số đo của món đồ.",
+  "These are measurements of the item itself, not of your body.": "Đây là số đo của món đồ, không phải số đo cơ thể.",
+  "Có ô số đo hoặc chất liệu chưa đúng. Sửa ô được đánh dấu rồi lưu lại.": "Có ô số đo hoặc chất liệu chưa đúng. Sửa ô được đánh dấu rồi lưu lại.",
+  "Chưa lưu được số đo và chất liệu vì phần này chưa dùng được. Xóa trống các ô đó rồi lưu lại.": "Chưa lưu được số đo và chất liệu vì phần này chưa dùng được. Xóa trống các ô đó rồi lưu lại."
 }

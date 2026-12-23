@@ -559,6 +559,8 @@ const keptPhrases = [
   // Vietnamese written without accents.
   "Trang",
   "Xem",
+  // Unit.
+  "cm",
 ];
 
 const oldNames = /rental\s+store|bản trải nghiệm/i;

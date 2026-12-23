@@ -15,6 +15,7 @@ import {
   type ProductPhoto,
 } from "@/lib/api/contracts";
 import { categories, formatPrice, occasions, rentalUnit } from "@/lib/catalog";
+import { emptyProductDetails } from "@/lib/product-details";
 import { maxDescriptionLength } from "@/lib/rich-text";
 import { isProductPhotoUrl, uploadProductImage } from "@/lib/api/upload-image";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
@@ -24,6 +25,11 @@ import { Button } from "@/components/ui/button";
 import { FashionImage } from "@/components/ui/fashion-image";
 import { AdminData } from "./admin-data";
 import { AdminRichText } from "./admin-rich-text";
+import {
+  checkDetails,
+  detailInputName,
+  ProductDetailFields,
+} from "./admin-product-details";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const emptyProduct: ManagedProduct = {
@@ -106,6 +112,8 @@ function ProductWorkspace({
     return (
       <ProductEditor
         product={editing}
+        // An empty shop cannot tell; saving without these boxes works either way.
+        detailsReady={!products.length || products.some((p) => p.details)}
         onCancel={() => setEditing(null)}
         onSaved={() => {
           setEditing(null);
@@ -292,10 +300,12 @@ function ProductWorkspace({
 
 function ProductEditor({
   product,
+  detailsReady,
   onCancel,
   onSaved,
 }: {
   product: ManagedProduct;
+  detailsReady: boolean;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -321,6 +331,12 @@ function ProductEditor({
   const confirmLeave = useUnsavedChanges(
     typed || coverImage !== product.image || additionalPhotos !== savedPhotos,
   );
+  const [category, setCategory] = useState<string>(product.category);
+  const savedDetails = product.details ?? emptyProductDetails;
+  const [details, setDetails] = useState(savedDetails);
+  const [invalidDetails, setInvalidDetails] = useState<
+    ReturnType<typeof checkDetails>["invalid"]
+  >([]);
   const [localPreview, setLocalPreview] = useState("");
   const uploaded = useRef<{ file: File; slug: string; url: string } | null>(
     null,
@@ -381,7 +397,8 @@ function ProductEditor({
         onChange={() => setTyped(true)}
         onSubmit={(event) => {
           event.preventDefault();
-          const data = new FormData(event.currentTarget);
+          const form = event.currentTarget;
+          const data = new FormData(form);
           const file = (
             event.currentTarget.elements.namedItem(
               "image",
@@ -401,6 +418,18 @@ function ProductEditor({
 
             if (description.length > maxDescriptionLength)
               throw new Error("Mô tả đã vượt giới hạn ký tự. Rút gọn rồi lưu.");
+
+            const checked = checkDetails(category, savedDetails, details);
+            setInvalidDetails(checked.invalid);
+            if (checked.invalid.length) {
+              const input = form.elements.namedItem(
+                detailInputName(checked.invalid[0]),
+              );
+              if (input instanceof HTMLElement) input.focus();
+              throw new Error(
+                "Có ô số đo hoặc chất liệu chưa đúng. Sửa ô được đánh dấu rồi lưu lại.",
+              );
+            }
 
             const slug = existing ? product.slug : formValue("slug");
             const retainedUrls = additionalPhotos.map(({ url }) => url);
@@ -455,6 +484,7 @@ function ProductEditor({
                 "occasions",
               ) as ManagedProduct["occasions"],
               version: product.version,
+              ...(checked.details && { details: checked.details }),
             };
             await api.call("admin.products.save", {
               product: value,
@@ -490,7 +520,7 @@ function ProductEditor({
             </label>
             <AdminRichText
               label="Mô tả sản phẩm"
-              hint="Chất liệu, kiểu dáng, phụ kiện đi kèm. Dòng trống dư được bỏ khi lưu."
+              hint="Kiểu dáng, điểm nổi bật, phụ kiện đi kèm. Dòng trống dư được bỏ khi lưu."
               value={description}
               onChange={(value) => {
                 setTyped(true);
@@ -502,6 +532,7 @@ function ProductEditor({
                 Danh mục
                 <select
                   name="category"
+                  onChange={(event) => setCategory(event.target.value)}
                   defaultValue={
                     categories.includes(product.category)
                       ? product.category
@@ -548,6 +579,19 @@ function ProductEditor({
               </div>
             </div>
           </fieldset>
+          <ProductDetailFields
+            category={category}
+            ready={detailsReady}
+            value={details}
+            invalid={invalidDetails}
+            onChange={(next) => {
+              setDetails(next);
+              // A box that was just changed is not wrong until the next check.
+              setInvalidDetails((names) =>
+                names.filter((name) => next[name] === details[name]),
+              );
+            }}
+          />
           <fieldset className="admin-surface" disabled={busy}>
             <legend>Ảnh</legend>
             <small id="admin-product-photo-hint">

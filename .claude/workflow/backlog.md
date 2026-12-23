@@ -74,7 +74,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-62 | Banner không có giá giả, ảnh trang trí nhẹ | `hero-carousel.tsx` viết sẵn 350.000đ, 320.000đ, 280.000đ "/ 3 ngày", size và chất liệu cho ba ảnh minh họa. `/products` tải ba PNG gốc 6,35 MB qua `<image href>`; đã thử trên Chromium: ảnh trong SVG `display: none` vẫn tải, nên điện thoại cũng tải đủ | `awaiting-approval` (đợt 14) |
 | BL-63 | Đổi mật khẩu và đặt lại qua email | Thay BL-12. `auth/handler.ts` chỉ có login và register. Bảng `VerificationToken` có từ migration đầu tiên, chưa nơi nào dùng ngoài lệnh dọn dẹp, nên không cần migration mới | `awaiting-approval` (đợt 15) |
 | BL-64 | Người lạ không chặn được đăng nhập | Đã tái hiện trên PostgreSQL 16 tạm: 5 lần sai từ một địa chỉ thì chủ shop nhập đúng mật khẩu từ địa chỉ khác nhận 429 (`security.ts`, `auth.account` chỉ theo email). Khi `TRUST_PROXY_IP` không bật, 20 lần thử với email bất kỳ chặn mọi người đăng nhập (`auth.credentials`) | `awaiting-approval` (đợt 15) |
-| BL-65 | Số đo, chất liệu và bảo quản của sản phẩm | `products/[slug]/page.tsx` luôn ghi shop chưa cung cấp số đo, chất liệu; model `Product` và form Admin không có chỗ nhập | `ready` (đợt 16, có migration) |
+| BL-65 | Số đo, chất liệu và bảo quản của sản phẩm | `products/[slug]/page.tsx` luôn ghi shop chưa cung cấp số đo, chất liệu; model `Product` và form Admin không có chỗ nhập | `awaiting-approval` (đợt 16, có migration) |
 | BL-66 | Thủ tục và thông tin pháp lý trước khi mở bán | Chủ shop yêu cầu ghi lại 24/12/2026. Chi tiết ở mục BL-66. Không phải tư vấn pháp lý | `needs-owner` |
 | BL-67 | Khách tự hủy hoặc đổi ngày | Server còn thao tác `orders.change` và `admin.orders.resolve` nhưng không có đường gọi và không có giao diện. Ai được đổi, hủy và tới lúc nào chưa chốt. Hiện chỉ sửa lời hứa sai (BL-61) | `needs-owner` |
 | BL-68 | Nút dừng banner trang chủ | `hero-carousel.tsx` tự đổi ảnh mỗi 7 giây và không có nút dừng, dù `docs/setup.md` yêu cầu kiểm tra nút này. Người bật giảm chuyển động không bị ảnh hưởng | `awaiting-approval` |
@@ -844,9 +844,9 @@ Quy tắc và UAT: `docs/feature.md`, mục "Số đo, chất liệu và bảo q
 
 - **AC1. Migration** chỉ tạo bảng mới, mọi cột nội dung được phép trống, không sửa `Product`, không nạp dữ liệu. `db:default` chạy hai lần đạt.
 - **AC2. DB chưa migrate.** Danh mục, trang chi tiết, báo giá, gửi đơn, danh sách và lưu sản phẩm Admin chạy như trước. Có test xóa bảng rồi chạy lại các luồng đó. Form không gửi phần này và báo chưa dùng được. Gọi thẳng API có gửi thì trả 503 và không lưu nửa chừng.
-- **AC3. Kiểm dữ liệu** ở form và server: số từ 1 đến 300, tối đa một chữ số thập phân, khoảng có số đầu không lớn hơn số cuối. Ô trống lưu là trống. Sai thì báo tiếng Việt và giữ form.
+- **AC3. Kiểm dữ liệu** ở form và server: số từ 1 đến 300, tối đa một chữ số thập phân, khoảng có số đầu không lớn hơn số cuối, nhận dấu `-`, `–` và `—`, lưu thành `-`. Ô trống lưu là trống. Sai thì báo tiếng Việt và giữ form; sửa ô nào thì bỏ dấu báo sai của ô đó.
 - **AC4. Lưu** cùng giao dịch, `version`, idempotency, quyền `catalog:manage` và nhật ký của sản phẩm. Yêu cầu không có phần này thì giữ số đã lưu; xóa hết các ô thì trang khách trở về câu chưa cung cấp.
-- **AC5. Trang khách** chỉ hiện ô có dữ liệu, có đơn vị cm và câu số đo của món đồ. Nhóm trống hết giữ câu hiện tại. Chữ của shop hiện nguyên văn, HTML là chữ.
+- **AC5. Trang khách** chỉ hiện ô có dữ liệu, có đơn vị cm và câu số đo của món đồ. Nhóm trống hết giữ câu hiện tại. Chỉ có size trên nhãn thì hiện size đó, vẫn nói shop chưa cung cấp số đo và không bảo khách đối chiếu số đo. Chữ của shop hiện nguyên văn, HTML là chữ.
 - **AC6. Phụ kiện** không hiện ngực, eo, mông ở cả hai khu; số đã lưu không bị xóa khi đổi danh mục.
 - **AC7.** API danh mục công khai không đổi. Tồn, giá, giỏ, báo giá không đọc bảng này. Các cổng đạt, kiểm tra 390 và 1440 px.
 

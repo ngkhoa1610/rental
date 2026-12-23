@@ -275,7 +275,7 @@ Quy tắc: [feature.md](feature.md#đổi-và-đặt-lại-mật-khẩu). Tính 
 
 ### Thêm bảng số đo sản phẩm
 
-Quy tắc: [feature.md](feature.md#số-đo-chất-liệu-và-bảo-quản-của-sản-phẩm). BL-65 thêm bảng `ProductDetail`, không sửa bảng cũ. Merge đưa code mới lên Vercel ngay, còn migration chạy tay, nên thứ tự nào cũng phải an toàn:
+Quy tắc: [feature.md](feature.md#số-đo-chất-liệu-và-bảo-quản-của-sản-phẩm). Migration `20261224000000_product_details` (BL-65) thêm bảng `ProductDetail`, không sửa bảng cũ. Merge đưa code mới lên Vercel ngay, còn migration chạy tay, nên thứ tự nào cũng phải an toàn:
 
 | Trạng thái       | Web chạy thế nào                                                                    |
 | ---------------- | ----------------------------------------------------------------------------------- |

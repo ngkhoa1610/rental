@@ -1,5 +1,6 @@
 import { monthDates } from "../rental-calendar";
 import { permissions } from "../access";
+import { productDetailFields } from "../product-details";
 import { ApiError, orderQueueKeys, type OperationName } from "./contracts";
 
 type RecordValue = Record<string, unknown>;
@@ -134,6 +135,12 @@ const managedProduct = (value: unknown) =>
       value.additionalPhotos,
       (photo) => record(photo) && fields(photo, ["url", "alt"]),
     )) &&
+  (value.details === undefined ||
+    (record(value.details) &&
+      fields(
+        value.details,
+        productDetailFields.map(({ name }) => name),
+      ))) &&
   money(value.quantity) &&
   money(value.version) &&
   (value.needsRepair === undefined || value.needsRepair === true) &&

@@ -15,7 +15,7 @@ export default function ForgotPasswordPage() {
         title="Quên mật khẩu"
         description="Nhập email của tài khoản để nhận liên kết đặt mật khẩu mới."
       />
-      <div className="store-password">
+      <div className="store-password pb-14">
         <ForgotPassword scope="customer" />
       </div>
     </>

@@ -1,8 +1,10 @@
 import "./dom-setup.mjs";
+import React from "react";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { after, test } from "node:test";
+import { cleanup, render } from "@testing-library/react";
 import "next/dist/server/node-environment-baseline.js";
 import { workAsyncStorage } from "next/dist/server/app-render/work-async-storage.external.js";
 import { workUnitAsyncStorage } from "next/dist/server/app-render/work-unit-async-storage.external.js";
@@ -86,6 +88,11 @@ test("the root layout passes no address on to private and missing pages", async 
   assert.doesNotMatch(layout, /canonical|openGraph|metadataBase|robots/);
 });
 
+const inRequest = (task) =>
+  workAsyncStorage.run({ route: "/products/[slug]" }, () =>
+    workUnitAsyncStorage.run({ type: "request", phase: "render" }, task),
+  );
+
 test("a product describes itself with its own name, text and cover", async () => {
   const cover = `/media/product/vay-do/${"a".repeat(64)}`;
   const row = {
@@ -108,11 +115,7 @@ test("a product describes itself with its own name, text and cover", async () =>
   };
   const { generateMetadata } = await load("(store)/products/[slug]/page");
   const read = (slug) =>
-    workAsyncStorage.run({ route: "/products/[slug]" }, () =>
-      workUnitAsyncStorage.run({ type: "request", phase: "render" }, () =>
-        generateMetadata({ params: Promise.resolve({ slug }) }),
-      ),
-    );
+    inRequest(() => generateMetadata({ params: Promise.resolve({ slug }) }));
   row.description = `**Váy** lụa. ${"Dáng dài thướt tha ".repeat(12)}`;
   const product = await read("vay-do");
   assert.equal(product.title, "Váy đỏ — Elmee");
@@ -140,4 +143,61 @@ test("a product describes itself with its own name, text and cover", async () =>
   assert.deepEqual(await read("khong-co"), {
     title: "Không tìm thấy sản phẩm — Elmee",
   });
+});
+
+test("the product page shows the details saved for that product", async () => {
+  const [{ dress }, page, { ApiProvider }, catalog, { SelectionProvider }] =
+    await Promise.all([
+      import("./catalog-view-fixture.mjs"),
+      load("(store)/products/[slug]/page"),
+      import("../src/components/store/api-provider.tsx"),
+      import("../src/components/store/catalog-data.tsx"),
+      import("../src/components/store/selection-provider.tsx"),
+    ]);
+  const { image, imageAlt, ...fields } = dress;
+  const saved = {
+    [dress.slug]: { productId: "1", bust: "82-86", material: "Lụa tơ tằm" },
+  };
+  globalThis.rentalDatabase = {
+    product: {
+      findMany: async () => [
+        {
+          ...fields,
+          id: "1",
+          visibility: "published",
+          version: 1,
+          images: [{ url: image, alt: imageAlt, position: 0 }],
+        },
+      ],
+    },
+    $queryRaw: async () => [{ ready: true }],
+    productDetail: {
+      findFirst: async ({ where }) => saved[where.product.slug] ?? null,
+    },
+  };
+  const content = await inRequest(() =>
+    page.default({ params: Promise.resolve({ slug: dress.slug }) }),
+  );
+  const runtime = {
+    setCsrf() {},
+    api: {
+      call: async (operation) =>
+        operation === "session.get" ? { profile: null, csrfToken: null } : [],
+    },
+  };
+  const { container } = render(
+    <ApiProvider runtime={runtime}>
+      <catalog.CatalogDataProvider>
+        <SelectionProvider>{content}</SelectionProvider>
+      </catalog.CatalogDataProvider>
+    </ApiProvider>,
+  );
+  const shown = [...container.querySelectorAll(".store-pdp-accordions dt")].map(
+    (term) => [term.textContent, term.nextElementSibling.textContent],
+  );
+  cleanup();
+  assert.deepEqual(shown, [
+    ["Ngực", "82-86 cm"],
+    ["Chất liệu", "Lụa tơ tằm"],
+  ]);
 });

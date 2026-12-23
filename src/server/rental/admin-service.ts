@@ -13,6 +13,7 @@ import {
 } from "@/server/storage/product-photos";
 import type { RentalServices } from "./services";
 import { mutation, audit, requireVersion } from "./unit-of-work";
+import { readProductDetails, saveProductDetails } from "./product-details";
 import { allocations, blockRange, fromToday, peakOccupancy } from "./stock";
 import {
   mapProduct,
@@ -158,6 +159,9 @@ export function adminServices(
             where: { productId: product.id, position: { gte: photos.length } },
           });
         }
+        if (value.details)
+          await saveProductDetails(tx, product.id, value.details);
+        const details = await readProductDetails(tx, product.id);
         await audit(
           tx,
           actor,
@@ -166,12 +170,15 @@ export function adminServices(
           "Product saved",
           value.name,
         );
-        return mapProduct(
-          await tx.product.findUniqueOrThrow({
-            where: { id: product.id },
-            include: { images: true },
-          }),
-        );
+        return {
+          ...mapProduct(
+            await tx.product.findUniqueOrThrow({
+              where: { id: product.id },
+              include: { images: true },
+            }),
+          ),
+          ...(details && { details: details(product.id) }),
+        };
       }),
     "admin.availability.save": (input, ctx) =>
       mutation(db, "admin.availability.save", input, ctx, async (tx, actor) => {

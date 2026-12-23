@@ -15,7 +15,7 @@ export default function ResetPasswordPage() {
         title="Đặt mật khẩu mới"
         description="Lưu xong, tài khoản đăng xuất ở mọi nơi và bạn đăng nhập lại bằng mật khẩu mới."
       />
-      <div className="store-password">
+      <div className="store-password pb-14">
         <CustomerResetPassword />
       </div>
     </>

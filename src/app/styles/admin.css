@@ -116,7 +116,7 @@
     & input[readonly] {
       background-color: var(--muted);
     }
-    & [aria-invalid="true"] {
+    & :is(input, select, textarea)[aria-invalid="true"] {
       border-color: #a8323f;
     }
     & input[type="checkbox"] {

@@ -12,6 +12,11 @@ import { permissions } from "@/lib/access";
 import { isCalendarDate } from "@/lib/rental-dates";
 import { parseProductPhotoPath } from "@/server/storage/product-photos";
 import { maxDescriptionLength } from "@/lib/rich-text";
+import {
+  cleanDetail,
+  mapDetails,
+  type ProductDetailField,
+} from "@/lib/product-details";
 const text = (max: number) => z.string().trim().min(1).max(max);
 const id = text(128);
 const slug = z
@@ -55,6 +60,14 @@ const image = z
         value,
       ) || Boolean(parseProductPhotoPath(value)),
   );
+/** One box about the item, in its stored spelling. "" empties it. */
+const detail = (field: ProductDetailField) =>
+  z.string().transform((value, context) => {
+    const clean = cleanDetail(field, value);
+    if (clean !== null) return clean;
+    context.addIssue({ code: "custom" });
+    return z.NEVER;
+  });
 export const inputSchemas = {
   "reviews.create": z.strictObject({
     ...mutation,
@@ -136,6 +149,7 @@ export const inputSchemas = {
         .array(z.strictObject({ url: image, alt: text(200) }))
         .max(maxProductPhotos - 1)
         .optional(),
+      details: z.strictObject(mapDetails(detail)).optional(),
     }),
   }),
   "admin.availability.list": empty,

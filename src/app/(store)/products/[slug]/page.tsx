@@ -1,9 +1,14 @@
 // src/app/(store)/products/[slug]/page.tsx
-import { storeProduct, storeProducts } from "@/server/rental/storefront";
+import {
+  storeProduct,
+  storeProductDetails,
+  storeProducts,
+} from "@/server/rental/storefront";
 import { T } from "@/components/store/language-provider";
 import type { Metadata } from "next";
 import { ProductBooking } from "@/components/store/product-booking";
 import { ContactOptions } from "@/components/store/contact-options";
+import { ProductDetailGroups } from "@/components/store/product-details";
 import { ProductGallery } from "@/components/store/product-gallery";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import Link from "next/link";
@@ -74,6 +79,7 @@ export default async function ProductPage({
   const product = await storeProduct((await params).slug);
   if (!product) notFound();
   const isAccessory = product.category === "Accessories";
+  const details = await storeProductDetails(product.slug);
   const relatedProducts = pickRelated(product, await storeProducts());
 
   return (
@@ -159,45 +165,7 @@ export default async function ProductPage({
         className="grid gap-(--pdp-gap) mt-(--pdp-section) pt-(--pdp-gap) [border-top:1px_solid_var(--pdp-line)] min-[960px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[960px]:[align-items:start]"
         aria-label="Chi tiết sản phẩm"
       >
-        <div className="store-pdp-accordions">
-          {!isAccessory && (
-            <details className="store-pdp-acc" open>
-              <summary>
-                <T>{"Fit & measurement guide"}</T>
-              </summary>
-              <div>
-                <p>
-                  <T>
-                    {
-                      "Compare the garment measurements with a piece you already like wearing. For your body measurements, use a soft tape around the fullest part of your bust, your natural waist and the fullest part of your hips."
-                    }
-                  </T>
-                </p>
-                <p className="text-(color:--pdp-muted)">
-                  <T>
-                    {
-                      "Measurements and size options have not been supplied. Ask the store for a size recommendation."
-                    }
-                  </T>
-                </p>
-              </div>
-            </details>
-          )}
-          <details className="store-pdp-acc" open={isAccessory}>
-            <summary>
-              <T>{"Material & care"}</T>
-            </summary>
-            <div>
-              <p>
-                <T>
-                  {
-                    "Fabric composition and care instructions have not been supplied. Check the garment label and confirmed rental instructions before cleaning or altering a piece."
-                  }
-                </T>
-              </p>
-            </div>
-          </details>
-        </div>
+        <ProductDetailGroups category={product.category} details={details} />
 
         <aside
           className="grid gap-3.5 p-6 rounded-(--pdp-radius) bg-(--pdp-tint) [&_h2]:m-0 [&_h2]:text-[1.25rem] [&_h2]:leading-[1.2] [&_p]:m-0 [&_p]:leading-[1.6] [&_p]:text-(color:--pdp-muted)"
