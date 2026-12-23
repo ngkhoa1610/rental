@@ -2,6 +2,8 @@
 
 `scripts/seed-products.ts` lấy riêng danh sách sản phẩm từ `src/components/layout-preview/fixtures.json`. Prisma tạo sản phẩm công khai với tồn kho mẫu là 1 và một ảnh bìa cho mỗi bản ghi mới trong cùng transaction. Slug trùng được bỏ qua, không thay đổi sản phẩm hoặc ảnh hiện có. Lệnh chỉ chạy thủ công và không nằm trong bước deploy.
 
+`scripts/seed-accounts.ts` tạo tài khoản mẫu cho từng vai trò trên DB phát triển trong `SEED_DATABASE_URL`, dùng chung cách băm mật khẩu và danh sách quyền với ứng dụng. Lệnh chỉ chạy thủ công. Tài khoản quản trị thật do `scripts/provision-staff.ts` cấp.
+
 CSS trang chủ dùng nền và khoảng cách để phân nhóm nội dung.
 
 Trang chủ giữ các dải nền toàn chiều rộng và căn tiêu đề, nút cùng trục nội dung theo kích thước màn hình.

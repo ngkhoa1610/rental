@@ -15,6 +15,7 @@
     "test:security": "npm audit --audit-level=moderate",
     "db:generate": "prisma generate",
     "db:seed:products": "node --conditions=react-server --import tsx scripts/seed-products.ts",
+    "db:seed:accounts": "node --conditions=react-server --import tsx scripts/seed-accounts.ts",
     "db:validate": "prisma validate",
     "db:format": "prisma format",
     "db:migrate": "prisma migrate deploy",

@@ -114,7 +114,7 @@ Nếu `DATABASE_URL` đổi sang DB khác, ứng dụng nhìn thấy dữ liệu
 
 ### Tài khoản mẫu của kiểm thử tự động
 
-DB phát triển mới sau migration chưa có tài khoản mặc định.
+DB phát triển mới sau migration chưa có tài khoản nào. Để có tài khoản đăng nhập được cho từng vai trò, dùng [lệnh tạo tài khoản mẫu](#tạo-tài-khoản-mẫu-theo-vai-trò).
 
 Chuẩn bị bản production build bằng `npm run build` với `RENTAL_BUILD_DIR=.next-http`, Playwright kèm Chromium và DB test dùng `POSTGRES_BIN_DIR` đã cấu hình. Sau đó chạy `npm run test:integration -- scripts/http-browser-test.mjs` để tạo hai tài khoản dưới đây trong DB cô lập của bài kiểm thử HTTP/trình duyệt.
 
@@ -124,6 +124,26 @@ Chuẩn bị bản production build bằng `npm run build` với `RENTAL_BUILD_D
 | Chủ shop (Admin) | `admin@test.invalid`    | `http-admin`    | `http-as` | `admin`       |
 
 Script cấp phiên tạm thời trực tiếp cho kiểm thử HTTP và trình duyệt. Hai bản ghi mẫu không có mật khẩu để đăng nhập bằng biểu mẫu. Để thử đăng nhập thủ công, hãy tạo tài khoản riêng trên DB phát triển theo hướng dẫn dưới đây.
+
+### Tạo tài khoản mẫu theo vai trò
+
+**Quy tắc.** `npm run db:seed:accounts` tạo mỗi vai trò một tài khoản đăng nhập được, chỉ trên DB phát triển trong `SEED_DATABASE_URL`. Lệnh không tự lấy `DATABASE_URL`, không chạy ở chế độ production và từ chối DB không nằm trên máy, trừ khi thêm `--remote`. Repo công khai nên không ghi sẵn mật khẩu nào trong mã. Không dùng cho DB cửa hàng; tài khoản thật vẫn cấp bằng `staff:provision`.
+
+| Vai trò            | Email                           | Đăng nhập      | Quyền                          |
+| ------------------ | ------------------------------- | -------------- | ------------------------------ |
+| Chủ shop           | `chu-shop@elmee.test`           | `/admin/login` | Tất cả, gồm phân quyền         |
+| Nhân viên đơn thuê | `nhan-vien-don@elmee.test`      | `/admin/login` | Đơn thuê, lịch kho, khách hàng |
+| Nhân viên sản phẩm | `nhan-vien-san-pham@elmee.test` | `/admin/login` | Sản phẩm, lịch kho             |
+| Nhân viên đánh giá | `nhan-vien-danh-gia@elmee.test` | `/admin/login` | Đánh giá                       |
+| Khách hàng         | `khach@elmee.test`              | `/account`     | Khu khách                      |
+
+1. Trong `.env`, đặt `SEED_DATABASE_URL` trỏ tới DB phát triển đã chạy migration. Để đăng nhập được, `DATABASE_URL` của ứng dụng phải trỏ cùng DB đó.
+2. Có thể đặt `SEED_ACCOUNT_PASSWORD` từ 15 đến 128 ký tự làm mật khẩu chung. Để trống thì mỗi lần chạy sinh mật khẩu mới và in ra một lần.
+3. Chạy `npm.cmd run db:seed:accounts` để xem trước, rồi `npm.cmd run db:seed:accounts -- --apply` để tạo.
+
+Chạy lại sẽ đưa các tài khoản mẫu về đúng quyền trong bảng, đặt lại mật khẩu theo bước 2 và đăng xuất chúng. Tài khoản khác giữ nguyên. Nếu DB đã có chủ shop khác, lệnh bỏ qua chủ shop mẫu. Địa chỉ `.test` không nhận được thư, nên khi thử email hãy dùng tài khoản khách khác.
+
+**UAT.** Tạo tài khoản, đăng nhập từng vai trò và đối chiếu menu admin với bảng trên. Khách mẫu không vào được `/admin/login`. Chạy lại lệnh và xác nhận phiên cũ hết hiệu lực. Kiểm tra tự động: `tests/server/seed-accounts.test.ts`.
 
 ### Tạo tài khoản để kiểm thử thủ công
 
@@ -168,7 +188,8 @@ Trang xem trước chạy mà không cần DB hoặc secret. Tạo đơn cần P
 | `TRUST_PROXY_IP`            | Mặc định `false`; chỉ operator sau khi cấu hình trusted reverse proxy             | Bật sai có thể khiến rate limit tin IP giả trong header. Không cần đổi để chạy local.                      |
 | `DATABASE_POOL_SIZE`        | Tùy chọn, server; code giới hạn tối đa 10, `1` cho trường hợp test                | Đổi số kết nối/hiệu năng và giới hạn của provider, không đổi dữ liệu.                                      |
 | `PRODUCT_IMAGE_STORAGE_URL` | Tùy chọn, URL kết nối Cloudinary hoặc Supabase theo mục 8                         | Thiếu: không tải được ảnh sản phẩm mới. Đổi chỉ áp dụng cho lượt tải mới.                                  |
-| `SEED_DATABASE_URL`         | Tùy chọn, URL PostgreSQL phát triển để nạp sản phẩm mẫu                           | Chỉ `db:seed:products -- --apply` dùng. Thiếu thì lệnh ghi dừng. Không đặt URL DB cửa hàng.                |
+| `SEED_DATABASE_URL`         | Tùy chọn, URL PostgreSQL phát triển để nạp sản phẩm và tài khoản mẫu              | Chỉ `db:seed:products` và `db:seed:accounts` dùng. Thiếu thì lệnh ghi dừng. Không đặt URL DB cửa hàng.     |
+| `SEED_ACCOUNT_PASSWORD`     | Tùy chọn, mật khẩu chung 15–128 ký tự cho tài khoản mẫu                           | Trống: `db:seed:accounts -- --apply` sinh mật khẩu ngẫu nhiên và in ra một lần.                            |
 | `EMAIL_SMTP_HOST`           | Tùy chọn, địa chỉ máy chủ SMTP do dịch vụ email cấp                               | Trống: tắt mọi email thông báo, đơn vẫn chạy. Xem mục 8.                                                   |
 | `EMAIL_SMTP_PORT`           | `465` hoặc `587` theo dịch vụ; mặc định `465`                                     | Sai: không gửi được. Vercel chặn cổng 25.                                                                  |
 | `EMAIL_SMTP_USER`           | Tên đăng nhập SMTP do dịch vụ cấp                                                 | Thiếu: tắt gửi email và ghi log.                                                                           |
