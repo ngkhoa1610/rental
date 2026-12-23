@@ -1061,7 +1061,7 @@
   }
   /* A focused field must clear the phone header and the bar with the save button. */
   html:has(.admin-product-form) {
-    scroll-padding-block: 90px;
+    scroll-padding-bottom: 90px;
   }
   .admin-photo-empty {
     display: grid;

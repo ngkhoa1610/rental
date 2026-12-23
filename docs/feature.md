@@ -301,7 +301,7 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 
 - **Từ ngữ.** Giao diện Admin nói bằng lời của shop, không dùng "block", "slug", "khóa lịch", "quyền tác vụ". Giá ghi là giá cho mấy ngày, kèm ví dụ tính sẵn giống cách server báo giá: 3 ngày giá 350.000 thì thuê 4 đến 6 ngày là 700.000. "Khóa lịch" gọi là "Tạm ngưng cho thuê", gỡ khóa gọi là "Cho thuê lại". Bản nháp gọi là "Đang ẩn".
 - **Form sản phẩm.** Chia bốn nhóm: Thông tin, Ảnh, Giá thuê và số lượng, Trang sản phẩm. Hai cột từ 1100 px, một cột ở màn hình nhỏ hơn. Nút Lưu luôn trong tầm với. Nút chọn ảnh có chữ tiếng Việt và dùng được bằng bàn phím.
-- **Đường dẫn.** Khi thêm sản phẩm, đường dẫn tự điền theo tên, bỏ dấu. Dừng tự điền khi nhân viên tự sửa đường dẫn hoặc đã tải ảnh phụ. Không đổi được sau khi tạo.
+- **Đường dẫn.** Khi thêm sản phẩm, đường dẫn tự điền theo tên, bỏ dấu. Dừng tự điền khi nhân viên tự sửa đường dẫn, đang tải ảnh hoặc đã tải một ảnh lên. Không đổi được sau khi tạo.
 - **Lịch kho.** Form tạm ngưng mở ngay đầu trang, không nằm dưới các ngày trong tháng.
 - **Giữ nguyên.** Trường, giá trị gửi, giới hạn, API, quyền, cách tính giá, schema và khu khách.
 
