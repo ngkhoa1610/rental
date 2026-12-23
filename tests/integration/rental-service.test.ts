@@ -380,6 +380,58 @@ test("catalog/block version and peak stock protect existing commitments", async 
   });
   assert.equal(await db.inventoryBlock.count({ where: { id: block.id } }), 0);
 });
+test("a new product keeps every field, edits replace them, and a used slug says so", async () => {
+  const a = createServiceApi(db, admin);
+  const photo = (name: string) => `/images/sakura-${name}-dress.png`;
+  const created = {
+    slug: "round-trip",
+    name: "Đầm 'Ánh Trăng' <i>1</i>",
+    description: "Lụa & ren 🌸\nSize S–M",
+    category: "Dresses" as const,
+    collection: "Bộ Tết",
+    occasions: ["Party" as const],
+    price: 350000,
+    rentalDays: 3,
+    quantity: 2,
+    visibility: "draft" as const,
+    image: photo("muse"),
+    imageAlt: "Ảnh chính",
+    additionalPhotos: [
+      { url: photo("luna"), alt: "Ảnh hai" },
+      { url: photo("soleil"), alt: "Ảnh ba" },
+    ],
+    version: 0,
+  };
+  const save = (product: typeof created) =>
+    a.call("admin.products.save", { idempotencyKey: key(), product });
+  const stored = async () =>
+    (await a.call("admin.products.list", undefined)).find(
+      ({ slug }) => slug === created.slug,
+    );
+  await save(created);
+  assert.deepEqual(await stored(), { ...created, version: 1 });
+
+  const edited = {
+    ...created,
+    name: "Tên mới",
+    description: "Mô tả mới",
+    collection: "Bộ mới",
+    occasions: [],
+    price: 420000,
+    rentalDays: 2,
+    quantity: 5,
+    image: photo("soleil"),
+    imageAlt: "Ảnh ba",
+    additionalPhotos: [{ url: photo("muse"), alt: "Ảnh chính" }],
+    version: 1,
+  };
+  await save(edited);
+  assert.deepEqual(await stored(), { ...edited, version: 2 });
+
+  await assert.rejects(save(created), /Slug này đã được dùng/);
+  await assert.rejects(save(edited), rejects("CONFLICT"));
+  assert.deepEqual(await stored(), { ...edited, version: 2 });
+});
 test("staff revoke enforces server permissions", async () => {
   const a = createServiceApi(db, admin);
   await assert.rejects(

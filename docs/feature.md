@@ -264,6 +264,7 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 - **Tổng quan.** Việc trễ đứng trước, nổi bật bằng chữ và biểu tượng. Mỗi dòng mở đúng đơn, hàng trống thu gọn.
 - **Giao diện.** Mọi trang Admin dùng chung token sakura và một bộ thành phần, ưu tiên gọn và dễ quét. Trên điện thoại có thanh trên và menu mở ra. Sản phẩm, Lịch kho, Khách hàng, Feedback và Nhân viên chỉ đổi cách trình bày.
 - **Đăng nhập lại.** Phiên hết hạn thì focus tới form đăng nhập, đăng nhập xong thì focus tới nội dung. Người còn phiên mở trang đăng nhập có `from` thì tới đúng trang đó.
+- **Trùng slug.** Thêm sản phẩm bằng slug đã có thì báo slug đã được dùng, giữ nguyên form và không ghi đè sản phẩm cũ. Admin không xóa hẳn sản phẩm vì đơn cũ còn tham chiếu; chuyển sang "Bản nháp" để ẩn.
 - **Giữ nguyên.** Bước chuyển, tồn, quyền, cách đăng nhập, thao tác ghi, schema, giao diện khu khách và các quy tắc của giai đoạn 1 và 2.
 
 **UAT.** Ở 390 và 1440 px, dùng DB thử nghiệm. Làm bằng chuột, rồi lặp lại các bước 1 đến 4 chỉ bằng bàn phím.
@@ -277,7 +278,8 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 7. Mở mọi trang Admin, gồm đăng nhập, không có quyền, không tìm thấy và lỗi, ở 320, 390, 768 và 1440 px: không tràn ngang, focus thấy rõ, chữ đủ tương phản. Bật giảm chuyển động và mở menu điện thoại.
 8. Tạo và sửa một sản phẩm, một khóa lịch, một quyết định feedback và quyền một nhân viên: trường và kết quả như trước.
 9. Đang nhập ghi chú đơn thì cho hết phiên rồi xác nhận: focus tới form đăng nhập. Đăng nhập lại: focus về nội dung, ghi chú còn nguyên. Khi còn phiên, mở `/admin/login?from=/admin/products`: tới Sản phẩm.
-10. So ảnh trang khách trước và sau thay đổi: không khác. Làm lại các bước 3, 5, 6 và 7 trong UAT của giai đoạn 2.
+10. Thêm một sản phẩm đủ các trường, một ảnh đại diện và hai ảnh phụ, mở lại thấy đúng như đã nhập. Đổi từng trường, thay, đổi thứ tự và gỡ ảnh. Thử tệp không phải ảnh, ảnh quá 4 MB, ảnh trùng và slug trùng. Ẩn sản phẩm: khách không mở được trang và ảnh.
+11. So ảnh trang khách trước và sau thay đổi: không khác. Làm lại các bước 3, 5, 6 và 7 trong UAT của giai đoạn 2.
 
 ## Đăng nhập bằng email và mật khẩu
 

@@ -64,6 +64,11 @@ export function adminServices(
           where: { slug: value.slug },
           include: { images: { select: { url: true } } },
         });
+        if (existing && value.version === 0)
+          throw new ApiError(
+            "CONFLICT",
+            "Slug này đã được dùng cho sản phẩm khác. Nhập slug khác rồi lưu lại.",
+          );
         requireVersion(existing, value.version);
         const remote = new Map<string, { active?: string; bound?: string }>();
         for (const path of urls) {

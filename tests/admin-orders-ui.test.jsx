@@ -345,12 +345,14 @@ test("the sign-in page sends staff on once, only when the server confirms them",
   );
 });
 
-test("refreshing after a refusal clears the message and closes a step that no longer applies", async () => {
+test("a refusal keeps focus in the form, and refreshing clears it and closes a step that no longer applies", async () => {
   let current = { ...order, status: "returned" };
+  let refuse;
   const user = userEvent.setup();
   const runtime = adminRuntime(manager, {
     "admin.orders.get": () => current,
-    "admin.orders.transition": () => {
+    "admin.orders.transition": async () => {
+      await new Promise((resolve) => (refuse = resolve));
       current = { ...current, status: "cleaning", version: 2 };
       throw new ApiError(
         "CONFLICT",
@@ -365,13 +367,22 @@ test("refreshing after a refusal clears the message and closes a step that no lo
       <AdminOrders />
     </AdminApp>,
   );
-  await takeStep(user, "Hoàn tất", "Đủ đồ");
+  await user.click(await screen.findByRole("button", { name: "Hoàn tất" }));
+  await user.type(screen.getByLabelText("Ghi chú nhân viên"), "Đủ đồ");
+  // Browsers drop focus from the button that saving disables; jsdom does not.
+  act(() => document.activeElement.blur());
+  fireEvent.submit(screen.getByRole("form", { name: "Hoàn tất" }));
+  await act(async () => refuse());
   await screen.findByRole("alert");
+  await focused(screen.getByLabelText("Ghi chú nhân viên"));
+
   await user.click(screen.getByRole("button", { name: "Làm mới" }));
-  // Also leads to "completed", but it is another decision.
-  await user.click(
-    await screen.findByRole("button", { name: "Sẵn sàng cho thuê" }),
-  );
+  const ready = await screen.findByRole("button", {
+    name: "Sẵn sàng cho thuê",
+  });
   assert.equal(screen.queryByRole("alert"), null);
+  // Also leads to "completed", but it is another decision.
+  assert.equal(screen.queryByLabelText("Ghi chú nhân viên"), null);
+  await user.click(ready);
   assert.equal(screen.getByLabelText("Ghi chú nhân viên").value, "Đủ đồ");
 });
