@@ -6,8 +6,8 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
-  useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -35,10 +35,7 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   const { products, ready: catalogReady, error } = useCatalogData();
   const failed = !catalogReady && Boolean(error);
   const slugKey = JSON.stringify(products.map((p) => p.slug));
-  const store = useMemo(
-    () => createSelectionStore(JSON.parse(slugKey) as string[]),
-    [slugKey],
-  );
+  const [store] = useState(() => createSelectionStore([]));
   const [message, setMessage] = useState({ text: "", name: "" });
   const snapshot = useSyncExternalStore(
     store.subscribe,
@@ -77,6 +74,12 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
     },
     [store, products],
   );
+
+  // One store for the whole visit, so a new list never resets it. Runs before
+  // paint and before `connect` below reads the device.
+  useLayoutEffect(() => {
+    store.setProducts(JSON.parse(slugKey) as string[]);
+  }, [store, slugKey]);
 
   useEffect(() => {
     if (!catalogReady) return;

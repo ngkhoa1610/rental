@@ -99,7 +99,8 @@ interface SelectionStorage {
 }
 
 /** One store per provider. Server rendering never reads or writes browser storage. */
-export function createSelectionStore(validSlugs: readonly string[]) {
+export function createSelectionStore(initialSlugs: readonly string[]) {
+  let validSlugs = initialSlugs;
   const serverSnapshot: SelectionSnapshot = {
     selection: emptySelection,
     ready: false,
@@ -145,6 +146,20 @@ export function createSelectionStore(validSlugs: readonly string[]) {
       };
     },
     refresh: read,
+    /** A new product list. Never writes; hidden products may come back. */
+    setProducts(slugs: readonly string[]) {
+      validSlugs = slugs;
+      if (!snapshot.ready) return;
+      if (snapshot.persistence === "saved") return read();
+      // The device could not save, so this visit has the only copy.
+      const kept = (list: readonly string[]) =>
+        list.filter((slug) => slugs.includes(slug));
+      const { bag, wishlist } = snapshot.selection;
+      publish({
+        ...snapshot,
+        selection: { bag: kept(bag), wishlist: kept(wishlist) },
+      });
+    },
     dispatch(action: SelectionAction) {
       if (!snapshot.ready) return;
       const selection = updateSelection(snapshot.selection, action, validSlugs);
