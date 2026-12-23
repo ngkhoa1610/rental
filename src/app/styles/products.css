@@ -431,45 +431,9 @@
     background: var(--surface);
     border: 1px solid var(--cat-rule);
     border-radius: 0.875rem;
-    animation: store-cat-enter 180ms ease-out;
-  }
-  & .store-quick-results-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.25rem;
-    padding-bottom: 0.85rem;
-    border-bottom: 1px solid var(--cat-rule);
-  }
-  & .store-quick-results-title {
-    margin: 0.15rem 0 0;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    color: var(--foreground);
-  }
-  & .store-quick-results-close {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.8rem;
-    border-radius: 999px;
-    border: 1px solid var(--cat-rule);
-    background: transparent;
-    color: var(--foreground);
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  & .store-quick-results-close:hover {
-    background: var(--cat-soft);
-    border-color: var(--primary);
-  }
-  & .store-quick-result-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: store-cat-enter 180ms ease-out;
+    }
   }
 
   /* 2. BORDERLESS EDITORIAL SIDEBAR & DANH SÁCH */
@@ -1062,31 +1026,6 @@
       transform: translateY(0);
     }
   }
-  & .store-card-badge {
-    position: absolute;
-    max-width: calc(100% - 4rem);
-    overflow-wrap: anywhere;
-    top: 0.6rem;
-    left: 0.6rem;
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.25rem 0.6rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(8px);
-    color: var(--success, #2e6b4e);
-    font-size: 0.75rem;
-    font-weight: 700;
-  }
-  & .store-card-badge::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: currentColor;
-  }
   & .store-card-media .store-save-button {
     position: absolute;
     top: 0.6rem;
@@ -1409,11 +1348,6 @@
       right: 0.45rem;
       width: 2rem;
       height: 2rem;
-    }
-    & .store-card-badge {
-      top: 0.45rem;
-      left: 0.45rem;
-      padding: 0.2rem 0.45rem;
     }
   }
 

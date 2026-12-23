@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   useCallback,
 } from "react";
@@ -14,9 +15,45 @@ import { useLanguage } from "./language-provider";
 import { Button } from "@/components/ui/button";
 const CatalogData = createContext<{
   products: readonly Product[];
+  /** A list has loaded. Stays true when a later reload fails. */
   ready: boolean;
+  /** The latest load failed. Without a list and without an error, it is loading. */
   error: string;
-}>({ products: [], ready: false, error: "" });
+  retry: () => void;
+}>({ products: [], ready: false, error: "", retry: () => {} });
+/** Goes away with the error, and then moves its focus to `focusId`. */
+export function RetryButton({
+  focusId,
+  className,
+}: {
+  focusId: string;
+  className?: string;
+}) {
+  const { t } = useLanguage();
+  const { retry } = useCatalogData();
+  // An automatic reload can also remove the button. Must keep its identity:
+  // React runs the cleanup whenever the ref changes.
+  const ref = useCallback(
+    (button: HTMLButtonElement) => () => {
+      if (document.activeElement === button)
+        document.getElementById(focusId)?.focus();
+    },
+    [focusId],
+  );
+  return (
+    <Button
+      ref={ref}
+      className={className}
+      onClick={() => {
+        retry();
+        // Safari does not focus a clicked button.
+        document.getElementById(focusId)?.focus();
+      }}
+    >
+      {t("Retry")}
+    </Button>
+  );
+}
 export function CatalogDataProvider({
   children,
 }: {
@@ -30,38 +67,38 @@ export function CatalogDataProvider({
     ready: false,
     error: "",
   });
-  const load = useCallback(
-    async (signal?: AbortSignal) => {
-      try {
-        const products = await api.call("catalog.list", {}, { signal });
-        if (!signal?.aborted) setValue({ products, ready: true, error: "" });
-      } catch (e) {
-        if (!signal?.aborted)
-          setValue((p) => ({
-            ...p,
-            ready: false,
-            error: errorText(e),
-          }));
-      }
-    },
-    [api],
-  );
+  const latest = useRef<AbortController>(null);
+  const load = useCallback(async () => {
+    // Only the load that started last may change the list.
+    latest.current?.abort();
+    const { signal } = (latest.current = new AbortController());
+    try {
+      const products = await api.call("catalog.list", {}, { signal });
+      if (!signal.aborted) setValue({ products, ready: true, error: "" });
+    } catch (e) {
+      if (!signal.aborted) setValue((p) => ({ ...p, error: errorText(e) }));
+    }
+  }, [api]);
+  const retry = useCallback(() => {
+    setValue((p) => ({ ...p, error: "" }));
+    void load();
+  }, [load]);
   useEffect(() => {
-    const controller = new AbortController(),
-      refresh = () => void load(controller.signal);
+    // Keeps the error on screen, so a click that focuses the window reaches Retry.
+    const refresh = () => void load();
     refresh();
     window.addEventListener("focus", refresh);
     return () => {
-      controller.abort();
+      latest.current?.abort();
       window.removeEventListener("focus", refresh);
     };
   }, [load]);
   return (
-    <CatalogData value={value}>
+    <CatalogData value={{ ...value, retry }}>
       {value.error && !path?.startsWith("/admin") && (
         <div className="store-api-panel" role="alert">
           <p>{t(value.error)}</p>
-          <Button onClick={() => void load()}>{t("Retry")}</Button>
+          <RetryButton focusId="store-main" />
         </div>
       )}
       {children}

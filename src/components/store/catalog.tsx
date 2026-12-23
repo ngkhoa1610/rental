@@ -14,7 +14,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { useCatalogData } from "./catalog-data";
+import { RetryButton, useCatalogData } from "./catalog-data";
 import { T, useLanguage } from "@/components/store/language-provider";
 import { translate } from "@/lib/language";
 import { Button } from "@/components/ui/button";
@@ -66,7 +66,7 @@ function getCollectionSwatch(name: string, index: number) {
 
 export function Catalog() {
   const { t } = useLanguage();
-  const { products } = useCatalogData();
+  const { products, ready, error } = useCatalogData();
   const [inputs, setInputs] =
     useState<Record<keyof CatalogFilters, string>>(emptyCatalogFilters);
   const filters = useMemo(() => normalizeCatalogFilters(inputs), [inputs]);
@@ -414,9 +414,11 @@ export function Catalog() {
                           <span className="store-chip-label">
                             <T>{"All looks"}</T>
                           </span>
-                          <span className="store-chip-count">
-                            {facetCounts.category[""]}
-                          </span>
+                          {ready && (
+                            <span className="store-chip-count">
+                              {facetCounts.category[""]}
+                            </span>
+                          )}
                         </button>
                       )}
 
@@ -434,16 +436,18 @@ export function Catalog() {
                           <span className="store-chip-label">
                             {t("All collections")}
                           </span>
-                          <span className="store-chip-count">
-                            {facetCounts.collection[""]}
-                          </span>
+                          {ready && (
+                            <span className="store-chip-count">
+                              {facetCounts.collection[""]}
+                            </span>
+                          )}
                         </button>
                       )}
 
                       {values.map((value, index) => {
                         const active = filters[key] === value;
                         const count = facetCounts[key][value] ?? 0;
-                        const isEmpty = count === 0 && !active;
+                        const isEmpty = ready && count === 0 && !active;
 
                         return (
                           <button
@@ -471,7 +475,9 @@ export function Catalog() {
                               />
                             )}
                             <span className="store-chip-label">{t(value)}</span>
-                            <span className="store-chip-count">{count}</span>
+                            {ready && (
+                              <span className="store-chip-count">{count}</span>
+                            )}
                           </button>
                         );
                       })}
@@ -496,19 +502,34 @@ export function Catalog() {
               className="store-tray-done"
               onClick={closeFilters}
             >
-              {isVi
-                ? `Xem ${results.length} mẫu`
-                : `Show ${results.length} looks`}
+              {!ready
+                ? labelText("Close filters", "Đóng bộ lọc")
+                : isVi
+                  ? `Xem ${results.length} mẫu`
+                  : `Show ${results.length} looks`}
             </button>
           </div>
         </div>
       </aside>
 
-      <div className="store-cat-results">
+      <div
+        id="catalog-results"
+        tabIndex={-1}
+        className="store-cat-results"
+        role="group"
+        aria-label={t("Product list")}
+        aria-busy={!ready && !error}
+      >
         <div className="store-meta-strip">
           <p role="status" aria-live="polite" className="store-results-count">
-            <strong>{results.length}</strong>{" "}
-            <T>{results.length === 1 ? "look" : "looks"}</T>
+            {ready ? (
+              <>
+                <strong>{results.length}</strong>{" "}
+                <T>{results.length === 1 ? "product" : "products"}</T>
+              </>
+            ) : (
+              !error && t("Loading…")
+            )}
           </p>
 
           {activeFilters.length > 0 && (
@@ -545,7 +566,26 @@ export function Catalog() {
           )}
         </div>
 
-        {results.length ? (
+        {!ready ? (
+          error ? (
+            <div className="store-empty">
+              <h2>{t("The product list could not be loaded.")}</h2>
+              <RetryButton
+                focusId="catalog-results"
+                className="home-cta mt-6"
+              />
+            </div>
+          ) : (
+            <div className="store-product-grid" aria-hidden="true">
+              {Array.from({ length: catalogPageSize }, (_, index) => (
+                <div
+                  key={index}
+                  className="store-skeleton rounded-[1rem] [background:var(--home-blush)] aspect-[3_/_4]"
+                />
+              ))}
+            </div>
+          )
+        ) : results.length ? (
           <>
             <div className="store-product-grid">
               {pageResults.map((product) => (
@@ -585,16 +625,13 @@ export function Catalog() {
         ) : (
           <EmptyState
             title={
-              activeFilters.length > 0
+              products.length
                 ? t("No looks match just yet.")
-                : labelText(
-                    "No looks in the catalog yet.",
-                    "Chưa có trang phục trong danh mục",
-                  )
+                : t("No products in the catalog yet.")
             }
             showAction={false}
           >
-            {activeFilters.length > 0 ? (
+            {products.length ? (
               <T>
                 {
                   "Try another word or remove an applied filter above to explore the collection."
