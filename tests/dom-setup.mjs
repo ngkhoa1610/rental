@@ -45,4 +45,8 @@ window.matchMedia = (query) => ({
   addEventListener() {},
   removeEventListener() {},
 });
+globalThis.DOMParser = window.DOMParser;
+// The text editor measures the cursor; jsdom ranges have no layout.
+window.Range.prototype.getClientRects = () => [];
+window.Range.prototype.getBoundingClientRect = () => new window.DOMRect();
 // DOM tests deliberately do not claim layout, intersection or browser coverage.

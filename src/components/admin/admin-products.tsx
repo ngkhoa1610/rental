@@ -1,13 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Plus } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  ImagePlus,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import {
   maxProductPhotos,
   type ManagedProduct,
   type ProductPhoto,
 } from "@/lib/api/contracts";
 import { categories, formatPrice, occasions } from "@/lib/catalog";
+import { maxDescriptionLength } from "@/lib/rich-text";
 import { isProductPhotoUrl, uploadProductImage } from "@/lib/api/upload-image";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin, useUnsavedChanges } from "./admin-provider";
@@ -15,6 +23,7 @@ import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { FashionImage } from "@/components/ui/fashion-image";
 import { AdminData } from "./admin-data";
+import { AdminRichText } from "./admin-rich-text";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const emptyProduct: ManagedProduct = {
@@ -33,7 +42,25 @@ const emptyProduct: ManagedProduct = {
   version: 0,
 };
 
-const visibilityLabels = { draft: "Bản nháp", published: "Công khai" };
+const visibilityLabels = { draft: "Đang ẩn", published: "Đang hiển thị" };
+
+/** "Đầm hoa số 1" becomes "dam-hoa-so-1". */
+const pathFrom = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/đ/g, "d")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 80)
+    .replace(/^-+|-+$/g, "");
+
+/** What a customer pays for one item, in the same steps as the server's quote. */
+function priceExample(price: number, days: number) {
+  if (!(price > 0) || !Number.isInteger(days) || days < 1) return "";
+  if (days === 1) return `Mỗi ngày thuê một món: ${formatPrice(price)}.`;
+  return `Thuê một món từ 1 đến ${days} ngày: ${formatPrice(price)}. Từ ${days + 1} đến ${days * 2} ngày: ${formatPrice(price * 2)}.`;
+}
 
 export function AdminProducts() {
   return (
@@ -121,12 +148,12 @@ function ProductWorkspace({
         </div>
       </div>
       <div className="admin-filters admin-filter-row">
-        <label>
+        <label className="admin-filter-wide">
           Tìm sản phẩm
           <input
             type="search"
             maxLength={100}
-            placeholder="Tên, slug hoặc bộ sưu tập"
+            placeholder="Tên hoặc bộ sưu tập"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -146,14 +173,14 @@ function ProductWorkspace({
           </select>
         </label>
         <label>
-          Hiển thị
+          Trạng thái
           <select
             value={visibility}
             onChange={(event) => setVisibility(event.target.value)}
           >
             <option value="">Tất cả trạng thái</option>
-            <option value="published">Công khai</option>
-            <option value="draft">Bản nháp</option>
+            <option value="published">{visibilityLabels.published}</option>
+            <option value="draft">{visibilityLabels.draft}</option>
           </select>
         </label>
       </div>
@@ -173,7 +200,7 @@ function ProductWorkspace({
                 <th scope="col" className="admin-number">
                   Số lượng
                 </th>
-                <th scope="col">Hiển thị</th>
+                <th scope="col">Trạng thái</th>
                 <th scope="col">Thao tác</th>
               </tr>
             </thead>
@@ -207,7 +234,7 @@ function ProductWorkspace({
                   <td data-label="Số lượng" className="admin-number">
                     {product.quantity}
                   </td>
-                  <td data-label="Hiển thị">
+                  <td data-label="Trạng thái">
                     <span
                       className="admin-badge"
                       data-status={product.visibility}
@@ -270,6 +297,11 @@ function ProductEditor({
   const slugInput = useRef<HTMLInputElement>(null);
   const existing = product.version > 0;
   const [typed, setTyped] = useState(false);
+  const [path, setPath] = useState(product.slug);
+  const [pathTyped, setPathTyped] = useState(false);
+  const [description, setDescription] = useState(product.description);
+  const [price, setPrice] = useState(existing ? String(product.price) : "");
+  const [days, setDays] = useState(String(product.rentalDays));
   const [coverImage, setCoverImage] = useState(product.image);
   const [imageAlt, setImageAlt] = useState(product.imageAlt);
   const [savedPhotos] = useState(() => product.additionalPhotos ?? []);
@@ -298,7 +330,7 @@ function ProductEditor({
       photo.url === coverImage ||
       additionalPhotos.some(({ url }) => url === photo.url)
     ) {
-      throw new Error("Ảnh này đã có trong album.");
+      throw new Error("Sản phẩm đã có ảnh này rồi.");
     }
     setAdditionalPhotos([...additionalPhotos, photo]);
   };
@@ -313,7 +345,7 @@ function ProductEditor({
 
   return (
     <section
-      className="admin-surface"
+      className="admin-stacked"
       aria-labelledby="admin-product-editor-title"
     >
       <div className="admin-page-actions">
@@ -332,7 +364,7 @@ function ProductEditor({
         </Button>
       </div>
       <form
-        className="admin-form"
+        className="admin-form admin-product-form"
         aria-busy={busy}
         onChange={() => setTyped(true)}
         onSubmit={(event) => {
@@ -347,7 +379,6 @@ function ProductEditor({
             String(data.get(name) ?? "").trim();
           void run(async () => {
             const name = formValue("name");
-            const description = formValue("description");
             const collection = formValue("collection");
             const alt = formValue("imageAlt");
 
@@ -355,6 +386,9 @@ function ProductEditor({
               throw new Error(
                 "Nhập tên, mô tả, bộ sưu tập và mô tả ảnh trước khi lưu.",
               );
+
+            if (description.length > maxDescriptionLength)
+              throw new Error("Mô tả đã vượt giới hạn ký tự. Rút gọn rồi lưu.");
 
             const slug = existing ? product.slug : formValue("slug");
             const retainedUrls = additionalPhotos.map(({ url }) => url);
@@ -365,7 +399,9 @@ function ProductEditor({
                   isProductPhotoUrl(url) && !isProductPhotoUrl(url, slug),
               )
             ) {
-              throw new Error("Gỡ ảnh đã tải cho slug cũ trước khi lưu.");
+              throw new Error(
+                "Đường dẫn đã đổi sau khi tải ảnh. Dùng lại đường dẫn cũ, hoặc bỏ ảnh đã tải rồi tải lại.",
+              );
             }
 
             let image = coverImage;
@@ -380,7 +416,7 @@ function ProductEditor({
                   url: await uploadProductImage(file, session.csrfToken, slug),
                 };
               if (currentSlug() !== slug)
-                throw new Error("Slug sản phẩm đã thay đổi. Thử lưu lại.");
+                throw new Error("Đường dẫn vừa thay đổi. Vui lòng lưu lại.");
               image = uploaded.current.url;
             }
             if (!image) throw new Error("Chọn ảnh đại diện cho sản phẩm.");
@@ -422,134 +458,91 @@ function ProductEditor({
             không hợp lệ. Bổ sung rồi lưu lại để hiển thị.
           </p>
         )}
-        <div className="admin-field-row">
-          <label>
-            Tên sản phẩm
-            <input
-              name="name"
-              defaultValue={product.name}
-              required
-              maxLength={100}
-            />
-          </label>
-          <label>
-            Slug sản phẩm
-            <input
-              name="slug"
-              ref={slugInput}
-              defaultValue={product.slug}
-              readOnly={existing}
-              required
-              maxLength={80}
-              pattern="[a-z0-9]+(-[a-z0-9]+)*"
-              aria-describedby="admin-product-slug-hint"
-            />
-            <small id="admin-product-slug-hint">
-              {existing
-                ? "Slug được giữ cố định sau khi tạo."
-                : "Dùng chữ thường, số và dấu gạch ngang. Ví dụ: dam-hoa."}
-            </small>
-          </label>
-        </div>
-        <label>
-          Mô tả sản phẩm
-          <textarea
-            name="description"
-            defaultValue={product.description}
-            required
-            maxLength={1000}
-          />
-        </label>
-        <div className="admin-field-row">
-          <label>
-            Danh mục
-            <select
-              name="category"
-              defaultValue={
-                categories.includes(product.category) ? product.category : ""
-              }
-              required
-            >
-              <option value="" disabled>
-                Chọn danh mục
-              </option>
-              {categories.map((value) => (
-                <option key={value} value={value}>
-                  {t(value)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Bộ sưu tập
-            <input
-              name="collection"
-              defaultValue={product.collection}
-              required
-              maxLength={100}
-            />
-          </label>
-        </div>
-        <fieldset className="flex flex-wrap [gap:0_20px]">
-          <legend>Dịp sử dụng</legend>
-          {occasions.map((value) => (
-            <label key={value} className="admin-check">
+        <div className="admin-stacked">
+          <fieldset className="admin-surface">
+            <legend>Thông tin</legend>
+            <label>
+              Tên sản phẩm
               <input
-                name="occasions"
-                value={value}
-                type="checkbox"
-                defaultChecked={product.occasions.includes(value)}
+                name="name"
+                defaultValue={product.name}
+                required
+                maxLength={100}
+                onChange={(event) => {
+                  // Photos sent, or being sent, belong to the current path.
+                  const sent = busy || additionalPhotos.length || coverImage;
+                  if (!existing && !pathTyped && !sent)
+                    setPath(pathFrom(event.target.value));
+                }}
               />
-              {t(value)}
             </label>
-          ))}
-        </fieldset>
-        <div className="admin-field-row">
-          <label>
-            Giá mỗi block (VND)
-            <input
-              name="price"
-              type="number"
-              min={1}
-              max={2147483647}
-              defaultValue={existing ? product.price : undefined}
-              required
+            <AdminRichText
+              label="Mô tả sản phẩm"
+              hint="Chất liệu, kiểu dáng, phụ kiện đi kèm. Dòng trống dư được bỏ khi lưu."
+              value={description}
+              onChange={(value) => {
+                setTyped(true);
+                setDescription(value);
+              }}
             />
-          </label>
-          <label>
-            Số ngày mỗi block
-            <input
-              name="rentalDays"
-              type="number"
-              min={1}
-              max={366}
-              defaultValue={product.rentalDays}
-              required
-            />
-          </label>
-          <label>
-            Tổng số lượng
-            <input
-              name="quantity"
-              type="number"
-              min={0}
-              max={100}
-              defaultValue={product.quantity}
-              required
-            />
-          </label>
-          <label>
-            Hiển thị
-            <select name="visibility" defaultValue={product.visibility}>
-              <option value="draft">Bản nháp · Ẩn khỏi cửa hàng</option>
-              <option value="published">Công khai</option>
-            </select>
-          </label>
-        </div>
-        <fieldset disabled={busy}>
-          <legend>Ảnh đại diện</legend>
-          <div className="grid gap-[12px]">
-            <div className="w-[min(100%,180px)] aspect-[4_/_5] object-cover rounded-[10px] [background:var(--secondary)] overflow-hidden [&_img]:w-full [&_img]:h-full [&_img]:object-cover">
+            <div className="admin-field-row">
+              <label>
+                Danh mục
+                <select
+                  name="category"
+                  defaultValue={
+                    categories.includes(product.category)
+                      ? product.category
+                      : ""
+                  }
+                  required
+                >
+                  <option value="" disabled>
+                    Chọn danh mục
+                  </option>
+                  {categories.map((value) => (
+                    <option key={value} value={value}>
+                      {t(value)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Bộ sưu tập
+                <input
+                  name="collection"
+                  defaultValue={product.collection}
+                  required
+                  maxLength={100}
+                />
+              </label>
+            </div>
+            <div role="group" aria-labelledby="admin-product-occasions">
+              <p id="admin-product-occasions" className="admin-group-label">
+                Phù hợp với dịp
+              </p>
+              <div className="admin-choices">
+                {occasions.map((value) => (
+                  <label key={value} className="admin-check">
+                    <input
+                      name="occasions"
+                      value={value}
+                      type="checkbox"
+                      defaultChecked={product.occasions.includes(value)}
+                    />
+                    {t(value)}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </fieldset>
+          <fieldset className="admin-surface" disabled={busy}>
+            <legend>Ảnh</legend>
+            <small id="admin-product-photo-hint">
+              Ảnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 4 MB. Tối đa{" "}
+              {maxProductPhotos} ảnh.
+            </small>
+            <div className="admin-photo-row" data-cover>
               {preview ? (
                 <FashionImage
                   src={preview}
@@ -559,151 +552,251 @@ function ProductEditor({
                   unoptimized
                 />
               ) : (
-                <p>Chưa chọn ảnh</p>
+                <span className="admin-photo-empty">Chưa có ảnh</span>
               )}
+              <div className="admin-stacked">
+                <strong>Ảnh đại diện</strong>
+                <label className="admin-upload">
+                  <ImagePlus aria-hidden="true" />
+                  {preview ? "Đổi ảnh đại diện" : "Chọn ảnh đại diện"}
+                  <input
+                    className="sr-only"
+                    name="image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    required={!coverImage}
+                    disabled={busy}
+                    aria-describedby="admin-product-photo-hint"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      uploaded.current = null;
+                      setLocalPreview(file ? URL.createObjectURL(file) : "");
+                    }}
+                  />
+                </label>
+                <label>
+                  Mô tả ảnh đại diện
+                  <input
+                    name="imageAlt"
+                    value={imageAlt}
+                    onChange={(event) => setImageAlt(event.target.value)}
+                    required
+                    maxLength={200}
+                    placeholder="Ví dụ: Đầm hoa hồng nhạt, dáng dài"
+                    aria-describedby="admin-product-alt-hint"
+                  />
+                  <small id="admin-product-alt-hint">
+                    Một câu tả ảnh, dành cho khách dùng trình đọc màn hình hoặc
+                    khi ảnh không tải được.
+                  </small>
+                </label>
+              </div>
             </div>
-            <div className="grid gap-[12px] min-w-0">
-              <label>
-                {existing ? "Thay ảnh đại diện" : "Tải ảnh đại diện"}
+            {additionalPhotos.map((photo, index) => (
+              <div className="admin-photo-row" key={photo.url}>
+                <FashionImage
+                  src={photo.url}
+                  alt={photo.alt}
+                  width={160}
+                  height={200}
+                  unoptimized
+                />
+                <div className="admin-stacked">
+                  <label>
+                    Mô tả ảnh phụ {index + 1}
+                    <input
+                      required
+                      maxLength={200}
+                      value={photo.alt}
+                      onChange={(event) => {
+                        const alt = event.target.value;
+                        setAdditionalPhotos(
+                          additionalPhotos.map((item, i) =>
+                            i === index ? { ...item, alt } : item,
+                          ),
+                        );
+                      }}
+                    />
+                  </label>
+                  <div className="admin-action-group">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!!localPreview}
+                      onClick={() => {
+                        setAdditionalPhotos(
+                          additionalPhotos.flatMap((item, i) =>
+                            i === index
+                              ? coverImage
+                                ? [{ url: coverImage, alt: imageAlt }]
+                                : []
+                              : [item],
+                          ),
+                        );
+                        setCoverImage(photo.url);
+                        setImageAlt(photo.alt);
+                      }}
+                    >
+                      Dùng làm ảnh đại diện
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label={`Đưa ảnh phụ ${index + 1} lên trước`}
+                      disabled={index === 0}
+                      onClick={() => movePhoto(index, -1)}
+                    >
+                      <ArrowUp aria-hidden="true" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label={`Đưa ảnh phụ ${index + 1} ra sau`}
+                      disabled={index === additionalPhotos.length - 1}
+                      onClick={() => movePhoto(index, 1)}
+                    >
+                      <ArrowDown aria-hidden="true" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label={`Bỏ ảnh phụ ${index + 1}`}
+                      onClick={() =>
+                        setAdditionalPhotos(
+                          additionalPhotos.filter((_, i) => i !== index),
+                        )
+                      }
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+            {localPreview && additionalPhotos.length > 0 && (
+              <small>
+                Bạn vừa chọn ảnh đại diện mới. Lưu sản phẩm rồi mới dùng ảnh phụ
+                làm ảnh đại diện được.
+              </small>
+            )}
+            {additionalPhotos.length < maxProductPhotos - 1 && (
+              <label className="admin-upload">
+                <Plus aria-hidden="true" />
+                Thêm ảnh phụ
                 <input
-                  name="image"
+                  className="sr-only"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  required={!coverImage}
-                  disabled={busy}
                   aria-describedby="admin-product-photo-hint"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
-                    uploaded.current = null;
-                    setLocalPreview(file ? URL.createObjectURL(file) : "");
-                  }}
-                />
-                <small id="admin-product-photo-hint">
-                  JPEG, PNG hoặc WebP, tối đa 4 MB.
-                </small>
-              </label>
-
-              <label>
-                Mô tả ảnh
-                <input
-                  name="imageAlt"
-                  value={imageAlt}
-                  onChange={(event) => setImageAlt(event.target.value)}
-                  required
-                  maxLength={200}
-                />
-              </label>
-            </div>
-          </div>
-        </fieldset>
-        <fieldset disabled={busy}>
-          <legend>Ảnh phụ</legend>
-          {additionalPhotos.map((photo, index) => (
-            <div className="admin-photo-row" key={photo.url}>
-              <FashionImage
-                src={photo.url}
-                alt={photo.alt}
-                width={80}
-                height={100}
-                unoptimized
-              />
-              <label>
-                Mô tả ảnh phụ {index + 1}
-                <input
-                  required
-                  maxLength={200}
-                  value={photo.alt}
-                  onChange={(event) => {
-                    const alt = event.target.value;
-                    setAdditionalPhotos(
-                      additionalPhotos.map((item, i) =>
-                        i === index ? { ...item, alt } : item,
-                      ),
-                    );
-                  }}
-                />
-              </label>
-              <div className="admin-action-group">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!!localPreview}
-                  onClick={() => {
-                    setAdditionalPhotos(
-                      additionalPhotos.flatMap((item, i) =>
-                        i === index
-                          ? coverImage
-                            ? [{ url: coverImage, alt: imageAlt }]
-                            : []
-                          : [item],
-                      ),
-                    );
-                    setCoverImage(photo.url);
-                    setImageAlt(photo.alt);
-                  }}
-                >
-                  Đặt làm đại diện
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={index === 0}
-                  onClick={() => movePhoto(index, -1)}
-                >
-                  Lên
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={index === additionalPhotos.length - 1}
-                  onClick={() => movePhoto(index, 1)}
-                >
-                  Xuống
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    setAdditionalPhotos(
-                      additionalPhotos.filter((_, i) => i !== index),
-                    )
-                  }
-                >
-                  Gỡ ảnh
-                </Button>
-              </div>
-            </div>
-          ))}
-          {additionalPhotos.length < maxProductPhotos - 1 && (
-            <label>
-              Tải thêm ảnh JPEG, PNG hoặc WebP
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  const slug = currentSlug();
-                  if (file)
-                    void run(async () => {
-                      const url = await uploadProductImage(
-                        file,
-                        session.csrfToken,
-                        slug,
-                      );
-                      if (currentSlug() !== slug)
-                        throw new Error(
-                          "Slug sản phẩm đã thay đổi. Thử tải ảnh lại.",
+                    event.target.value = "";
+                    const slug = currentSlug();
+                    if (file)
+                      void run(async () => {
+                        const url = await uploadProductImage(
+                          file,
+                          session.csrfToken,
+                          slug,
                         );
-                      addPhoto({ url, alt: "" });
-                    });
-                }}
+                        if (currentSlug() !== slug)
+                          throw new Error(
+                            "Đường dẫn vừa thay đổi. Vui lòng tải ảnh lại.",
+                          );
+                        addPhoto({ url, alt: "" });
+                      });
+                  }}
+                />
+              </label>
+            )}
+          </fieldset>
+        </div>
+        <div className="admin-stacked">
+          <fieldset className="admin-surface">
+            <legend>Giá thuê và số lượng</legend>
+            <div className="admin-price">
+              <label>
+                Giá thuê (đồng)
+                <input
+                  name="price"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={2147483647}
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
+                  required
+                  aria-describedby="admin-product-price-example"
+                />
+              </label>
+              <label>
+                Cho mấy ngày
+                <input
+                  name="rentalDays"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={366}
+                  value={days}
+                  onChange={(event) => setDays(event.target.value)}
+                  required
+                  aria-describedby="admin-product-price-example"
+                />
+              </label>
+            </div>
+            <small id="admin-product-price-example">
+              {priceExample(Number(price), Number(days)) ||
+                "Nhập giá và số ngày để xem khách trả bao nhiêu."}
+            </small>
+            <label>
+              Shop có mấy món
+              <input
+                name="quantity"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={100}
+                defaultValue={product.quantity}
+                required
               />
             </label>
-          )}
-        </fieldset>
-        {error && <p role="alert">{t(error)}</p>}
+          </fieldset>
+          <fieldset className="admin-surface">
+            <legend>Trang sản phẩm</legend>
+            <label>
+              Trạng thái
+              <select name="visibility" defaultValue={product.visibility}>
+                <option value="draft">Ẩn, khách không thấy</option>
+                <option value="published">Hiển thị cho khách</option>
+              </select>
+            </label>
+            <label>
+              Đường dẫn
+              <input
+                name="slug"
+                ref={slugInput}
+                value={path}
+                readOnly={existing}
+                required
+                maxLength={80}
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                title="Chữ thường không dấu, số và dấu gạch ngang"
+                aria-describedby="admin-product-slug-hint"
+                onChange={(event) => {
+                  setPath(event.target.value);
+                  setPathTyped(event.target.value !== "");
+                }}
+              />
+              <small id="admin-product-slug-hint">
+                {existing
+                  ? "Địa chỉ trang của sản phẩm, không đổi được sau khi tạo."
+                  : "Địa chỉ trang của sản phẩm, tự điền theo tên. Chỉ dùng chữ thường không dấu, số và dấu gạch ngang."}
+              </small>
+            </label>
+          </fieldset>
+        </div>
         <div className="admin-form-actions">
+          {error && <p role="alert">{t(error)}</p>}
           <Button type="submit" disabled={busy}>
             {busy ? "Đang lưu…" : "Lưu sản phẩm"}
           </Button>

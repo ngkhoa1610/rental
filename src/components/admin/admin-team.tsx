@@ -16,14 +16,14 @@ export function AdminTeam() {
         <>
           <div className="admin-toolbar admin-filters">
             <label>
-              Trạng thái nhân sự
+              Trạng thái tài khoản
               <select
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
               >
                 <option value="">Tất cả</option>
                 <option value="active">Đang hoạt động</option>
-                <option value="inactive">Đã vô hiệu hóa</option>
+                <option value="inactive">Đã khóa</option>
               </select>
             </label>
             <AdminRefresh onClick={() => reload()} />
@@ -42,7 +42,7 @@ export function AdminTeam() {
               ))}
             {!members.some(
               (member) => !status || member.active === (status === "active"),
-            ) && <AdminEmpty>Không có nhân sự phù hợp.</AdminEmpty>}
+            ) && <AdminEmpty>Không có nhân viên phù hợp.</AdminEmpty>}
           </div>
         </>
       )}
@@ -71,11 +71,11 @@ function MemberEditor({
           className="admin-badge"
           data-status={member.active ? "active" : undefined}
         >
-          {member.active ? "Đang hoạt động" : "Đã vô hiệu hóa"}
+          {member.active ? "Đang hoạt động" : "Đã khóa"}
         </span>
       </div>
       {owner ? (
-        <p>Tài khoản quản trị được bảo vệ.</p>
+        <p>Tài khoản này quản lý nhân viên nên không đổi quyền ở đây.</p>
       ) : (
         <form
           className="admin-form"
@@ -103,10 +103,10 @@ function MemberEditor({
               name="active"
               defaultChecked={member.active}
             />
-            Tài khoản hoạt động
+            Cho phép đăng nhập
           </label>
-          <fieldset>
-            <legend>Quyền tác vụ</legend>
+          <fieldset className="admin-permissions">
+            <legend>Được phép làm</legend>
             {permissions
               .filter((p) => p !== "staff:manage")
               .map((p) => (
