@@ -111,8 +111,8 @@ try {
 
   const pages = [
     ["/products", "A look for every plan."],
-    ["/availability", "Lịch trống — Rental Store"],
-    ["/rental-guide", "Bảng size &amp; Quy định — Rental Store"],
+    ["/availability", "Lịch trống — Elmee"],
+    ["/rental-guide", "Size &amp; hướng dẫn thuê — Elmee"],
     ["/wishlist", "Your favourites, together."],
     ["/cart", "Your next plans start here."],
     ["/account", "Your profile"],
@@ -203,6 +203,7 @@ try {
   const missing = await readPage("/page-that-does-not-exist");
   assert.equal(missing.response.status, 404);
   assert.match(missing.html, /Trang này không có trong tủ đồ/);
+  assert.match(missing.html, /<title>Không tìm thấy trang — Elmee<\/title>/);
   pass("branded page 404");
 
   const secured = await readPage("/products");

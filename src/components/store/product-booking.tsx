@@ -12,6 +12,7 @@ import { ContactOptions } from "./contact-options";
 export function ProductBooking({ product }: { product: Product }) {
   const { t } = useLanguage();
   const { draft, setDraft } = useRentalApi();
+  const isAccessory = product.category === "Accessories";
   const [size, setSize] = useState("");
   const advice = size
     ? `${product.name} · Size thường mặc (cần shop tư vấn): ${size}`
@@ -31,33 +32,41 @@ export function ProductBooking({ product }: { product: Product }) {
           setDraft((previous) => ({ ...previous, ...dates }))
         }
       />
-      <fieldset className="store-size-advice">
-        <legend>{t("Your usual size")}</legend>
-        <div>
-          {["S", "M", "L", "Need advice"].map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={size === value}
-              onClick={() => setSize(value)}
-            >
-              {t(value)}
-            </button>
-          ))}
-        </div>
-        <p>
-          {t(
-            "For fit advice only. The store confirms garment measurements; stock is managed per product.",
-          )}
-        </p>
-        <Link className="store-text-link" href="/rental-guide">
-          {t("Size & rental guide")}
-        </Link>
-      </fieldset>
+      {!isAccessory && (
+        <fieldset className="store-size-advice">
+          <legend>{t("Your usual size")}</legend>
+          <div>
+            {["S", "M", "L", "Need advice"].map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={size === value}
+                onClick={() => setSize(value)}
+              >
+                {t(value)}
+              </button>
+            ))}
+          </div>
+          <p>
+            {t(
+              "For fit advice only. The store confirms garment measurements; stock is managed per product.",
+            )}
+          </p>
+          <Link className="store-text-link" href="/rental-guide">
+            {t("Size & rental guide")}
+          </Link>
+        </fieldset>
+      )}
       <BookingDrawer slugs={[product.slug]} advice={advice} />
       <ContactOptions
-        label="Ask about sizing on Zalo"
-        message={`Nhờ shop tư vấn ${product.name}. ${advice} ${draft.pickupDate} – ${draft.returnDate}`}
+        label={
+          isAccessory ? "Ask about this accessory" : "Ask about sizing on Zalo"
+        }
+        message={
+          isAccessory
+            ? `Nhờ shop tư vấn về phụ kiện ${product.name}. ${draft.pickupDate} – ${draft.returnDate}`
+            : `Nhờ shop tư vấn ${product.name}. ${advice} ${draft.pickupDate} – ${draft.returnDate}`
+        }
       />
     </div>
   );

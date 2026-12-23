@@ -15,9 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Rental Store — Fashion Rental",
-  description:
-    "Discover curated fashion looks for dates, weddings, weekends and every moment worth dressing up for.",
+  title: "Elmee — Thuê trang phục và phụ kiện",
+  description: "Xem trang phục, phụ kiện, tra lịch trống và gửi yêu cầu thuê.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

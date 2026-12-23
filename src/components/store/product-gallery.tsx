@@ -45,7 +45,7 @@ export function ProductGallery({
             <T>{"View full image"}</T>
           </Button>
         </SheetTrigger>
-        <figcaption>Ảnh trang phục</figcaption>
+        <figcaption>Ảnh sản phẩm</figcaption>
       </figure>
       <SheetContent
         side="bottom"
@@ -54,7 +54,7 @@ export function ProductGallery({
       >
         <SheetHeader className="pr-16">
           <SheetTitle>{name}</SheetTitle>
-          <SheetDescription>Xem chi tiết ảnh của trang phục.</SheetDescription>
+          <SheetDescription>Xem chi tiết ảnh của sản phẩm.</SheetDescription>
         </SheetHeader>
         <SheetClose asChild>
           <Button

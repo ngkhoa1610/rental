@@ -77,13 +77,6 @@ export function ContactOptions({
         {message && (
           <CopyMessage message={message} label="Copy advice request" />
         )}
-        {!storeDetails.zalo &&
-          !storeDetails.facebook &&
-          !storeDetails.phone && (
-            <p className="store-api-hint">
-              {t("No contact details have been supplied for this preview.")}
-            </p>
-          )}
       </SheetContent>
     </Sheet>
   );

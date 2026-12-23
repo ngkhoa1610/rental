@@ -4,7 +4,7 @@ import { QuickBooking } from "@/components/store/quick-booking";
 import { Catalog } from "@/components/store/catalog";
 import { PageHeading } from "@/components/store/page-heading";
 
-export const metadata: Metadata = { title: "Explore Looks — Rental Store" };
+export const metadata: Metadata = { title: "Danh mục sản phẩm — Elmee" };
 
 // Outlines follow the 400 × 600 coordinate system of the three catalog photos.
 const models = [

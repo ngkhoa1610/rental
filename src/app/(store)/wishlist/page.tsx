@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PageHeading } from "@/components/store/page-heading";
 import { SavedLooks } from "@/components/store/saved-looks";
 
-export const metadata: Metadata = { title: "Wishlist — Rental Store" };
+export const metadata: Metadata = { title: "Yêu thích — Elmee" };
 
 export default function WishlistPage() {
   return (
