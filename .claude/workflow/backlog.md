@@ -18,7 +18,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | C4  | Đơn chờ và đơn đã trả không giữ tồn; đơn confirmed/renting giữ theo ngày, đơn thuê quá hạn và đơn cleaning giữ tới khi staff xử lý; phiên khách không vào được Admin; có test tự động trong CI | Test chạy trong CI ở job `integration` (BL-03)               |
 | C5  | Mọi liên kết nội bộ mở được trang có nội dung, không có 404                                                                                                                                    | Chưa: BL-06                                                  |
 | C6  | Mọi chữ khách thấy là tiếng Việt, gồm lỗi API và tiêu đề tab; không còn câu "bản trải nghiệm"                                                                                                  | Đã vào `main` (BL-05)                                        |
-| C7  | Liên hệ, giá, chính sách và font đã được chủ shop duyệt; báo giá chạy với cấu hình đã duyệt                                                                                                    | Chưa: BL-07 đến BL-09                                        |
+| C7  | Liên hệ, giá, chính sách và font đã được chủ shop duyệt; báo giá chạy với cấu hình đã duyệt                                                                                                    | Cách tính giá đã chốt (BL-60). Còn BL-07, BL-09, BL-66       |
 | C8  | Bản triển khai HTTPS với DB thật qua được C2 và C3                                                                                                                                             | Chưa: BL-11                                                  |
 
 ## 2. Hạng mục theo thứ tự ưu tiên
@@ -33,16 +33,16 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-05 | Chữ tiếng Việt trong toàn khu khách | Kiểm kê lại trên `001e7f4`: 10 tiêu đề tab và mô tả gốc còn tiếng Anh hoặc "Rental Store", 7 chỗ chữ và nhãn tiếng Anh, một ghi chú tiếng Anh trong mọi đơn mới, một câu "bản trải nghiệm". Danh sách ở mục BL-05 | `done` |
 | BL-06 | Trang hợp đồng thuê và chính sách riêng tư | `site-footer.tsx:103,108` trỏ tới `/policies/contract`, `/policies/privacy`; không có route trong `src/app` | `needs-owner` |
 | BL-07 | Kênh liên hệ thật | `store-details.ts` để trống Zalo, Facebook, hotline; mọi nút liên hệ báo "đang cập nhật" | `needs-owner` |
-| BL-08 | Chính sách giá đã duyệt | `pricing.ts:26` chặn báo giá khi thiếu `RENTAL_PRICING_MODE`/`VERSION`, nên chưa gửi được đơn | `needs-owner` |
+| BL-08 | Chính sách giá đã duyệt | `pricing.ts:26` chặn báo giá khi thiếu `RENTAL_PRICING_MODE`/`VERSION`, nên chưa gửi được đơn. Chủ shop chốt 24/12/2026: tính giá theo một ngày | `ready` (đã trả lời, làm trong BL-60) |
 | BL-09 | Giấy phép font Funky Bird | `docs/setup.md` ghi `FunkyBird.otf` là PERSONAL USE ONLY; đang dùng ở logo, hero, FAQ. `docs/setup.md` cũng yêu cầu kiểm tra quyền dùng web của `sofia-sans-vn-bold.ttf`, đang dùng ở trang chủ và `/products` | `needs-owner` |
 | BL-10 | Phụ kiện là sản phẩm trong `/products` | Chủ shop chốt 22/12/2026: bỏ trang `/accessories`, phụ kiện dùng model `Product` với danh mục `Accessories`. Tiêu chí: `docs/feature.md`, mục "Phụ kiện là sản phẩm". Sản phẩm phụ kiện thật do shop nhập trong Admin | `done` |
 | BL-11 | Triển khai và DB vận hành | Repo đã nối Vercel: homepage GitHub là https://rental-samui4.vercel.app, Vercel dựng preview cho mỗi pull request và báo "Deployment has completed" trên commit `c6a5d40` của `main`. Merge vào `main` có thể tự đưa web lên bản công khai. Không có `vercel.json`; chưa xác minh nhánh production, biến môi trường, DB đang nối hay trang có chạy được không. `database.yml` chỉ migrate Render thủ công, nên code mới có thể lên trước migration. Kiểm tra 23/12/2026: người chưa đăng nhập mở https://rental-samui4.vercel.app bị chuyển sang trang đăng nhập Vercel (302 tới `vercel.com/sso-api`), nên khách chưa vào được site | `needs-owner` |
-| BL-12 | Quên hoặc đổi mật khẩu | Không có route hay UI; `src/server/auth/handler.ts` chỉ có login và register. `AGENTS.md` yêu cầu duyệt phạm vi riêng cho xác thực | `needs-owner` |
+| BL-12 | Quên hoặc đổi mật khẩu | Không có route hay UI; `src/server/auth/handler.ts` chỉ có login và register. `AGENTS.md` yêu cầu duyệt phạm vi riêng cho xác thực. Chủ shop chốt đặt lại qua email 22/12/2026, đồng ý làm 24/12/2026 | `ready` (đã duyệt, làm trong BL-63) |
 | BL-13 | Phân trang danh sách Admin | `admin-read-service.ts` đọc toàn bộ đơn và khách mỗi lần mở. Làm trong BL-30 (AC1 đến AC4), không làm riêng | `done` (PR 11, trong BL-30) |
 | BL-14 | Sitemap, robots, ảnh chia sẻ và thông tin trang | Trên bản build của `38344c7`: `/robots.txt` và `/sitemap.xml` trả 404; không trang nào có canonical, Open Graph hay Twitter; `/cart`, `/wishlist`, `/account` không có noindex; `/products`, `/availability`, `/rental-guide` dùng chung mô tả gốc. Gồm phần khu khách của BL-55. Chi tiết ở mục BL-14 | `awaiting-approval` |
 | BL-15 | Tra lịch cả danh mục trong một yêu cầu | `quick-booking.tsx` gửi một yêu cầu báo giá cho mỗi mẫu, server cho 20 lần mỗi phút (`security.ts:160`): danh mục trên 20 mẫu luôn báo quá nhanh, 6 mẫu thì lần tra thứ tư trong một phút bị chặn | `done` |
 | BL-16 | Danh mục không báo trống khi chưa tải xong | Đối chiếu lại trên `7dc1c26`, mọi điểm QA nêu vẫn còn, thêm một lỗi mất lựa chọn trong giỏ khi tải lại danh sách bị lỗi. Chi tiết ở mục BL-16 | `done` |
-| BL-17 | Khách vãng lai dùng chung một hạn mức yêu cầu | `security.ts:130-138`: khi `TRUST_PROXY_IP` không phải `true` (mặc định), mọi khách chưa đăng nhập có chung định danh `anonymous`. Cả cửa hàng cộng lại chỉ được 20 báo giá mỗi phút và 120 lần cho mỗi thao tác đọc. Bật biến này chỉ an toàn khi proxy đáng tin ghi đè `x-forwarded-for`, nên phụ thuộc nơi chạy ở BL-11 | `needs-owner` |
+| BL-17 | Khách vãng lai dùng chung một hạn mức yêu cầu | `security.ts:130-138`: khi `TRUST_PROXY_IP` không phải `true` (mặc định), mọi khách chưa đăng nhập có chung định danh `anonymous`. Cả cửa hàng cộng lại chỉ được 20 báo giá mỗi phút và 120 lần cho mỗi thao tác đọc. Bật biến này chỉ an toàn khi proxy đáng tin ghi đè `x-forwarded-for`, nên phụ thuộc nơi chạy ở BL-11. Cách đặt: `docs/setup.md`, mục "Bật giá thuê theo ngày" | `needs-owner` (đặt biến trên Vercel) |
 | BL-18 | Test quyền cho từng thao tác Admin | Bỏ kiểm tra quyền trong `requirePermission` thì chỉ một test integration đỏ (ảnh Cloudinary), 14 test vẫn đạt. `rental-service.test.ts:372` chỉ thử thu hồi nhân viên; `auth-boundary.test.ts:47` chỉ thử hàm. Chưa có test nhân viên thiếu quyền gọi từng thao tác `admin.*`, nên gán sai quyền cho một thao tác có thể lọt. Làm trong BL-30 (AC7) | `done` (PR 11, trong BL-30) |
 | BL-20 | Admin xây lại, giai đoạn 1: đúng tồn và dễ chẩn đoán | Trên `ad0b32c`: `stock.ts:63` chỉ giữ tồn tới ngày trả đã hẹn nên đồ trả muộn vẫn báo trống; `order-workflow.ts:14` không có bước giặt/kiểm; `admin-orders.tsx:44` bỏ sót đơn đã xác nhận quá ngày lấy; `admin-availability.tsx:360` bắt đổi ngày đầu của khóa đã chạy; `admin-service.ts:113` tính cả đơn và khóa đã qua khi giảm số lượng; `mappers.ts:34` làm hỏng cả danh sách vì một sản phẩm; `handler.ts:166` không ghi log ở production | `done` |
 | BL-21 | Lời gọi "trang phục" cho phụ kiện ngoài trang chi tiết | Phụ kiện nằm chung `/products` nhưng menu điện thoại, giỏ thuê, yêu thích, ô tìm và phiếu thuê trống vẫn gọi mọi món là trang phục. Đã đọc từng câu trên trình duyệt với `e9d60ba`. Danh sách ở mục BL-27 và BL-21 | `done` (PR 22) |
@@ -69,12 +69,21 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-41 | Thông báo, bước 2: lịch thử lại và nhắc ngày nhận, ngày trả | Bước 1 chỉ thử lại khi có thao tác ghi kế tiếp. Nhắc lịch cần một bộ hẹn giờ, phụ thuộc nơi chạy | `needs-owner` |
 | BL-33 | Câu chữ và bố cục form Admin | Chủ shop phản hồi ngày 23/12/2026 trên bản vừa merge: "Các word chưa chuẩn còn khó hiểu, mỗi block là gì? Và layout form hơi tệ". Form sản phẩm dùng "block", "slug", nút chọn tệp mặc định; Lịch kho dùng "khóa lịch". Tiêu chí: `docs/feature.md`, mục "Câu chữ và form Admin" | `done` (PR 17) |
 | BL-34 | Soạn mô tả sản phẩm có định dạng, sửa ô chọn và box Admin | Chủ shop yêu cầu ngày 23/12/2026 khi xem bản BL-33. Tiêu chí: `docs/feature.md`, mục "Soạn mô tả sản phẩm và ô chọn Admin" | `done` (PR 17) |
+| BL-60 | Giá thuê theo một ngày | Chủ shop chốt 24/12/2026. Trên `38344c7`: `pricing.ts` đếm cả ngày nhận và ngày trả; `rentalDays` 1 đã cho đúng giá × ngày × số lượng nên công thức không cần sửa. Còn sai: báo giá cho khách ghi "Giá theo block niêm yết… Chính sách <phiên bản>" (`service.ts`, `rental-request.tsx`), giỏ ghi "giá gói" (`rental-bag.tsx`), giá ghi "/ 1 ngày", form Admin vẫn hỏi "Cho mấy ngày", sáu mẫu nạp thử đều có giá 3 ngày | `awaiting-approval` (đợt 14) |
+| BL-61 | Lời nói đúng về giao nhận và đổi đơn | `rental-orders.tsx` ghi cố định "Nhận–trả tại cửa hàng" cho mọi đơn dù khách chọn ship; câu đầu form ở `rental-request.tsx` cũng vậy; `/account` hứa "gửi yêu cầu thay đổi ngay tại đây" nhưng `orders.change` không có trong `apiRoutes` và không có nút | `awaiting-approval` (đợt 14) |
+| BL-62 | Banner không có giá giả, ảnh trang trí nhẹ | `hero-carousel.tsx` viết sẵn 350.000đ, 320.000đ, 280.000đ "/ 3 ngày", size và chất liệu cho ba ảnh minh họa. `/products` tải ba PNG gốc 6,35 MB qua `<image href>`; đã thử trên Chromium: ảnh trong SVG `display: none` vẫn tải, nên điện thoại cũng tải đủ | `awaiting-approval` (đợt 14) |
+| BL-63 | Đổi mật khẩu và đặt lại qua email | Thay BL-12. `auth/handler.ts` chỉ có login và register. Bảng `VerificationToken` có từ migration đầu tiên, chưa nơi nào dùng ngoài lệnh dọn dẹp, nên không cần migration mới | `ready` (đợt 15) |
+| BL-64 | Người lạ không chặn được đăng nhập | Đã tái hiện trên PostgreSQL 16 tạm: 5 lần sai từ một địa chỉ thì chủ shop nhập đúng mật khẩu từ địa chỉ khác nhận 429 (`security.ts`, `auth.account` chỉ theo email). Khi `TRUST_PROXY_IP` không bật, 20 lần thử với email bất kỳ chặn mọi người đăng nhập (`auth.credentials`) | `ready` (đợt 15) |
+| BL-65 | Số đo, chất liệu và bảo quản của sản phẩm | `products/[slug]/page.tsx` luôn ghi shop chưa cung cấp số đo, chất liệu; model `Product` và form Admin không có chỗ nhập | `ready` (đợt 16, có migration) |
+| BL-66 | Thủ tục và thông tin pháp lý trước khi mở bán | Chủ shop yêu cầu ghi lại 24/12/2026. Chi tiết ở mục BL-66. Không phải tư vấn pháp lý | `needs-owner` |
+| BL-67 | Khách tự hủy hoặc đổi ngày | Server còn thao tác `orders.change` và `admin.orders.resolve` nhưng không có đường gọi và không có giao diện. Ai được đổi, hủy và tới lúc nào chưa chốt. Hiện chỉ sửa lời hứa sai (BL-61) | `needs-owner` |
+| BL-68 | Nút dừng banner trang chủ | `hero-carousel.tsx` tự đổi ảnh mỗi 7 giây và không có nút dừng, dù `docs/setup.md` yêu cầu kiểm tra nút này. Người bật giảm chuyển động không bị ảnh hưởng | `awaiting-approval` |
 
 Ngày 22/12/2026 chủ shop yêu cầu không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại, rồi nói "Bắt đầu" cho giai đoạn 1 (BL-20). Ngày 23/12/2026 chủ shop nói "làm đợt 2 đi nhé", nên giới hạn này được gỡ cho toàn bộ phạm vi giai đoạn 2 (BL-30), gồm bỏ miễn trừ `isFrozenAdmin` trong `tests/translations.test.mjs`. Cùng ngày, chủ shop duyệt merge giai đoạn 2 và cho làm giai đoạn 3 kèm thiết kế lại giao diện các trang quản trị (BL-31). Các giai đoạn sau chỉ làm khi chủ shop cho bắt đầu: 4 (sản phẩm, lịch kho), 5 (khách, feedback, nhân viên, tài khoản, mật khẩu), 6 (vận hành).
 
 Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15), PR 8 (BL-03), PR 9 (BL-20). PR 10 (BL-05), PR 11 (BL-30, gồm BL-13 và BL-18) và PR 12 (BL-16), PR 13 (BL-31), PR 14 (BL-22), PR 15 (BL-40), PR 16 (BL-24, gồm BL-23, BL-25, BL-26), PR 17 (BL-33, BL-34), PR 18 (BL-28, gồm BL-29, BL-50), PR 19 (script tạo tài khoản mẫu, làm ở luồng khác), PR 20 (BL-51, BL-52), PR 21 (BL-53) và PR 22 (BL-27, BL-21) vào `main` ngày 23/12/2026. Chủ shop đã áp dụng migration của BL-20 vào DB lúc 18:01 UTC ngày 22/12/2026 (01:01 ngày 23/12 giờ Việt Nam).
 
-Mã BL-19 được bỏ trống có chủ ý để tránh trùng mã giữa hai luồng làm song song. Vì lý do đó, luồng Admin dùng mã từ BL-30 trở lên. Luồng khu khách dùng BL-50 đến BL-59 cho hạng mục mới.
+Mã BL-19 được bỏ trống có chủ ý để tránh trùng mã giữa hai luồng làm song song. Vì lý do đó, luồng Admin dùng mã từ BL-30 trở lên. Luồng khu khách dùng BL-50 đến BL-59 cho hạng mục mới. BL-60 đến BL-69 dành cho các việc rút ra từ lượt rà soát trước khi mở bán ngày 24/12/2026. Chủ shop cho phép sửa file Admin trong các hạng mục BL-60 đến BL-65. Lượt này không đụng ưu đãi 20% và font Funky Bird.
 
 Bảng hạng mục có `prettier-ignore` để sửa một hàng chỉ đổi một dòng. Mỗi hàng viết liền, một dấu cách mỗi bên, không căn cột.
 
@@ -742,15 +751,133 @@ Quy tắc và UAT: `docs/feature.md`, mục "Thông báo đơn thuê qua email, 
 - **AC6.** Đổi dịch vụ chỉ bằng biến môi trường. `.env.example` giải thích từng biến, không chứa secret. `npm run email:test` kiểm được cấu hình.
 - **AC7.** Các cổng format, lint, test, test server, integration, build, smoke đạt và CI xanh.
 
+### BL-60: tiêu chí nghiệm thu
+
+Quy tắc và UAT: `docs/feature.md`, mục "Giá thuê theo ngày". Cách bật: `docs/setup.md`, mục "Bật giá thuê theo ngày". Không migration, không đổi API contract, công thức trong `pricing.ts` hay tên chế độ `per-block`.
+
+File: `src/server/rental/service.ts` (câu của báo giá), `rental-request.tsx`, `rental-bag.tsx`, `product-card.tsx`, `products/[slug]/page.tsx`, `admin-products.tsx`, một hàm nhãn đơn vị trong `src/lib/catalog.ts`, `fixtures.json`, `vi.json`, `.env.example`, test.
+
+- **AC1. Tiền.** Test server và integration có sản phẩm `rentalDays` 1: cùng ngày, hôm sau, ba ngày, và số lượng 2, đúng bảng trong quy tắc. Các test hiện có với `rentalDays` 3 giữ nguyên kết quả.
+- **AC2. Câu của báo giá.** `policyLabel` mới: "Thuê {n} ngày, tính cả ngày nhận và ngày trả, theo giá niêm yết. Chưa gồm tiền cọc và phí giao hàng." Đúng cho cả giá một ngày và giá nhiều ngày. Phản hồi API và màn hình khách không có tên phiên bản, "block" hay "gói". `policyVersion` vẫn lưu trong DB.
+- **AC3. Đơn vị giá.** `rentalDays` 1 hiện "/ ngày", số khác hiện "/ N ngày", dùng chung một hàm ở thẻ sản phẩm, trang chi tiết (hai chỗ), giỏ, danh sách món đã chọn trong form và bảng Admin.
+- **AC4. Tạm tính trong giỏ.** Mọi món có giá một ngày: ghi rõ là tổng cho một ngày thuê. Có món giá nhiều ngày: không hiện số cộng, vẫn có câu chọn ngày để xem báo giá.
+- **AC5. Sản phẩm mới.** Form chỉ có "Giá thuê một ngày (đồng)", gửi `rentalDays` 1. Ví dụ dưới ô tính cho 1 và 2 ngày và khớp báo giá thật.
+- **AC6. Sản phẩm giá nhiều ngày.** Form ghi giá đang cho mấy ngày và có nút đổi sang giá một ngày. Lưu mà không bấm nút thì `price` và `rentalDays` giữ nguyên. Bấm nút thì ô giá trống, bắt buộc, nhận tiêu điểm và form được coi là có thay đổi. Danh sách Admin báo số sản phẩm cần đổi. Không có script hay migration nào sửa giá.
+- **AC7. Dữ liệu cũ.** Đổi giá, số ngày hoặc `RENTAL_PRICING_VERSION` không đổi tiền của `RentalOrder`, `OrderLine`. Báo giá chưa gửi của phiên bản khác bị từ chối như hiện nay.
+- **AC8. Dữ liệu mẫu.** Lệnh nạp luôn ghi `rentalDays` 1. Trang xem trước giữ thẻ mẫu cho 3 ngày và ghi là giá mẫu. Chạy lại lệnh nạp không sửa sản phẩm đã có.
+- **AC9. Cấu hình.** `.env.example` giải thích hai biến theo giá một ngày. Thiếu một biến thì vẫn chặn báo giá.
+- **AC10. Cổng.** Format, lint, test, test server, integration, build, smoke đạt. Kiểm tra 390 và 1440 px bằng chuột và bàn phím ở cả hai khu.
+
+Lưu ý khi làm: đừng thêm chế độ tính mới, vì nhân thẳng giá 3 ngày với số ngày sẽ tăng tiền gấp ba. Đừng cho sửa `rentalDays` mà giữ giá cũ. Giá trị `rentalDays` lấy từ state, vì ô nhập không còn trong form. `tests/admin-ui.test.jsx` đang kiểm ô "Cho mấy ngày" và ví dụ cũ, sửa theo quy tắc mới.
+
+### BL-61: tiêu chí nghiệm thu
+
+Quy tắc và UAT: `docs/feature.md`, mục "Lời nói đúng về giao nhận, đổi đơn và ảnh minh họa". File: `store-details.ts`, `rental-orders.tsx`, `rental-request.tsx`, `rental-bag.tsx`, `account/page.tsx`, `vi.json`, test. Không migration, không đổi contract hay nội dung ghi chú đã lưu.
+
+- **AC1.** Đơn có dòng bắt đầu bằng đúng tiền tố mà `requestNotes` ghi khi khách chọn ship hiện "Khách đề nghị giao hàng, shop xác nhận khu vực và phí". Đơn khác hiện "Nhận–trả tại cửa hàng".
+- **AC2.** Tiền tố nằm ở một hằng số dùng cho cả lúc ghi và lúc đọc. Test đi từ `requestNotes` tới thẻ đơn, gồm trường hợp có dòng tư vấn size đứng trước, đơn cũ và ghi chú trống.
+- **AC3.** Câu đầu form trong giỏ và khung thuê: "Nhân viên sẽ xem yêu cầu của bạn trước khi xác nhận." Phần chọn cách nhận giữ nguyên. Mục "What should I check before renting?" trong giỏ (`rental-bag.tsx`) bỏ chữ "tại cửa hàng" khỏi câu về cách nhận và trả.
+- **AC4.** Mô tả `/account`: "Cập nhật thông tin liên hệ và theo dõi các yêu cầu thuê của bạn." Không còn chữ hứa gửi yêu cầu đổi hoặc hủy trong khu khách. Không mở `orders.change`.
+- **AC5.** Không câu nào nói shop đã nhận giao, giao miễn phí hay có kênh liên hệ chưa cấu hình. Các cổng đạt.
+
+Giới hạn: khách tự gõ đúng tiền tố đó trong ghi chú thì đơn của chính họ cũng hiện là đề nghị giao.
+
+### BL-62: tiêu chí nghiệm thu
+
+Quy tắc và UAT: cùng mục với BL-61. File: `hero-carousel.tsx`, CSS của thẻ banner, `products/page.tsx`, ba file mới trong `public/images`, `vi.json`, test, `scripts/smoke-test.mjs`.
+
+- **AC1.** Banner không có số tiền, "/ 3 ngày", size, chất liệu hay tên mẫu, kể cả trong `aria-label`. Mỗi ảnh có loại trang phục, gợi ý dịp và chữ "Ảnh minh họa".
+- **AC2.** Giữ ba ảnh, thứ tự, 7 giây, nút chọn ảnh, tạm dừng khi ẩn tab và kiểu giảm chuyển động. Vùng ngoài đổi từ `role="img"` sang `role="group"`, để trình đọc màn hình thấy các nút bên trong.
+- **AC3.** `/products` không yêu cầu `sakura-*.png`. Ba ảnh WebP khung 2:3, 800 × 1200 px, tổng tối đa 250 KB ở mọi chiều rộng.
+- **AC4.** Đường cắt và vị trí ba người mẫu không lệch so với `38344c7` ở 320, 390, 959, 960 và 1440 px.
+- **AC5.** Giữ ba file PNG gốc: banner, smoke test và `ProductImage` của dữ liệu mẫu đang trỏ tới. Các cổng đạt.
+
+Lưu ý: giữ `width="400" height="600"` của `<image>`, vì đường cắt dùng hệ tọa độ đó. Thử nén bằng sharp, WebP chất lượng 75, khung 800 × 1200: 105 KB, 31 KB và 29 KB. Không đổi tên, ẩn hay thay Funky Bird.
+
+### BL-63: tiêu chí nghiệm thu
+
+Quy tắc và UAT: `docs/feature.md`, mục "Đổi và đặt lại mật khẩu". Vận hành: `docs/setup.md`, mục cùng tên. Không migration.
+
+Đường đi: `POST /api/auth/{change-password,forgot-password,reset-password}` và cùng ba tên dưới `/api/admin/auth/` → `handleAuth` → `User`, `Session`, `VerificationToken`, `AuditEvent`. Trang: `/forgot-password`, `/reset-password`, `/admin/forgot-password`, `/admin/reset-password`. Form đổi mật khẩu nằm ở `/account` và ở một trang tài khoản trong khu quản trị mà mọi nhân viên mở được. Lệnh `staff:password`.
+
+- **AC1. Đổi mật khẩu.** Cần phiên đúng khu, Origin, CSRF, mật khẩu hiện tại và mật khẩu mới 15 đến 128 ký tự. Trong một giao dịch: đổi hash, xóa mọi phiên khác ở cả hai khu, xóa liên kết đặt lại, ghi nhật ký. Phiên đang dùng còn chạy. Tối đa 5 lần một phút cho mỗi tài khoản.
+- **AC2. Xin liên kết.** Mọi email đúng dạng nhận cùng mã HTTP, nội dung và header. Tìm tài khoản, tạo liên kết và gửi thư chạy sau khi đã trả lời (`after()`), nên thời gian không phụ thuộc email. Chỉ gửi khi tài khoản đang hoạt động; khu quản trị cần `StaffProfile` đang hoạt động, khu khách cần tài khoản không có `StaffProfile`.
+- **AC3. Liên kết.** 32 byte ngẫu nhiên, DB chỉ lưu SHA-256, `identifier` gồm mục đích, khu và mã người dùng, hạn 30 phút, tối đa 3 liên kết còn hạn mỗi tài khoản kể cả khi xin cùng lúc. Địa chỉ lấy từ `APP_ORIGIN`. Mã nằm sau dấu `#` để không vào log máy chủ, và trang xóa mã khỏi thanh địa chỉ sau khi đọc.
+- **AC4. Đặt lại.** Mở trang không dùng mất liên kết. Mật khẩu không hợp lệ không làm mất liên kết. Hai yêu cầu cùng lúc với một mã: đúng một yêu cầu thành công. Hết hạn, đã dùng, sai mã, sai khu, tài khoản vừa bị khóa: cùng một lỗi. Thành công thì xóa mọi phiên ở cả hai khu và mọi liên kết còn lại, không tự đăng nhập.
+- **AC5. Đua với đăng nhập.** Đăng nhập bằng mật khẩu cũ đang chạy khi mật khẩu đổi thì không tạo được phiên. Có test cho cả hai khu.
+- **AC6. Hạn mức.** Xin và dùng liên kết có hạn mức riêng theo địa chỉ mạng, không ăn vào hạn mức đăng nhập. Bị giới hạn trả 429 như nhau với mọi email.
+- **AC7. Thiếu email.** Không có hoặc sai cấu hình `EMAIL_*`: xin liên kết trả 503 trước khi tìm tài khoản, giao diện nói chưa gửi được thư. Đăng nhập, đổi mật khẩu và build vẫn chạy. SMTP lỗi: người dùng thấy câu trả lời thường, log chỉ có mã lỗi.
+- **AC8. Thư.** Tiếng Việt, có liên kết, hạn dùng và câu bỏ qua nếu không phải mình yêu cầu. Không có tên, mật khẩu hay liên kết quản trị trong thư khách. Thư báo sau khi đổi không có liên kết đặt lại.
+- **AC9. Nhật ký.** Một `AuditEvent` cho mỗi lần đổi hoặc đặt lại, kể cả bằng lệnh. Không có mật khẩu, mã, email trong nhật ký và log.
+- **AC10. Lệnh cho người vận hành.** `staff:password` chỉ nhận tài khoản có `StaffProfile`, hỏi mật khẩu ẩn hai lần, xóa phiên và liên kết, ghi nhật ký, không đổi quyền hay trạng thái khóa.
+- **AC11. Giao diện.** Bốn trang và hai form dùng được bằng bàn phím ở 320, 390 và 1440 px, có nhãn, `autocomplete` đúng, lỗi trong `role="alert"`, tiêu điểm không rơi về `body`. Khu khách không có liên kết sang khu quản trị. Bốn trang có noindex kể cả khi site mở cho Google và không có trong sơ đồ site (theo cách làm của BL-14).
+
+Lưu ý: `AdminShell` chỉ hiện form đăng nhập khi chưa có phiên, nên hai trang quản trị mới cần ngoại lệ như `/admin/login`; `adminPage` từ chối đường dẫn không có trong menu. Băm mật khẩu trước khi mở giao dịch để không giữ khóa lâu. Khóa dòng `User` khi tạo, khi dùng liên kết và khi tạo phiên. `staff.version` không đổi khi đổi mật khẩu, nên phần kiểm phiên bản lúc nhân viên đăng nhập không đủ cho AC5. Dùng `EMAIL_*` và `sendEmail`, không dùng bảng `OrderNotification` vì bảng đó gắn với đơn.
+
+Giới hạn: form đăng ký vẫn cho biết email đã có tài khoản, như hiện nay. Email đăng ký chưa được xác minh, nên khách gõ nhầm email thì người giữ hộp thư đó có thể đặt lại mật khẩu. Không có hàng đợi gửi lại; khách không nhận được thư thì xin lại.
+
+### BL-64: tiêu chí nghiệm thu
+
+Quy tắc và UAT: `docs/feature.md`, mục "Giới hạn thử mật khẩu". File: `src/server/http/security.ts`, `src/server/auth/handler.ts`, test. Dùng bảng `RateLimitBucket` hiện có, không migration. Làm trước BL-63 trong cùng đợt.
+
+- **AC1.** Hạn mức `auth.account` tính theo cặp địa chỉ mạng và email, 5 lần một phút. `auth.credentials` giữ 20 lần một phút theo địa chỉ mạng.
+- **AC2.** Test tái hiện: `TRUST_PROXY_IP=true`, địa chỉ A sai 5 lần, lần 6 nhận 429; địa chỉ B đăng nhập đúng cùng email nhận 200. Chạy ở cả hai khu. Test đỏ trên `38344c7`.
+- **AC3.** Địa chỉ IPv6 tính theo dải `/64`, nếu không một người có thể đổi địa chỉ liên tục. Header trống hoặc sai dạng dùng chung một hạn mức, không gây lỗi 500.
+- **AC4.** Bảng hạn mức chỉ có bản băm, không có email hay địa chỉ. Câu trả lời không cho biết email có tồn tại.
+- **AC5.** Không bật `TRUST_PROXY_IP` thì chạy như hiện nay, và `docs/setup.md` nói rõ hậu quả.
+
+Giới hạn: người ở cùng một mạng với chủ shop vẫn chặn được trong một phút. Người có rất nhiều địa chỉ dò được nhiều hơn 5 lần mỗi phút; mật khẩu tối thiểu 15 ký tự là lớp chặn chính. Chưa đối chiếu được tài liệu Vercel về việc ghi đè `x-forwarded-for` trong lượt này; người làm phải xác nhận trước khi hướng dẫn bật biến.
+
+### BL-65: tiêu chí nghiệm thu
+
+Quy tắc và UAT: `docs/feature.md`, mục "Số đo, chất liệu và bảo quản của sản phẩm". Vận hành: `docs/setup.md`, mục "Thêm bảng số đo sản phẩm".
+
+Đường đi: `admin.products.list` và `admin.products.save` → `input.ts` → `admin-service.ts` → bảng mới `ProductDetail`; trang khách đọc qua `storefront.ts`.
+
+| Cột                               | Kiểu            | Nội dung                       |
+| --------------------------------- | --------------- | ------------------------------ |
+| `productId`                       | khóa chính, FK  | Một sản phẩm tối đa một dòng   |
+| `sizeLabel`                       | chữ, tối đa 30  | Size in trên nhãn              |
+| `bust`, `waist`, `hips`, `length` | chữ, tối đa 15  | cm, một số hoặc khoảng `82-86` |
+| `material`                        | chữ, tối đa 200 | Chất liệu theo nhãn            |
+| `care`                            | chữ, tối đa 500 | Cách bảo quản                  |
+
+- **AC1. Migration** chỉ tạo bảng mới, mọi cột nội dung được phép trống, không sửa `Product`, không nạp dữ liệu. `db:default` chạy hai lần đạt.
+- **AC2. DB chưa migrate.** Danh mục, trang chi tiết, báo giá, gửi đơn, danh sách và lưu sản phẩm Admin chạy như trước. Có test xóa bảng rồi chạy lại các luồng đó. Form không gửi phần này và báo chưa dùng được. Gọi thẳng API có gửi thì trả 503 và không lưu nửa chừng.
+- **AC3. Kiểm dữ liệu** ở form và server: số từ 1 đến 300, tối đa một chữ số thập phân, khoảng có số đầu không lớn hơn số cuối. Ô trống lưu là trống. Sai thì báo tiếng Việt và giữ form.
+- **AC4. Lưu** cùng giao dịch, `version`, idempotency, quyền `catalog:manage` và nhật ký của sản phẩm. Yêu cầu không có phần này thì giữ số đã lưu; xóa hết các ô thì trang khách trở về câu chưa cung cấp.
+- **AC5. Trang khách** chỉ hiện ô có dữ liệu, có đơn vị cm và câu số đo của món đồ. Nhóm trống hết giữ câu hiện tại. Chữ của shop hiện nguyên văn, HTML là chữ.
+- **AC6. Phụ kiện** không hiện ngực, eo, mông ở cả hai khu; số đã lưu không bị xóa khi đổi danh mục.
+- **AC7.** API danh mục công khai không đổi. Tồn, giá, giỏ, báo giá không đọc bảng này. Các cổng đạt, kiểm tra 390 và 1440 px.
+
+Lưu ý: không thêm cột vào `Product`. Prisma đọc mọi cột của model, nên code mới trên DB cũ sẽ làm hỏng cả danh mục và gửi đơn. Không `include` quan hệ mới trong truy vấn dùng chung. Trong giao dịch, kiểm bảng bằng `to_regclass` như `outbox.ts`, vì bắt lỗi truy vấn thì giao dịch đã hỏng.
+
+### BL-66: việc của chủ shop
+
+Đây là danh sách việc cần hỏi, không phải tư vấn pháp lý. Lượt lập kế hoạch này chưa đối chiếu văn bản gốc.
+
+1. Hỏi Sở Công Thương xem web có phải thông báo trước khi mở theo Điều 23 Nghị định 248/2026/NĐ-CP không, hồ sơ gồm gì, làm ở đâu. Web cho khách gửi yêu cầu thuê nhưng không thanh toán trên web; nói rõ điều này khi hỏi.
+2. Cung cấp tên cá nhân hoặc đơn vị chủ sở hữu, địa chỉ, cách liên hệ và mã số nếu có, để đăng công khai.
+3. Duyệt nội dung chính sách riêng tư và điều khoản thuê, gồm bảng đền bù mà trang chủ nói đã công khai. Liên quan BL-06: hai liên kết ở chân trang đang dẫn tới trang không có.
+
+Nhóm phát triển không tự viết nội dung pháp lý. Khi có đủ nội dung thì làm trang ở BL-06.
+
+### BL-67: việc của chủ shop
+
+Đề xuất: khách tự hủy khi đơn còn "Chờ duyệt". Đơn đã xác nhận thì khách nhắn shop và nhân viên hủy trong Admin. Đổi ngày bằng cách hủy rồi gửi yêu cầu mới, vì giá và lịch phải tính lại. Cần chủ shop chốt thêm về tiền cọc khi hủy, để web không hứa sai. Chưa chốt thì không mở nút nào.
+
 ## 3. Chỉ chủ shop cung cấp được
 
 1. Zalo, Facebook, số hotline công khai (BL-07).
-2. Đơn giá, số ngày mỗi block, cách tính và tên phiên bản giá đã duyệt (BL-08).
+2. Đã trả lời 24/12/2026: giá theo một ngày (BL-60). Còn cần giá một ngày của từng sản phẩm, và xác nhận nhận hôm nay, trả ngày mai là 2 ngày.
 3. Nội dung hợp đồng thuê và chính sách riêng tư, hoặc đồng ý tạm gỡ hai liên kết (BL-06).
 4. Giấy phép thương mại của Funky Bird, hoặc đồng ý đổi font (BL-09).
 5. Đã trả lời 22/12/2026: phụ kiện là sản phẩm thường (BL-10). Còn cần danh sách, ảnh, giá.
 6. Xác nhận Vercel có phải nơi chạy chính thức và có tự triển khai từ `main` không; tên miền, PostgreSQL vận hành, kho ảnh và người giữ secret (BL-11).
 7. Sản phẩm thật: tên, ảnh, số lượng, số đo.
-8. Có cần quên hoặc đổi mật khẩu trước khi mở bán không (BL-12).
+8. Đã trả lời: cần đổi và đặt lại mật khẩu qua email (BL-63). Còn cần dịch vụ email và các biến `EMAIL_*`.
 9. Ngày mở site cho Google và địa chỉ dùng lâu dài (BL-14, không chặn hạng mục).
 10. Có bật bắt buộc CI xanh (`verify`, `integration`) trước khi merge vào `main` trong cài đặt GitHub không (BL-03, không chặn hạng mục).
+11. Quy định khách tự hủy, đổi ngày (BL-67).
+12. Kết quả hỏi Sở Công Thương, thông tin chủ sở hữu, nội dung chính sách riêng tư và điều khoản (BL-66).
+13. Số đo, chất liệu và cách bảo quản của từng sản phẩm (BL-65, không chặn phần code).

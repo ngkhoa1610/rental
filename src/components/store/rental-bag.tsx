@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/store/page-heading";
 import { WishlistButton } from "@/components/store/selection-actions";
 import { useSelection } from "@/components/store/selection-provider";
-import { formatPrice } from "@/lib/catalog";
+import { formatPrice, rentalUnit } from "@/lib/catalog";
 import { listedSubtotal, selectedProducts } from "@/lib/rental-selection";
 import { useRentalApi } from "./api-provider";
 import { RentalRequest } from "./rental-request";
@@ -105,10 +105,7 @@ export function RentalBag() {
                     </h2>
                     <p>
                       {formatPrice(product.price)}{" "}
-                      <span>
-                        / {product.rentalDays}
-                        <T>{" days"}</T>
-                      </span>
+                      <span>{rentalUnit(product.rentalDays)}</span>
                     </p>
                     <div className="flex flex-wrap gap-2 mt-3">
                       <WishlistButton slug={product.slug} name={product.name} />
@@ -154,20 +151,19 @@ export function RentalBag() {
               <h2 id="bag-summary-title">
                 <T>{"Your selection"}</T>
               </h2>
-              <dl>
-                <div>
-                  <dt>
-                    <T>{"Listed block subtotal"}</T>
-                  </dt>
-                  <dd>{formatPrice(listedSubtotal(items))}</dd>
-                </div>
-              </dl>
+              {/* Prices for different numbers of days do not add up. */}
+              {items.every(({ rentalDays }) => rentalDays === 1) && (
+                <dl>
+                  <div>
+                    <dt>
+                      <T>{"Listed total for one rental day"}</T>
+                    </dt>
+                    <dd>{formatPrice(listedSubtotal(items))}</dd>
+                  </div>
+                </dl>
+              )}
               <p>
-                <T>
-                  {
-                    "Listed prices are per rental block. Check your dates below for the final quote."
-                  }
-                </T>
+                <T>{"Check your dates below for the final quote."}</T>
               </p>
             </>
           )}
@@ -180,7 +176,7 @@ export function RentalBag() {
               <p>
                 <T>
                   {
-                    "Confirm garment measurements, your rental dates, availability, store pickup and return arrangements before booking. Your saved selection is a starting point, not a reservation."
+                    "Confirm garment measurements, your rental dates, availability, and how you will receive and return your items before booking. Your saved selection is a starting point, not a reservation."
                   }
                 </T>
               </p>

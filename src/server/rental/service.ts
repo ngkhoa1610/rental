@@ -9,7 +9,7 @@ import {
 } from "@/lib/api/contracts";
 import { filterProducts, normalizeCatalogFilters } from "@/lib/catalog";
 import { permissions } from "@/lib/access";
-import { monthDates } from "@/lib/rental-calendar";
+import { monthDates, rangeDates } from "@/lib/rental-calendar";
 import { serializable, lockProducts } from "@/server/db/transaction";
 import { orderServices } from "./order-service";
 import { adminServices } from "./admin-service";
@@ -274,7 +274,7 @@ export function createServiceApi(
               ...range,
               total: amounts.reduce((a, b) => a + b, 0),
               policyVersion: pricing.version,
-              policyLabel: `Giá theo block niêm yết; ngày nhận và trả đều được tính. Chính sách ${pricing.version}. Chưa gồm cọc/phí chưa được xác nhận.`,
+              policyLabel: `Thuê ${rangeDates(input.pickupDate, input.returnDate).length} ngày, tính cả ngày nhận và ngày trả, theo giá niêm yết. Chưa gồm tiền cọc và phí giao hàng.`,
               expiresAt: new Date(ctx.now.getTime() + pricing.quoteTtlMs),
               lines: {
                 create: lines.map((l, i) => ({

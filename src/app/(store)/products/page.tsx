@@ -12,6 +12,7 @@ export const metadata = publicMetadata({
 });
 
 // Outlines follow the 400 × 600 coordinate system of the three catalog photos.
+// The WebP copies are 800 × 1200: a hidden SVG image is downloaded on phones too.
 const models = [
   {
     name: "muse-dress",
@@ -112,7 +113,7 @@ function CatalogStandees() {
               strokeLinejoin="round"
             />
             <image
-              href={`/images/sakura-${name}.png`}
+              href={`/images/standee-${name}.webp`}
               width="400"
               height="600"
               clipPath={`url(#${id}-clip)`}

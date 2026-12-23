@@ -48,10 +48,10 @@ test("sample products are insert-only and images are transactional", async () =>
     assert.equal((await db.query('SELECT id FROM "Product"')).rows.length, 0);
     await db.exec('ALTER TABLE "ProductImage" DROP CONSTRAINT reject_images');
     assert.match((await run(url, "--apply")).stdout, /Inserted: 6/);
-    await db.exec('UPDATE "Product" SET quantity = 9');
+    await db.exec('UPDATE "Product" SET quantity = 9, price = 777000');
     assert.match((await run(url, "--apply")).stdout, /Inserted: 0/);
     const rows = await db.query(
-      `SELECT p.slug FROM "Product" p JOIN "ProductImage" i ON i."productId"=p.id WHERE p.visibility='published' AND p.quantity=9 AND i.position=0`,
+      `SELECT p.slug FROM "Product" p JOIN "ProductImage" i ON i."productId"=p.id WHERE p.visibility='published' AND p.quantity=9 AND p.price=777000 AND p."rentalDays"=1 AND i.position=0`,
     );
     assert.equal(rows.rows.length, 6);
   } finally {

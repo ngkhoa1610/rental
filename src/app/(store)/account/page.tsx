@@ -6,7 +6,7 @@ export default function AccountPage() {
     <PageHeading
       eyebrow="Your account"
       title="Your profile"
-      description="Manage contact details, follow your rental requests and ask for changes."
+      description="Manage contact details and follow your rental requests."
     />
   );
 }

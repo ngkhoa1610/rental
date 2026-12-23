@@ -9,7 +9,11 @@ async function main() {
     throw new Error("Usage: npm run db:seed:products -- [--apply]");
   }
 
-  const products = preview.products;
+  // The shop charges per day. The layout preview may show other examples.
+  const products = preview.products.map((product) => ({
+    ...product,
+    rentalDays: 1,
+  }));
   for (const product of products) {
     await access(`public${product.image}`);
   }

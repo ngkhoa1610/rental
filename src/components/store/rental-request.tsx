@@ -7,7 +7,7 @@ import { rentalDateError } from "@/lib/rental-dates";
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { formatPrice } from "@/lib/catalog";
+import { formatPrice, rentalUnit } from "@/lib/catalog";
 import type { Quote } from "@/lib/api/contracts";
 import {
   useAccountState,
@@ -105,7 +105,8 @@ export function RentalRequest({
               <li key={product.slug}>
                 <strong>{product.name}</strong>
                 <span>
-                  {formatPrice(product.price)} ·{t("Listed rental price")}
+                  {formatPrice(product.price)} {rentalUnit(product.rentalDays)}{" "}
+                  · {t("Listed rental price")}
                 </span>
               </li>
             ))}
@@ -122,11 +123,7 @@ export function RentalRequest({
         <T>{"Plan your rental"}</T>
       </h2>
       <p>
-        <T>
-          {
-            "Pickup and return at the store. The staff will review your request before confirming."
-          }
-        </T>
+        <T>{"The staff will review your request before confirming."}</T>
       </p>
       <form
         className="store-api-form"

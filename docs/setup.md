@@ -177,30 +177,50 @@ Các cặp này chỉ dùng trong form mô phỏng trên `/layout-preview`. Đă
 
 Trang xem trước chạy mà không cần DB hoặc secret. Tạo đơn cần PostgreSQL, cấu hình xác thực và chính sách giá đã phê duyệt.
 
-| Biến                        | Lấy/điền ở đâu                                                                    | Nếu thiếu hoặc đổi                                                                                         |
-| --------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`              | URL PostgreSQL do người quản trị DB/provider cấp                                  | HTTP/Auth cần DB. Đổi URL là trỏ sang dữ liệu khác; DB cũ vẫn còn. Migration tác động **DB đang trỏ tới**. |
-| `AUTH_SECRET`               | Secret ngẫu nhiên của operator/hosting                                            | Thiếu thì đăng nhập không chạy; đổi có thể làm người dùng phải đăng nhập lại, không xóa DB.                |
-| `APP_ORIGIN`                | URL chính xác của site, ví dụ `https://shop.example`, không `/` cuối              | Sai host/protocol làm xác thực và mutation lỗi. Production dùng HTTPS.                                     |
-| `ALLOW_SEARCH_INDEXING`     | Tùy chọn; chỉ đặt `true` khi chủ shop muốn site xuất hiện trên Google             | Trống hoặc giá trị khác: mọi trang báo Google không lập chỉ mục. Xem mục 8, "Mở site cho Google".          |
-| `RENTAL_PRICING_MODE`       | Chỉ đặt `per-block` sau khi shop duyệt cách tính                                  | Thiếu/sai: quote HTTP bị chặn `POLICY_REQUIRED`.                                                           |
-| `RENTAL_PRICING_VERSION`    | Tên phiên bản chính sách do shop đặt, ví dụ `2026-10-approved`                    | Thiếu: quote bị chặn. Đổi nhãn policy có thể khiến quote cũ phải báo lại; đơn đã tạo lưu snapshot của nó.  |
-| `RENTAL_QUOTE_TTL_SECONDS`  | Tùy chọn, 30–3600; mặc định 300 giây                                              | Giá trị sai phạm vi dùng mặc định. Đổi ảnh hưởng quote mới; quote cũ đã có hạn lưu riêng.                  |
-| `TRUST_PROXY_IP`            | Mặc định `false`; chỉ operator sau khi cấu hình trusted reverse proxy             | Bật sai có thể khiến rate limit tin IP giả trong header. Không cần đổi để chạy local.                      |
-| `DATABASE_POOL_SIZE`        | Tùy chọn, server; code giới hạn tối đa 10, `1` cho trường hợp test                | Đổi số kết nối/hiệu năng và giới hạn của provider, không đổi dữ liệu.                                      |
-| `PRODUCT_IMAGE_STORAGE_URL` | Tùy chọn, URL kết nối Cloudinary hoặc Supabase theo mục 8                         | Thiếu: không tải được ảnh sản phẩm mới. Đổi chỉ áp dụng cho lượt tải mới.                                  |
-| `SEED_DATABASE_URL`         | Tùy chọn, URL PostgreSQL phát triển để nạp sản phẩm và tài khoản mẫu              | Chỉ `db:seed:products` và `db:seed:accounts` dùng. Thiếu thì lệnh ghi dừng. Không đặt URL DB cửa hàng.     |
-| `SEED_ACCOUNT_PASSWORD`     | Tùy chọn, mật khẩu chung 15–128 ký tự cho tài khoản mẫu                           | Trống: `db:seed:accounts -- --apply` sinh mật khẩu ngẫu nhiên và in ra một lần.                            |
-| `EMAIL_SMTP_HOST`           | Tùy chọn, địa chỉ máy chủ SMTP do dịch vụ email cấp                               | Trống: tắt mọi email thông báo, đơn vẫn chạy. Xem mục 8.                                                   |
-| `EMAIL_SMTP_PORT`           | `465` hoặc `587` theo dịch vụ; mặc định `465`                                     | Sai: không gửi được. Vercel chặn cổng 25.                                                                  |
-| `EMAIL_SMTP_USER`           | Tên đăng nhập SMTP do dịch vụ cấp                                                 | Thiếu: tắt gửi email và ghi log.                                                                           |
-| `EMAIL_SMTP_PASSWORD`       | Mật khẩu ứng dụng hoặc khóa SMTP, giữ bí mật                                      | Thiếu hoặc sai: không gửi được.                                                                            |
-| `EMAIL_FROM`                | Tên và địa chỉ người gửi đã xác minh với dịch vụ, dạng `Elmee <shop@example.com>` | Thiếu hoặc sai dạng: tắt gửi email. Địa chỉ chưa xác minh có thể bị dịch vụ từ chối.                       |
-| `NOTIFICATION_STAFF_EMAILS` | Email shop nhận báo đơn mới, cách nhau bằng dấu phẩy                              | Trống: chỉ khách nhận email.                                                                               |
-| `RENTAL_BUILD_DIR`          | Tùy chọn, thư mục output Next thay `.next`                                        | Đổi nơi chứa build; build/start cần cùng cấu hình, không đổi DB.                                           |
-| `NODE_ENV`                  | Next/npm thường tự đặt theo dev/production                                        | Ảnh hưởng cookie bảo mật và kiểm HTTPS; không đặt `production` giả khi chạy HTTP local.                    |
+| Biến                        | Lấy/điền ở đâu                                                                    | Nếu thiếu hoặc đổi                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | URL PostgreSQL do người quản trị DB/provider cấp                                  | HTTP/Auth cần DB. Đổi URL là trỏ sang dữ liệu khác; DB cũ vẫn còn. Migration tác động **DB đang trỏ tới**.       |
+| `AUTH_SECRET`               | Secret ngẫu nhiên của operator/hosting                                            | Thiếu thì đăng nhập không chạy; đổi có thể làm người dùng phải đăng nhập lại, không xóa DB.                      |
+| `APP_ORIGIN`                | URL chính xác của site, ví dụ `https://shop.example`, không `/` cuối              | Sai host/protocol làm xác thực và mutation lỗi. Production dùng HTTPS.                                           |
+| `ALLOW_SEARCH_INDEXING`     | Tùy chọn; chỉ đặt `true` khi chủ shop muốn site xuất hiện trên Google             | Trống hoặc giá trị khác: mọi trang báo Google không lập chỉ mục. Xem mục 8, "Mở site cho Google".                |
+| `RENTAL_PRICING_MODE`       | Đặt `per-block`; chủ shop đã duyệt giá theo ngày                                  | Thiếu/sai: quote HTTP bị chặn `POLICY_REQUIRED`.                                                                 |
+| `RENTAL_PRICING_VERSION`    | Tên phiên bản cách tính, đang dùng `2026-12-24-theo-ngay`                         | Thiếu: quote bị chặn. Đổi nhãn policy có thể khiến quote cũ phải báo lại; đơn đã tạo lưu snapshot của nó.        |
+| `RENTAL_QUOTE_TTL_SECONDS`  | Tùy chọn, 30–3600; mặc định 300 giây                                              | Giá trị sai phạm vi dùng mặc định. Đổi ảnh hưởng quote mới; quote cũ đã có hạn lưu riêng.                        |
+| `TRUST_PROXY_IP`            | `true` trên Vercel; `false` khi chạy ở máy hoặc không rõ proxy                    | `false`: mọi khách chung một hạn mức, người lạ chặn được đăng nhập của cả shop. Bật sai nơi thì tin địa chỉ giả. |
+| `DATABASE_POOL_SIZE`        | Tùy chọn, server; code giới hạn tối đa 10, `1` cho trường hợp test                | Đổi số kết nối/hiệu năng và giới hạn của provider, không đổi dữ liệu.                                            |
+| `PRODUCT_IMAGE_STORAGE_URL` | Tùy chọn, URL kết nối Cloudinary hoặc Supabase theo mục 8                         | Thiếu: không tải được ảnh sản phẩm mới. Đổi chỉ áp dụng cho lượt tải mới.                                        |
+| `SEED_DATABASE_URL`         | Tùy chọn, URL PostgreSQL phát triển để nạp sản phẩm và tài khoản mẫu              | Chỉ `db:seed:products` và `db:seed:accounts` dùng. Thiếu thì lệnh ghi dừng. Không đặt URL DB cửa hàng.           |
+| `SEED_ACCOUNT_PASSWORD`     | Tùy chọn, mật khẩu chung 15–128 ký tự cho tài khoản mẫu                           | Trống: `db:seed:accounts -- --apply` sinh mật khẩu ngẫu nhiên và in ra một lần.                                  |
+| `EMAIL_SMTP_HOST`           | Tùy chọn, địa chỉ máy chủ SMTP do dịch vụ email cấp                               | Trống: tắt mọi email thông báo, đơn vẫn chạy. Xem mục 8.                                                         |
+| `EMAIL_SMTP_PORT`           | `465` hoặc `587` theo dịch vụ; mặc định `465`                                     | Sai: không gửi được. Vercel chặn cổng 25.                                                                        |
+| `EMAIL_SMTP_USER`           | Tên đăng nhập SMTP do dịch vụ cấp                                                 | Thiếu: tắt gửi email và ghi log.                                                                                 |
+| `EMAIL_SMTP_PASSWORD`       | Mật khẩu ứng dụng hoặc khóa SMTP, giữ bí mật                                      | Thiếu hoặc sai: không gửi được.                                                                                  |
+| `EMAIL_FROM`                | Tên và địa chỉ người gửi đã xác minh với dịch vụ, dạng `Elmee <shop@example.com>` | Thiếu hoặc sai dạng: tắt gửi email. Địa chỉ chưa xác minh có thể bị dịch vụ từ chối.                             |
+| `NOTIFICATION_STAFF_EMAILS` | Email shop nhận báo đơn mới, cách nhau bằng dấu phẩy                              | Trống: chỉ khách nhận email.                                                                                     |
+| `RENTAL_BUILD_DIR`          | Tùy chọn, thư mục output Next thay `.next`                                        | Đổi nơi chứa build; build/start cần cùng cấu hình, không đổi DB.                                                 |
+| `NODE_ENV`                  | Next/npm thường tự đặt theo dev/production                                        | Ảnh hưởng cookie bảo mật và kiểm HTTPS; không đặt `production` giả khi chạy HTTP local.                          |
 
-**Giá thật:** `src/server/rental/pricing.ts` tính số block bằng cách làm tròn lên số ngày thuê (tính cả ngày nhận/trả) chia `Product.rentalDays`, rồi nhân `Product.price` và số lượng. Owner cần duyệt đơn giá, độ dài block, cọc, giao nhận trước khi vận hành; đặt `per-block` và version không tự tạo mức cọc hay phí ship. Sản phẩm mới thường ở trạng thái draft; chỉ published xuất hiện ở catalog HTTP.
+**Giá thật:** `src/server/rental/pricing.ts` đếm số ngày thuê, tính cả ngày nhận và ngày trả, chia cho `Product.rentalDays`, làm tròn lên, rồi nhân `Product.price` và số lượng. Với `rentalDays` là 1, kết quả đúng bằng giá một ngày × số ngày × số lượng. Tên chế độ vẫn là `per-block` vì công thức không đổi. Cấu hình này không tạo mức cọc hay phí ship. Sản phẩm mới thường đang ẩn; chỉ sản phẩm đang hiển thị xuất hiện trong danh mục.
+
+### Bật giá thuê theo ngày
+
+Quy tắc: [feature.md](feature.md#giá-thuê-theo-ngày). Làm sau khi BL-60 đã vào `main`, để khách không thấy chữ "block". Không cần migration.
+
+1. Mở `/admin/products`. Sản phẩm nào còn ghi "/ 3 ngày" thì mở ra, bấm đổi sang giá một ngày và nhập giá mới. Chưa đổi thì sản phẩm vẫn tính theo giá 3 ngày cũ.
+2. Trong Vercel → Settings → Environment Variables, môi trường Production, đặt đúng các giá trị sau:
+
+   ```dotenv
+   RENTAL_PRICING_MODE=per-block
+   RENTAL_PRICING_VERSION=2026-12-24-theo-ngay
+   TRUST_PROXY_IP=true
+   ```
+
+   `RENTAL_QUOTE_TTL_SECONDS` để trống: báo giá có hạn 5 phút. `TRUST_PROXY_IP=true` chỉ dùng khi khách vào thẳng Vercel, không qua proxy khác.
+
+3. Triển khai lại. Biến mới chỉ có hiệu lực ở bản triển khai sau đó.
+4. Kiểm tra lịch một sản phẩm giá một ngày, nhận hôm nay và trả ngày mai: tiền phải bằng hai lần giá.
+
+Muốn ngừng nhận yêu cầu thuê, xóa `RENTAL_PRICING_MODE` rồi triển khai lại. Đổi cách tính sau này thì đổi `RENTAL_PRICING_VERSION` để báo giá cũ chưa gửi hết hiệu lực. Đơn đã gửi không đổi tiền.
 
 **Biến dành cho test, không phải cấu hình shop:** `POSTGRES_BIN_DIR`, `RENTAL_TEST_DATABASE_URL`, `RENTAL_QA_ORIGIN`, `RENTAL_QA_OUTPUT`, `PLAYWRIGHT_MODULE_PATH`, `CHROMIUM_EXECUTABLE_PATH`. Đừng trỏ integration test vào DB chứa dữ liệu khách.
 
@@ -242,6 +262,29 @@ Bật tính năng trên bản chạy thật theo thứ tự:
 4. Gửi một yêu cầu thuê thử và kiểm tra hộp thư, cả mục thư rác.
 
 Lệnh thử chỉ in mã lỗi. `EAUTH`: sai tên đăng nhập hoặc mật khẩu. `ESOCKET`, `ECONNECTION`, `ETIMEDOUT`, `EDNS`: sai máy chủ hoặc cổng, hoặc mạng chặn. `EENVELOPE`: dịch vụ từ chối địa chỉ gửi hoặc nhận. Trên hosting, tìm dòng log có `"operation":"notifications"` hoặc `"operation":"email"`. Thư bỏ cuộc nằm trong bảng `OrderNotification` với trạng thái `failed`.
+
+### Đổi và đặt lại mật khẩu
+
+Quy tắc: [feature.md](feature.md#đổi-và-đặt-lại-mật-khẩu). Phần này có sau khi BL-63 vào `main`. Tính năng dùng bảng `VerificationToken` đã có từ migration đầu tiên, nên không cần migration mới.
+
+- **Bật thư đặt lại mật khẩu:** điền các biến `EMAIL_*` như mục trên và `APP_ORIGIN` là địa chỉ HTTPS thật, rồi triển khai lại. Liên kết trong thư lấy địa chỉ từ `APP_ORIGIN`.
+- **Email của nhân viên phải nhận được thư.** Kiểm tra email đã dùng khi cấp tài khoản chủ shop. Nếu đó là địa chỉ không có thật, chỉ lấy lại tài khoản được bằng lệnh dưới đây.
+- **Không có email hoặc thư không tới:** người vận hành mở Terminal ở thư mục dự án, kiểm tra `DATABASE_URL` trỏ đúng DB, rồi chạy `npm run staff:password -- --email ten@example.com`. Lệnh hỏi mật khẩu mới hai lần, không hiện chữ, không in mật khẩu, và đăng xuất tài khoản đó ở mọi nơi. Lệnh chỉ nhận tài khoản nhân viên, không đổi quyền và không mở khóa tài khoản đã bị khóa.
+- **Khách không nhận được thư** thì chưa có cách tự lấy lại tài khoản. Kiểm tra thư rác và log có `"operation":"email"` trước.
+
+### Thêm bảng số đo sản phẩm
+
+Quy tắc: [feature.md](feature.md#số-đo-chất-liệu-và-bảo-quản-của-sản-phẩm). BL-65 thêm bảng `ProductDetail`, không sửa bảng cũ. Merge đưa code mới lên Vercel ngay, còn migration chạy tay, nên thứ tự nào cũng phải an toàn:
+
+| Trạng thái       | Web chạy thế nào                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| Code mới, DB cũ  | Khách thấy như trước. Admin lưu sản phẩm bình thường, phần số đo báo chưa dùng được |
+| Code mới, DB mới | Đủ tính năng, không cần triển khai lại                                              |
+| Code cũ, DB mới  | Không ảnh hưởng, code cũ không đọc bảng này. Có thể quay lại bản cũ mà không sửa DB |
+
+Sau khi merge, sao lưu DB rồi vào Actions → Database → Run workflow, chọn `main`, bật `migrate_render`. Xong thì mở form một sản phẩm và kiểm tra các ô số đo đã hiện.
+
+### Địa chỉ của web
 
 | Địa chỉ/dịch vụ                                                  | Dùng để làm gì                                        | Ai cần cấu hình?                                                                                                                                                                                 |
 | ---------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -314,6 +314,20 @@ try {
     assert.ok(bytes.length > 1000 && bytes[0] === 137 && bytes[1] === 80);
     pass(`local image ${name}`);
   }
+  let standeeBytes = 0;
+  const { html: catalogHtml } = await readPage("/products");
+  // A plain SVG image is downloaded as it is, even when the page hides it.
+  assert.doesNotMatch(catalogHtml, /<image[^>]*\/images\/sakura-/);
+  for (const name of ["muse-dress", "luna-set", "soleil-top"]) {
+    const path = `/images/standee-${name}.webp`;
+    assert.ok(catalogHtml.includes(path), path);
+    const response = await fetch(`${origin}${path}`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type"), /image\/webp/);
+    standeeBytes += (await response.arrayBuffer()).byteLength;
+  }
+  assert.ok(standeeBytes <= 250000, `Catalog pictures: ${standeeBytes} bytes`);
+  pass("catalog decoration uses small pictures");
   const optimized = await fetch(
     `${origin}/_next/image?url=%2Fimages%2Fsakura-muse-dress.png&w=640&q=75`,
   );

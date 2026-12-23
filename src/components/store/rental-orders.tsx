@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/catalog";
 import { ApiError, type RentalOrder } from "@/lib/api/contracts";
 import { errorText } from "@/lib/language";
+import { asksForDelivery } from "@/lib/store-details";
 import { isSystemNote, orderStatusLabels } from "@/lib/order-workflow";
 import { useRentalApi } from "./api-provider";
 import { LockableButton, useFocusHandoff } from "./focus";
@@ -221,7 +222,11 @@ function OrderCard({
           <dd>
             {dateLabel(order.pickupDate)} → {dateLabel(order.returnDate)}
             <span>
-              <T>{"Store pickup and return"}</T>
+              <T>
+                {asksForDelivery(order.notes)
+                  ? "Delivery requested. The store confirms the area and fees."
+                  : "Store pickup and return"}
+              </T>
             </span>
           </dd>
         </div>

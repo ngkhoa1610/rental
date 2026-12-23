@@ -1046,12 +1046,6 @@
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     column-gap: 16px;
   }
-  .admin-price {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: end;
-    gap: 12px;
-  }
   .admin-form label.admin-upload {
     position: relative;
     display: inline-flex;

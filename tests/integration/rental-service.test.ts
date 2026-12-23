@@ -309,6 +309,102 @@ test("owned quote creates a pending order snapshot; replay and foreign access ar
     rejects("NOT_FOUND"),
   );
 });
+test("a one-day price is quoted per day, and later price changes leave the order alone", async () => {
+  const quoteLabel = (days: number) =>
+    `Thuê ${days} ngày, tính cả ngày nhận và ngày trả, theo giá niêm yết. Chưa gồm tiền cọc và phí giao hàng.`;
+  await db.product.create({
+    data: {
+      id: "daily",
+      slug: "daily",
+      name: "daily",
+      description: "Fixture only",
+      category: "Dresses",
+      collection: "Tests",
+      price: 100000,
+      rentalDays: 1,
+      quantity: 2,
+      visibility: "published",
+      images: {
+        create: {
+          url: "/images/sakura-muse-dress.png",
+          alt: "Fixture",
+          position: 0,
+        },
+      },
+    },
+  });
+  const pricing = (version: string) => ({
+    mode: "per-block" as const,
+    version,
+    quoteTtlMs: 300000,
+  });
+  const api = createServiceApi(db, customer, pricing("secret-version-1"));
+  const quote = (productSlug: string, returnDate: string, quantity = 1) =>
+    api.call("availability.quote", {
+      pickupDate: "2030-12-25",
+      returnDate,
+      items: [{ productSlug, quantity }],
+    });
+  for (const [date, days, one, two] of [
+    ["2030-12-25", 1, 100000, 200000],
+    ["2030-12-26", 2, 200000, 400000],
+    ["2030-12-27", 3, 300000, 600000],
+  ] as const) {
+    const single = await quote("daily", date);
+    assert.equal(single.total, one);
+    assert.equal(single.policyLabel, quoteLabel(days));
+    assert.doesNotMatch(JSON.stringify(single), /secret-version|block|gói/i);
+    assert.equal((await quote("daily", date, 2)).total, two);
+  }
+  // A price for three days still covers three days, then counts again.
+  for (const [date, days, total] of [
+    ["2030-12-27", 3, 100000],
+    ["2030-12-28", 4, 200000],
+  ] as const) {
+    const block = await quote("p", date);
+    assert.deepEqual(
+      [block.total, block.policyLabel],
+      [total, quoteLabel(days)],
+    );
+  }
+
+  const sent = await quote("daily", "2030-12-27", 2);
+  assert.equal(
+    (await db.rentalQuote.findUniqueOrThrow({ where: { id: sent.id } }))
+      .policyVersion,
+    "secret-version-1",
+  );
+  const order = await api.call("orders.create", {
+    idempotencyKey: key(),
+    quoteId: sent.id,
+    notes: "",
+  });
+  const unsent = await quote("daily", "2030-12-25");
+  await db.product.update({
+    where: { id: "daily" },
+    data: { price: 999000, rentalDays: 5 },
+  });
+  const later = createServiceApi(db, customer, pricing("secret-version-2"));
+  const stored = await later.call("orders.get", { orderId: order.id });
+  assert.equal(stored.lines[0].amount, 600000);
+  assert.equal(
+    (await db.rentalOrder.findUniqueOrThrow({ where: { id: order.id } })).total,
+    600000,
+  );
+  await assert.rejects(
+    later.call("orders.create", {
+      idempotencyKey: key(),
+      quoteId: unsent.id,
+      notes: "",
+    }),
+    /pricing policy changed/,
+  );
+  // Later tests check every published product.
+  await db.product.update({
+    where: { id: "daily" },
+    data: { visibility: "draft" },
+  });
+});
 test("simultaneous duplicate submission returns one order", async () => {
   const api = createServiceApi(db, customer);
   const q = await api.call("availability.quote", {

@@ -41,6 +41,14 @@ export function bookingMessage(order: RentalOrder): string {
       : []),
   ].join("\n");
 }
+/** Starts the line that says a customer asked for delivery. Orders keep it as text. */
+const deliveryRequestPrefix = "Đề nghị giao hàng (shop xác nhận phí/khu vực): ";
+
+export function asksForDelivery(notes: string): boolean {
+  return notes
+    .split("\n")
+    .some((line) => line.startsWith(deliveryRequestPrefix));
+}
 export function requestNotes(
   notes: string,
   advice: string,
@@ -49,9 +57,7 @@ export function requestNotes(
 ): string {
   const parts = [
     advice,
-    delivery === "shipping"
-      ? `Đề nghị giao hàng (shop xác nhận phí/khu vực): ${address.trim()}`
-      : "",
+    delivery === "shipping" ? `${deliveryRequestPrefix}${address.trim()}` : "",
     notes.trim(),
   ].filter(Boolean);
   const result = parts.join("\n");

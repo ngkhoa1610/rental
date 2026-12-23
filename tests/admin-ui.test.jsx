@@ -478,17 +478,108 @@ test("a new product's path follows its name until staff edit it, and the price i
   await user.type(name, "2");
   assert.equal(path.value, "dam-rieng");
 
-  const price = screen.getByLabelText("Giá thuê (đồng)");
-  const days = screen.getByLabelText("Cho mấy ngày");
+  const price = screen.getByLabelText("Giá thuê một ngày (đồng)");
   const example = () =>
     document
       .getElementById(price.getAttribute("aria-describedby"))
       .textContent.replace(/\s/g, " ");
+  assert.equal(screen.queryByLabelText(/mấy ngày/), null);
   await user.type(price, "350000");
-  assert.match(example(), /^Mỗi ngày thuê một món: 350\.000/);
-  await user.clear(days);
-  await user.type(days, "3");
-  assert.match(example(), /1 đến 3 ngày: 350\.000.*Từ 4 đến 6 ngày: 700\.000/);
+  assert.match(example(), /1 ngày .*350\.000.*2 ngày .*700\.000/);
+});
+
+/** Opens the list with one product and records what is saved. */
+function openProducts(products) {
+  const saved = [];
+  render(
+    <AdminApp
+      runtime={adminRuntime(staffProfile(["catalog:manage"]), {
+        "admin.products.list": () => products,
+        "admin.products.save": ({ product }) => {
+          saved.push(product);
+          return product;
+        },
+      })}
+      url="/admin/products"
+    >
+      <AdminProducts />
+    </AdminApp>,
+  );
+  return saved;
+}
+const daily = { ...product, slug: "daily", name: "Daily", rentalDays: 1 };
+const edit = async (user, slug) =>
+  user.click(
+    within(
+      await screen.findByRole("row", { name: new RegExp(slug) }),
+    ).getByRole("button", { name: /^Chỉnh sửa / }),
+  );
+
+test("the product list shows price units and counts prices that cover several days", async () => {
+  openProducts([
+    product,
+    { ...product, slug: "hidden", visibility: "draft" },
+    daily,
+  ]);
+  const unit = async (slug) =>
+    (
+      await screen.findByRole("row", { name: new RegExp(slug) })
+    ).textContent.replace(/\s/g, " ");
+  assert.match(await unit("muse-dress"), /280\.000 ₫ \/ 3 ngày/);
+  assert.match(await unit("daily"), /280\.000 ₫ \/ ngày/);
+  assert.ok(screen.getByText(/^2 sản phẩm còn giá cho nhiều ngày/));
+  cleanup();
+  openProducts([daily]);
+  await unit("daily");
+  assert.equal(screen.queryByText(/còn giá cho nhiều ngày/), null);
+});
+
+test("editing a three-day product keeps its price and days", async () => {
+  const saved = openProducts([product]);
+  const user = userEvent.setup();
+  await edit(user, "muse-dress");
+  const price = screen.getByLabelText("Giá thuê cho 3 ngày (đồng)");
+  assert.equal(price.value, "280000");
+  assert.ok(screen.getByText(/Giá này đang cho 3 ngày/));
+  assert.match(
+    document
+      .getElementById(price.getAttribute("aria-describedby"))
+      .textContent.replace(/\s/g, " "),
+    /1 đến 3 ngày: 280\.000.*Từ 4 đến 6 ngày: 560\.000/,
+  );
+  await user.type(screen.getByLabelText("Tên sản phẩm"), " mới");
+  await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+  await screen.findByText("Đã lưu sản phẩm.");
+  assert.equal(saved[0].name, "Muse Dress mới");
+  assert.deepEqual([saved[0].price, saved[0].rentalDays], [280000, 3]);
+});
+
+test("changing to a one-day price asks for the price again and counts as a change", async (context) => {
+  const asked = context.mock.method(window, "confirm", () => false);
+  const saved = openProducts([product]);
+  const user = userEvent.setup();
+  await edit(user, "muse-dress");
+  await user.click(
+    screen.getByRole("button", { name: "Đổi sang giá một ngày" }),
+  );
+  const price = screen.getByLabelText("Giá thuê một ngày (đồng)");
+  assert.equal(price.value, "");
+  assert.ok(price.required);
+  assert.ok(document.activeElement === price);
+  assert.equal(
+    screen.queryByRole("button", { name: "Đổi sang giá một ngày" }),
+    null,
+  );
+  // Nothing else was touched, and leaving still asks first.
+  await user.click(screen.getByRole("button", { name: "Về danh sách" }));
+  assert.equal(asked.mock.callCount(), 1);
+  assert.equal(price.isConnected, true);
+  assert.equal(saved.length, 0);
+
+  await user.type(price, "120000");
+  await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+  await screen.findByText("Đã lưu sản phẩm.");
+  assert.deepEqual([saved[0].price, saved[0].rentalDays], [120000, 1]);
 });
 
 test("the path stays put once a photo was sent for it, even as the main photo", async (context) => {

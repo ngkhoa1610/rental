@@ -103,7 +103,7 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 | -------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Đăng nhập `/admin/login`, dashboard `/admin` | `admin-shell.tsx`, `server/auth/*`, `admin-overview.tsx`             | Email và mật khẩu → phiên admin riêng. Quyền lấy từ `StaffProfile` mỗi thao tác. Phiên khách không dùng cho admin.                                                              | `User`, `Session`, `StaffProfile`; dashboard đọc dữ liệu theo quyền.          |
 | Đơn `/admin/orders`                          | `admin-orders.tsx`, `server/rental/order-service.ts`                 | Staff duyệt/từ chối, giao, nhận trả, hoàn tất và ghi chú trạng thái → trạng thái/version/audit. Kiểm tồn khi staff xác nhận. Staff tự kiểm tra/thỏa thuận thanh toán ngoài web. | `RentalOrder`, `OrderLine`, `AuditEvent`, `IdempotencyRecord`.                |
-| Sản phẩm `/admin/products`                   | `admin-products.tsx`, `admin-service.ts`, `server/http/media.ts`     | Tạo/sửa mô tả, giá/block, số lượng, ẩn/hiện; upload ảnh → sản phẩm công khai khi published. Giảm lượng dưới mức đã giữ bị từ chối.                                              | `Product`, `ProductImage`, audit/version. Không có biến thể size.             |
+| Sản phẩm `/admin/products`                   | `admin-products.tsx`, `admin-service.ts`, `server/http/media.ts`     | Tạo/sửa mô tả, giá thuê, số lượng, ẩn/hiện; upload ảnh → sản phẩm công khai khi published. Giảm lượng dưới mức đã giữ bị từ chối.                                               | `Product`, `ProductImage`, audit/version. Không có biến thể size.             |
 | Khóa lịch `/admin/availability`              | `admin-availability.tsx`, `admin-service.ts`, `stock.ts`             | Khóa/mở số lượng theo khoảng bảo trì → lịch khách thay đổi sau lần đọc kế tiếp; không đè đơn đã giữ.                                                                            | `InventoryBlock`, audit/version.                                              |
 | Khách `/admin/customers`                     | `admin-customers.tsx`, `admin-read-service.ts`                       | Tra cứu khách phục vụ đơn theo quyền `customers:read` → danh sách liên hệ.                                                                                                      | Đọc `User`, đơn liên quan; không ghi khi xem.                                 |
 | Duyệt feedback `/admin/reviews`              | `admin-reviews.tsx`, `admin-service.ts`                              | Duyệt/từ chối review → public chỉ khi đơn completed và khách đã consent.                                                                                                        | `CustomerReview`, `ReviewMedia`, `MediaAsset`, audit.                         |
@@ -253,9 +253,102 @@ Dữ liệu, API, chống gửi trùng, giảm chuyển động và khu Admin kh
 7. Bỏ `APP_ORIGIN` rồi build lại: trang mở được, không có thẻ nào chứa `localhost`.
 8. Khi site đã mở công khai: gửi liên kết trang chủ và một sản phẩm qua Zalo và Facebook, kiểm tra ảnh, tiêu đề và mô tả.
 
+## Giá thuê theo ngày
+
+**Chủ shop chốt 24/12/2026:** "cứ tính giá theo 1 ngày trước". Giá nhập trong Admin là giá của **một món, một ngày**. Thanh toán vẫn ở ngoài app.
+
+**Quy tắc giới hạn.**
+
+- **Tiền thuê** = giá một ngày × số ngày × số lượng, cộng theo từng sản phẩm.
+- **Số ngày** giữ nguyên cách server đang tính: đếm theo ngày lịch Việt Nam, tính cả ngày nhận và ngày trả. Giờ nhận, giờ trả không làm đổi số ngày.
+
+| Nhận  | Trả   | Số ngày | Một món giá 100.000đ/ngày | Hai món  |
+| ----- | ----- | ------- | ------------------------- | -------- |
+| 25/12 | 25/12 | 1       | 100.000đ                  | 200.000đ |
+| 25/12 | 26/12 | 2       | 200.000đ                  | 400.000đ |
+| 25/12 | 27/12 | 3       | 300.000đ                  | 600.000đ |
+
+- **Sản phẩm mới** luôn có giá cho một ngày. Form Admin không hỏi "Cho mấy ngày" nữa.
+- **Sản phẩm cũ có giá cho nhiều ngày** giữ nguyên giá, số ngày và cách tính tới khi shop sửa. Ví dụ giá cho 3 ngày: thuê 1 đến 3 ngày trả một lần giá, 4 đến 6 ngày trả hai lần. Khách vẫn thấy "/ 3 ngày". Hệ thống không tự chia giá, không tự đổi số ngày và không tự ẩn sản phẩm. Admin chỉ rõ sản phẩm nào cần đổi; khi đổi, ô giá để trống để shop nhập giá một ngày.
+- **Chữ cho khách.** Giá ghi "/ ngày". Báo giá ghi số ngày đã tính. Khách không thấy chữ "block", "gói" hay tên phiên bản chính sách. Tiền cọc và phí giao không nằm trong báo giá, và báo giá nói rõ điều đó.
+- **Báo giá và đơn đã có** giữ nguyên số tiền đã lưu, kể cả khi giá sản phẩm hoặc tên phiên bản đổi. Báo giá chưa gửi mà tên phiên bản đổi thì khách phải kiểm tra lịch lại, như hiện nay.
+- Thiếu cấu hình giá thì vẫn không báo giá và không nhận đơn. Cách bật: [setup.md](setup.md#bật-giá-thuê-theo-ngày).
+
+**UAT:** DB thử nghiệm, đã đặt cấu hình giá, có một sản phẩm giá một ngày và một sản phẩm cũ giá 3 ngày.
+
+1. Trong Admin thêm sản phẩm: chỉ có ô giá một ngày, không có ô số ngày. Lưu, mở trang khách: danh mục, trang chi tiết, thanh dưới trên điện thoại và giỏ đều ghi "/ ngày".
+2. Kiểm tra lịch ba khoảng ngày trong bảng trên: tiền đúng bảng. Báo giá ghi 1, 2 và 3 ngày, không có "block" hay tên phiên bản.
+3. Gửi đơn, đổi giá sản phẩm trong Admin, mở lại đơn ở cả hai khu: tiền của đơn không đổi.
+4. Mở sản phẩm giá 3 ngày trong Admin: thấy giá đang cho 3 ngày. Chỉ sửa tên rồi lưu: giá và số ngày giữ nguyên, khách vẫn thấy "/ 3 ngày", thuê 3 ngày vẫn trả một lần giá.
+5. Bấm đổi sang giá một ngày: ô giá trống và bắt buộc nhập. Rời form mà không lưu: sản phẩm không đổi. Nhập giá, lưu: khách thấy "/ ngày".
+6. Giỏ có cả hai loại sản phẩm: mỗi dòng ghi đúng đơn vị, không cộng giá niêm yết của hai đơn vị khác nhau thành một số.
+
+## Lời nói đúng về giao nhận, đổi đơn và ảnh minh họa
+
+**Quy tắc giới hạn.**
+
+- **Giao nhận.** Đơn mà khách chọn "Đề nghị ship tận nơi" không ghi "Nhận–trả tại cửa hàng". Danh sách đơn ghi khách đã đề nghị giao hàng, shop xác nhận khu vực và phí. Câu này chỉ nói khách đã đề nghị, không nói shop đã nhận giao. Đơn khác giữ câu cũ. Câu đầu form trong giỏ không khẳng định nhận trả tại cửa hàng, vì ngay dưới đó khách chọn cách nhận.
+- **Đổi hoặc hủy đơn.** Trang tài khoản không hứa khách gửi được yêu cầu thay đổi tại đó, vì chưa có nút nào làm việc này. Ai được đổi, hủy và tới lúc nào do chủ shop quyết định (BL-67).
+- **Banner trang chủ.** Ba ảnh là ảnh minh họa và được ghi như vậy. Không có giá, size, chất liệu hay tên mẫu, vì đó không phải sản phẩm shop đang cho thuê. Giữ loại trang phục, gợi ý dịp, nút chọn ảnh, thời gian chuyển ảnh và kiểu giảm chuyển động.
+- **Nút dừng banner.** Một nút có chữ dừng và chạy lại việc tự chuyển ảnh (BL-68). Khi đã dừng, ảnh chỉ đổi khi người dùng chọn. Bấm chạy lại thì ảnh đang xem có đủ 7 giây. Không lưu lựa chọn sang lần mở sau. Người bật giảm chuyển động không thấy nút này, vì ảnh vốn không tự đổi.
+- **Ảnh trang trí ở `/products`.** Ba người mẫu giữ nguyên hình, vị trí và hiệu ứng, nhưng trình duyệt chỉ tải bản nhẹ.
+
+**UAT:** ở 390 và 1440 px.
+
+1. Gửi một đơn chọn ship kèm địa chỉ và một đơn chọn đến tiệm, mở `/account/orders`: mỗi đơn ghi đúng cách nhận khách đã chọn. Lời nhắn và địa chỉ vẫn hiện như trước.
+2. Mở `/cart`, đổi qua lại hai cách nhận: không câu nào trái với lựa chọn.
+3. Mở `/account`: không có câu hứa gửi yêu cầu đổi hay hủy.
+4. Xem ba ảnh banner bằng chuột, bàn phím và trình đọc màn hình: có chữ ảnh minh họa, không có số tiền, size hay tên mẫu. Bấm "Dừng chuyển ảnh", chờ hơn 7 giây, chọn ảnh khác rồi chờ tiếp: ảnh không tự đổi. Bấm "Tiếp tục chuyển ảnh": sau 7 giây ảnh đổi. Bật giảm chuyển động: không có nút này.
+5. Mở `/products` với bộ nhớ đệm trống: ba ảnh trang trí nặng tổng cộng dưới 250 KB và nhìn như cũ ở 320, 390, 959, 960 và 1440 px.
+
+## Đổi và đặt lại mật khẩu
+
+**Chủ shop đồng ý:** đặt lại qua email chốt 22/12/2026, làm cả khách và nhân viên chốt 24/12/2026.
+
+**Quy tắc giới hạn.**
+
+- **Đổi khi đang đăng nhập.** Nhập mật khẩu hiện tại và mật khẩu mới từ 15 đến 128 ký tự. Đổi xong, nơi đang dùng vẫn đăng nhập, mọi nơi khác bị đăng xuất ở cả hai khu.
+- **Quên mật khẩu.** Khách và nhân viên có trang riêng, liên kết riêng. Trang khách không nhắc tới khu quản trị. Liên kết xin ở khu nào chỉ dùng được ở khu đó.
+- **Không lộ ai có tài khoản.** Mọi email hợp lệ về dạng đều nhận cùng một câu trả lời: nếu có tài khoản, thư sẽ tới trong vài phút. Email không có tài khoản, tài khoản bị khóa, tài khoản nhân viên nhập ở trang khách và tài khoản khách nhập ở trang quản trị đều không có thư.
+- **Liên kết** dùng một lần, hết hạn sau 30 phút. Mỗi tài khoản có tối đa 3 liên kết còn hạn; xin thêm thì không gửi thư mới, liên kết cũ vẫn dùng được. DB chỉ lưu bản băm. Mở liên kết chưa làm gì; chỉ khi bấm lưu mật khẩu mới thì liên kết mới bị dùng.
+- **Đặt lại xong** thì mọi phiên của tài khoản ở cả hai khu kết thúc, các liên kết khác bị hủy, và người dùng tự đăng nhập lại.
+- **Báo cho chủ tài khoản.** Sau khi mật khẩu đổi, gửi thư báo nếu email đang bật. Gửi lỗi không hủy việc đổi.
+- **Nhật ký** ghi ai, khu nào, đổi hay đặt lại, lúc nào. Không ghi mật khẩu, liên kết hay email.
+- **Chưa có dịch vụ email** thì trang quên mật khẩu nói chưa gửi được thư, giống nhau với mọi email. Đăng nhập và đổi mật khẩu vẫn chạy. Nhân viên và chủ shop lấy lại tài khoản bằng lệnh trên máy người vận hành, theo [setup.md](setup.md#đổi-và-đặt-lại-mật-khẩu).
+
+**UAT:** DB thử nghiệm và hộp thư thử.
+
+1. Khách đăng nhập ở hai trình duyệt, đổi mật khẩu ở một nơi: nơi đó còn đăng nhập, nơi kia bị đăng xuất. Mật khẩu cũ không vào được. Nhập sai mật khẩu hiện tại thì không đổi gì.
+2. Xin đặt lại với email có và không có tài khoản: màn hình giống hệt nhau, chỉ email có tài khoản nhận thư.
+3. Mở liên kết hai lần, đặt mật khẩu ở lần đầu: lần sau báo liên kết không dùng được. Thử liên kết quá 30 phút, liên kết bị sửa và liên kết khách dùng ở trang quản trị: cùng một câu báo, mật khẩu không đổi.
+4. Nhập mật khẩu quá ngắn: có báo, liên kết vẫn dùng được.
+5. Làm lại bước 1 đến 3 với nhân viên ở khu quản trị. Nhân viên bị khóa không nhận thư.
+6. Bỏ cấu hình email: trang quên mật khẩu báo chưa gửi được thư. Người vận hành đặt lại bằng lệnh, nhân viên đăng nhập được, phiên cũ kết thúc.
+
+## Giới hạn thử mật khẩu
+
+**Quy tắc giới hạn:** người lạ biết email không chặn được chủ tài khoản đăng nhập từ nơi khác, nhưng vẫn không dò mật khẩu nhanh được. Mỗi địa chỉ mạng thử tối đa 5 lần một phút cho một email và 20 lần một phút cho mọi email. Không khóa tài khoản theo email. Đang bị giới hạn thì trả cùng một câu, dù email có tồn tại hay không.
+
+Địa chỉ mạng chỉ đáng tin khi web chạy sau nền tảng tự ghi địa chỉ thật, nên phải bật `TRUST_PROXY_IP=true` trên Vercel ([setup.md](setup.md#7-danh-sách-biến-môi-trường-và-hậu-quả-khi-đổi)). Chưa bật thì mọi người chung một địa chỉ, và người lạ vẫn chặn được đăng nhập của cả shop.
+
+**UAT:** từ địa chỉ A nhập sai mật khẩu của một email 5 lần: lần thứ 6 bị chặn. Từ địa chỉ B đăng nhập đúng email đó: vào được ngay. Từ A thử 20 email khác nhau: lần 21 bị chặn, B vẫn đăng nhập được.
+
+## Số đo, chất liệu và bảo quản của sản phẩm
+
+**Quy tắc giới hạn.**
+
+- Admin có thêm các ô không bắt buộc: size trên nhãn, ngực, eo, mông, chiều dài, chất liệu, cách bảo quản. Số đo là số đo của món đồ, tính bằng cm, là một số hoặc một khoảng như `82-86`.
+- Đây là thông tin tư vấn, không phải biến thể. Tồn kho, giá, giỏ và báo giá vẫn theo sản phẩm.
+- Trang khách chỉ hiện ô shop đã nhập. Không đoán, không ghi "đang cập nhật" cho từng ô, không lấy số từ mô tả. Khi trống hết một nhóm thì giữ câu shop chưa cung cấp như hiện nay.
+- Phụ kiện không hỏi và không hiện ngực, eo, mông. Đổi danh mục không xóa số đã lưu.
+- Sản phẩm hiện có để trống tới khi shop nhập. Không nạp số đo mẫu.
+- Web chạy bình thường khi DB chưa có bảng mới: khách thấy như hiện nay, Admin vẫn lưu được sản phẩm và thấy câu báo phần này chưa dùng được.
+
+**UAT:** (1) Sản phẩm chưa nhập gì: trang chi tiết như hiện nay. (2) Nhập ngực, chiều dài và chất liệu: trang chi tiết hiện đúng ba ô đó, không có dòng trống. (3) Nhập `82-86`, `82`, chữ và số âm: hai cách đầu lưu được, hai cách sau báo lỗi và giữ form. (4) Phụ kiện chỉ có chiều dài, chất liệu, bảo quản. (5) Xóa hết các ô rồi lưu: trở về câu chưa cung cấp. (6) Chạy với DB chưa migrate: danh mục, chi tiết, báo giá và lưu sản phẩm đều chạy; sau migrate, ô nhập xuất hiện mà không cần triển khai lại.
+
 ## Cần chốt trước khi dùng thật
 
-Database vận hành, chính sách giá và thông tin liên hệ thật chưa được cung cấp. Ảnh và giá ở trang xem bố cục không phải hàng/giá shop; không tự hứa giặt hấp, freeship, giữ giấy tờ hay chính sách đổi size chưa duyệt. Không có thông báo realtime. Test fixture PGlite và UI trước đây không thay thế UAT với PostgreSQL và cấu hình đăng nhập thật.
+Cách tính giá đã chốt theo ngày ([Giá thuê theo ngày](#giá-thuê-theo-ngày)); giá từng sản phẩm do shop nhập. Database vận hành và thông tin liên hệ thật chưa được cung cấp. Ảnh và giá ở trang xem bố cục không phải hàng/giá shop; không tự hứa giặt hấp, freeship, giữ giấy tờ hay chính sách đổi size chưa duyệt. Không có thông báo realtime. Test fixture PGlite và UI trước đây không thay thế UAT với PostgreSQL và cấu hình đăng nhập thật.
 
 ## Refactor nội bộ giữ nguyên hành vi — 21/11/2026
 
@@ -407,13 +500,13 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 
 **Quy tắc giới hạn.**
 
-- **Từ ngữ.** Giao diện Admin nói bằng lời của shop, không dùng "block", "slug", "khóa lịch", "quyền tác vụ". Giá ghi là giá cho mấy ngày, kèm ví dụ tính sẵn giống cách server báo giá: 3 ngày giá 350.000 thì thuê 4 đến 6 ngày là 700.000. "Khóa lịch" gọi là "Tạm ngưng cho thuê", gỡ khóa gọi là "Cho thuê lại". Bản nháp gọi là "Đang ẩn".
+- **Từ ngữ.** Giao diện Admin nói bằng lời của shop, không dùng "block", "slug", "khóa lịch", "quyền tác vụ". Giá ghi kèm ví dụ tính sẵn giống cách server báo giá. Từ 24/12/2026 giá là giá một ngày, theo [Giá thuê theo ngày](#giá-thuê-theo-ngày). "Khóa lịch" gọi là "Tạm ngưng cho thuê", gỡ khóa gọi là "Cho thuê lại". Bản nháp gọi là "Đang ẩn".
 - **Form sản phẩm.** Chia bốn nhóm: Thông tin, Ảnh, Giá thuê và số lượng, Trang sản phẩm. Hai cột từ 1100 px, một cột ở màn hình nhỏ hơn. Nút Lưu luôn trong tầm với. Nút chọn ảnh có chữ tiếng Việt và dùng được bằng bàn phím.
 - **Đường dẫn.** Khi thêm sản phẩm, đường dẫn tự điền theo tên, bỏ dấu. Dừng tự điền khi nhân viên tự sửa đường dẫn, đang tải ảnh hoặc đã tải một ảnh lên. Không đổi được sau khi tạo.
 - **Lịch kho.** Form tạm ngưng mở ngay đầu trang, không nằm dưới các ngày trong tháng.
 - **Giữ nguyên.** Trường, giá trị gửi, giới hạn, API, quyền, cách tính giá, schema và khu khách.
 
-**UAT.** Ở 390 và 1440 px: thêm một sản phẩm chỉ bằng bàn phím và một sản phẩm bằng chuột, đủ ảnh đại diện và ảnh phụ; đường dẫn tự điền đúng, tự sửa thì không bị ghi đè. Đổi giá và số ngày thì ví dụ đổi theo và khớp báo giá thật. Sửa sản phẩm, đổi thứ tự và bỏ ảnh. Tạo, sửa và bỏ một lịch tạm ngưng. Đổi quyền một nhân viên, duyệt một đánh giá. Không tràn ngang ở 320 px, focus không bị thanh Lưu che.
+**UAT.** Ở 390 và 1440 px: thêm một sản phẩm chỉ bằng bàn phím và một sản phẩm bằng chuột, đủ ảnh đại diện và ảnh phụ; đường dẫn tự điền đúng, tự sửa thì không bị ghi đè. Đổi giá thì ví dụ đổi theo và khớp báo giá thật. Sửa sản phẩm, đổi thứ tự và bỏ ảnh. Tạo, sửa và bỏ một lịch tạm ngưng. Đổi quyền một nhân viên, duyệt một đánh giá. Không tràn ngang ở 320 px, focus không bị thanh Lưu che.
 
 ## Soạn mô tả sản phẩm và ô chọn Admin
 

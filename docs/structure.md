@@ -18,7 +18,7 @@ Menu chính và menu mở rộng dùng chung danh sách điều hướng trong `
 
 CSS trang chủ dùng `src/assets/background_main.jpg` làm nền giấy chung và đặt các lớp màu nhẹ lên từng phần liền nhau trong phạm vi tuyến `/`. Header khu khách ghép biểu trưng từ `src/assets/logo_main.png` với tên và slogan. `src/app/styles/theme.css` định kiểu cụm này, nền hồng nhạt của header, nền đỏ đô đậm của footer, và màu đỏ đô chính `#660000` của khu khách.
 
-Trang chủ `/` gồm phần giới thiệu, infographic quy trình Elmee, câu hỏi thường gặp và ưu đãi. Phần giới thiệu luân phiên ba ảnh minh họa. Danh mục và lịch thuê lần lượt mở tại `/products` và `/availability`.
+Trang chủ `/` gồm phần giới thiệu, infographic quy trình Elmee, câu hỏi thường gặp và ưu đãi. Phần giới thiệu luân phiên ba ảnh minh họa trong `hero-carousel.tsx`, có nút dừng và không ghi giá hay tên mẫu. Danh mục và lịch thuê lần lượt mở tại `/products` và `/availability`.
 
 Cập nhật 04/10/2026. Đây là website thuê quần áo/phụ kiện gồm khu khách và khu quản trị. Hãy bắt đầu ở `src/app` để tìm trang, `src/components` để tìm giao diện, `src/lib` để tìm quy tắc dùng chung, `src/server` để tìm xử lý có database, rồi `prisma` để xem dữ liệu được lưu ra sao. Nếu chỉ sửa chữ/hình trên trang, thường không cần sửa database.
 
@@ -61,6 +61,8 @@ Khu khách ở `src/app/(store)` (dấu ngoặc là nhóm thư mục, **không**
 `db:default` chạy `db:migrate`, sau đó `scripts/check-catalog.ts` dùng `getDatabase()` của ứng dụng để đếm sản phẩm đã xuất bản.
 
 - Next.js App Router, React, TypeScript strict, Tailwind 4; route mặc định là Server Component, tương tác mới dùng Client Component.
+- Đơn vị giá ("/ ngày", "/ 3 ngày") lấy từ `rentalUnit` trong `src/lib/catalog.ts` ở cả hai khu. Công thức nằm trong `src/server/rental/pricing.ts`, câu giải thích của báo giá nằm trong `src/server/rental/service.ts`. Form sản phẩm chỉ lưu giá một ngày cho sản phẩm mới; sản phẩm cũ giữ `rentalDays` tới khi nhân viên bấm đổi.
+- Yêu cầu giao hàng nằm trong ghi chú của đơn. `src/lib/store-details.ts` giữ tiền tố dùng cho cả lúc ghi (`requestNotes`) và lúc đọc (`asksForDelivery`). Đổi tiền tố thì đơn cũ không còn được nhận ra.
 - API contract và response validation nằm ở `src/lib/api`; service chỉ trả trường công khai qua mapper, không xuất thẳng model Prisma.
 - Lỗi bắt được trong giao diện khách và trong `useApiAction` (dùng chung với Admin) đi qua `errorText` ở `src/lib/language.ts` trước khi hiện. Hàm này chỉ hiện câu có khóa trong `src/lib/translations/vi.json`, kể cả câu viết sẵn bằng tiếng Việt; câu khác thành câu chung. `tests/translations.test.mjs` quét source và báo đỏ khi thiếu khóa, câu ghép động chưa khai báo (kể cả trong `notify` và các hàm `set…Error/Notice/Message`) hoặc giao diện hiện thẳng nội dung lỗi bắt được. Câu nội bộ được miễn nằm trong `exemptions` của test đó. Quy tắc này áp dụng cho cả khu khách và khu Admin.
 - Chữ khách thấy ngoài `<T>` và `t()` (tiêu đề tab, mô tả, nhãn ẩn, chữ JSX, prop hiện chữ) được `scanCustomer` trong `tests/translations.test.mjs` quét. Tiêu đề tab viết sẵn tiếng Việt theo mẫu "Tên trang — Elmee" ở `metadata` của từng trang. Từ được giữ nằm trong `keptPhrases`. Khi thêm prop hiện chữ mới, thêm tên prop vào `translatedProps` hoặc `writtenProps`. Ghi chú hệ thống trong lịch sử đơn được nhận ra bằng `isSystemNote` ở `src/lib/order-workflow.ts` rồi dịch khi hiện; ghi chú người dùng nhập giữ nguyên văn.
@@ -140,7 +142,7 @@ Tổng quan đọc `admin.orders.summary`, Đơn thuê đọc `admin.orders.list
 
 `/layout-preview` dùng một object trong `src/components/layout-preview/fixtures.json`. Component nhận dữ liệu qua props. `AppProviders` bỏ qua provider API, phiên và lựa chọn ở tuyến xem trước khi phát triển. Trang nghiệp vụ tiếp tục dùng provider HTTP theo scope và trả dữ liệu thật.
 
-Danh mục mẫu hiển thị sáu mục từ mảng `products`, dùng ba ảnh minh họa có sẵn trong `public/images/`.
+Danh mục mẫu hiển thị sáu mục từ mảng `products`, dùng ba ảnh minh họa có sẵn trong `public/images/`. Ba file `sakura-*.png` dùng cho banner, dữ liệu mẫu và smoke test. Ba file `standee-*.webp` là bản 800 × 1200 px của cùng ảnh, chỉ dùng để trang trí `/products`.
 
 Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang `/layout-preview` khi `DATABASE_URL` trống. Trang chủ không gọi `storeProducts()`.
 

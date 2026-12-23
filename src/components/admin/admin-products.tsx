@@ -14,7 +14,7 @@ import {
   type ManagedProduct,
   type ProductPhoto,
 } from "@/lib/api/contracts";
-import { categories, formatPrice, occasions } from "@/lib/catalog";
+import { categories, formatPrice, occasions, rentalUnit } from "@/lib/catalog";
 import { maxDescriptionLength } from "@/lib/rich-text";
 import { isProductPhotoUrl, uploadProductImage } from "@/lib/api/upload-image";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
@@ -57,8 +57,9 @@ const pathFrom = (name: string) =>
 
 /** What a customer pays for one item, in the same steps as the server's quote. */
 function priceExample(price: number, days: number) {
-  if (!(price > 0) || !Number.isInteger(days) || days < 1) return "";
-  if (days === 1) return `Mỗi ngày thuê một món: ${formatPrice(price)}.`;
+  if (!(price > 0)) return "Nhập giá để xem khách trả bao nhiêu.";
+  if (days === 1)
+    return `Khách thuê một món: 1 ngày (nhận và trả cùng ngày) ${formatPrice(price)}, 2 ngày (trả hôm sau) ${formatPrice(price * 2)}.`;
   return `Thuê một món từ 1 đến ${days} ngày: ${formatPrice(price)}. Từ ${days + 1} đến ${days * 2} ngày: ${formatPrice(price * 2)}.`;
 }
 
@@ -114,6 +115,7 @@ function ProductWorkspace({
     );
   }
 
+  const multiDay = products.filter(({ rentalDays }) => rentalDays > 1).length;
   const query = search.trim().toLocaleLowerCase("vi");
   const filtered = products.filter(
     (product) =>
@@ -184,6 +186,13 @@ function ProductWorkspace({
           </select>
         </label>
       </div>
+      {multiDay > 0 && (
+        <p className="admin-warning" role="note">
+          {multiDay} sản phẩm còn giá cho nhiều ngày. Ở cột Giá thuê, tìm dòng
+          ghi số ngày (ví dụ “/ 3 ngày”), bấm Chỉnh sửa rồi đổi sang giá một
+          ngày.
+        </p>
+      )}
       <p className="admin-count" aria-live="polite">
         {filtered.length} / {products.length} sản phẩm
       </p>
@@ -229,7 +238,8 @@ function ProductWorkspace({
                   </th>
                   <td data-label="Danh mục">{t(product.category)}</td>
                   <td data-label="Giá thuê" className="admin-number">
-                    {formatPrice(product.price)} / {product.rentalDays} ngày
+                    {formatPrice(product.price)}{" "}
+                    {rentalUnit(product.rentalDays)}
                   </td>
                   <td data-label="Số lượng" className="admin-number">
                     {product.quantity}
@@ -301,7 +311,9 @@ function ProductEditor({
   const [pathTyped, setPathTyped] = useState(false);
   const [description, setDescription] = useState(product.description);
   const [price, setPrice] = useState(existing ? String(product.price) : "");
-  const [days, setDays] = useState(String(product.rentalDays));
+  const priceInput = useRef<HTMLInputElement>(null);
+  /** Only becomes 1, and then the price is typed again: it covers other days. */
+  const [rentalDays, setRentalDays] = useState(product.rentalDays);
   const [coverImage, setCoverImage] = useState(product.image);
   const [imageAlt, setImageAlt] = useState(product.imageAlt);
   const [savedPhotos] = useState(() => product.additionalPhotos ?? []);
@@ -433,7 +445,7 @@ function ProductEditor({
                 alt: alt.trim(),
               })),
               price: Number(data.get("price")),
-              rentalDays: Number(data.get("rentalDays")),
+              rentalDays,
               quantity: Number(data.get("quantity")),
               category: formValue("category") as ManagedProduct["category"],
               visibility: formValue(
@@ -714,40 +726,47 @@ function ProductEditor({
         <div className="admin-stacked">
           <fieldset className="admin-surface">
             <legend>Giá thuê và số lượng</legend>
-            <div className="admin-price">
-              <label>
-                Giá thuê (đồng)
-                <input
-                  name="price"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={2147483647}
-                  value={price}
-                  onChange={(event) => setPrice(event.target.value)}
-                  required
-                  aria-describedby="admin-product-price-example"
-                />
-              </label>
-              <label>
-                Cho mấy ngày
-                <input
-                  name="rentalDays"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={366}
-                  value={days}
-                  onChange={(event) => setDays(event.target.value)}
-                  required
-                  aria-describedby="admin-product-price-example"
-                />
-              </label>
-            </div>
+            <label>
+              {rentalDays === 1
+                ? "Giá thuê một ngày (đồng)"
+                : `Giá thuê cho ${rentalDays} ngày (đồng)`}
+              <input
+                ref={priceInput}
+                name="price"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={2147483647}
+                value={price}
+                onChange={(event) => setPrice(event.target.value)}
+                required
+                aria-describedby="admin-product-price-example"
+              />
+            </label>
             <small id="admin-product-price-example">
-              {priceExample(Number(price), Number(days)) ||
-                "Nhập giá và số ngày để xem khách trả bao nhiêu."}
+              {priceExample(Number(price), rentalDays)}
             </small>
+            {rentalDays > 1 && (
+              <>
+                <p>
+                  Giá này đang cho {rentalDays} ngày. Shop nay tính giá theo một
+                  ngày. Khi đổi, bạn nhập lại giá mới.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setTyped(true);
+                    setRentalDays(1);
+                    setPrice("");
+                    priceInput.current?.focus();
+                  }}
+                >
+                  Đổi sang giá một ngày
+                </Button>
+              </>
+            )}
             <label>
               Shop có mấy món
               <input

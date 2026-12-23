@@ -14,7 +14,7 @@ import {
 } from "@/components/store/selection-actions";
 import { ProductCard } from "@/components/store/product-card";
 import { RichText } from "@/components/store/rich-text";
-import { formatPrice } from "@/lib/catalog";
+import { formatPrice, rentalUnit } from "@/lib/catalog";
 import { translate } from "@/lib/language";
 import { plainRichText } from "@/lib/rich-text";
 import {
@@ -113,10 +113,7 @@ export default async function ProductPage({
             </div>
             <p className="col-span-full flex items-baseline gap-2 [margin:0.75rem_0_0] text-[1.5rem] font-semibold tabular-nums [&_span]:text-[0.9rem] [&_span]:font-normal [&_span]:text-(color:--pdp-muted)">
               {formatPrice(product.price)}
-              <span>
-                / {product.rentalDays}
-                <T>{" days"}</T>
-              </span>
+              <span>{rentalUnit(product.rentalDays)}</span>
             </p>
           </header>
 
@@ -259,10 +256,7 @@ export default async function ProductPage({
       <div className="store-pdp-bar">
         <p className="store-pdp-bar-price">
           {formatPrice(product.price)}
-          <span>
-            / {product.rentalDays}
-            <T>{" days"}</T>
-          </span>
+          <span>{rentalUnit(product.rentalDays)}</span>
         </p>
         <a
           className="home-cta [@media(max-width:959px)]:flex-none [@media(max-width:959px)]:whitespace-nowrap focus-visible:[outline:2px_solid_currentColor] focus-visible:outline-offset-[3px]"
