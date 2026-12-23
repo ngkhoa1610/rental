@@ -1,12 +1,39 @@
 import "server-only";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { ApiError } from "@/lib/api/contracts";
 
-/** Callback must contain DB work only; retries must not duplicate external effects. */
+const maxAttempts = 8;
+const maxUniqueAttempts = 3;
+const retryWindowMs = 5000;
+
+/** PostgreSQL cancelled the transaction because it collided with another one. */
+function isWriteConflict(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError)
+    return (
+      error.code === "P2034" ||
+      // Raw queries, such as row locks, carry the driver error in their metadata.
+      isWriteConflict(error.meta?.driverAdapterError)
+    );
+  // A conflict found at COMMIT is not translated by Prisma.
+  return (
+    error instanceof Error &&
+    error.name === "DriverAdapterError" &&
+    (error.cause as { kind?: unknown } | undefined)?.kind ===
+      "TransactionWriteConflict"
+  );
+}
+
+/**
+ * The callback can run up to 8 times: DB work only, and no state kept between runs.
+ * Waits are random and growing so that colliding requests do not meet again.
+ */
 export async function serializable<T>(
   db: PrismaClient,
   work: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
+  const startedAt = Date.now();
+  let uniqueFailures = 0;
+  for (let attempt = 1; ; attempt++) {
     try {
       return await db.$transaction(work, {
         isolationLevel: "Serializable",
@@ -14,11 +41,27 @@ export async function serializable<T>(
         timeout: 10000,
       });
     } catch (error) {
-      const retryable =
+      const conflict = isWriteConflict(error);
+      const duplicate =
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        ["P2034", "P2002"].includes(error.code);
-      if (!retryable || attempt >= 2) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+        error.code === "P2002";
+      if (!conflict && !duplicate) throw error;
+      if (duplicate) uniqueFailures++;
+      const wait = 20 * 2 ** (attempt - 1) * (0.5 + Math.random());
+      if (
+        attempt >= maxAttempts ||
+        uniqueFailures >= maxUniqueAttempts ||
+        Date.now() - startedAt + wait > retryWindowMs
+      ) {
+        if (!conflict) throw error;
+        throw new ApiError(
+          "UNAVAILABLE",
+          "Many requests are being processed. Please send again.",
+          {},
+          503,
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, wait));
     }
   }
 }

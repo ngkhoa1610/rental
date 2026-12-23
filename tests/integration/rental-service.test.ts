@@ -37,7 +37,8 @@ if (!url)
 const db = new PrismaClient({
   adapter: new PrismaPg({
     connectionString: url,
-    max: 8,
+    // Same pool size as the application.
+    max: 10,
   }),
 });
 let customer: ServiceContext, admin: ServiceContext, other: ServiceContext;
@@ -2048,3 +2049,357 @@ test("reviews are paged and filtered on the server", async () => {
     ),
   );
 });
+
+/** A signed-in visitor sending real HTTP requests to the handler. */
+async function visitor(id: string, scope: "customer" | "admin" = "customer") {
+  if (scope === "customer")
+    await db.user.create({
+      data: { id, name: id, phone: "0900000000", email: id + "@test.invalid" },
+    });
+  const token = randomBytes(32).toString("base64url");
+  await db.session.create({
+    data: {
+      sessionToken: createHash("sha256").update(token).digest("hex"),
+      userId: id,
+      scope,
+      expires: new Date(Date.now() + 3600000),
+    },
+  });
+  const origin = process.env.APP_ORIGIN ?? "";
+  const cookie = `${tokenCookie(scope)}=${token}`;
+  const { csrfToken = "" } = await sessionContext(
+    db,
+    new Request(origin, { headers: { cookie } }),
+    scope,
+  );
+  const send = async (
+    path: string,
+    body?: Record<string, unknown>,
+    idempotencyKey: string = key(),
+    database = db,
+  ) => {
+    const response = await handleRentalRequest(
+      new Request(`${origin}/api/v1/${path}`, {
+        method: body ? "POST" : "GET",
+        headers: {
+          cookie,
+          origin,
+          "content-type": "application/json",
+          "x-csrf-token": csrfToken,
+          "idempotency-key": idempotencyKey,
+        },
+        body: body && JSON.stringify(body),
+      }),
+      path.split("?")[0].split("/"),
+      database,
+    );
+    const { data, error } = await response.json();
+    return { status: response.status, data, error };
+  };
+  const quote = (slug: string, dates = range) =>
+    // Quotes have no idempotency key.
+    send(
+      "availability/quotes",
+      { ...dates, items: [{ productSlug: slug, quantity: 1 }] },
+      "",
+    );
+  const order = (quoteId: string, notes = "Fixture") =>
+    send("me/orders", { quoteId, notes });
+  return { id, send, quote, order };
+}
+type Reply = Awaited<ReturnType<Awaited<ReturnType<typeof visitor>>["send"]>>;
+const visitors = (prefix: string, count: number) =>
+  Promise.all(
+    Array.from({ length: count }, (_, index) => visitor(`${prefix}-${index}`)),
+  );
+const statuses = (replies: Reply[]) => replies.map(({ status }) => status);
+const busyReply = {
+  code: "UNAVAILABLE",
+  message: "Many requests are being processed. Please send again.",
+  fields: {},
+};
+const soldOutMessage =
+  "Items are no longer available for these dates. Please check again.";
+
+for (const [name, people, productCount, rounds] of [
+  ["8 customers and one product", 8, 1, 10],
+  ["8 customers and 8 products", 8, 8, 10],
+  ["16 customers and one product", 16, 1, 3],
+] as const)
+  test(`simultaneous requests succeed: ${name}`, async (t) => {
+    t.mock.method(console, "error", () => {});
+    const prefix = `rush-${people}-${productCount}`;
+    const products = Array.from(
+      { length: productCount },
+      (_, index) => `${prefix}-p${index}`,
+    );
+    await Promise.all(products.map((slug) => stocked(slug, 500)));
+    const crowd = await visitors(prefix, people);
+    const accepted = (reply: Reply) => {
+      if (people > 8 && reply.status === 503)
+        assert.deepEqual(reply.error, busyReply);
+      else assert.equal(reply.status, 200, JSON.stringify(reply.error));
+      return reply.status === 200;
+    };
+    for (let round = 0; round < rounds; round++) {
+      const quotes = await Promise.all(
+        crowd.map(({ quote }, index) => quote(products[index % productCount])),
+      );
+      const ready = crowd.flatMap((person, index) =>
+        accepted(quotes[index])
+          ? [{ person, quoteId: quotes[index].data.id as string }]
+          : [],
+      );
+      const orders = await Promise.all(
+        ready.map(({ person, quoteId }) => person.order(quoteId)),
+      );
+      const sent = ready.filter((_, index) => accepted(orders[index]));
+      const stored = await db.rentalOrder.findMany({
+        where: { quoteId: { in: ready.map(({ quoteId }) => quoteId) } },
+      });
+      assert.deepEqual(
+        stored.map(({ quoteId }) => quoteId).sort(),
+        sent.map(({ quoteId }) => quoteId).sort(),
+      );
+      assert.ok(stored.every(({ status }) => status === "pending"));
+    }
+  });
+
+test("one customer can send 8 quotes at once", async () => {
+  await stocked("rush-own", 500);
+  for (let round = 0; round < 10; round++) {
+    const person = await visitor(`rush-own-${round}`);
+    const quotes = await Promise.all(
+      Array.from({ length: 8 }, () => person.quote("rush-own")),
+    );
+    assert.deepEqual(statuses(quotes), Array(8).fill(200));
+    const orders = await Promise.all(
+      quotes.map(({ data }) => person.order(data.id)),
+    );
+    assert.deepEqual(statuses(orders), Array(8).fill(200));
+    const stored = await db.rentalOrder.findMany({
+      where: { customerId: person.id, status: "pending" },
+    });
+    assert.equal(new Set(stored.map(({ quoteId }) => quoteId)).size, 8);
+    assert.equal(stored.length, 8);
+  }
+});
+
+test("8 sends of one request make one order; other keys and data conflict", async () => {
+  await stocked("repeat", 500);
+  const person = await visitor("repeat");
+  for (let round = 0; round < 3; round++) {
+    const { data: quote } = await person.quote("repeat");
+    const requestKey = key();
+    const body = { quoteId: quote.id, notes: "Fixture" };
+    const replies = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        person.send("me/orders", body, requestKey),
+      ),
+    );
+    assert.deepEqual(statuses(replies), Array(8).fill(200));
+    assert.equal(new Set(replies.map(({ data }) => data.id)).size, 1);
+    const orderId = replies[0].data.id;
+    assert.equal(
+      await db.rentalOrder.count({ where: { quoteId: quote.id } }),
+      1,
+    );
+    assert.equal(
+      await db.auditEvent.count({
+        where: { orderId, action: "Request submitted" },
+      }),
+      1,
+    );
+    assert.equal(
+      await db.idempotencyRecord.count({ where: { key: requestKey } }),
+      1,
+    );
+    const changed = await person.send(
+      "me/orders",
+      { ...body, notes: "Different" },
+      requestKey,
+    );
+    assert.equal(changed.status, 409);
+    assert.equal(changed.error.code, "CONFLICT");
+
+    const { data: shared } = await person.quote("repeat");
+    const rivals = await Promise.all(
+      Array.from({ length: 8 }, () => person.order(shared.id)),
+    );
+    const lost = rivals.filter(({ status }) => status !== 200);
+    assert.equal(lost.length, 7);
+    for (const { status, error } of lost) {
+      assert.equal(status, 409);
+      assert.equal(error.message, "This quote already belongs to an order.");
+    }
+  }
+});
+
+test("a request that stays in conflict writes nothing and can be sent again", async (t) => {
+  await stocked("busy", 5);
+  const person = await visitor("busy");
+  const { data: quote } = await person.quote("busy");
+  let attempts = 0;
+  // Every attempt does its real work, then fails the way a COMMIT conflict does.
+  const conflicting = new Proxy(db, {
+    get: (target, property) =>
+      property === "$transaction"
+        ? (work: (tx: unknown) => Promise<unknown>, options: object) =>
+            target.$transaction(async (tx) => {
+              await work(tx);
+              attempts += 1;
+              throw Object.assign(
+                new Error("PRIVATE", {
+                  cause: { kind: "TransactionWriteConflict" },
+                }),
+                { name: "DriverAdapterError" },
+              );
+            }, options)
+        : Reflect.get(target, property),
+  });
+  const log = t.mock.method(console, "error", () => {});
+  // Shortest waits: only the number of attempts matters here.
+  t.mock.method(Math, "random", () => 0);
+  const requestKey = key();
+  const body = { quoteId: quote.id, notes: "Fixture" };
+  const counts = async () => [
+    await db.rentalOrder.count({ where: { customerId: person.id } }),
+    await db.auditEvent.count({ where: { actorId: person.id } }),
+    await db.idempotencyRecord.count({ where: { actorId: person.id } }),
+  ];
+  const failed = await person.send("me/orders", body, requestKey, conflicting);
+  assert.equal(failed.status, 503);
+  assert.deepEqual(failed.error, busyReply);
+  assert.equal(attempts, 8);
+  assert.equal(log.mock.callCount(), 1);
+  assert.doesNotMatch(String(log.mock.calls[0].arguments[0]), /PRIVATE/);
+  assert.deepEqual(await counts(), [0, 0, 0]);
+  const again = await person.send("me/orders", body, requestKey);
+  assert.equal(again.status, 200);
+  assert.deepEqual(await counts(), [1, 1, 1]);
+});
+
+const approve = (
+  staff: Awaited<ReturnType<typeof visitor>>,
+  order: { id: string; version: number },
+) =>
+  staff.send("admin/orders/transitions", {
+    orderId: order.id,
+    version: order.version,
+    status: "confirmed",
+    note: "Fixture approval",
+  });
+
+test("4 pending requests for the last item allow one approval", async () => {
+  await stocked("last", 1);
+  const [staff, crowd] = await Promise.all([
+    visitor("owner", "admin"),
+    visitors("last", 4),
+  ]);
+  const quotes = await Promise.all(crowd.map(({ quote }) => quote("last")));
+  assert.deepEqual(statuses(quotes), Array(4).fill(200));
+  const orders = await Promise.all(
+    crowd.map(({ order }, index) => order(quotes[index].data.id)),
+  );
+  assert.deepEqual(statuses(orders), Array(4).fill(200));
+  const approvals = await Promise.all(
+    orders.map(({ data }) => approve(staff, data)),
+  );
+  const refused = approvals.filter(({ status }) => status !== 200);
+  assert.equal(refused.length, 3);
+  for (const { status, error } of refused) {
+    assert.equal(status, 409);
+    assert.equal(error.message, soldOutMessage);
+  }
+  const stored = await db.rentalOrder.groupBy({
+    by: ["status"],
+    where: { customerId: { startsWith: "last-" } },
+    _count: true,
+    orderBy: { status: "asc" },
+  });
+  assert.deepEqual(
+    Object.fromEntries(stored.map(({ status, _count }) => [status, _count])),
+    { pending: 3, confirmed: 1 },
+  );
+});
+
+test("two approvals of one order: the second sees a version conflict", async () => {
+  await stocked("twice", 500);
+  const staff = await visitor("owner", "admin");
+  const person = await visitor("twice");
+  for (let round = 0; round < 10; round++) {
+    const { data: quote } = await person.quote("twice");
+    const { data: order } = await person.order(quote.id);
+    const replies = await Promise.all([
+      approve(staff, order),
+      approve(staff, order),
+    ]);
+    assert.deepEqual(statuses(replies).sort(), [200, 409]);
+    assert.equal(
+      replies.find(({ status }) => status === 409)?.error.message,
+      "This record changed. Refresh it before trying again.",
+    );
+  }
+});
+
+for (const quantity of [500, 4])
+  test(`mixed traffic never confirms more than ${quantity} units`, async () => {
+    const slug = `mixed-${quantity}`;
+    const rounds = 3;
+    await stocked(slug, quantity);
+    const staff = await visitor("owner", "admin");
+    const crowd = await visitors(slug, 3);
+    // Three overlapping ranges that share 3 June.
+    const dates = [1, 2, 3].map((day) => ({
+      pickupDate: `2030-06-0${day}`,
+      returnDate: `2030-06-0${day + 2}`,
+    }));
+    const quoteAll = async () => {
+      const replies = await Promise.all(
+        crowd.map(({ quote }, index) => quote(slug, dates[index])),
+      );
+      assert.deepEqual(statuses(replies), [200, 200, 200]);
+      return replies.map(({ data }) => data.id as string);
+    };
+    const waiting: { id: string; version: number }[][] = [];
+    const quoted: string[][] = [];
+    for (let round = 0; round < rounds; round++) {
+      const ids = await quoteAll();
+      const orders = await Promise.all(
+        crowd.map(({ order }, index) => order(ids[index])),
+      );
+      assert.deepEqual(statuses(orders), [200, 200, 200]);
+      waiting.push(orders.map(({ data }) => data));
+      quoted.push(await quoteAll());
+    }
+    for (let round = 0; round < rounds; round++) {
+      const replies = await Promise.all(
+        crowd.flatMap((person, index) => [
+          person.order(quoted[round][index]),
+          person.quote(slug, dates[index]),
+          person.send(
+            `availability/check?${new URLSearchParams(dates[index])}`,
+          ),
+          approve(staff, waiting[round][index]),
+        ]),
+      );
+      for (const { status, error } of replies)
+        if (quantity === 500) assert.equal(status, 200, JSON.stringify(error));
+        else if (status !== 200) {
+          assert.equal(status, 409);
+          assert.equal(error.message, soldOutMessage);
+        }
+    }
+    const confirmed = await db.orderLine.findMany({
+      where: { productId: slug, order: { status: "confirmed" } },
+      include: { order: true },
+    });
+    assert.equal(confirmed.length, Math.min(quantity, rounds * 3));
+    for (let date = 1; date <= 5; date++) {
+      const at = new Date(`2030-06-0${date}T00:00:00Z`);
+      const held = confirmed
+        .filter(({ order }) => order.pickupDate <= at && order.returnDate >= at)
+        .reduce((total, line) => total + line.quantity, 0);
+      assert.ok(held <= quantity, `${held} units confirmed on day ${date}`);
+    }
+  });
