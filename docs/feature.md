@@ -177,14 +177,15 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 
 **Quy tắc giới hạn:** ở khu khách, một lần gửi yêu cầu mà app chưa hiện được mã đơn thì được coi là chưa rõ kết quả.
 
-- **Không tự thành hai đơn.** App nhớ các lần gửi chưa rõ kết quả của khách trong lần mở trang, kể cả khi khách kiểm tra lịch lại, sửa ghi chú, đổi ngày, rời `/cart` rồi quay lại hoặc mở form ở trang chi tiết. Lần gửi sau báo cho server biết các báo giá đó. Nếu một báo giá đã có đơn thì server không tạo đơn mới. Nếu chưa có thì server bỏ các báo giá đó và tạo đơn mới trong cùng giao dịch, nên lần gửi cũ tới muộn cũng không thành đơn.
-- **Nói rõ, không chặn.** Khi yêu cầu trước đã tới shop, app hiện mã, ngày và trạng thái của đơn đó, nói yêu cầu vừa bấm chưa được gửi, và chỉ cách gửi thêm: kiểm tra lịch lại rồi gửi. Lần gửi đó tạo đơn thứ hai như thường. App không so hai đơn có giống nhau hay không, không gộp và không sửa đơn đã nhận.
-- **Đúng người.** Chỉ báo giá và đơn của chính khách được xét. Đăng xuất thành công ở tab này hoặc khách khác đăng nhập thì app quên các lần gửi chưa rõ. Phiên hết hạn, đăng xuất ở tab khác hoặc đăng xuất không rõ kết quả rồi cùng khách đăng nhập lại thì còn nhớ; khách khác không bao giờ nhận danh sách này.
+- **Không tự thành hai đơn.** App nhớ các lần gửi chưa rõ kết quả, kể cả khi khách kiểm tra lịch lại, sửa ghi chú, đổi ngày, rời `/cart` rồi quay lại, mở form ở trang chi tiết, tải lại trang, đóng trang rồi mở lại hoặc gửi từ tab khác của cùng trình duyệt. Lần gửi sau báo cho server biết các báo giá đó. Nếu một báo giá đã có đơn thì server không tạo đơn mới. Nếu chưa có thì server bỏ các báo giá đó và tạo đơn mới trong cùng giao dịch, nên lần gửi cũ tới muộn cũng không thành đơn.
+- **Nhớ trên thiết bị.** App lưu mã báo giá và thời điểm gửi trong `localStorage`, không lưu gì về khách, nội dung yêu cầu hay đơn. Mã được lưu trước khi gửi, bỏ khi mã đơn đã hiện, và không dùng nữa sau 7 ngày. Mã không mở được báo giá hay đơn. Trình duyệt không cho lưu thì app chỉ nhớ trong lần mở trang, và vẫn gửi được.
+- **Nói rõ, không chặn.** Khi yêu cầu trước đã tới shop, app hiện mã, ngày và trạng thái của đơn đó, nói yêu cầu vừa bấm chưa được gửi, và chỉ cách gửi thêm: kiểm tra lịch lại rồi gửi. Lần gửi đó tạo đơn thứ hai như thường. App không so hai đơn có giống nhau hay không, không gộp và không sửa đơn đã nhận. Gửi lại y nguyên thì hiện đơn đầu với trạng thái hiện tại, không ghi chờ duyệt khi shop đã đổi trạng thái.
+- **Đúng người.** Chỉ báo giá và đơn của chính khách được xét. Đăng xuất thành công ở tab này hoặc trang thấy khách khác đăng nhập thì app quên các lần gửi chưa rõ, cả trên thiết bị. Phiên hết hạn, đăng xuất ở tab khác hoặc đăng xuất không rõ kết quả rồi cùng khách đăng nhập lại trong trang đang mở thì còn nhớ. Sau khi tải lại, app không biết mã đã lưu là của ai, nên khách khác có thể gửi kèm mã cũ; server bỏ qua mã đó, và khách này không thấy gì của khách trước.
 - **Đăng xuất chậm.** Khi yêu cầu đăng xuất chưa có kết quả, đăng nhập và đăng ký trong cùng tab chờ kết quả đó rồi mới gửi, nên phản hồi muộn không làm mất phiên mới. Đăng nhập được rồi thì không còn câu "Đã đăng xuất".
 - **Tìm đơn.** Khoảng trắng ở đầu và cuối ô tìm được bỏ qua. Ô chỉ có khoảng trắng thì hiện đủ đơn.
 - **Giữ nguyên.** Đơn chờ duyệt không giữ tồn. Giá, bước duyệt, email, cookie, mật khẩu, quyền và khu Admin không đổi. Không có migration.
 
-**Giới hạn:** tải lại, đóng trang hoặc đăng xuất rồi đăng nhập lại thì app quên lần gửi chưa rõ kết quả; khách xem lại ở `/account/orders`. Gửi lại y nguyên thì nhận đúng câu trả lời đầu tiên, nên vẫn ghi "chờ duyệt" dù shop vừa xác nhận. Đăng xuất ở tab này và đăng nhập ở tab khác chưa được chờ nhau.
+**Giới hạn:** đăng xuất rồi đăng nhập lại, đổi thiết bị, xóa dữ liệu trình duyệt, quá 7 ngày, hoặc khách khác đã gửi yêu cầu trên cùng trình duyệt thì app quên lần gửi chưa rõ kết quả; khách xem lại ở `/account/orders`. Tự xem đơn ở `/account/orders` chưa tính là app đã báo, nên lần gửi sau vẫn có câu báo đơn trước một lần. Hai tab bấm gửi cách nhau dưới khoảng 5 phần nghìn giây vẫn có thể thành hai đơn, vì chưa tab nào kịp thấy mã của tab kia. Đăng xuất ở tab này và đăng nhập ở tab khác chưa được chờ nhau.
 
 **UAT:** ở 390 và 1440 px, dùng DB thử nghiệm, làm bằng chuột rồi lặp lại bước 1 và 4 bằng bàn phím. "Mất phản hồi" nghĩa là server đã tạo đơn nhưng trình duyệt không nhận được trả lời.
 
@@ -196,6 +197,11 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 6. Mất phản hồi, staff duyệt đơn đó, rồi khách kiểm tra lịch và gửi lại: đơn đầu hiện "Đã xác nhận", không hiện chờ duyệt.
 7. Làm chậm phản hồi đăng xuất, quay lại cửa sổ để form đăng nhập hiện ra rồi đăng nhập: nút báo đang xử lý, sau đó khách vào được và vẫn còn đăng nhập khi tải lại trang.
 8. Ở `/account/orders`, gõ ba khoảng trắng: đủ đơn. Dán mã đơn có khoảng trắng hai đầu: thấy đúng đơn đó.
+9. Mất phản hồi, tải lại trang, nhập lại, kiểm tra lịch rồi gửi: thấy câu báo với mã đơn đầu, chỉ có một đơn. Tải lại, kiểm tra lịch và gửi lần nữa: có đơn thứ hai. Làm lại phần đầu nhưng thay tải lại bằng: tải lại khi yêu cầu còn đang gửi; đóng trang rồi mở trang mới; gửi từ tab thứ hai.
+10. Ngắt mạng trước khi gửi, nối lại, tải lại trang rồi gửi: có đúng một đơn, không có câu báo đơn trước.
+11. Mất phản hồi ở khách A, xem bộ nhớ thiết bị: chỉ có mã báo giá và thời điểm. Đăng xuất: mục đó mất. Làm lại, cho phiên A hết hạn, tải lại, đăng nhập B rồi gửi: B có một đơn của mình và không thấy gì của A.
+12. Chặn bộ nhớ của trình duyệt rồi làm lại bước 1: kết quả như bước 1.
+13. Mất phản hồi, staff duyệt đơn đó, khách bấm gửi lại mà không sửa gì: đơn đầu hiện "Đã xác nhận", không có câu chờ duyệt.
 
 ## Cần chốt trước khi dùng thật
 

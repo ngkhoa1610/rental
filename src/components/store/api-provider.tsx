@@ -97,7 +97,7 @@ interface ApiContextValue extends AccountSnapshot {
   /** Resolves when no sign-out of this tab is waiting for its result. */
   signOutSettled: () => Promise<unknown>;
   setDraft: (update: (previous: RentalDraft) => RentalDraft) => void;
-  sendingQuote: (quoteId: string) => string[];
+  sendingQuote: (quoteId: string, notes: string) => string[];
   quotesAnswered: (quoteIds: readonly string[]) => void;
 }
 const ApiContext = createContext<ApiContextValue | null>(null);
@@ -262,7 +262,11 @@ export function ApiProvider({
           );
         }
         const message = actionSuccess[operation];
-        if (message) notify(message);
+        // The same request again returns its order as it is now, maybe reviewed.
+        const reviewed =
+          operation === "orders.create" &&
+          (value as Output<"orders.create">).status !== "pending";
+        if (message && !reviewed) notify(message);
         return value;
       } catch (error) {
         if (outdated()) throw new ApiError("ABORTED", "Request cancelled.");

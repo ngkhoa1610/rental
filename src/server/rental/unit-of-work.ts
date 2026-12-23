@@ -83,13 +83,22 @@ function canonical(value: unknown): string {
 }
 export const fingerprint = (value: unknown) =>
   createHash("sha256").update(canonical(value)).digest("hex");
-/** Session scope/actor come from the HTTP boundary, never input JSON. */
+/**
+ * Session scope/actor come from the HTTP boundary, never input JSON. The same request
+ * again gets the saved response, or what `replay` reads instead. `replay` must check
+ * that the actor may still see it, and must not write.
+ */
 export async function mutation<T>(
   db: PrismaClient,
   op: OperationName,
   input: { idempotencyKey: string },
   context: ServiceContext,
   work: (tx: Prisma.TransactionClient, actor: Principal) => Promise<T>,
+  replay?: (
+    tx: Prisma.TransactionClient,
+    actor: Principal,
+    saved: T,
+  ) => Promise<T>,
 ): Promise<T> {
   return serializable(db, async (tx) => {
     const actor = await authorize(tx, op, context);
@@ -116,7 +125,8 @@ export async function mutation<T>(
           "This request key was already used for different data.",
         );
       // Retain keys even after expiry: no financial action can silently replay as a new write.
-      return (prior.response as { value?: T }).value as T;
+      const saved = (prior.response as { value?: T }).value as T;
+      return replay ? replay(tx, actor, saved) : saved;
     }
     const value = await work(tx, actor);
     const response = JSON.parse(

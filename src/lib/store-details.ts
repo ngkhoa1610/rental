@@ -36,7 +36,9 @@ export function bookingMessage(order: RentalOrder): string {
     `Nhận: ${order.pickupDate} · Trả: ${order.returnDate}`,
     `Khách: ${order.contact.name}`,
     `SĐT: ${order.contact.phone}`,
-    "Nhờ shop kiểm tra và xác nhận yêu cầu thuê này.",
+    ...(order.status === "pending"
+      ? ["Nhờ shop kiểm tra và xác nhận yêu cầu thuê này."]
+      : []),
   ].join("\n");
 }
 export function requestNotes(

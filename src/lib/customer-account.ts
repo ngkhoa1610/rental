@@ -41,14 +41,107 @@ export interface AccountSnapshot {
  * that the account may have changed, never whose account it is.
  */
 export const accountMarkerKey = "rental-store.account-change.v1";
-type MarkerStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+type DeviceStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/**
+ * Quotes sent as a request whose order has not been shown, for after a reload and
+ * for other tabs. Only quote ids and send times: nothing about the customer, the
+ * request or the order. An id opens nothing, and the server ignores one that
+ * belongs to somebody else.
+ */
+export const sentQuotesKey = "rental-store.sent-quotes.v1";
+const sentQuoteLifetime = 7 * 86400000;
+/** The server refuses a whole request over one bad id, so be stricter than it is. */
+const quoteIdShape = /^[\w-]{1,128}$/;
+interface SentQuote {
+  id: string;
+  at: number;
+}
+
+/** The usable entries, one per quote, oldest first. Accepts whatever was stored. */
+function usableQuotes(entries: readonly unknown[]): SentQuote[] {
+  const now = Date.now();
+  const times = new Map<string, number>();
+  for (const entry of entries) {
+    const { id, at } = Object(entry) as { id?: unknown; at?: unknown };
+    if (typeof id !== "string" || !quoteIdShape.test(id)) continue;
+    if (typeof at !== "number") continue;
+    // A time from a clock that was ahead must not make the entry last longer.
+    const time = Math.min(at, now);
+    if (time > now - sentQuoteLifetime && time > (times.get(id) ?? 0))
+      times.set(id, time);
+  }
+  return [...times].map(([id, at]) => ({ id, at })).sort((a, b) => a.at - b.at);
+}
+
+/** Memory is enough for one page; the device adds reloads and other tabs. */
+function createSentQuotes(storage: () => DeviceStorage) {
+  /** Sent by this page. */
+  let own: SentQuote[] = [];
+  /** No longer needed here, even if the device could not remove them. */
+  const dropped = new Set<string>();
+  let last: { quoteId: string; notes: string; others: string[] } | null = null;
+
+  const read = () => {
+    let stored: unknown;
+    try {
+      stored = JSON.parse(storage().getItem(sentQuotesKey) ?? "[]");
+    } catch {
+      /* Blocked or damaged: only this page's memory counts. */
+    }
+    return usableQuotes(Array.isArray(stored) ? stored : []).filter(
+      ({ id }) => !dropped.has(id),
+    );
+  };
+  const write = (entries: readonly SentQuote[]) => {
+    try {
+      if (entries.length)
+        storage().setItem(sentQuotesKey, JSON.stringify(entries));
+      else storage().removeItem(sentQuotesKey);
+    } catch {
+      /* Blocked or full: sending still works, remembered in memory. */
+    }
+  };
+  // Every write starts from what is stored now: other tabs write here too.
+  const drop = (quoteIds: readonly string[]) => {
+    quoteIds.forEach((id) => dropped.add(id));
+    own = own.filter(({ id }) => !dropped.has(id));
+    last = null;
+    write(read());
+  };
+  return {
+    /** Remembers a send, and returns the other quotes to send along. */
+    send(quoteId: string, notes: string): string[] {
+      dropped.delete(quoteId);
+      const isOther = ({ id }: SentQuote) => id !== quoteId;
+      const entry = { id: quoteId, at: Date.now() };
+      const stored = read().filter(isOther);
+      write([...stored, entry]);
+      const others = usableQuotes([...stored, ...own.filter(isOther)])
+        .slice(-maxUnansweredQuotes)
+        .map(({ id }) => id);
+      own = [...own.filter(isOther), entry];
+      // The same request again has the same idempotency key, so it must be
+      // identical, whatever other tabs stored meanwhile.
+      if (last?.quoteId !== quoteId || last.notes !== notes)
+        last = { quoteId, notes, others };
+      return last.others;
+    },
+    drop,
+    dropOwn: () => drop(own.map(({ id }) => id)),
+    dropAll() {
+      drop([...read(), ...own].map(({ id }) => id));
+      write([]);
+    },
+  };
+}
 
 /**
  * The one owner of "whose data is this" in the customer area. When it cannot
  * rule out that the account changed, it hides private data.
  */
 export function createAccountStore(
-  storage: () => MarkerStorage,
+  storage: () => DeviceStorage,
   setCsrf: (token: string | null) => void,
 ) {
   const initial: AccountSnapshot = {
@@ -69,11 +162,9 @@ export function createAccountStore(
     unknown: false,
     marker: undefined as string | null | undefined,
   };
-  /**
-   * Quotes sent as a request whose order has not been shown. In memory only, and
-   * kept when the session expires, for when the same customer signs in again.
-   */
-  let sent = { owner: null as string | null, quoteIds: [] as string[] };
+  /** Kept when the session expires, for when the same customer signs in again. */
+  const sent = createSentQuotes(storage);
+  let sentOwner: string | null = null;
   /** The marker when the account was last confirmed. Undefined: unreadable. */
   let seen: string | null | undefined;
   /** Other tabs could not leave a mark, or a reply suggests another account. */
@@ -149,7 +240,11 @@ export function createAccountStore(
     if (typed.owner !== null ? !sameOwner : changed) discard();
     typed.unknown = false;
     if (id) typed.owner = id;
-    if (id && id !== sent.owner) sent = { owner: id, quoteIds: [] };
+    if (id && id !== sentOwner) {
+      // After a reload nobody was seen yet, and this page has sent nothing.
+      if (sentOwner !== null) sent.dropOwn();
+      sentOwner = id;
+    }
     seen = left;
     doubtful = seen === undefined || (Boolean(id) && seen === null);
     publish({ session, known: true, error: "" });
@@ -192,24 +287,19 @@ export function createAccountStore(
     },
     signedOut() {
       discard();
-      sent = { owner: null, quoteIds: [] };
+      sent.dropAll();
+      sentOwner = null;
       writeMarker();
       confirm(noSession);
     },
     /**
      * Remembers a quote as sent, and returns the others that are still unanswered.
-     * Sending the same quote again returns the same list.
+     * Call it before the request leaves. The same quote and notes again return the
+     * same list; the notes stay in memory.
      */
-    sendingQuote(quoteId: string): string[] {
-      if (!sent.quoteIds.includes(quoteId)) sent.quoteIds.push(quoteId);
-      return sent.quoteIds
-        .filter((id) => id !== quoteId)
-        .slice(-maxUnansweredQuotes);
-    },
+    sendingQuote: sent.send,
     /** The customer has seen which order these sends led to. */
-    quotesAnswered(quoteIds: readonly string[]) {
-      sent.quoteIds = sent.quoteIds.filter((id) => !quoteIds.includes(id));
-    },
+    quotesAnswered: sent.drop,
     /** Checking failed: keep what is known only if nothing suggests a change. */
     fail(error: string) {
       if (doubtful || readMarker() !== seen) hide();
