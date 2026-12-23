@@ -42,7 +42,12 @@ test("written text is read back the same", () => {
         [span("# không phải tiêu đề")],
         [span("12. không phải số thứ tự")],
         [span("a\\*b "), span("đậm ", true), span("cả hai", true, true)],
-        [span("nghiêng,", false, true), span("đậm", true), span(" thường")],
+        [
+          span("nghiêng", false, true),
+          span(", "),
+          span("đậm", true),
+          span(" thường"),
+        ],
       ],
     },
     {
@@ -61,22 +66,14 @@ test("written text is read back the same", () => {
 test("random styles survive, with spaces outside their markers", () => {
   let seed = 7;
   const next = (limit) => (seed = (seed * 48271) % 2147483647) % limit;
-  const look = (blocks) =>
-    JSON.stringify(blocks, (key, value) =>
-      key === "lines"
-        ? value.map((line) =>
-            line.flatMap(({ text, bold, italic }) =>
-              Array.from(text, (letter) =>
-                letter === " " ? " " : `${letter}${bold}${italic}`,
-              ),
-            ),
-          )
-        : value,
+  const letters = (blocks) =>
+    blocks[0].lines[0].flatMap(({ text, bold, italic }) =>
+      Array.from(text, (letter) => ({ letter, bold, italic })),
     );
   for (let round = 0; round < 3000; round += 1) {
     const line = Array.from({ length: 1 + next(7) }, () =>
       span(
-        ["(a)", "(đ) ", " (b)", " ", "*", "\\", ".*", "#"][next(8)],
+        ["(a)", "đ", " b", " ", "*", "\\", "x*", "#"][next(8)],
         !next(2),
         !next(2),
       ),
@@ -84,7 +81,19 @@ test("random styles survive, with spaces outside their markers", () => {
     line.unshift(span("("));
     line.push(span(")"));
     const blocks = [{ type: "paragraph", lines: [line] }];
-    assert.equal(look(parseRichText(writeRichText(blocks))), look(blocks));
+    const before = letters(blocks);
+    const text = writeRichText(blocks);
+    const after = letters(parseRichText(text));
+    assert.equal(writeRichText(parseRichText(text)), text);
+    assert.deepEqual(
+      after.map(({ letter }) => letter),
+      before.map(({ letter }) => letter),
+    );
+    after.forEach(({ letter, bold, italic }, index) => {
+      if (letter === " ") return;
+      assert.equal(bold, before[index].bold);
+      if (/[ax]/.test(letter) && before[index].italic) assert.ok(italic);
+    });
   }
 });
 
@@ -98,6 +107,7 @@ test("a star inside a word or a size is text, and italic covers whole words", ()
     plainRichText(writeRichText(parseRichText(old))),
     "S*M*L, eo 64*66 cm, dài 5*3 mềm",
   );
+  assert.equal(plainRichText("Size S*, M* còn"), "Size S*, M* còn");
   assert.equal(
     writeRichText([
       {

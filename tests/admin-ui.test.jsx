@@ -21,6 +21,7 @@ import {
 } from "./admin-fixture.jsx";
 import { RentalOrders } from "../src/components/store/rental-orders.tsx";
 import { AdminProducts } from "../src/components/admin/admin-products.tsx";
+import { cleanPaste } from "../src/components/admin/admin-rich-text.tsx";
 import { AdminCustomers } from "../src/components/admin/admin-customers.tsx";
 import { AdminReviews } from "../src/components/admin/admin-reviews.tsx";
 import { AdminTeam } from "../src/components/admin/admin-team.tsx";
@@ -576,4 +577,53 @@ test("staff format a description, and one past the limit is not saved", async ()
   await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
   await screen.findByText("Mô tả đã vượt giới hạn ký tự. Rút gọn rồi lưu.");
   assert.equal(saved.length, 2);
+});
+
+test("select all makes one list, and Tab leaves the text alone", async () => {
+  const saved = [];
+  const user = userEvent.setup();
+  render(
+    <AdminApp
+      runtime={adminRuntime(staffProfile(["catalog:manage"]), {
+        "admin.products.list": () => [{ ...product, description: "a\n\nb" }],
+        "admin.products.save": ({ product: value }) => {
+          saved.push(value.description);
+          return { ...value, version: 2 };
+        },
+      })}
+      url="/admin/products"
+    >
+      <AdminProducts />
+    </AdminApp>,
+  );
+  await user.click(await screen.findByRole("button", { name: /^Chỉnh sửa/ }));
+  const editor = await screen.findByRole("textbox", { name: "Mô tả sản phẩm" });
+  editor.focus();
+  fireEvent.keyDown(editor, { key: "a", code: "KeyA", ctrlKey: true });
+  await user.click(screen.getByRole("button", { name: "Danh sách số" }));
+  assert.equal(editor.querySelectorAll("ol > li").length, 2);
+  // fireEvent returns false when the editor keeps the key for itself.
+  assert.ok(fireEvent.keyDown(editor, { key: "Tab" }));
+  assert.ok(fireEvent.keyDown(editor, { key: "Tab", shiftKey: true }));
+  await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+  await waitFor(() => assert.deepEqual(saved, ["1. a\n2. b"]));
+});
+
+test("pasted tables, Word lists and nested lists become plain lines and lists", () => {
+  assert.equal(
+    cleanPaste(
+      "<table><tr><th>Size</th><td>S<br>M</td></tr><tr><td><p>Lụa</p><p>Ren</p></td><td></td></tr></table>",
+    ),
+    "<p>Size · S M</p><p>Lụa Ren</p>",
+  );
+  const word = (marker, text) =>
+    `<p style="mso-list:l0 level1"><span style="mso-list:Ignore">${marker}</span>${text}</p>`;
+  assert.equal(
+    cleanPaste(word("2.", "<b>A</b>") + word("3.", "B") + word("·", "x")),
+    '<ol data-word="" start="2"><li><b>A</b></li><li>B</li></ol><ul data-word=""><li>x</li></ul>',
+  );
+  assert.equal(
+    cleanPaste("<h1>T</h1><ul><li>a<ol><li>b</li></ol></li><li>c</li></ul>"),
+    "<h2>T</h2><ul><li>a</li><li>b</li><li>c</li></ul>",
+  );
 });

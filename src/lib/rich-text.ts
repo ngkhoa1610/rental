@@ -62,9 +62,12 @@ function parseLine(source: string): TextLine {
       let after = index + marker.length;
       while (source[after] === "*") after += 1;
       const closes = open[style] >= 0;
-      const inWord =
-        marker === "*" && isWord(source[before]) && isWord(source[after]);
-      if (!inWord && !isSpace(source[closes ? before : after])) {
+      // A single `*` never sits on the inner side of a word, as in "S*, M*".
+      const beside = source[closes ? after : before];
+      if (
+        !isSpace(source[closes ? before : after]) &&
+        !(marker === "*" && isWord(beside))
+      ) {
         open[style] = closes ? -1 : characters.length;
         characters.push({
           value: marker,
@@ -148,10 +151,26 @@ function writeLine(line: TextLine): string {
   const characters = line.flatMap(({ text, bold, italic }) =>
     Array.from(text.replace(/\s/g, " "), (value) => ({ value, bold, italic })),
   );
-  // Italic covers whole words: a single `*` inside a word is text.
-  for (let index = 1; index < characters.length; index += 1)
-    if (isWord(characters[index - 1].value) && isWord(characters[index].value))
-      characters[index].italic = characters[index - 1].italic;
+  // A single `*` beside a word is text, so italic covers whole words and
+  // leaves out the punctuation between it and a plain word.
+  for (let start = 0; start < characters.length; ) {
+    let end = start + 1;
+    if (isWord(characters[start].value))
+      while (isWord(characters[end]?.value)) end += 1;
+    const word = characters.slice(start, end);
+    if (word.some(({ italic }) => italic))
+      for (const character of word) character.italic = true;
+    start = end;
+  }
+  const plainWord = (character: StyledCharacter | undefined) =>
+    isWord(character?.value) && !character?.italic;
+  characters.forEach((character, index) => {
+    if (
+      !isWord(character.value) &&
+      (plainWord(characters[index - 1]) || plainWord(characters[index + 1]))
+    )
+      character.italic = false;
+  });
   // A marker next to a space would not be read back, so a space only keeps a
   // style that the text on both of its sides has.
   let previous = -1;

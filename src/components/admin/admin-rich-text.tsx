@@ -136,7 +136,7 @@ const extensions = [
 ];
 
 /** Fits pasted pages and Word files to what a description can hold. */
-function cleanPaste(html: string): string {
+export function cleanPaste(html: string): string {
   const { body } = new DOMParser().parseFromString(html, "text/html");
   const rename = (element: Element, name: string) => {
     const copy = body.ownerDocument.createElement(name);
@@ -148,6 +148,8 @@ function cleanPaste(html: string): string {
   for (const title of body.querySelectorAll("h4, h5, h6")) rename(title, "h3");
   // A table row becomes one line.
   for (const table of body.querySelectorAll("table")) {
+    for (const part of table.querySelectorAll("br, p, div, li"))
+      part.after(" ");
     const rows = Array.from(table.rows, (row) => {
       const line = body.ownerDocument.createElement("p");
       line.textContent = Array.from(
@@ -164,7 +166,8 @@ function cleanPaste(html: string): string {
   for (const item of body.querySelectorAll('p[style*="mso-list"]')) {
     const marker = item.querySelector('[style*="mso-list:Ignore" i]');
     if (!marker) continue;
-    const name = /\d/.test(marker.textContent ?? "") ? "OL" : "UL";
+    const number = /\d+/.exec(marker.textContent ?? "")?.[0];
+    const name = number ? "OL" : "UL";
     marker.remove();
     const previous = item.previousElementSibling;
     const list =
@@ -173,6 +176,7 @@ function cleanPaste(html: string): string {
         : body.ownerDocument.createElement(name);
     if (list !== previous) {
       list.setAttribute("data-word", "");
+      if (number) list.setAttribute("start", number);
       item.before(list);
     }
     list.append(rename(item, "li"));
