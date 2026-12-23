@@ -37,6 +37,8 @@ export function QuickBooking({
     results: Result[];
   } | null>(null);
   const region = useRef<HTMLDivElement>(null);
+  const mobileTrigger = useRef<HTMLButtonElement>(null);
+  const submit = useRef<HTMLButtonElement>(null);
 
   const isVi = t("Category") !== "Category";
   const labelText = (en: string, vi: string) => {
@@ -52,7 +54,7 @@ export function QuickBooking({
   const incomplete = result?.some((r) => r.status === "error") ?? false;
   const listLoading = !ready && !listError;
   // Follows the list, so the message goes away once the list has loaded.
-  const shownError = error || (listNeeded && listError);
+  const shownError = error || (!ready && listNeeded && listError);
   const dayCount = getRentalDayCount(draft.pickupDate, draft.returnDate);
   const isBar = variant === "bar";
 
@@ -70,6 +72,7 @@ export function QuickBooking({
 
       {isBar && (
         <button
+          ref={mobileTrigger}
           type="button"
           className="store-quick-bar-mobile-trigger"
           aria-expanded={mobileOpen}
@@ -176,6 +179,7 @@ export function QuickBooking({
           </label>
 
           <Button
+            ref={submit}
             type="submit"
             className={`home-cta ${isBar ? "store-bar-submit" : ""}`}
             disabled={busy || listLoading}
@@ -183,7 +187,7 @@ export function QuickBooking({
             {busy || listLoading ? (
               <>
                 <Loader2
-                  className="mr-2 size-4 animate-spin"
+                  className="mr-2 size-4 animate-spin motion-reduce:animate-none"
                   aria-hidden="true"
                 />
                 {t(busy ? "Checking dates…" : "Loading…")}
@@ -235,7 +239,14 @@ export function QuickBooking({
             <button
               type="button"
               className="store-quick-results-close"
-              onClick={() => setChecked(null)}
+              onClick={() => {
+                setChecked(null);
+                // On phones the form can be collapsed, which hides its button.
+                const target = submit.current?.getClientRects().length
+                  ? submit
+                  : mobileTrigger;
+                target.current?.focus();
+              }}
             >
               <X className="size-4" aria-hidden="true" />
               <span>{labelText("Close", "Đóng")}</span>
