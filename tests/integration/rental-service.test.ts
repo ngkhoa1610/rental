@@ -381,6 +381,61 @@ test("catalog/block version and peak stock protect existing commitments", async 
   });
   assert.equal(await db.inventoryBlock.count({ where: { id: block.id } }), 0);
 });
+test("a new product keeps every field, edits replace them, and a used slug says so", async () => {
+  const a = createServiceApi(db, admin);
+  const photo = (name: string) => `/images/sakura-${name}-dress.png`;
+  const created = {
+    slug: "round-trip",
+    name: "Đầm 'Ánh Trăng' <i>1</i>",
+    description: "Lụa & ren 🌸\nSize S–M",
+    category: "Dresses" as const,
+    collection: "Bộ Tết",
+    occasions: ["Party" as const],
+    price: 350000,
+    rentalDays: 3,
+    quantity: 2,
+    visibility: "draft" as const,
+    image: photo("muse"),
+    imageAlt: "Ảnh chính",
+    additionalPhotos: [
+      { url: photo("luna"), alt: "Ảnh hai" },
+      { url: photo("soleil"), alt: "Ảnh ba" },
+    ],
+    version: 0,
+  };
+  const save = (product: typeof created) =>
+    a.call("admin.products.save", { idempotencyKey: key(), product });
+  const stored = async () =>
+    (await a.call("admin.products.list", undefined)).find(
+      ({ slug }) => slug === created.slug,
+    );
+  const request = { idempotencyKey: key(), product: created };
+  await a.call("admin.products.save", request);
+  // A retry after a lost answer is the same product, not a used slug.
+  await a.call("admin.products.save", request);
+  assert.deepEqual(await stored(), { ...created, version: 1 });
+
+  const edited = {
+    ...created,
+    name: "Tên mới",
+    description: "Mô tả mới",
+    collection: "Bộ mới",
+    occasions: [],
+    price: 420000,
+    rentalDays: 2,
+    quantity: 5,
+    image: photo("soleil"),
+    imageAlt: "Ảnh ba",
+    additionalPhotos: [{ url: photo("muse"), alt: "Ảnh chính" }],
+    version: 1,
+  };
+  await save(edited);
+  assert.deepEqual(await stored(), { ...edited, version: 2 });
+
+  await assert.rejects(save(created), /Slug này đã được dùng/);
+  await assert.rejects(save(edited), rejects("CONFLICT"));
+  assert.deepEqual(await stored(), { ...edited, version: 2 });
+});
 test("staff revoke enforces server permissions", async () => {
   const a = createServiceApi(db, admin);
   await assert.rejects(
@@ -1425,6 +1480,56 @@ test("cleaning holds stock until ready, and customers only see a return", async 
     masked.history.map(({ action, note }) => [action, note]),
     [["Returned", ""]],
   );
+});
+
+test("staff see who handled each step, and customers never do", async () => {
+  const staffName = "Nhân Viên Riêng Tư";
+  const staff = await db.user.findUniqueOrThrow({ where: { id: "owner" } });
+  await db.user.update({
+    where: { id: "owner" },
+    data: { name: staffName },
+  });
+  try {
+    await stocked("handled");
+    const shop = live(customer);
+    const { id: quoteId } = await quote("handled", 3);
+    const input = { idempotencyKey: key(), quoteId, notes: "" };
+    const created = await shop.call("orders.create", input);
+    const orderId = created.id;
+    const saved = await move(created, created.version, "confirmed");
+    const opened = await live(admin).call("admin.orders.get", { orderId });
+    for (const view of [saved, opened]) {
+      assert.deepEqual(
+        view.history.map(({ actor }) => actor?.scope),
+        ["customer", "admin"],
+      );
+      assert.equal(view.history[1].actor?.name, staffName);
+      const text = JSON.stringify(view.history);
+      assert.ok(!text.includes("@") && !text.includes("phone"));
+    }
+    const answers = [
+      created,
+      await shop.call("orders.create", input),
+      await shop.call("orders.get", { orderId }),
+      await shop.call("orders.list", undefined),
+      await shop.call("orders.change", {
+        idempotencyKey: key(),
+        orderId,
+        version: saved.version,
+        kind: "cancel",
+        reason: "Đổi kế hoạch",
+      }),
+    ];
+    for (const answer of answers) {
+      assert.ok(!JSON.stringify(answer).includes(staffName));
+      assert.ok(!JSON.stringify(answer).includes('"actor"'));
+    }
+  } finally {
+    await db.user.update({
+      where: { id: "owner" },
+      data: { name: staff.name },
+    });
+  }
 });
 
 test("no-show closes only a confirmed order past pickup and frees its dates", async () => {

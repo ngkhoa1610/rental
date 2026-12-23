@@ -9,6 +9,7 @@ import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { AdminData } from "./admin-data";
+import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const formatDay = (date: string) => date.split("-").reverse().join("/");
 
@@ -16,11 +17,7 @@ export function AdminAvailability() {
   const [month, setMonth] = useState(() => rentalToday().slice(0, 7));
   const [slug, setSlug] = useState("");
   return (
-    <AdminData
-      operation="admin.availability.list"
-      input={undefined}
-      showRefresh={false}
-    >
+    <AdminData operation="admin.availability.list" input={undefined}>
       {(blocks, reload) => (
         <AvailabilityWorkspace
           blocks={blocks}
@@ -123,13 +120,10 @@ function AvailabilityWorkspace({
             </p>
           </div>
           <div className="admin-action-group">
-            <Button
-              variant="outline"
+            <AdminRefresh
               disabled={pending || busy || !!edit}
               onClick={() => refresh()}
-            >
-              Làm mới
-            </Button>
+            />
             <Button
               disabled={pending || busy || !!edit || !!stockError || !selected}
               onClick={() => {
@@ -141,7 +135,7 @@ function AvailabilityWorkspace({
             </Button>
           </div>
         </div>
-        <div className="admin-field-row [margin:12px_0_18px]">
+        <div className="admin-filters admin-field-row">
           <label>
             Sản phẩm
             <select
@@ -187,7 +181,7 @@ function AvailabilityWorkspace({
         {pending ? (
           <p role="status">Đang tải lịch kho…</p>
         ) : stockError ? (
-          <div>
+          <div className="admin-notice" data-tone="error">
             <p role="alert">{t(stockError)}</p>
             <Button
               variant="outline"
@@ -204,7 +198,7 @@ function AvailabilityWorkspace({
             <p className="text-muted-foreground">
               Tổng số lượng trong kho: <strong>{selected.quantity}</strong>
             </p>
-            <div className="grid gap-[8px] grid-cols-[repeat(auto-fit,minmax(min(100%,116px),1fr))] mt-[12px]">
+            <div className="admin-days">
               {stock?.days.map((day) => (
                 <article
                   className="admin-stock-day"
@@ -233,7 +227,7 @@ function AvailabilityWorkspace({
             </div>
           </>
         ) : (
-          <p>Chưa có sản phẩm để xem lịch kho.</p>
+          <AdminEmpty>Chưa có sản phẩm để xem lịch kho.</AdminEmpty>
         )}
       </section>
       {edit && selected && stock && (
@@ -253,7 +247,9 @@ function AvailabilityWorkspace({
         <section className="admin-surface" aria-labelledby="admin-blocks-title">
           <h2 id="admin-blocks-title">Khóa lịch trong tháng</h2>
           {visibleBlocks.length === 0 && (
-            <p>Không có khóa lịch cho sản phẩm này trong tháng đã chọn.</p>
+            <AdminEmpty>
+              Không có khóa lịch cho sản phẩm này trong tháng đã chọn.
+            </AdminEmpty>
           )}
           {visibleBlocks.map((block) => (
             <article className="admin-record" key={block.id}>
@@ -292,7 +288,7 @@ function AvailabilityWorkspace({
                 </div>
               </div>
               {removing === block.id && (
-                <div className="p-[12px] my-[12px] [border:1px_solid_var(--border)] rounded-[10px]">
+                <div className="admin-confirm grid gap-[12px]">
                   <p>Gỡ khóa {block.quantity} món trong khoảng ngày này?</p>
                   <div className="admin-action-group">
                     <Button

@@ -1,11 +1,14 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Lock, LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { adminNavigation, can } from "@/lib/access";
 import { Button } from "@/components/ui/button";
 import { useApiAction } from "@/components/api-actions";
 import { useLanguage } from "@/components/store/language-provider";
+import type { Session } from "@/lib/api/contracts";
+import { adminIcons } from "./admin-icons";
 import { useAdmin } from "./admin-provider";
 import { AdminSignIn } from "./admin-sign-in";
 /** Where the server's redirect came from; only a known admin page is accepted. */
@@ -32,8 +35,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const signedIn = Boolean(session.profile);
   const access = owner && [owner.id, ...owner.permissions].join(" ");
   const checkedFor = useRef<string | null>(undefined);
-  const content = useRef<HTMLDivElement>(null);
-  const interrupted = useRef(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const awaitingSignIn = useRef(false);
+  /** The session known on arrival at the sign-in page; a later one is confirmed. */
+  const arrivedWith = useRef<Session | null>(null);
+  const sentBack = useRef(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!ready) return;
     const before = checkedFor.current;
@@ -43,100 +51,156 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       router.refresh();
   }, [access, ready, router, signingIn]);
   useEffect(() => {
-    // The server found no session and sent staff here, so ask it again before believing
-    // the one this tab remembers.
-    if (signingIn) void refreshSession();
-  }, [refreshSession, signingIn]);
-  useEffect(() => {
-    if (!signedIn) interrupted.current = Boolean(owner);
-    else if (interrupted.current) {
-      interrupted.current = false;
-      content.current?.focus();
+    if (!signingIn) {
+      arrivedWith.current = null;
+      sentBack.current = false;
+      return;
     }
-  }, [owner, signedIn]);
+    if (!session.profile) sentBack.current = false;
+    if (!arrivedWith.current) {
+      // The server found no session and sent staff here, so ask it again before
+      // believing the one this tab remembers.
+      arrivedWith.current = session;
+      void refreshSession();
+    } else if (
+      session.profile &&
+      session !== arrivedWith.current &&
+      !sentBack.current
+    ) {
+      sentBack.current = true; // Once, so a refusal by the server cannot loop.
+      router.replace(returnPath());
+    }
+  }, [refreshSession, router, session, signingIn]);
+  useEffect(() => {
+    if (!ready) return;
+    if (!signedIn || signingIn) awaitingSignIn.current = true;
+    else if (awaitingSignIn.current) {
+      awaitingSignIn.current = false;
+      // The sign-in form is gone; keyboard users continue from the page's title.
+      if (document.activeElement === document.body) title.current?.focus();
+    }
+  }, [ready, signedIn, signingIn]);
 
   return (
     <div className="admin-workspace">
       <a className="home-skip" href="#admin-main">
         {t("Skip to content")}
       </a>
-      <aside className="admin-sidebar">
-        <div className="text-[23px] font-[750] tracking-[0.06em] [&_span]:block [&_span]:text-[10px] [&_span]:text-muted-foreground [&_span]:tracking-[0.16em] [@media(max-width:600px)]:text-[18px]">
-          RENTAL <span>STUDIO / ADMIN</span>
-        </div>
-        <p>{t("Store operations")}</p>
-        <nav aria-label={t("Administration")}>
-          {session.profile &&
-            adminNavigation
-              .filter((item) => can(session.profile, item.permission))
-              .map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={path === item.href ? "page" : undefined}
-                  onNavigate={(event) => {
-                    if (!confirmLeave()) event.preventDefault();
+      <header
+        className="admin-sidebar"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !menuOpen) return;
+          setMenuOpen(false);
+          menuToggle.current?.focus();
+        }}
+        onBlur={(event) => {
+          const next = event.relatedTarget;
+          if (next && !event.currentTarget.contains(next)) setMenuOpen(false);
+        }}
+      >
+        <p className="admin-brand">
+          ELMEE <span>{t("Administration")}</span>
+        </p>
+        {session.profile && (
+          <>
+            <Button
+              ref={menuToggle}
+              type="button"
+              variant="outline"
+              className="admin-menu-toggle"
+              aria-expanded={menuOpen}
+              aria-controls="admin-menu"
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              {menuOpen ? (
+                <X aria-hidden="true" />
+              ) : (
+                <Menu aria-hidden="true" />
+              )}
+              Menu
+            </Button>
+            <div
+              id="admin-menu"
+              className="admin-menu"
+              data-open={menuOpen || undefined}
+            >
+              <nav aria-label={t("Administration")}>
+                {adminNavigation
+                  .filter((item) => can(session.profile, item.permission))
+                  .map((item) => {
+                    const Icon = adminIcons[item.href];
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={path === item.href ? "page" : undefined}
+                        onNavigate={(event) => {
+                          if (confirmLeave()) setMenuOpen(false);
+                          else event.preventDefault();
+                        }}
+                      >
+                        {Icon && <Icon aria-hidden="true" />}
+                        {t(item.label)}
+                      </Link>
+                    );
+                  })}
+              </nav>
+              <div className="admin-user">
+                <strong>{session.profile.name}</strong>
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirmLeave()) void run(signOut);
                   }}
                 >
-                  {t(item.label)}
-                </Link>
-              ))}
-        </nav>
-        <div className="mt-auto pt-[24px] grid gap-[12px] [@media(max-width:600px)]:flex [@media(max-width:600px)]:flex-wrap [@media(max-width:600px)]:items-center [@media(max-width:600px)]:pt-[16px] [@media(max-width:600px)]:m-0">
-          {session.profile && (
-            <>
-              <strong>{session.profile.name}</strong>
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => {
-                  if (confirmLeave()) void run(signOut);
-                }}
-              >
-                {t("Sign out")}
-              </Button>
-            </>
-          )}
-        </div>
-      </aside>
+                  <LogOut aria-hidden="true" /> {t("Sign out")}
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
+      </header>
       <main id="admin-main" className="admin-main" tabIndex={-1}>
-        <header className="admin-heading">
-          <p>RENTAL STORE / {t("Administration")}</p>
-          <h1>
+        <div className="admin-heading">
+          <h1 ref={title} tabIndex={-1}>
             {t(
               path === "/admin/login"
                 ? "Admin sign in"
                 : (item?.label ?? "Administration"),
             )}
           </h1>
-        </header>
+        </div>
         {(error || sessionError) && (
-          <div role="alert">
-            <p>{t(error || sessionError)}</p>
-            <Button onClick={() => void refreshSession()}>
+          <div className="admin-notice mb-4" data-tone="error">
+            <p role="alert">{t(error || sessionError)}</p>
+            <Button variant="outline" onClick={() => void refreshSession()}>
               {t("Retry account")}
             </Button>
           </div>
         )}
-        {!ready && <p role="status">{t("Loading account…")}</p>}
+        {!ready && (
+          <p className="admin-loading" role="status">
+            {t("Loading account…")}
+          </p>
+        )}
         {ready && !signedIn && (signingIn || owner || !sessionError) && (
-          <section className="admin-panel">
-            <h2>{t("Admin sign in")}</h2>
+          <section
+            className="admin-panel admin-login"
+            aria-label={t("Admin sign in")}
+          >
             <p>
               {owner && !signingIn
                 ? "Phiên đăng nhập đã hết hạn. Đăng nhập lại bằng cùng tài khoản để tiếp tục phần đang làm."
                 : t("A separate staff session is required.")}
             </p>
-            <AdminSignIn
-              onSignedIn={
-                signingIn ? () => router.replace(returnPath()) : undefined
-              }
-            />
+            {/* Their work was interrupted: continue in the form, not at the top of the page. */}
+            <AdminSignIn autoFocus={Boolean(owner)} />
           </section>
         )}
         {signingIn ? (
           signedIn && (
-            <Link className="store-text-link" href="/admin">
+            <Link className="admin-link" href="/admin">
               {t("Open overview")}
             </Link>
           )
@@ -144,10 +208,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           // Rendered before the session is known, so the server's redirect to the
           // sign-in page takes effect. Nothing loads or shows until staff are signed in.
           <div
-            className="grid gap-[20px] [&[hidden]]:hidden"
+            className="admin-content"
             key={owner?.id ?? "nobody"}
-            ref={content}
-            tabIndex={-1}
             hidden={!signedIn}
             inert={!signedIn}
           >
@@ -166,8 +228,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 export function AdminDenied() {
   const { t } = useLanguage();
   return (
-    <section role="alert" className="admin-panel">
-      <h2>{t("Access denied")}</h2>
+    <section role="alert" className="admin-panel justify-items-start">
+      <h2>
+        <Lock aria-hidden="true" className="inline size-5" />{" "}
+        {t("Access denied")}
+      </h2>
       <p>{t("Your account cannot perform this action.")}</p>
     </section>
   );
@@ -179,7 +244,7 @@ export function AdminUnavailable() {
   const router = useRouter();
   const { refreshSession } = useAdmin();
   return (
-    <section role="alert" className="admin-panel">
+    <section role="alert" className="admin-panel justify-items-start">
       <p>{t("The service is temporarily unavailable. Please retry.")}</p>
       <Button
         onClick={() => {

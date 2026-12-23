@@ -17,6 +17,7 @@ import type {
   ProductRecord,
   QuoteRecord,
   OrderRecord,
+  AdminOrderRecord,
   EditorialRecord,
   ReviewRecord,
   StaffRecord,
@@ -162,6 +163,19 @@ export function mapOrder(record: OrderRecord): RentalOrder {
       at: e.createdAt.toISOString(),
       action: e.action,
       note: e.note,
+    })),
+  };
+}
+export function mapAdminOrder(record: AdminOrderRecord): RentalOrder {
+  const order = mapOrder(record);
+  return {
+    ...order,
+    history: order.history.map((entry, index) => ({
+      ...entry,
+      actor: {
+        scope: record.audits[index].scope,
+        name: record.audits[index].actor.name ?? "",
+      },
     })),
   };
 }

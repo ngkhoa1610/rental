@@ -118,14 +118,14 @@ try {
     ["/account", "Your profile"],
     ["/account/orders", "Rental orders"],
     ["/feedback", "Góc feedback — Elmee"],
-    ["/admin", "RENTAL STORE"],
-    ["/admin/login", "RENTAL STORE"],
-    ["/admin/orders", "RENTAL STORE"],
-    ["/admin/products", "RENTAL STORE"],
-    ["/admin/availability", "RENTAL STORE"],
-    ["/admin/customers", "RENTAL STORE"],
-    ["/admin/reviews", "RENTAL STORE"],
-    ["/admin/team", "RENTAL STORE"],
+    ["/admin", 'admin-brand">ELMEE'],
+    ["/admin/login", 'admin-brand">ELMEE'],
+    ["/admin/orders", 'admin-brand">ELMEE'],
+    ["/admin/products", 'admin-brand">ELMEE'],
+    ["/admin/availability", 'admin-brand">ELMEE'],
+    ["/admin/customers", 'admin-brand">ELMEE'],
+    ["/admin/reviews", 'admin-brand">ELMEE'],
+    ["/admin/team", 'admin-brand">ELMEE'],
   ];
   for (const [path, content] of pages) {
     const { response, html } = await readPage(path);

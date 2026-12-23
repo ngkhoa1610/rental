@@ -1,12 +1,14 @@
 "use client";
 import Image from "next/image";
 import { useRef } from "react";
+import { Star } from "lucide-react";
 import type { CustomerReview } from "@/lib/api/contracts";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { AdminData } from "./admin-data";
+import { AdminEmpty, AdminRefresh } from "./admin-ui";
 import { AdminPager, pageParam, useAdminUrl } from "./admin-list";
 const moderationLabels = {
   pending: "Chờ duyệt",
@@ -27,23 +29,31 @@ export function AdminReviews() {
     >
       {(reviews, reload) => (
         <>
-          <label className="admin-form">
-            Trạng thái duyệt
-            <select
-              value={moderation ?? ""}
-              onChange={(event) =>
-                setParams({ status: event.target.value, page: undefined })
-              }
-            >
-              <option value="">Tất cả</option>
-              {Object.entries(moderationLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p ref={list} tabIndex={-1} aria-live="polite">
+          <div className="admin-toolbar admin-filters">
+            <label>
+              Trạng thái duyệt
+              <select
+                value={moderation ?? ""}
+                onChange={(event) =>
+                  setParams({ status: event.target.value, page: undefined })
+                }
+              >
+                <option value="">Tất cả</option>
+                {Object.entries(moderationLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <AdminRefresh onClick={() => reload()} />
+          </div>
+          <p
+            className="admin-count"
+            ref={list}
+            tabIndex={-1}
+            aria-live="polite"
+          >
             {reviews.total} feedback
           </p>
           <div className="admin-grid">
@@ -54,7 +64,9 @@ export function AdminReviews() {
                 reload={reload}
               />
             ))}
-            {!reviews.items.length && <p>Không có feedback phù hợp.</p>}
+            {!reviews.items.length && (
+              <AdminEmpty>Không có feedback phù hợp.</AdminEmpty>
+            )}
           </div>
           <AdminPager
             label="Phân trang feedback"
@@ -83,9 +95,13 @@ function ReviewEditor({
   return (
     <section className="admin-surface">
       <h2>
-        {review.orderId} · {review.rating}/5
+        {review.orderId} · {review.rating}/5{" "}
+        <Star
+          aria-hidden="true"
+          className="inline size-4 fill-current text-primary"
+        />
       </h2>
-      <p>{review.story}</p>
+      <p className="admin-order-note">{review.story}</p>
       {review.mediaIds.map((id) => (
         <Image
           key={id}
@@ -94,7 +110,7 @@ function ReviewEditor({
           width={320}
           height={400}
           unoptimized
-          className="h-auto w-full"
+          className="admin-review-photo"
         />
       ))}
       <p>

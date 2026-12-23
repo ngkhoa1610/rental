@@ -15,6 +15,7 @@ import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { FashionImage } from "@/components/ui/fashion-image";
 import { AdminData } from "./admin-data";
+import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const emptyProduct: ManagedProduct = {
   slug: "",
@@ -36,11 +37,7 @@ const visibilityLabels = { draft: "Bản nháp", published: "Công khai" };
 
 export function AdminProducts() {
   return (
-    <AdminData
-      operation="admin.products.list"
-      input={undefined}
-      showRefresh={false}
-    >
+    <AdminData operation="admin.products.list" input={undefined}>
       {(products, reload) => (
         <ProductWorkspace products={products} reload={reload} />
       )}
@@ -106,12 +103,10 @@ function ProductWorkspace({
       ref={workspace}
       aria-labelledby="admin-products-list"
     >
-      <div className="admin-page-actions">
+      <div className="admin-toolbar">
         <h2 id="admin-products-list">Danh sách sản phẩm</h2>
         <div className="admin-action-group">
-          <Button variant="outline" onClick={() => reload()}>
-            Làm mới
-          </Button>
+          <AdminRefresh onClick={() => reload()} />
           <Button
             type="button"
             data-product-action="new"
@@ -125,7 +120,7 @@ function ProductWorkspace({
           </Button>
         </div>
       </div>
-      <div className="admin-field-row admin-form">
+      <div className="admin-filters admin-filter-row">
         <label>
           Tìm sản phẩm
           <input
@@ -162,18 +157,22 @@ function ProductWorkspace({
           </select>
         </label>
       </div>
-      <p className="text-muted-foreground" aria-live="polite">
+      <p className="admin-count" aria-live="polite">
         {filtered.length} / {products.length} sản phẩm
       </p>
       {filtered.length ? (
-        <div className="min-w-0 overflow-x-auto">
+        <div className="admin-table-wrap">
           <table className="admin-table" aria-labelledby="admin-products-list">
             <thead>
               <tr>
                 <th scope="col">Sản phẩm</th>
                 <th scope="col">Danh mục</th>
-                <th scope="col">Giá thuê</th>
-                <th scope="col">Số lượng</th>
+                <th scope="col" className="admin-number">
+                  Giá thuê
+                </th>
+                <th scope="col" className="admin-number">
+                  Số lượng
+                </th>
                 <th scope="col">Hiển thị</th>
                 <th scope="col">Thao tác</th>
               </tr>
@@ -185,7 +184,7 @@ function ProductWorkspace({
                     <div className="flex gap-[10px] items-center wrap-anywhere">
                       {product.image ? (
                         <FashionImage
-                          className="w-[48px] h-[60px] flex-none object-cover rounded-[7px] [background:var(--secondary)]"
+                          className="admin-thumb"
                           src={product.image}
                           alt=""
                           width={48}
@@ -193,22 +192,21 @@ function ProductWorkspace({
                           unoptimized
                         />
                       ) : (
-                        <span
-                          aria-hidden="true"
-                          className="w-[48px] h-[60px] flex-none rounded-[7px] [background:var(--secondary)]"
-                        />
+                        <span aria-hidden="true" className="admin-thumb" />
                       )}
-                      <div>
+                      <span className="admin-stack">
                         <strong>{t(product.name)}</strong>
-                        <div>{product.slug}</div>
-                      </div>
+                        <span>{product.slug}</span>
+                      </span>
                     </div>
                   </th>
                   <td data-label="Danh mục">{t(product.category)}</td>
-                  <td data-label="Giá thuê">
+                  <td data-label="Giá thuê" className="admin-number">
                     {formatPrice(product.price)} / {product.rentalDays} ngày
                   </td>
-                  <td data-label="Số lượng">{product.quantity}</td>
+                  <td data-label="Số lượng" className="admin-number">
+                    {product.quantity}
+                  </td>
                   <td data-label="Hiển thị">
                     <span
                       className="admin-badge"
@@ -245,11 +243,11 @@ function ProductWorkspace({
           </table>
         </div>
       ) : (
-        <p>
+        <AdminEmpty>
           {products.length
             ? "Không tìm thấy sản phẩm phù hợp."
             : "Chưa có sản phẩm. Thêm sản phẩm đầu tiên để bắt đầu."}
-        </p>
+        </AdminEmpty>
       )}
     </section>
   );
@@ -492,7 +490,7 @@ function ProductEditor({
             />
           </label>
         </div>
-        <fieldset className="flex flex-wrap [gap:10px_16px]">
+        <fieldset className="flex flex-wrap [gap:0_20px]">
           <legend>Dịp sử dụng</legend>
           {occasions.map((value) => (
             <label key={value} className="admin-check">
@@ -601,7 +599,7 @@ function ProductEditor({
         <fieldset disabled={busy}>
           <legend>Ảnh phụ</legend>
           {additionalPhotos.map((photo, index) => (
-            <div className="admin-record" key={photo.url}>
+            <div className="admin-photo-row" key={photo.url}>
               <FashionImage
                 src={photo.url}
                 alt={photo.alt}
@@ -705,7 +703,7 @@ function ProductEditor({
           )}
         </fieldset>
         {error && <p role="alert">{t(error)}</p>}
-        <div className="admin-page-actions">
+        <div className="admin-form-actions">
           <Button type="submit" disabled={busy}>
             {busy ? "Đang lưu…" : "Lưu sản phẩm"}
           </Button>

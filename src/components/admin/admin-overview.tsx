@@ -2,20 +2,28 @@
 
 import Link from "next/link";
 import {
-  ArrowUpRight,
   CalendarCheck,
   CalendarClock,
+  CheckCheck,
+  ChevronRight,
   ClipboardList,
   PackageCheck,
   PackageX,
+  TriangleAlert,
   WashingMachine,
 } from "lucide-react";
 import { adminNavigation, can } from "@/lib/access";
-import type { OrderQueueSummary } from "@/lib/api/contracts";
-import { useAdmin } from "./admin-provider";
+import type {
+  OrderQueueKey,
+  OrderQueueSummary,
+  OrderSummary,
+} from "@/lib/api/contracts";
 import { useLanguage } from "@/components/store/language-provider";
 import { AdminData } from "./admin-data";
-import { OrderBadge, formatOrderDate, orderQueues } from "./admin-orders";
+import { adminIcons } from "./admin-icons";
+import { formatOrderDate, orderQueues } from "./admin-order-parts";
+import { useAdmin } from "./admin-provider";
+import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const queueIcons = {
   pending: ClipboardList,
@@ -25,93 +33,115 @@ const queueIcons = {
   overdue: CalendarClock,
   cleaning: WashingMachine,
 };
+/** Late work first: the longer it waits, the more other rentals it blocks. */
+const queueOrder: OrderQueueKey[] = [
+  "overdue",
+  "missed",
+  "pending",
+  "pickup",
+  "return",
+  "cleaning",
+];
+const isLate = (key: OrderQueueKey) => key === "overdue" || key === "missed";
 
 export function AdminOverview() {
   const { session } = useAdmin();
   const { t } = useLanguage();
-  const sections = adminNavigation
-    .slice(1)
-    .filter((item) => can(session.profile, item.permission));
-
+  if (can(session.profile, "orders:manage"))
+    return (
+      <AdminData operation="admin.orders.summary" input={undefined}>
+        {(summary, reload) => (
+          <DailyOrders summary={summary} onRefresh={() => reload()} />
+        )}
+      </AdminData>
+    );
   return (
-    <>
-      {can(session.profile, "orders:manage") && (
-        <AdminData operation="admin.orders.summary" input={undefined}>
-          {(summary) => <DailyOrders summary={summary} />}
-        </AdminData>
-      )}
-      <section
-        className="admin-surface admin-panel"
-        aria-labelledby="admin-overview-sections"
-      >
-        <h2 id="admin-overview-sections">Khu vực quản lý</h2>
-        <nav
-          className="admin-page-actions grid grid-cols-[repeat(auto-fit,minmax(min(100%,205px),1fr))] gap-[12px]"
-          aria-label="Khu vực quản lý"
-        >
-          {sections.map((item) => (
-            <Link key={item.href} href={item.href}>
-              {t(item.label)}{" "}
-              <ArrowUpRight aria-hidden="true" width={16} height={16} />
-            </Link>
-          ))}
-        </nav>
-      </section>
-    </>
-  );
-}
-
-function DailyOrders({ summary }: { summary: OrderQueueSummary }) {
-  const { today } = summary;
-  const queues = orderQueues.map((queue) => ({
-    total: 0,
-    orders: [],
-    ...summary.queues.find(({ key }) => key === queue.key),
-    ...queue,
-  }));
-  return (
-    <>
-      <div className="admin-page-actions">
-        <h2>Việc cần xử lý</h2>
-        <time dateTime={today}>{formatOrderDate(today)} · Giờ Việt Nam</time>
-      </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,165px),1fr))] gap-[12px]">
-        {queues.map(({ key, label, total }) => {
-          const Icon = queueIcons[key];
+    <nav className="admin-shortcuts" aria-label="Khu vực quản lý">
+      {adminNavigation
+        .slice(1)
+        .filter((item) => can(session.profile, item.permission))
+        .map((item) => {
+          const Icon = adminIcons[item.href];
           return (
-            <Link
-              className="[&_strong]:block [&_strong]:font-semibold grid gap-[6px] min-w-0 p-[14px] [border:1px_solid_var(--border)] rounded-[12px] [background:color-mix(in_srgb,var(--secondary)_44%,var(--card))] [&_strong]:text-[1.65rem] [&_strong]:leading-[1.15] [&_strong]:tabular-nums [&:hover]:border-primary"
-              data-queue={key}
-              key={key}
-              href={"/admin/orders?queue=" + key}
-            >
-              <Icon aria-hidden="true" width={20} height={20} />
-              <span>{label}</span>
-              <strong>{total}</strong>
-              <ArrowUpRight aria-hidden="true" width={16} height={16} />
+            <Link key={item.href} href={item.href}>
+              {Icon && <Icon aria-hidden="true" />}
+              <span>{t(item.label)}</span>
+              <ChevronRight aria-hidden="true" />
             </Link>
           );
         })}
+    </nav>
+  );
+}
+
+function DailyOrders({
+  summary,
+  onRefresh,
+}: {
+  summary: OrderQueueSummary;
+  onRefresh: () => void;
+}) {
+  const { today } = summary;
+  const queues = queueOrder.flatMap((key) => {
+    const queue = orderQueues.find((item) => item.key === key);
+    const { total = 0, orders = [] } =
+      summary.queues.find((item) => item.key === key) ?? {};
+    return queue ? [{ ...queue, total, orders }] : [];
+  });
+  const waiting = queues.filter(({ total }) => total > 0);
+  return (
+    <>
+      <div className="admin-toolbar">
+        <h2>
+          Việc cần xử lý <time dateTime={today}>{formatOrderDate(today)}</time>
+        </h2>
+        <AdminRefresh onClick={onRefresh} />
       </div>
-      <div className="admin-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-[12px]">
-        {queues.map(({ key, label, empty, orders }) => (
-          <section
-            className="admin-surface admin-panel"
+      <div className="admin-counts">
+        {queues.map(({ key, label, total }) => (
+          <Link
             key={key}
-            aria-label={label}
+            href={"/admin/orders?queue=" + key}
+            data-late={(isLate(key) && total > 0) || undefined}
+            data-empty={total === 0 || undefined}
           >
-            <div className="admin-page-actions">
-              <h3>{label}</h3>
-              {orders.length > 0 && (
-                <Link href={"/admin/orders?queue=" + key}>Xem danh sách</Link>
-              )}
-            </div>
-            {orders.length ? (
-              <ul className="grid gap-[12px]">
+            <span>{label}</span> <strong>{total}</strong>
+          </Link>
+        ))}
+      </div>
+      {!waiting.length && (
+        <div className="admin-surface">
+          <AdminEmpty icon={CheckCheck}>
+            Hôm nay không có đơn nào cần xử lý.
+          </AdminEmpty>
+        </div>
+      )}
+      <div className="admin-queues">
+        {waiting.map(({ key, label, orders }) => {
+          const Icon = queueIcons[key];
+          return (
+            <section
+              className="admin-surface"
+              key={key}
+              aria-label={label}
+              data-late={isLate(key) || undefined}
+            >
+              <div className="admin-toolbar">
+                <h3>
+                  <Icon aria-hidden="true" /> {label}
+                </h3>
+                <Link
+                  className="admin-link"
+                  href={"/admin/orders?queue=" + key}
+                  aria-label={"Xem danh sách " + label}
+                >
+                  Xem danh sách <ChevronRight aria-hidden="true" />
+                </Link>
+              </div>
+              <ul className="admin-rows">
                 {orders.map((order) => (
-                  <li className="admin-record" key={order.id}>
+                  <li key={order.id}>
                     <Link
-                      className="admin-page-actions admin-queue-row"
                       href={
                         "/admin/orders?queue=" +
                         key +
@@ -119,38 +149,48 @@ function DailyOrders({ summary }: { summary: OrderQueueSummary }) {
                         encodeURIComponent(order.id)
                       }
                     >
-                      <span>
+                      <span className="admin-stack">
                         <strong>{order.contact.name}</strong>
-                        <br />
-                        {order.id}
+                        <span>{order.id}</span>
                       </span>
-                      {key === "pending" ? (
-                        <OrderBadge status={order.status} />
-                      ) : (
-                        <time
-                          dateTime={
-                            key === "pickup" || key === "missed"
-                              ? order.pickupDate
-                              : order.returnDate
-                          }
-                        >
-                          {formatOrderDate(
-                            key === "pickup" || key === "missed"
-                              ? order.pickupDate
-                              : order.returnDate,
-                          )}
-                        </time>
-                      )}
+                      <QueueDate queue={key} order={order} today={today} />
+                      <ChevronRight aria-hidden="true" />
                     </Link>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p>{empty}</p>
-            )}
-          </section>
-        ))}
+            </section>
+          );
+        })}
       </div>
     </>
+  );
+}
+
+function QueueDate({
+  queue,
+  order,
+  today,
+}: {
+  queue: OrderQueueKey;
+  order: OrderSummary;
+  today: string;
+}) {
+  const pickup =
+    queue === "pending" || queue === "pickup" || queue === "missed";
+  const date = pickup ? order.pickupDate : order.returnDate;
+  const late = Math.round((Date.parse(today) - Date.parse(date)) / 86400000);
+  return (
+    <span className="admin-stack admin-queue-date">
+      {isLate(queue) && late > 0 && (
+        <strong>
+          <TriangleAlert aria-hidden="true" /> Trễ {late} ngày
+        </strong>
+      )}
+      <span>
+        {pickup ? "Nhận" : "Trả"}{" "}
+        <time dateTime={date}>{formatOrderDate(date)}</time>
+      </span>
+    </span>
   );
 }

@@ -17,6 +17,7 @@ import {
   pageOf,
   staffProfile,
   summaryOf,
+  takeStep,
 } from "./admin-fixture.jsx";
 import { AdminOrders } from "../src/components/admin/admin-orders.tsx";
 import { rentalToday } from "../src/lib/rental-dates.ts";
@@ -116,19 +117,8 @@ test("dashboard queue links preselect orders and staff can transition a pending 
   await screen.findByRole("heading", { name: "Đơn sample-order-1" });
   assert.ok(screen.getByText("Sample order for administration practice."));
   assert.ok(screen.getByRole("heading", { name: "Lịch sử xử lý" }));
-  const form = screen.getByRole("form", { name: "Cập nhật trạng thái đơn" });
-  const picker = within(form).getByLabelText("Trạng thái tiếp theo");
-  assert.ok(
-    !Array.from(picker.options).some(({ value }) => value === "completed"),
-  );
-  await user.selectOptions(picker, "confirmed");
-  await user.type(
-    within(form).getByLabelText("Ghi chú nhân viên"),
-    "Đã kiểm tra tồn",
-  );
-  await user.click(
-    within(form).getByRole("button", { name: "Lưu trạng thái" }),
-  );
+  assert.equal(screen.queryByRole("button", { name: "Hoàn tất" }), null);
+  await takeStep(user, "Duyệt đơn", "Đã kiểm tra tồn");
   await screen.findByText("Đã kiểm tra tồn");
   assert.equal(submitted.status, "confirmed");
   assert.equal(submitted.version, 1);
@@ -257,16 +247,14 @@ test("return actions are named for the work done, and a shortage warning clears 
     ),
   );
   await user.click(screen.getByRole("button", { name: "Mở đơn order-1" }));
-  const picker = await screen.findByLabelText("Trạng thái tiếp theo");
+  const choices = await screen.findByRole("group", { name: "Bước tiếp theo" });
   assert.deepEqual(
-    Array.from(picker.options)
-      .slice(1)
+    within(choices)
+      .getAllByRole("button")
       .map(({ textContent }) => textContent),
     ["Đã nhận trả", "Đã nhận trả, cần giặt/kiểm đồ"],
   );
-  await user.selectOptions(picker, "returned");
-  await user.type(screen.getByLabelText("Ghi chú nhân viên"), "Đủ đồ");
-  await user.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
+  await takeStep(user, "Đã nhận trả", "Đủ đồ");
   await screen.findByText("Đã cập nhật trạng thái đơn.");
   await user.click(screen.getByRole("button", { name: "Về danh sách đơn" }));
   await screen.findByRole("button", { name: "Mở đơn order-2" });
@@ -298,12 +286,7 @@ test("a late handover shows the shortage it causes on another order", async () =
       <AdminOrders />
     </AdminApp>,
   );
-  await user.selectOptions(
-    await screen.findByLabelText("Trạng thái tiếp theo"),
-    "renting",
-  );
-  await user.type(screen.getByLabelText("Ghi chú nhân viên"), "Khách đến muộn");
-  await user.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
+  await takeStep(user, "Giao đồ", "Khách đến muộn");
   await screen.findByText("Đã cập nhật trạng thái đơn.");
   await user.click(screen.getByRole("button", { name: "Về danh sách đơn" }));
   await screen.findByText("Có thể thiếu đồ");
@@ -326,21 +309,19 @@ test("a slow answer cannot undo a later saved step", async () => {
       <AdminOrders />
     </AdminApp>,
   );
-  for (const status of ["cleaning", "completed"]) {
-    await user.selectOptions(
-      await screen.findByLabelText("Trạng thái tiếp theo"),
-      status,
-    );
-    await user.type(screen.getByLabelText("Ghi chú nhân viên"), "Xong");
-    await user.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
+  for (const name of ["Đã nhận trả, cần giặt/kiểm đồ", "Sẵn sàng cho thuê"]) {
+    await takeStep(user, name, "Xong");
     await screen.findByText("Đã cập nhật trạng thái đơn.");
   }
   assert.equal(pendingAnswers.length, 2);
   await act(async () =>
     pendingAnswers[0]([{ ...renting, status: "cleaning", version: 3 }]),
   );
-  assert.ok(screen.getByText("Hoàn tất"));
-  assert.equal(screen.queryByLabelText("Trạng thái tiếp theo"), null);
+  assert.match(
+    screen.getByRole("listitem", { current: "step" }).textContent,
+    /Hoàn tất/,
+  );
+  assert.equal(screen.queryByRole("group", { name: "Bước tiếp theo" }), null);
 });
 
 test("a block that already started can be extended without moving its start date", async () => {
