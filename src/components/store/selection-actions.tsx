@@ -78,7 +78,8 @@ export function AddToBagButton({ slug, name }: ProductActionProps) {
 
 export function BagCount() {
   const { t } = useLanguage();
-  const { selection, ready } = useSelection();
+  const { selection, ready, failed } = useSelection();
+  if (failed) return null;
   return (
     <span
       aria-label={t(

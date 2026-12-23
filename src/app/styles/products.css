@@ -1144,7 +1144,9 @@
     }
     & .store-filter-chevron {
       margin-left: auto;
-      transition: transform 180ms ease;
+      @media (prefers-reduced-motion: no-preference) {
+        transition: transform 180ms ease;
+      }
     }
     & .store-filter-toggle[aria-expanded="true"] .store-filter-chevron {
       transform: rotate(180deg);
@@ -1161,7 +1163,9 @@
       z-index: 60;
       background: rgb(28 12 10 / 0.42);
       backdrop-filter: blur(4px);
-      animation: store-fade-in 180ms ease-out;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: store-fade-in 180ms ease-out;
+      }
     }
     & .store-cat-sidebar.is-open .store-filter-tray {
       position: fixed;
@@ -1176,7 +1180,9 @@
       background: var(--surface);
       box-shadow: 0 -16px 40px -12px rgb(28 12 10 / 0.25);
       overflow: hidden;
-      animation: store-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      @media (prefers-reduced-motion: no-preference) {
+        animation: store-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
     }
     & .store-sheet-handle {
       display: block;
@@ -1304,7 +1310,9 @@
     }
     & .store-quick-bar-shell.is-open {
       display: block;
-      animation: store-cat-enter 160ms ease-out;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: store-cat-enter 160ms ease-out;
+      }
     }
     & .store-quick-bar-footnote {
       display: none;

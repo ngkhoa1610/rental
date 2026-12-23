@@ -10,7 +10,7 @@ export function SessionPanel() {
   const { t } = useLanguage();
   const { api, session, ready, sessionError, refreshSession, notify } =
     useRentalApi();
-  const { busy, error, run } = useApiAction();
+  const { busy, error, run, outcomeRef } = useApiAction();
   const profile = session.profile;
   const [notice, setNotice] = useState("");
   return (
@@ -120,7 +120,7 @@ export function SessionPanel() {
       )}
       {notice && <p role="status">{t(notice)}</p>}
       {error && (
-        <p role="alert">
+        <p ref={outcomeRef} tabIndex={-1} role="alert">
           <T>{error}</T>
         </p>
       )}

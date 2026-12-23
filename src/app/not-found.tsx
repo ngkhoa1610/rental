@@ -9,12 +9,12 @@ export const metadata: Metadata = { title: "Không tìm thấy trang — Elmee" 
 export default function NotFound() {
   return (
     <div className="landing-page">
-      <a className="home-skip" href="#recovery-main">
+      <a className="home-skip" href="#store-main">
         <T>{"Skip to content"}</T>
       </a>
       <SiteHeader />
       <main
-        id="recovery-main"
+        id="store-main"
         tabIndex={-1}
         className="home-container min-h-[65vh] grid place-content-center py-[72px] [&_h1]:text-[clamp(32px,5vw,48px)] [&_h1]:font-bold [&_h1]:leading-[1.15] [&_p]:max-w-[48ch] [&_p]:my-[20px] [&_p]:text-muted-foreground"
       >
