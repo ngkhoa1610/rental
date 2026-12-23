@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { test, before, after } from "node:test";
+import { test, before, after, type TestContext } from "node:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
 import { createServiceApi } from "../../src/server/rental/service";
@@ -16,6 +16,8 @@ import {
 } from "../../src/server/http/media";
 import { productPhotoStorage } from "../../src/server/storage/product-photos";
 import sharp from "sharp";
+import net from "node:net";
+import { sendDueNotifications } from "../../src/server/notifications/outbox";
 import { rentalToday } from "../../src/lib/rental-dates";
 import { healthResponse } from "../../src/server/http/health";
 import { adminAccess } from "../../src/server/auth/admin-access";
@@ -2513,3 +2515,304 @@ for (const quantity of [500, 4])
       assert.ok(held <= quantity, `${held} units confirmed on day ${date}`);
     }
   });
+
+/** A local SMTP server: keeps what it receives, or refuses every message. */
+async function mailbox(t: TestContext) {
+  const messages: { to: string[]; text: string }[] = [];
+  const state = { refuse: "" };
+  const server = net.createServer((socket) => {
+    let buffer = "";
+    let body: string[] | null = null;
+    let to: string[] = [];
+    socket.on("error", () => {});
+    socket.write("220 test\r\n");
+    socket.on("data", (chunk) => {
+      buffer += chunk.toString("utf8");
+      for (let end; (end = buffer.indexOf("\r\n")) >= 0; ) {
+        const line = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        if (body) {
+          if (line !== ".") body.push(line);
+          else {
+            messages.push({ to, text: decoded(body.join("\n")) });
+            body = null;
+            to = [];
+            socket.write("250 ok\r\n");
+          }
+        } else if (
+          /^RCPT TO/i.test(line) &&
+          state.refuse &&
+          line.includes(state.refuse)
+        )
+          socket.write("550 PRIVATE no such user\r\n");
+        else if (/^RCPT TO/i.test(line)) {
+          to.push(/<(.*?)>/.exec(line)?.[1] ?? "");
+          socket.write("250 ok\r\n");
+        } else if (/^DATA/i.test(line)) {
+          body = [];
+          socket.write("354 go\r\n");
+        } else if (/^QUIT/i.test(line)) socket.end("221 bye\r\n");
+        else socket.write("250 ok\r\n");
+      }
+    });
+  });
+  await new Promise<void>((resolve) =>
+    server.listen(0, "127.0.0.1", () => resolve()),
+  );
+  const settings = {
+    EMAIL_SMTP_HOST: "127.0.0.1",
+    EMAIL_SMTP_PORT: String((server.address() as net.AddressInfo).port),
+    EMAIL_FROM: "Elmee <shop@test.invalid>",
+    NOTIFICATION_STAFF_EMAILS: "a@test.invalid, b@test.invalid",
+  };
+  Object.assign(process.env, settings);
+  await db.orderNotification.deleteMany();
+  t.after(async () => {
+    for (const name of Object.keys(settings)) delete process.env[name];
+    process.env.EMAIL_SMTP_HOST = "";
+    await new Promise((resolve) => server.close(resolve));
+  });
+  return { messages, state };
+}
+const decoded = (mail: string) =>
+  mail
+    .split(/\n--.*\n/)
+    .map((part) => {
+      const [head, ...rest] = part.split("\n\n");
+      const content = rest.join("\n\n");
+      if (/base64/i.test(head))
+        return Buffer.from(content, "base64").toString("utf8");
+      return /quoted-printable/i.test(head)
+        ? Buffer.from(
+            content
+              .replace(/=\n/g, "")
+              .replace(/=([0-9A-F]{2})/g, (_, hex) =>
+                String.fromCharCode(parseInt(hex, 16)),
+              ),
+            "latin1",
+          ).toString("utf8")
+        : content;
+    })
+    .join("\n");
+const queued = () =>
+  db.orderNotification.findMany({ orderBy: [{ createdAt: "asc" }] });
+
+test("no order email is stored or sent while email is off", async () => {
+  await db.orderNotification.deleteMany();
+  await stocked("mail-off", 9);
+  await book(customer, "mail-off");
+  await sendDueNotifications(db);
+  assert.deepEqual(await queued(), []);
+});
+
+test("order emails reach the customer and the shop once, without contact details", async (t) => {
+  const { messages } = await mailbox(t);
+  await stocked("mail", 9);
+  const quoted = await createServiceApi(db, customer).call(
+    "availability.quote",
+    { ...range, items: [{ productSlug: "mail", quantity: 1 }] },
+  );
+  const input = {
+    idempotencyKey: key(),
+    quoteId: quoted.id,
+    notes: "Ghi chú riêng",
+  };
+  const api = createServiceApi(db, customer);
+  const order = await api.call("orders.create", input);
+  await api.call("orders.create", input);
+  assert.equal((await queued()).length, 2);
+  await Promise.all([sendDueNotifications(db), sendDueNotifications(db)]);
+  await sendDueNotifications(db);
+  assert.deepEqual(messages.map(({ to }) => to.join()).sort(), [
+    "a@test.invalid,b@test.invalid",
+    "c@test.invalid",
+  ]);
+  for (const { text } of messages) {
+    assert.match(text, new RegExp(order.id));
+    assert.match(text, /01\/06\/2030/);
+    assert.doesNotMatch(text, /09\d{8}|Ghi chú riêng/);
+  }
+  const customerMail = messages.find(({ to }) => to[0] === "c@test.invalid");
+  assert.doesNotMatch(customerMail?.text ?? "", /admin/);
+
+  // Cancelled before the "confirmed" email left: that one would no longer be true.
+  await transition(await transition(order, "confirmed"), "cancelled");
+  await sendDueNotifications(db);
+  const rows = await queued();
+  assert.deepEqual(
+    rows
+      .map(({ event, status, lastError }) => [event, status, lastError])
+      .sort(),
+    [
+      ["customer.order_cancelled", "sent", null],
+      ["customer.order_confirmed", "failed", "OUTDATED"],
+      ["customer.order_received", "sent", null],
+      ["staff.order_requested", "sent", null],
+    ],
+  );
+  assert.equal(messages.length, 3);
+});
+
+test("each decision queues its own email, and handover steps queue none", async (t) => {
+  await mailbox(t);
+  await stocked("mail-steps", 9);
+  /** What was queued since the last look. */
+  const fresh = async () => {
+    const events = (await queued()).map(({ event }) => event).sort();
+    await db.orderNotification.deleteMany();
+    return events;
+  };
+  let order = await book(customer, "mail-steps");
+  await fresh();
+  for (const [status, expected] of [
+    ["confirmed", ["customer.order_confirmed"]],
+    ["renting", []],
+    ["cleaning", []],
+    ["completed", []],
+  ] as const) {
+    order = await transition(order, status);
+    assert.deepEqual(await fresh(), expected);
+  }
+  for (const status of ["rejected", "cancelled"] as const) {
+    const closing = await book(customer, "mail-steps");
+    await fresh();
+    await transition(closing, status);
+    assert.deepEqual(await fresh(), [`customer.order_${status}`]);
+  }
+});
+
+test("a refused order change queues no email", async (t) => {
+  await mailbox(t);
+  await stocked("mail-refused", 1);
+  const order = await book(customer, "mail-refused");
+  await db.orderNotification.deleteMany();
+  await assert.rejects(transition(order, "returned"), rejects("CONFLICT"));
+  assert.deepEqual(await queued(), []);
+});
+
+test("a failing email service keeps the order, retries later and then gives up", async (t) => {
+  const { messages, state } = await mailbox(t);
+  const log = t.mock.method(console, "error", () => {});
+  state.refuse = "@";
+  await stocked("mail-down", 9);
+  const order = await book(customer, "mail-down");
+  assert.equal(order.status, "pending");
+  await db.orderNotification.deleteMany({
+    where: { event: "staff.order_requested" },
+  });
+  let now = Date.now();
+  const run = () => sendDueNotifications(db, () => new Date(now));
+  await run();
+  await run();
+  let [row] = await queued();
+  assert.deepEqual([row.status, row.attempts], ["pending", 1]);
+  assert.doesNotMatch(String(log.mock.calls[0].arguments[0]), /PRIVATE|@/);
+  now += 61_000;
+  state.refuse = "";
+  await run();
+  [row] = await queued();
+  assert.deepEqual([row.status, row.attempts], ["sent", 2]);
+  assert.equal(messages.length, 1);
+
+  state.refuse = "@";
+  await db.orderNotification.update({
+    where: { id: row.id },
+    data: { status: "pending", attempts: 0, nextAttemptAt: new Date(now) },
+  });
+  for (let i = 0; i < 7; i++) {
+    await run();
+    now += 121 * 60_000;
+  }
+  [row] = await queued();
+  assert.deepEqual([row.status, row.attempts], ["failed", 5]);
+  await db.orderNotification.update({
+    where: { id: row.id },
+    data: { status: "pending", attempts: 0 },
+  });
+  now += 86_400_000;
+  await run();
+  [row] = await queued();
+  assert.deepEqual([row.status, row.lastError], ["failed", "EXPIRED"]);
+});
+
+test("orders still work when email is on before its migration", async (t) => {
+  await mailbox(t);
+  const log = t.mock.method(console, "error", () => {});
+  await db.$executeRawUnsafe(
+    'ALTER TABLE "OrderNotification" RENAME TO "OrderNotificationAway"',
+  );
+  try {
+    await stocked("mail-early", 9);
+    assert.equal((await book(customer, "mail-early")).status, "pending");
+    await sendDueNotifications(db);
+    assert.ok(log.mock.callCount() >= 1);
+  } finally {
+    await db.$executeRawUnsafe(
+      'ALTER TABLE "OrderNotificationAway" RENAME TO "OrderNotification"',
+    );
+  }
+});
+
+test("a refused address never holds back the other order emails", async (t) => {
+  const { messages, state } = await mailbox(t);
+  t.mock.method(console, "error", () => {});
+  await stocked("mail-partly", 9);
+  state.refuse = "c@test.invalid";
+  await book(customer, "mail-partly");
+  await sendDueNotifications(db);
+  assert.deepEqual(
+    messages.map(({ to }) => to),
+    [["a@test.invalid", "b@test.invalid"]],
+  );
+  await db.orderNotification.deleteMany();
+  state.refuse = "a@test.invalid";
+  await book(customer, "mail-partly");
+  await sendDueNotifications(db);
+  await sendDueNotifications(db);
+  const staff = (await queued()).find(({ event }) => event.startsWith("staff"));
+  assert.deepEqual(
+    [staff?.status, staff?.lastError],
+    ["sent", "RECIPIENT_REJECTED"],
+  );
+  assert.equal(
+    messages.filter(({ to }) => to[0] === "b@test.invalid").length,
+    1,
+  );
+});
+
+test("one account gets 5 request emails a day; its orders keep working", async (t) => {
+  const { messages } = await mailbox(t);
+  await stocked("mail-many", 9);
+  for (let i = 0; i < 7; i++) await book(other, "mail-many");
+  await sendDueNotifications(db);
+  await sendDueNotifications(db);
+  const toCustomer = () =>
+    messages.filter(({ to }) => to[0] === "other@test.invalid").length;
+  assert.equal(toCustomer(), 5);
+  assert.equal(messages.length, 12);
+  const limited = (await queued()).filter(
+    ({ lastError }) => lastError === "DAILY_LIMIT",
+  );
+  assert.equal(limited.length, 2);
+
+  const { orderId } = limited[0];
+  await db.orderNotification.deleteMany();
+  await db.orderNotification.createMany({
+    data: Array.from({ length: 20 }, () => ({
+      orderId,
+      event: "staff.order_requested",
+      status: "sent" as const,
+      sentAt: new Date(),
+    })),
+  });
+  await db.orderNotification.create({
+    data: { orderId, event: "staff.order_requested" },
+  });
+  await sendDueNotifications(db, () => new Date(Date.now() + 1000));
+  assert.deepEqual(
+    (await queued())
+      .filter(({ status }) => status !== "sent")
+      .map(({ lastError }) => lastError),
+    ["DAILY_LIMIT"],
+  );
+});

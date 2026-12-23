@@ -4,6 +4,7 @@ import {
   ApiError,
   type OrderMutation,
   type OperationName,
+  type OrderStatus,
 } from "@/lib/api/contracts";
 import {
   isMissedPickup,
@@ -26,6 +27,16 @@ import {
 import { dateRange, requireStock } from "./stock";
 import { priceLines, type PricingConfiguration } from "./pricing";
 import type { OrderRecord } from "./models";
+import { queueNotifications } from "@/server/notifications/outbox";
+import type { NotificationEvent } from "@/server/notifications/order-emails";
+
+/** Later steps happen in person, so they send nothing. */
+const statusEvents: Partial<Record<OrderStatus, NotificationEvent>> = {
+  confirmed: "customer.order_confirmed",
+  rejected: "customer.order_rejected",
+  cancelled: "customer.order_cancelled",
+};
+
 export function orderServices(
   db: PrismaClient,
   pricing: PricingConfiguration,
@@ -170,6 +181,10 @@ export function orderServices(
           "Pending approval; no reservation or payment.",
           order.id,
         );
+        await queueNotifications(tx, order.id, [
+          "customer.order_received",
+          "staff.order_requested",
+        ]);
         return mapOrder(
           await tx.rentalOrder.findUniqueOrThrow({
             where: { id: order.id },
@@ -267,6 +282,8 @@ export function orderServices(
             input.note,
             order.id,
           );
+          const event = statusEvents[input.status];
+          if (event) await queueNotifications(tx, order.id, [event]);
         },
       ),
     "admin.orders.resolve": (input, ctx) =>

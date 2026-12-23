@@ -115,6 +115,8 @@ try {
     RENTAL_TEST_DATABASE_URL: url,
     APP_ORIGIN: "http://127.0.0.1:3210",
     AUTH_SECRET: randomBytes(32).toString("hex"),
+    // Never the real email service from a developer's .env.
+    EMAIL_SMTP_HOST: "",
     RENTAL_PRICING_MODE: "per-block",
     RENTAL_PRICING_VERSION: "integration-fixture-only",
   };

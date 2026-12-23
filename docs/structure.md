@@ -77,6 +77,12 @@ Trước code: xác định use case, file sở hữu và UAT mong đợi; khôn
 
 Form đăng ký và đăng nhập gửi JSON đến route xác thực theo khu. Handler kiểm tra dữ liệu, Origin và giới hạn tần suất trước khi tạo `User` hoặc kiểm mật khẩu. Server phát cookie phiên và lưu hash token trong `Session`, theo scope. `sessionContext` trong `src/server/http/security.ts` đọc phiên và tạo token CSRF cho API. Nghiệp vụ Admin tiếp tục kiểm `StaffProfile` trên server; CLI cấp tài khoản qua `scripts/provision-staff.ts`.
 
+## Thông báo đơn thuê
+
+`order-service.ts` gọi `queueNotifications` (`src/server/notifications/outbox.ts`) trong cùng giao dịch với thay đổi của đơn để thêm dòng vào bảng `OrderNotification`. Sau khi trả lời, `src/app/api/v1/[...path]/route.ts` gọi `sendDueNotifications` bằng `after()` của Next.js. Hàm này nhận từng dòng tới hạn (dòng đang có máy khác gửi thì bỏ qua), đọc đơn, dựng thư bằng `order-emails.ts` và gửi qua `src/server/email/mailer.ts`. Dịch vụ từ chối một địa chỉ thì gửi tiếp thư khác, dịch vụ hỏng thì dừng lượt đó. Bảng chỉ giữ mã đơn, tên sự kiện và mã lỗi, không giữ email hay nội dung thư. Nếu máy chủ dừng đúng lúc vừa gửi xong, thư đó có thể được gửi lại; các lần gửi dùng cùng `Message-ID`.
+
+`mailer.ts` không biết gì về đơn thuê và nói SMTP qua `nodemailer`, nên tính năng email khác có thể dùng lại. Thêm sự kiện mới: thêm tên và câu chữ trong `order-emails.ts` rồi gọi `queueNotifications` ở nơi thay đổi dữ liệu. Test: `tests/server/order-emails.test.ts` và các test email cuối `tests/integration/rental-service.test.ts`.
+
 ## Đọc tồn dùng chung
 
 `src/server/rental/stock.ts` sở hữu truy vấn các đơn đang giữ tồn, khóa kho và phép tính tồn theo ngày, gồm lượng giữ không có ngày kết thúc của đơn thuê quá hạn và đơn `cleaning`. `src/lib/order-workflow.ts` sở hữu các bước chuyển, nhãn cho staff và điều kiện quá ngày lấy. `mapCustomerOrder` trong `mappers.ts` đổi `cleaning` thành `returned` và bỏ ghi chú tình trạng đồ trước khi trả đơn cho khách. Adapter `prisma-repository.ts` dùng cùng truy vấn và chỉ trả các trường tồn theo hợp đồng của adapter. `services.ts` giữ các kiểu dùng để ghép handler, còn `repositories.ts` mô tả contract đọc đang được dùng.
@@ -134,6 +140,10 @@ Trong môi trường phát triển, `src/app/(store)/page.tsx` chuyển `/` sang
 `/products` ghép mục tra lịch `quick-booking.tsx` và danh mục `catalog.tsx` thành hai vùng độc lập. `products.css` đặt khung tra lịch ngang toàn vùng nội dung và áp dụng bố cục thanh lọc riêng cho danh mục. Tra lịch gửi một yêu cầu `availability.check` cho mọi sản phẩm công khai, lọc theo danh mục trên danh sách đã tải và hiển thị kết quả trong mục tra ngày. Danh mục dùng từ khóa, bộ lọc và sắp xếp cục bộ.
 
 `catalog-data.tsx` giữ danh sách sản phẩm dùng chung. `ready` nghĩa là đã có một danh sách và vẫn đúng khi lần tải lại sau đó bị lỗi, `error` là lỗi của lần tải mới nhất. Chưa có cả hai nghĩa là đang tải. Lần tải mới hủy lần tải cũ. Kiểu của kết quả tra lịch, gồm nút "Đóng" và nhãn còn trống, nằm ở `store-quick-results` trong `booking.css` để `/products` và `/availability` dùng chung. Test: `tests/catalog-loading.test.jsx`.
+
+`saved-region.tsx` là vùng nội dung chung của `/cart` và `/wishlist`: chờ, tải lỗi kèm "Thử lại", hoặc món đã lưu. Vùng này không bị gỡ khi đổi trạng thái nên giữ được tiêu điểm. `failed` của `useSelection` nghĩa là chưa có danh sách nào và lần tải mới nhất lỗi.
+
+Form khách dùng `useApiAction` từ `api-provider.tsx`. Hook này bọc bản dùng chung ở `src/components/api-actions.ts` và trả tiêu điểm về nút hoặc ô vừa dùng khi gửi xong, trừ khi khách đã chuyển chỗ. Gắn `outcomeRef` vào kết quả (nhận tiêu điểm khi thành công) và câu lỗi (nhận khi nút còn khóa). Admin import thẳng bản dùng chung nên không đổi. Test: `tests/focus-recovery.test.jsx`.
 
 `src/app/(store)/products/[slug]/page.tsx` nhận slug và đọc sản phẩm công khai qua `storefront.ts`. Hai tuyến dùng utility trực tiếp trong JSX và các utility cho biểu mẫu, mục thu gọn trong `src/app/styles/products.css`.
 

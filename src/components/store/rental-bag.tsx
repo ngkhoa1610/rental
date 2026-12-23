@@ -13,6 +13,7 @@ import { useSelection } from "@/components/store/selection-provider";
 import { formatPrice } from "@/lib/catalog";
 import { listedSubtotal, selectedProducts } from "@/lib/rental-selection";
 import { RentalRequest } from "./rental-request";
+import { SavedRegion } from "./saved-region";
 
 import {
   Sheet,
@@ -27,21 +28,11 @@ import {
 export function RentalBag() {
   const { t } = useLanguage();
   const { products } = useCatalogData();
-  const { selection, dispatch, ready } = useSelection();
+  const { selection, dispatch } = useSelection();
   const region = useRef<HTMLDivElement>(null);
   const restoreFocus = () =>
     requestAnimationFrame(() => region.current?.focus());
   const items = selectedProducts(products, selection.bag);
-
-  if (!ready)
-    return (
-      <p
-        className="min-h-56 py-12 text-[color:var(--home-muted)]"
-        role="status"
-      >
-        <T>{"Loading your saved looks…"}</T>
-      </p>
-    );
 
   const empty = (
     <EmptyState title={t("A little room for your next look.")}>
@@ -54,12 +45,7 @@ export function RentalBag() {
   );
 
   return (
-    <div
-      ref={region}
-      tabIndex={-1}
-      className="[&:focus]:outline-offset-[6px]"
-      aria-label={t("Rental bag contents")}
-    >
+    <SavedRegion id="rental-bag" ref={region} label="Rental bag contents">
       {!items.length ? (
         empty
       ) : (
@@ -183,7 +169,7 @@ export function RentalBag() {
           </aside>
         </div>
       )}
-    </div>
+    </SavedRegion>
   );
 }
 

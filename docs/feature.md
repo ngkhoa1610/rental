@@ -145,6 +145,12 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 
 **UAT:** dùng DB thử nghiệm. (1) Tám khách đã có báo giá gửi yêu cầu cùng lúc cho một sản phẩm còn đủ đồ, rồi cho tám sản phẩm khác nhau: mỗi khách nhận một mã đơn chờ duyệt. (2) Một khách gửi cùng yêu cầu nhiều lần cùng lúc: chỉ có một đơn. (3) Bốn khách gửi yêu cầu cho sản phẩm chỉ còn một món, trùng ngày: cả bốn đơn chờ duyệt. Duyệt cùng lúc thì chỉ một đơn được xác nhận. (4) Giả lập server vẫn bận sau các lần thử, ở 390 và 1440 px: câu báo tiếng Việt hiện dưới form; ngày, ghi chú, cách nhận và địa chỉ còn nguyên. Bấm gửi lại bằng bàn phím: có đúng một đơn. (5) Trong lúc nhiều khách gửi yêu cầu, staff duyệt một đơn khác: đơn được duyệt bình thường.
 
+## Lỗi tải và lỗi gửi không làm mất chỗ đang dùng
+
+**Quy tắc giới hạn:** ở khu khách, một lần tải hoặc gửi bị lỗi không được làm mất món đã lưu, dữ liệu đang nhập hay vị trí bàn phím, và không được báo điều app chưa biết. Khi chưa tải được danh sách sản phẩm lần nào, `/cart` và `/wishlist` báo chưa tải được và có nút "Thử lại" tại chỗ; không ghi "Đang tải…" mãi, không hiện số món và không nói giỏ hay yêu thích đang trống. Lựa chọn lưu trên thiết bị không bị ghi hay xóa trong lúc đó. Sau "Thử lại", tiêu điểm ở vùng nội dung vừa tải hoặc nội dung chính của trang, kể cả trang lỗi và trang 404. Gửi form bị lỗi thì tiêu điểm về nút hoặc ô vừa dùng; nếu nút đó còn bị khóa thì tới câu lỗi. App không kéo tiêu điểm về khi khách đã chuyển sang chỗ khác. Chuyển động do app tạo khi đổi bộ lọc, đổi trang và mở form trên điện thoại ngừng khi khách bật giảm chuyển động. Báo giá, tồn kho, chống gửi trùng và khu Admin không đổi.
+
+**UAT:** ở 390 và 1440 px, dùng DB thử nghiệm. (1) Lưu hai món vào giỏ và một món vào yêu thích, chặn yêu cầu danh sách rồi mở lại `/cart` và `/wishlist`: thấy báo lỗi và "Thử lại", không có câu trống. Bấm "Thử lại" bằng bàn phím khi còn chặn, rồi bỏ chặn và bấm lại: đủ món cũ, tiêu điểm ở vùng nội dung. (2) Xóa dữ liệu trên thiết bị rồi làm lại bước 1: chỉ sau khi tải được mới báo trống. (3) Vẫn chặn, mở một đường dẫn sai và bấm "Thử lại" ở đầu trang: tiêu điểm ở nội dung chính. (4) Chặn danh sách rồi mở form thuê ở trang chi tiết: không có mục món đã chọn bị trống. (5) Ở `/cart` và ở ngăn đặt thuê, ngắt mạng rồi kiểm tra lịch và gửi yêu cầu bằng Enter: câu lỗi hiện, tiêu điểm ở nút vừa bấm, dữ liệu còn nguyên. Nối mạng, nhấn Enter: có đúng một đơn chờ duyệt. (6) Làm chậm yêu cầu gửi, chuyển tiêu điểm sang liên kết khác khi đang chờ: tiêu điểm ở nguyên đó. (7) Đăng nhập sai mật khẩu bằng Enter: tiêu điểm ở ô hoặc nút vừa dùng. (8) Bật giảm chuyển động, đổi bộ lọc, đổi trang, mở form chọn ngày và bộ lọc trên điện thoại: không có chuyển động.
+
 ## Cần chốt trước khi dùng thật
 
 Database vận hành, chính sách giá và thông tin liên hệ thật chưa được cung cấp. Ảnh và giá ở trang xem bố cục không phải hàng/giá shop; không tự hứa giặt hấp, freeship, giữ giấy tờ hay chính sách đổi size chưa duyệt. Không có thông báo realtime. Test fixture PGlite và UI trước đây không thay thế UAT với PostgreSQL và cấu hình đăng nhập thật.
@@ -320,6 +326,29 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 - **Ô chọn và box.** Mọi ô chọn Admin cùng kiểu, mũi tên cách viền; trình duyệt hỗ trợ thì danh sách mở ra cùng kiểu với trang, trình duyệt khác dùng danh sách của máy. Trên điện thoại, bộ lọc xếp theo cặp, không ô nào đứng lẻ nửa hàng; nhãn trong thẻ sản phẩm thẳng cột. Tháng ở Lịch kho chọn bằng hai ô Tháng và Năm, trong khoảng 5 năm trước và sau. Quyền nhân viên không còn khung lồng khung.
 
 **UAT.** Ở 390 và 1440 px: soạn mô tả có tiêu đề, chữ đậm, nghiêng, hai loại danh sách, xuống dòng; lưu, mở lại thấy như cũ; trang khách hiện giống khung soạn. Dán từ Word hoặc trang web, dán `<script>`. Sửa sản phẩm có mô tả cũ một đoạn. Vượt 5.000 ký tự thì có báo. Chỉ dùng bàn phím vẫn soạn, chọn định dạng và rời khung được. Mở mọi ô chọn, đổi tháng và năm ở Lịch kho. Không tràn ngang ở 320 px.
+
+## Thông báo đơn thuê qua email, bước 1
+
+**Chủ shop yêu cầu 23/12/2026:** làm tính năng thông báo dần dần, biến môi trường dùng chung cho nhiều dịch vụ để đổi dịch vụ dễ. Người nhận, kênh và lúc gửi bên dưới do nhóm phát triển chọn cho bước đầu.
+
+**Quy tắc giới hạn.**
+
+- **Kênh.** Email qua SMTP. Thiếu `EMAIL_SMTP_HOST` thì tính năng tắt và web chạy như trước. Điền sai thì tắt gửi email và ghi một dòng log, không ảnh hưởng đơn.
+- **Khách nhận khi:** shop nhận được yêu cầu, đơn được xác nhận, bị từ chối, bị hủy (gồm khách không đến lấy). Gửi tới email đăng nhập của khách.
+- **Shop nhận khi:** có yêu cầu thuê mới. Gửi tới `NOTIFICATION_STAFF_EMAILS`; để trống thì shop không nhận.
+- **Không gửi** ở bước giao đồ, nhận trả, giặt/kiểm và hoàn tất.
+- **Nội dung.** Tiếng Việt, gồm mã đơn, ngày nhận, ngày trả, tên và số lượng sản phẩm, liên kết mở đơn. Không có tên khách, số điện thoại, ghi chú, giá hay câu nào về thanh toán. Email yêu cầu mới nói rõ sản phẩm chưa được giữ. Email khách không có liên kết quản trị.
+- **Giới hạn.** Email đăng ký chưa được xác minh, nên mỗi tài khoản chỉ tạo tối đa 5 thư "đã nhận yêu cầu" cho khách và 20 thư báo shop trong 24 giờ. Quá mức thì đơn vẫn vào Admin, chỉ không có thư. Nhiều tài khoản vẫn có thể cộng dồn.
+- **Đơn luôn đi trước.** Thư cần gửi được lưu cùng giao dịch với thay đổi của đơn, gửi sau khi đã trả lời người dùng. Gửi lỗi không làm hỏng đơn. Gửi lại cùng một yêu cầu không tạo thư thứ hai.
+- **Thử lại.** Tối đa 5 lần, cách nhau ít nhất 1, 5, 30 và 120 phút, bỏ sau 24 giờ. Thư "đã nhận" và "đã xác nhận" không gửi nữa nếu đơn đã sang trạng thái khác. Bước này chưa có lịch chạy riêng: lượt thử lại chạy khi web nhận thao tác ghi kế tiếp.
+
+**UAT.** Dùng DB thử nghiệm và hộp thư thử.
+
+1. Để trống `EMAIL_SMTP_HOST`, gửi một yêu cầu thuê: đơn vào chờ duyệt, không có thư.
+2. Điền cấu hình, chạy `npm run email:test -- <email của bạn>`: nhận được thư thử. Điền sai mật khẩu rồi chạy lại: báo lỗi, không in mật khẩu.
+3. Gửi một yêu cầu thuê: khách và shop mỗi bên một thư, đúng mã đơn, ngày và sản phẩm. Liên kết của shop mở đúng đơn trong Admin, liên kết của khách mở danh sách đơn của họ.
+4. Duyệt một đơn, từ chối một đơn, hủy một đơn: khách nhận đúng thư. Giao đồ và nhận trả: không có thư.
+5. Tắt máy chủ email rồi gửi yêu cầu thuê: đơn vẫn thành công. Bật lại, sau hơn 1 phút thực hiện một thao tác khác: thư được gửi.
 
 ## Đăng nhập bằng email và mật khẩu
 

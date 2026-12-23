@@ -18,6 +18,7 @@ import { RetryButton, useCatalogData } from "./catalog-data";
 import { T, useLanguage } from "@/components/store/language-provider";
 import { translate } from "@/lib/language";
 import { Button } from "@/components/ui/button";
+import { scrollToStart } from "@/components/ui/section-button";
 import { EmptyState } from "@/components/store/page-heading";
 import { ProductCard } from "@/components/store/product-card";
 import {
@@ -216,7 +217,7 @@ export function Catalog() {
       !toggle.current?.getClientRects().length &&
       gallery.getBoundingClientRect().top < 88
     ) {
-      gallery.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      scrollToStart(gallery);
     }
     setInputs((current) => ({ ...current, [key]: value }));
     setPage(1);
@@ -239,10 +240,7 @@ export function Catalog() {
 
   function goToPage(nextPage: number) {
     setPage(nextPage);
-    galleryTopRef.current?.scrollIntoView?.({
-      behavior: "smooth",
-      block: "start",
-    });
+    scrollToStart(galleryTopRef.current);
   }
 
   return (
