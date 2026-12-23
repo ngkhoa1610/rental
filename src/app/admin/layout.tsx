@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ApiProvider } from "@/components/store/api-provider";
+import { AdminProvider } from "@/components/admin/admin-provider";
 import { AdminShell } from "@/components/admin/admin-shell";
 export const metadata: Metadata = {
   title: "Quản trị — Rental Store",
@@ -11,8 +11,8 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ApiProvider scope="admin">
+    <AdminProvider>
       <AdminShell>{children}</AdminShell>
-    </ApiProvider>
+    </AdminProvider>
   );
 }

@@ -12,38 +12,12 @@ import { useRentalApi } from "./api-provider";
 import { Flower2 } from "lucide-react";
 import { T, useLanguage } from "./language-provider";
 
-type OperationsRenderer = (
-  order: RentalOrder,
-  onUpdated: (order: RentalOrder) => void,
-) => React.ReactNode;
-export function RentalOrders({
-  admin = false,
-  renderOperations,
-}: {
-  admin?: boolean;
-  renderOperations?: OperationsRenderer;
-}) {
+export function RentalOrders() {
   const { session } = useRentalApi();
-  if (
-    !session.profile ||
-    (admin && !session.profile.permissions.includes("orders:manage"))
-  )
-    return null;
-  return (
-    <OrderList
-      key={session.profile.id}
-      admin={admin}
-      renderOperations={renderOperations}
-    />
-  );
+  if (!session.profile) return null;
+  return <OrderList key={session.profile.id} />;
 }
-function OrderList({
-  admin,
-  renderOperations,
-}: {
-  admin: boolean;
-  renderOperations?: OperationsRenderer;
-}) {
+function OrderList() {
   const { api } = useRentalApi();
   const { t } = useLanguage();
   const [orders, setOrders] = useState<RentalOrder[]>([]);
@@ -54,7 +28,7 @@ function OrderList({
     const controller = new AbortController();
     let active = true;
     void api
-      .call(admin ? "admin.orders.list" : "orders.list", undefined, {
+      .call("orders.list", undefined, {
         signal: controller.signal,
       })
       .then((items) => {
@@ -77,7 +51,7 @@ function OrderList({
       active = false;
       controller.abort();
     };
-  }, [api, admin, revision]);
+  }, [api, revision]);
   const [search, setSearch] = useState("");
   const visible = orders.filter((order) =>
     `${order.id} ${order.contact.name} ${order.status} ${t(orderStatusLabels[order.status])}`
@@ -95,7 +69,7 @@ function OrderList({
       </label>
       <div className="store-api-actions">
         <h2>
-          <T>{admin ? "Rental operations" : "Your requests"}</T>
+          <T>{"Your requests"}</T>
         </h2>
         <Button
           variant="outline"
@@ -125,16 +99,12 @@ function OrderList({
           </h3>
           <p>
             <T>
-              {admin
-                ? "Customer requests will appear here for review."
-                : "Choose your looks and send a request from your rental bag."}
+              {"Choose your looks and send a request from your rental bag."}
             </T>
           </p>
-          {!admin && (
-            <Link href="/cart" className="store-text-link">
-              <T>{"Open rental bag"}</T>
-            </Link>
-          )}
+          <Link href="/cart" className="store-text-link">
+            <T>{"Open rental bag"}</T>
+          </Link>
         </div>
       )}
       {!loading &&
@@ -143,8 +113,6 @@ function OrderList({
           <OrderCard
             key={order.id}
             order={order}
-            admin={admin}
-            renderOperations={renderOperations}
             onUpdated={(updated) =>
               setOrders((current) =>
                 current.map((item) =>
@@ -160,13 +128,9 @@ function OrderList({
 
 function OrderCard({
   order,
-  admin,
   onUpdated,
-  renderOperations,
 }: {
   order: RentalOrder;
-  admin: boolean;
-  renderOperations?: OperationsRenderer;
   onUpdated: (order: RentalOrder) => void;
 }) {
   const { t } = useLanguage();
@@ -253,10 +217,9 @@ function OrderCard({
           <p className="whitespace-pre-wrap wrap-anywhere">{order.notes}</p>
         </div>
       )}
-      {!admin && order.status === "completed" && (
+      {order.status === "completed" && (
         <ReviewForm order={order} onUpdated={onUpdated} />
       )}
-      {renderOperations?.(order, onUpdated)}
       <details>
         <summary>
           <T>{"Order updates"}</T>
@@ -275,8 +238,7 @@ function OrderCard({
                   dateStyle: "short",
                   timeStyle: "short",
                   timeZone: "Asia/Ho_Chi_Minh",
-                }).format(new Date(entry.at))}{" "}
-                {admin ? `· ${entry.actorId}` : ""}
+                }).format(new Date(entry.at))}
               </small>
             </li>
           ))}

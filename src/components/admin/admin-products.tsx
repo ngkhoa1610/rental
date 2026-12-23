@@ -9,11 +9,8 @@ import {
 } from "@/lib/api/contracts";
 import { categories, formatPrice, occasions } from "@/lib/catalog";
 import { isProductPhotoUrl, uploadProductImage } from "@/lib/api/upload-image";
-import {
-  useApiAction,
-  useRentalApi,
-  useRequestKey,
-} from "@/components/store/api-provider";
+import { useApiAction, useRequestKey } from "@/components/api-actions";
+import { useAdmin, useUnsavedChanges } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { FashionImage } from "@/components/ui/fashion-image";
@@ -39,7 +36,11 @@ const visibilityLabels = { draft: "Bản nháp", published: "Công khai" };
 
 export function AdminProducts() {
   return (
-    <AdminData operation="admin.products.list" showRefresh={false}>
+    <AdminData
+      operation="admin.products.list"
+      input={undefined}
+      showRefresh={false}
+    >
       {(products, reload) => (
         <ProductWorkspace products={products} reload={reload} />
       )}
@@ -81,7 +82,10 @@ function ProductWorkspace({
       <ProductEditor
         product={editing}
         onCancel={() => setEditing(null)}
-        onSaved={reload}
+        onSaved={() => {
+          setEditing(null);
+          reload("Đã lưu sản phẩm.");
+        }}
       />
     );
   }
@@ -258,19 +262,22 @@ function ProductEditor({
 }: {
   product: ManagedProduct;
   onCancel: () => void;
-  onSaved: (notice: string) => void;
+  onSaved: () => void;
 }) {
   const { t } = useLanguage();
-  const { api, session } = useRentalApi();
+  const { api, session } = useAdmin();
   const { busy, error, run } = useApiAction();
   const requestKey = useRequestKey();
   const heading = useRef<HTMLHeadingElement>(null);
   const slugInput = useRef<HTMLInputElement>(null);
   const existing = product.version > 0;
+  const [typed, setTyped] = useState(false);
   const [coverImage, setCoverImage] = useState(product.image);
   const [imageAlt, setImageAlt] = useState(product.imageAlt);
-  const [additionalPhotos, setAdditionalPhotos] = useState(
-    product.additionalPhotos ?? [],
+  const [savedPhotos] = useState(() => product.additionalPhotos ?? []);
+  const [additionalPhotos, setAdditionalPhotos] = useState(savedPhotos);
+  const confirmLeave = useUnsavedChanges(
+    typed || coverImage !== product.image || additionalPhotos !== savedPhotos,
   );
   const [localPreview, setLocalPreview] = useState("");
   const uploaded = useRef<{ file: File; slug: string; url: string } | null>(
@@ -319,7 +326,9 @@ function ProductEditor({
           type="button"
           variant="outline"
           disabled={busy}
-          onClick={onCancel}
+          onClick={() => {
+            if (confirmLeave()) onCancel();
+          }}
         >
           <ArrowLeft aria-hidden="true" /> Về danh sách
         </Button>
@@ -327,6 +336,7 @@ function ProductEditor({
       <form
         className="admin-form"
         aria-busy={busy}
+        onChange={() => setTyped(true)}
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -404,7 +414,7 @@ function ProductEditor({
               product: value,
               idempotencyKey: requestKey(value),
             });
-            onSaved("Đã lưu sản phẩm.");
+            onSaved();
           });
         }}
       >

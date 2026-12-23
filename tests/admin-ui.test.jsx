@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ApiProvider } from "../src/components/store/api-provider.tsx";
+import { AdminApp, pageOf, summaryOf } from "./admin-fixture.jsx";
 import { RentalOrders } from "../src/components/store/rental-orders.tsx";
 import { AdminProducts } from "../src/components/admin/admin-products.tsx";
 import { AdminCustomers } from "../src/components/admin/admin-customers.tsx";
@@ -82,12 +83,13 @@ const product = {
   version: 1,
 };
 
+const csrfToken = crypto.randomUUID();
 function runtime(profile, handlers) {
   return {
     setCsrf() {},
     api: {
       async call(operation, input) {
-        if (operation === "session.get") return { profile, csrfToken: "csrf" };
+        if (operation === "session.get") return { profile, csrfToken };
         assert.ok(handlers[operation], `Unexpected operation ${operation}`);
         return handlers[operation](input);
       },
@@ -97,14 +99,18 @@ function runtime(profile, handlers) {
 
 test("admin searches customer records and opens order history on demand", async () => {
   const service = runtime(owner, {
-    "admin.customers.list": () => [customer],
-    "admin.orders.list": () => [pending],
+    "admin.customers.list": ({ query }) =>
+      pageOf(!query || query === "0900-000-000" ? [customer] : []),
+    "admin.orders.list": ({ customerId }) => {
+      assert.equal(customerId, customer.id);
+      return pageOf([summaryOf(pending)]);
+    },
   });
   const user = userEvent.setup();
   render(
-    <ApiProvider runtime={service} scope="admin">
+    <AdminApp runtime={service}>
       <AdminCustomers />
-    </ApiProvider>,
+    </AdminApp>,
   );
   const lookup = await screen.findByLabelText(
     "Tìm theo tên hoặc số điện thoại",
@@ -114,7 +120,7 @@ test("admin searches customer records and opens order history on demand", async 
   await screen.findByText("Không tìm thấy khách hàng.");
   await user.clear(lookup);
   await user.type(lookup, "0900-000-000");
-  await user.click(screen.getByRole("button", { name: "Lịch sử thuê" }));
+  await user.click(await screen.findByRole("button", { name: "Lịch sử thuê" }));
   assert.equal(
     (await screen.findByRole("link", { name: "sample-order-1" })).getAttribute(
       "href",
@@ -145,18 +151,25 @@ test("admin filters reviews and updates staff through existing protected actions
   };
   let moderation, staffUpdate;
   const service = runtime(owner, {
-    "admin.reviews.list": () => [
-      moderation ? { ...review, moderation: "approved" } : review,
-      {
-        ...review,
-        id: "review-2",
-        orderId: "order-2",
-        consentToPublish: false,
-      },
-    ],
+    "admin.reviews.list": (input) =>
+      pageOf(
+        [
+          moderation
+            ? { ...review, moderation: "approved", version: 2 }
+            : review,
+          {
+            ...review,
+            id: "review-2",
+            orderId: "order-2",
+            consentToPublish: false,
+          },
+        ].filter(
+          (item) => !input.moderation || item.moderation === input.moderation,
+        ),
+      ),
     "admin.staff.list": () => [
       { ...owner, active: true, version: 1 },
-      staffUpdate ? { ...member, active: false } : member,
+      staffUpdate ? { ...member, active: false, version: 2 } : member,
     ],
     "admin.reviews.moderate": (input) => {
       moderation = input;
@@ -167,18 +180,18 @@ test("admin filters reviews and updates staff through existing protected actions
   });
   const user = userEvent.setup();
   render(
-    <ApiProvider runtime={service} scope="admin">
+    <AdminApp runtime={service}>
       <AdminReviews />
       <AdminTeam />
-    </ApiProvider>,
+    </AdminApp>,
   );
   const reviewStatus = await screen.findByLabelText("Trạng thái duyệt");
   await user.selectOptions(reviewStatus, "approved");
   await screen.findByText("Không có feedback phù hợp.");
   await user.selectOptions(reviewStatus, "pending");
-  const consent = screen
-    .getByText(/^Khách đồng ý công khai/)
-    .closest("section");
+  const consent = (await screen.findByText(/^Khách đồng ý công khai/)).closest(
+    "section",
+  );
   const noConsent = screen
     .getByText(/^Khách chưa đồng ý công khai/)
     .closest("section");
@@ -273,9 +286,9 @@ test("failed admin save retains input, retries once and shows success; markup re
   });
   const user = userEvent.setup();
   render(
-    <ApiProvider runtime={service} scope="admin">
+    <AdminApp runtime={service}>
       <AdminProducts />
-    </ApiProvider>,
+    </AdminApp>,
   );
   const museRow = await screen.findByRole("row", { name: /muse-dress/ });
   await user.click(
@@ -316,9 +329,9 @@ test("album saves a promoted cover and custom alt without retaining a removed ph
   });
   const user = userEvent.setup();
   render(
-    <ApiProvider runtime={service} scope="admin">
+    <AdminApp runtime={service}>
       <AdminProducts />
-    </ApiProvider>,
+    </AdminApp>,
   );
   const row = await screen.findByRole("row", { name: /muse-dress/ });
   await user.click(within(row).getByRole("button", { name: /^Chỉnh sửa / }));
@@ -351,7 +364,7 @@ test("album upload accepts a photo link only for the edited product", async (con
       assert.equal(init.method, "POST");
       const headers = new Headers(init.headers);
       assert.equal(headers.get("X-Product-Slug"), product.slug);
-      assert.equal(headers.get("X-CSRF-Token"), "csrf");
+      assert.equal(headers.get("X-CSRF-Token"), csrfToken);
       return Response.json({ data: { url } }, { status: 201 });
     },
   );
@@ -364,9 +377,9 @@ test("album upload accepts a photo link only for the edited product", async (con
   });
   const user = userEvent.setup();
   render(
-    <ApiProvider runtime={service} scope="admin">
+    <AdminApp runtime={service}>
       <AdminProducts />
-    </ApiProvider>,
+    </AdminApp>,
   );
   const row = await screen.findByRole("row", { name: /muse-dress/ });
   await user.click(within(row).getByRole("button", { name: /^Chỉnh sửa / }));
@@ -412,9 +425,9 @@ test("a retry reuses the uploaded cover for the same product", async (context) =
   });
   const user = userEvent.setup();
   render(
-    <ApiProvider runtime={service} scope="admin">
+    <AdminApp runtime={service}>
       <AdminProducts />
-    </ApiProvider>,
+    </AdminApp>,
   );
   const row = await screen.findByRole("row", { name: /muse-dress/ });
   await user.click(within(row).getByRole("button", { name: /^Chỉnh sửa / }));

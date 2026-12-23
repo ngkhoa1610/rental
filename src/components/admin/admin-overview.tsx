@@ -11,17 +11,11 @@ import {
   WashingMachine,
 } from "lucide-react";
 import { adminNavigation, can } from "@/lib/access";
-import type { RentalOrder } from "@/lib/api/contracts";
-import { rentalToday } from "@/lib/rental-dates";
-import { useRentalApi } from "@/components/store/api-provider";
+import type { OrderQueueSummary } from "@/lib/api/contracts";
+import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { AdminData } from "./admin-data";
-import {
-  OrderBadge,
-  formatOrderDate,
-  orderQueues,
-  ordersInQueue,
-} from "./admin-orders";
+import { OrderBadge, formatOrderDate, orderQueues } from "./admin-orders";
 
 const queueIcons = {
   pending: ClipboardList,
@@ -33,7 +27,7 @@ const queueIcons = {
 };
 
 export function AdminOverview() {
-  const { session } = useRentalApi();
+  const { session } = useAdmin();
   const { t } = useLanguage();
   const sections = adminNavigation
     .slice(1)
@@ -42,8 +36,8 @@ export function AdminOverview() {
   return (
     <>
       {can(session.profile, "orders:manage") && (
-        <AdminData operation="admin.orders.list">
-          {(orders) => <DailyOrders orders={orders} />}
+        <AdminData operation="admin.orders.summary" input={undefined}>
+          {(summary) => <DailyOrders summary={summary} />}
         </AdminData>
       )}
       <section
@@ -67,11 +61,13 @@ export function AdminOverview() {
   );
 }
 
-function DailyOrders({ orders }: { orders: RentalOrder[] }) {
-  const today = rentalToday();
+function DailyOrders({ summary }: { summary: OrderQueueSummary }) {
+  const { today } = summary;
   const queues = orderQueues.map((queue) => ({
+    total: 0,
+    orders: [],
+    ...summary.queues.find(({ key }) => key === queue.key),
     ...queue,
-    orders: ordersInQueue(orders, queue.key, today),
   }));
   return (
     <>
@@ -80,7 +76,7 @@ function DailyOrders({ orders }: { orders: RentalOrder[] }) {
         <time dateTime={today}>{formatOrderDate(today)} · Giờ Việt Nam</time>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,165px),1fr))] gap-[12px]">
-        {queues.map(({ key, label, orders }) => {
+        {queues.map(({ key, label, total }) => {
           const Icon = queueIcons[key];
           return (
             <Link
@@ -91,7 +87,7 @@ function DailyOrders({ orders }: { orders: RentalOrder[] }) {
             >
               <Icon aria-hidden="true" width={20} height={20} />
               <span>{label}</span>
-              <strong>{orders.length}</strong>
+              <strong>{total}</strong>
               <ArrowUpRight aria-hidden="true" width={16} height={16} />
             </Link>
           );
@@ -112,7 +108,7 @@ function DailyOrders({ orders }: { orders: RentalOrder[] }) {
             </div>
             {orders.length ? (
               <ul className="grid gap-[12px]">
-                {orders.slice(0, 4).map((order) => (
+                {orders.map((order) => (
                   <li className="admin-record" key={order.id}>
                     <Link
                       className="admin-page-actions admin-queue-row"

@@ -117,7 +117,7 @@ Bảng ghi input, phản hồi và dữ liệu bền vững trong PostgreSQL. T�
 
 ## Lỗi và thông báo bằng tiếng Việt
 
-**Quy tắc giới hạn:** mọi lỗi và thông báo đã biết mà khách hoặc staff thấy từ API, kiểm tra form của ứng dụng và gợi ý dưới ô ngày đều là tiếng Việt. Server giữ câu tiếng Anh ổn định cùng mã lỗi; giao diện tra câu đó trong `src/lib/translations/vi.json`. Thêm câu mới thì phải thêm bản dịch, thiếu thì test tự động đỏ. Lỗi lạ hoặc lỗi nội bộ chỉ hiện "Có lỗi xảy ra. Vui lòng thử lại.", không hiện câu gốc hay chi tiết hệ thống. Ngoại lệ: danh sách và lịch kho ở Admin chưa che lỗi lạ khi đọc dữ liệu, vì khu Admin giữ nguyên cho tới khi xây lại. Tra lịch nhanh chỉ hiện số mẫu còn trống khi đã thật sự kiểm tra. Danh sách sản phẩm đang tải thì nút tra lịch tạm khóa và ghi "Đang tải…"; tải lỗi thì bấm nút hiện lỗi của danh sách, giữ ngày đã chọn, và lỗi tự mất khi danh sách tải lại được. Không kiểm được mẫu nào thì chỉ hiện lỗi. Một số mẫu lỗi và không mẫu nào khác còn trống thì chỉ báo một số mẫu chưa kiểm tra được. Danh mục không có sản phẩm thì báo chưa tìm thấy món phù hợp, không nói hết đồ. Lỗi do thiếu cấu hình server hiện như dịch vụ tạm thời chưa sẵn sàng. Bản dịch không thêm giá, cọc, cách liên hệ, thời hạn hay cam kết của shop. Mã lỗi, HTTP status, form giữ dữ liệu khi lỗi và chống gửi trùng không đổi.
+**Quy tắc giới hạn:** mọi lỗi và thông báo đã biết mà khách hoặc staff thấy từ API, kiểm tra form của ứng dụng và gợi ý dưới ô ngày đều là tiếng Việt. Server giữ câu tiếng Anh ổn định cùng mã lỗi; giao diện tra câu đó trong `src/lib/translations/vi.json`. Thêm câu mới thì phải thêm bản dịch, thiếu thì test tự động đỏ. Lỗi lạ hoặc lỗi nội bộ chỉ hiện "Có lỗi xảy ra. Vui lòng thử lại.", không hiện câu gốc hay chi tiết hệ thống. Quy tắc này áp dụng cả khi Admin đọc danh sách và lịch kho, theo [giai đoạn 2](#admin-xây-lại-giai-đoạn-2). Tra lịch nhanh chỉ hiện số mẫu còn trống khi đã thật sự kiểm tra. Danh sách sản phẩm đang tải thì nút tra lịch tạm khóa và ghi "Đang tải…"; tải lỗi thì bấm nút hiện lỗi của danh sách, giữ ngày đã chọn, và lỗi tự mất khi danh sách tải lại được. Không kiểm được mẫu nào thì chỉ hiện lỗi. Một số mẫu lỗi và không mẫu nào khác còn trống thì chỉ báo một số mẫu chưa kiểm tra được. Danh mục không có sản phẩm thì báo chưa tìm thấy món phù hợp, không nói hết đồ. Lỗi do thiếu cấu hình server hiện như dịch vụ tạm thời chưa sẵn sàng. Bản dịch không thêm giá, cọc, cách liên hệ, thời hạn hay cam kết của shop. Mã lỗi, HTTP status, form giữ dữ liệu khi lỗi và chống gửi trùng không đổi.
 
 **UAT:** ở 390 và 1440 px, dùng DB thử nghiệm. (1) Mở `/products`, đọc gợi ý dưới ô ngày, rồi kiểm tra lịch trong form thuê của một mẫu khi chưa cấu hình chính sách giá. (2) Gửi yêu cầu cho mẫu vừa hết trong khoảng ngày đã chọn. (3) Gửi quá giới hạn trong một phút. (4) Để phiên hết hạn rồi gửi lại. (5) Ngắt mạng khi tải ảnh đánh giá. (6) Ở Admin, lưu một đơn đã được người khác cập nhật. (7) Giả lập một lỗi lạ ở khu khách. (8) Ngắt mạng rồi tra lịch nhanh. (9) Chặn riêng yêu cầu tải danh sách sản phẩm, tra lịch nhanh, rồi bỏ chặn và bấm "Thử lại" ở đầu trang. Mỗi trường hợp hiện một câu tiếng Việt, dữ liệu đã nhập còn nguyên, không có chữ tiếng Anh hay chi tiết hệ thống. Test tự động phải đỏ khi thử xóa một khóa dịch đang dùng.
 
@@ -222,6 +222,34 @@ Phạm vi vận hành hiện hành nằm ở hai mốc Admin bên dưới. Admin
 7. Giảm số lượng sản phẩm chỉ còn đơn và khóa đã qua thì lưu được. Giảm khi có đơn quá hạn đang giữ thì bị từ chối.
 8. Làm hỏng danh mục của một sản phẩm trong DB thử nghiệm. `/products` vẫn hiện các mẫu khác, Admin đánh dấu cần sửa. Chọn lại danh mục, lưu và thấy mẫu trở lại.
 9. Ngắt DB thử nghiệm, gọi một API và `/api/health`. Cả hai trả 503, mã `X-Request-Id` khớp với dòng log, log không có thông tin cá nhân. Nối lại DB và `/api/health` trả `ok`.
+
+## Admin xây lại, giai đoạn 2
+
+**Chủ shop đã duyệt:** "Khung quản trị mới. Kiểm quyền ở server, tách khỏi khu khách, API phân trang, giữ nội dung đang nhập. Xong khi 3.000 đơn mở dưới 100 KB dữ liệu." Chủ shop cho bắt đầu ngày 23/12/2026.
+
+**Quy tắc giới hạn.** Chi tiết bên dưới do nhóm phát triển chọn.
+
+- **Danh sách.** Đơn, khách và feedback tải từng trang, mỗi trang đơn có 20 dòng. Server tìm, lọc và đếm. Tìm đơn theo mã, tên không cần dấu hoặc số điện thoại. Mới nhất đứng trước. Trang vượt quá thì về trang cuối. Chi tiết đơn chỉ tải khi mở. Tổng quan lấy số đếm chính xác của sáu hàng việc và tối đa 4 đơn đầu mỗi hàng, "hôm nay" theo Asia/Ho_Chi_Minh.
+- **Dung lượng.** Với hơn 3.000 đơn và khoảng 1.000 khách, dữ liệu API khi mở Tổng quan, Đơn thuê hoặc Khách hàng dưới 100 KB mỗi trang.
+- **Quyền.** Server kiểm phiên nhân viên và quyền trước khi dựng trang. Chưa đăng nhập thì chuyển tới `/admin/login`. Thiếu quyền thì chỉ thấy thông báo không có quyền. Mất DB thì hiện trang lỗi. API vẫn kiểm quyền ở từng yêu cầu. Lịch sử thuê của khách cần thêm quyền đơn. Quyền cũ đã ngừng dùng không còn làm hỏng đăng nhập hay trang Nhân viên.
+- **Tách khu.** Admin dùng phiên, thông báo và form đăng nhập riêng. Trang Admin không tải phiên khách, danh mục khách hay túi đồ.
+- **Giữ nội dung.** Lỗi mạng khi kiểm phiên không đóng form. Phiên hết hạn thì form được ẩn và trở lại khi đúng tài khoản đó đăng nhập lại; tài khoản khác hoặc đăng xuất thì bỏ. Form sản phẩm chưa lưu hỏi lại trước khi rời. Lưu xong vẫn ở đúng từ khóa, bộ lọc và trang.
+- **Đường dẫn.** Từ khóa, bộ lọc, trang và đơn đang mở nằm trong URL của Admin, để nút Back, tải lại và liên kết gửi cho nhau mở đúng chỗ. Danh mục khách vẫn lọc tại chỗ, không đổi URL.
+- **Giữ nguyên.** Quy tắc đơn và tồn của giai đoạn 1, cách đăng nhập, thao tác ghi và schema. Sản phẩm, khóa lịch và nhân viên vẫn tải trọn danh sách; khóa lịch sẽ dài dần nên cần xử lý ở giai đoạn 4.
+
+**UAT.** Ở 390 và 1440 px, dùng DB thử nghiệm có hơn 3.000 đơn và khoảng 1.000 khách. Làm bằng chuột, rồi lặp lại thao tác chính bằng bàn phím.
+
+1. Mở Tổng quan, Đơn thuê, Khách hàng với tab Network. Mỗi trang tải dưới 100 KB JSON và không gọi API khách.
+2. So số đếm từng hàng việc ở Tổng quan với tổng ở danh sách mở từ hàng đó.
+3. Ở Đơn thuê, tìm tên không dấu, một phần số điện thoại, rồi mã đơn. Lọc theo trạng thái và ngày, sang trang 2, mở một đơn, bấm Back: đơn đóng, vẫn ở trang 2 với bộ lọc cũ. Tải lại và thấy đúng phần đó. Sửa số trang trong URL thành 9999 và thấy trang cuối.
+4. Chưa đăng nhập, mở `/admin/orders`: tới `/admin/login`. Lặp lại khi chỉ đăng nhập khách: vẫn tới `/admin/login`.
+5. Đăng nhập nhân viên chỉ có quyền khách hàng, mở `/admin/orders`: thấy thông báo không có quyền, không có dữ liệu đơn. Mở Khách hàng: tra được khách, không xem được lịch sử thuê.
+6. Đang sửa sản phẩm, ngắt mạng rồi nối lại: nội dung còn nguyên. Làm hết hạn phiên rồi lưu: hiện form đăng nhập. Đăng nhập lại cùng tài khoản: nội dung trở lại và lưu được. Lặp lại với tài khoản khác: nội dung cũ không hiện.
+7. Sửa sản phẩm rồi bấm menu khác, "Về danh sách", tải lại tab: đều được hỏi. Ở lại thì nội dung còn nguyên. Sau khi lưu thì không bị hỏi.
+8. Duyệt một feedback ở trang 2, lưu một sản phẩm và một nhân viên khi đang lọc: vẫn ở đúng trang và bộ lọc.
+9. Thêm quyền cũ `payments:write` cho một nhân viên trong DB thử nghiệm: người đó đăng nhập được, trang Nhân viên mở được và không hiện quyền này.
+10. Ngắt DB thử nghiệm rồi mở một trang Admin: hiện trang lỗi tiếng Việt, không có nội dung quản trị hay chi tiết hệ thống.
+11. Làm lại các bước 1 đến 5 trong UAT của giai đoạn 1, rồi xem mẫu và gửi yêu cầu ở khu khách: kết quả như trước.
 
 ## Đăng nhập bằng email và mật khẩu
 

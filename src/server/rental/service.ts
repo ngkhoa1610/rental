@@ -8,6 +8,7 @@ import {
   type Output,
 } from "@/lib/api/contracts";
 import { filterProducts, normalizeCatalogFilters } from "@/lib/catalog";
+import { permissions } from "@/lib/access";
 import { monthDates } from "@/lib/rental-calendar";
 import { serializable, lockProducts } from "@/server/db/transaction";
 import { orderServices } from "./order-service";
@@ -124,7 +125,9 @@ export function createServiceApi(
           id: u.id,
           name: u.name ?? "",
           phone: u.phone,
-          permissions: [...actor.permissions],
+          permissions: actor.permissions.filter((name) =>
+            permissions.includes(name),
+          ),
         },
         csrfToken: ctx.csrfToken ?? null,
       };

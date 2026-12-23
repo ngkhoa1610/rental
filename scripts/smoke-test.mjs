@@ -168,13 +168,13 @@ try {
   ]) {
     const page = await readPage(path);
     if (path.startsWith("/admin/")) {
-      assert.equal(page.response.status, 200, path);
+      assert.equal(page.response.status, 404, path);
       assert.match(page.html, /Admin page not found/);
       assert.doesNotMatch(
         page.html,
         /Record offline payment|Save editorial|Update content/i,
       );
-      pass(`removed admin route stays in recovery page: ${path}`);
+      pass(`removed admin route returns 404 with the recovery page: ${path}`);
     } else {
       assert.equal(page.response.status, 404, path);
       pass(`removed route returns 404: ${path}`);
@@ -267,12 +267,13 @@ try {
   );
   pass("no duplicate or unnecessary reset control");
   const missingAdmin = await readPage("/admin/unknown-section");
-  assert.ok([200, 404].includes(missingAdmin.response.status));
-  // Next may stream a notFound boundary as 200; it must remain noindex.
+  // The page answers before the shell is sent, so this is a real 404. The browser then
+  // draws the admin shell around the recovery page.
+  assert.equal(missingAdmin.response.status, 404);
   assert.match(missingAdmin.html, /name="robots" content="noindex/);
   assert.ok(!missingAdmin.html.includes('class="home-header"'));
-  assert.ok(missingAdmin.html.includes("STUDIO / ADMIN"));
-  pass("unknown admin URL keeps admin shell and noindex recovery");
+  assert.match(missingAdmin.html, /Admin page not found/);
+  pass("unknown admin URL returns 404 with the noindex admin recovery page");
   console.log(`${checks} production HTTP smoke checks passed.`);
 } finally {
   if (server.exitCode === null) server.kill("SIGTERM");

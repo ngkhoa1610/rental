@@ -9,7 +9,7 @@ import {
   type StaffMember,
 } from "@/lib/api/contracts";
 import { categories, occasions } from "@/lib/catalog";
-import { permissionNames } from "@/server/auth/policy";
+import { currentPermissions } from "@/server/auth/policy";
 import { productPhotoPathFromUrl } from "@/server/storage/product-photos";
 import { orderStatusLabels } from "@/lib/order-workflow";
 import { logSkippedProduct } from "@/server/http/failure-log";
@@ -226,9 +226,7 @@ export function mapStaff(record: StaffRecord): StaffMember {
     phone: record.user.phone,
     active: record.active && record.user.active,
     version: record.version,
-    permissions: record.permissions.map(
-      (permission) => permissionNames[permission],
-    ),
+    permissions: currentPermissions(record.permissions),
   };
 }
 

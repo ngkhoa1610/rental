@@ -2,13 +2,23 @@ import "./dom-setup.mjs";
 import React from "react";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { ApiProvider } from "../src/components/store/api-provider.tsx";
 import {
-  AdminOrders,
-  ordersInQueue,
-} from "../src/components/admin/admin-orders.tsx";
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {
+  AdminApp,
+  adminRuntime,
+  pageOf,
+  staffProfile,
+  summaryOf,
+} from "./admin-fixture.jsx";
+import { AdminOrders } from "../src/components/admin/admin-orders.tsx";
 import { rentalToday } from "../src/lib/rental-dates.ts";
 import { AdminAvailability } from "../src/components/admin/admin-availability.tsx";
 import { AdminOverview } from "../src/components/admin/admin-overview.tsx";
@@ -47,35 +57,43 @@ test("dashboard queue links preselect orders and staff can transition a pending 
     ],
   };
   let submitted;
-  const runtime = {
-    setCsrf() {},
-    api: {
-      async call(operation, input) {
-        if (operation === "session.get")
-          return {
-            profile: {
-              id: "staff-1",
-              name: "Staff",
-              phone: "",
-              permissions: ["orders:manage"],
-            },
-            csrfToken: crypto.randomUUID(),
-          };
-        if (operation === "admin.orders.list")
-          return [submitted ? confirmed : pending];
-        assert.equal(operation, "admin.orders.transition");
-        submitted = input;
-        return confirmed;
-      },
+  const current = () => (submitted ? confirmed : pending);
+  const runtime = adminRuntime(staffProfile(["orders:manage"]), {
+    "admin.orders.summary": () => ({
+      today: "2030-01-31",
+      queues: [
+        "pending",
+        "pickup",
+        "missed",
+        "return",
+        "overdue",
+        "cleaning",
+      ].map((key) => ({
+        key,
+        // The count is the server's; the list below it only shows the first few.
+        total: key === "pending" ? 12 : 0,
+        orders: key === "pending" ? [summaryOf(pending)] : [],
+      })),
+    }),
+    "admin.orders.list": ({ queue }) =>
+      pageOf(
+        [current()]
+          .filter(({ status }) => !queue || status === queue)
+          .map(summaryOf),
+      ),
+    "admin.orders.get": () => current(),
+    "admin.orders.transition": (input) => {
+      submitted = input;
+      return confirmed;
     },
-  };
+  });
   const user = userEvent.setup();
   const dashboard = render(
-    <ApiProvider runtime={runtime} scope="admin">
+    <AdminApp runtime={runtime}>
       <AdminOverview />
-    </ApiProvider>,
+    </AdminApp>,
   );
-  const queue = await screen.findByRole("link", { name: "Chờ duyệt 1" });
+  const queue = await screen.findByRole("link", { name: "Chờ duyệt 12" });
   assert.equal(queue.getAttribute("href"), "/admin/orders?queue=pending");
   const pendingSection = screen.getByRole("region", { name: "Chờ duyệt" });
   const detail = within(pendingSection).getByRole("link", {
@@ -88,9 +106,9 @@ test("dashboard queue links preselect orders and staff can transition a pending 
   dashboard.unmount();
 
   render(
-    <ApiProvider runtime={runtime} scope="admin">
-      <AdminOrders queue="pending" />
-    </ApiProvider>,
+    <AdminApp runtime={runtime} url="/admin/orders?queue=pending">
+      <AdminOrders />
+    </AdminApp>,
   );
   await user.click(
     await screen.findByRole("button", { name: "Mở đơn sample-order-1" }),
@@ -115,49 +133,8 @@ test("dashboard queue links preselect orders and staff can transition a pending 
   assert.equal(submitted.status, "confirmed");
   assert.equal(submitted.version, 1);
   await user.click(screen.getByRole("button", { name: "Về danh sách đơn" }));
-  assert.equal(
-    screen.queryByRole("button", { name: "Mở đơn sample-order-1" }),
-    null,
-  );
-});
-
-test("daily work queues distinguish planned same-day returns and overdue rentals", () => {
-  const today = "2030-02-02";
-  const sameDay = { pickupDate: today, returnDate: today, status: "confirmed" };
-  const dueBack = {
-    pickupDate: "2030-02-01",
-    returnDate: today,
-    status: "renting",
-  };
-  const overdue = {
-    pickupDate: "2030-01-31",
-    returnDate: "2030-02-01",
-    status: "renting",
-  };
-  const pending = { ...sameDay, status: "pending" };
-  const orders = [sameDay, dueBack, overdue, pending];
-  assert.deepEqual(ordersInQueue(orders, "pickup", today), [sameDay]);
-  assert.deepEqual(ordersInQueue(orders, "return", today), [sameDay, dueBack]);
-  assert.deepEqual(ordersInQueue(orders, "overdue", today), [overdue]);
-  assert.deepEqual(ordersInQueue(orders, "pending", today), [pending]);
-});
-
-test("missed pickups and items being cleaned have their own work queues", () => {
-  const today = "2030-02-02";
-  const missed = {
-    pickupDate: "2030-02-01",
-    returnDate: today,
-    status: "confirmed",
-  };
-  const cleaning = { ...missed, status: "cleaning" };
-  const orders = [missed, cleaning, { ...missed, status: "cancelled" }];
-  const inQueues = (order) =>
-    ["pending", "pickup", "missed", "return", "overdue", "cleaning"].filter(
-      (queue) => ordersInQueue(orders, queue, today).includes(order),
-    );
-  assert.deepEqual(inQueues(missed), ["missed"]);
-  assert.deepEqual(inQueues(cleaning), ["cleaning"]);
-  assert.deepEqual(inQueues(orders[2]), []);
+  await screen.findByText("Không có đơn phù hợp với bộ lọc.");
+  assert.equal(window.location.search, "?queue=pending");
 });
 
 const orderFixture = {
@@ -174,26 +151,13 @@ const orderFixture = {
   history: [],
 };
 function orderRuntime(orders, transition) {
-  return {
-    setCsrf() {},
-    api: {
-      async call(operation, input) {
-        if (operation === "session.get")
-          return {
-            profile: {
-              id: "staff-1",
-              name: "Staff",
-              phone: "",
-              permissions: ["orders:manage"],
-            },
-            csrfToken: crypto.randomUUID(),
-          };
-        if (operation === "admin.orders.list") return orders();
-        assert.equal(operation, "admin.orders.transition");
-        return transition(input);
-      },
-    },
-  };
+  const load = async (pick) => pick(await orders());
+  return adminRuntime(staffProfile(["orders:manage"]), {
+    "admin.orders.list": () => load((all) => pageOf(all.map(summaryOf))),
+    "admin.orders.get": ({ orderId }) =>
+      load((all) => all.find(({ id }) => id === orderId)),
+    "admin.orders.transition": transition,
+  });
 }
 
 test("staff close a missed pickup only after confirming, and only on that order", async () => {
@@ -219,9 +183,9 @@ test("staff close a missed pickup only after confirming, and only on that order"
   const user = userEvent.setup();
   const open = (orderId) =>
     render(
-      <ApiProvider runtime={runtime} scope="admin">
-        <AdminOrders orderId={orderId} />
-      </ApiProvider>,
+      <AdminApp runtime={runtime} url={`/admin/orders?order=${orderId}`}>
+        <AdminOrders />
+      </AdminApp>,
     );
   const other = open("order-2");
   await screen.findByRole("heading", { name: "Đơn order-2" });
@@ -275,18 +239,25 @@ test("return actions are named for the work done, and a shortage warning clears 
   );
   const user = userEvent.setup();
   render(
-    <ApiProvider runtime={runtime} scope="admin">
+    <AdminApp runtime={runtime} url="/admin/orders">
       <AdminOrders />
-    </ApiProvider>,
+    </AdminApp>,
   );
   await user.click(
     await screen.findByRole("button", { name: "Mở đơn order-2" }),
   );
-  assert.match(screen.getByRole("note").textContent, /Muse Dress/);
+  assert.match((await screen.findByRole("note")).textContent, /Muse Dress/);
   await user.click(screen.getByRole("button", { name: "Về danh sách đơn" }));
-  assert.ok(screen.getByText("Có thể thiếu đồ"));
+  assert.ok(await screen.findByText("Có thể thiếu đồ"));
+  // Closing an order returns to its row, not to the top of the page.
+  await waitFor(() =>
+    assert.ok(
+      document.activeElement ===
+        screen.getByRole("button", { name: "Mở đơn order-2" }),
+    ),
+  );
   await user.click(screen.getByRole("button", { name: "Mở đơn order-1" }));
-  const picker = screen.getByLabelText("Trạng thái tiếp theo");
+  const picker = await screen.findByLabelText("Trạng thái tiếp theo");
   assert.deepEqual(
     Array.from(picker.options)
       .slice(1)
@@ -298,6 +269,7 @@ test("return actions are named for the work done, and a shortage warning clears 
   await user.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
   await screen.findByText("Đã cập nhật trạng thái đơn.");
   await user.click(screen.getByRole("button", { name: "Về danh sách đơn" }));
+  await screen.findByRole("button", { name: "Mở đơn order-2" });
   assert.equal(screen.queryByText("Có thể thiếu đồ"), null);
 });
 
@@ -322,9 +294,9 @@ test("a late handover shows the shortage it causes on another order", async () =
   );
   const user = userEvent.setup();
   render(
-    <ApiProvider runtime={runtime} scope="admin">
-      <AdminOrders orderId="order-1" />
-    </ApiProvider>,
+    <AdminApp runtime={runtime} url="/admin/orders?order=order-1">
+      <AdminOrders />
+    </AdminApp>,
   );
   await user.selectOptions(
     await screen.findByLabelText("Trạng thái tiếp theo"),
@@ -337,22 +309,22 @@ test("a late handover shows the shortage it causes on another order", async () =
   await screen.findByText("Có thể thiếu đồ");
 });
 
-test("a slow list answer cannot undo a later saved step", async () => {
+test("a slow answer cannot undo a later saved step", async () => {
   const renting = { ...orderFixture, status: "renting" };
-  const pendingLists = [];
+  const pendingAnswers = [];
   let loads = 0;
   const runtime = orderRuntime(
     () =>
       loads++ === 0
         ? [renting]
-        : new Promise((resolve) => pendingLists.push(resolve)),
+        : new Promise((resolve) => pendingAnswers.push(resolve)),
     ({ status, version }) => ({ ...renting, status, version: version + 1 }),
   );
   const user = userEvent.setup();
   render(
-    <ApiProvider runtime={runtime} scope="admin">
-      <AdminOrders orderId="order-1" />
-    </ApiProvider>,
+    <AdminApp runtime={runtime} url="/admin/orders?order=order-1">
+      <AdminOrders />
+    </AdminApp>,
   );
   for (const status of ["cleaning", "completed"]) {
     await user.selectOptions(
@@ -363,9 +335,9 @@ test("a slow list answer cannot undo a later saved step", async () => {
     await user.click(screen.getByRole("button", { name: "Lưu trạng thái" }));
     await screen.findByText("Đã cập nhật trạng thái đơn.");
   }
-  assert.equal(pendingLists.length, 2);
+  assert.equal(pendingAnswers.length, 2);
   await act(async () =>
-    pendingLists[0]([{ ...renting, status: "cleaning", version: 3 }]),
+    pendingAnswers[0]([{ ...renting, status: "cleaning", version: 3 }]),
   );
   assert.ok(screen.getByText("Hoàn tất"));
   assert.equal(screen.queryByLabelText("Trạng thái tiếp theo"), null);
@@ -383,48 +355,28 @@ test("a block that already started can be extended without moving its start date
     reason: "Sửa",
   };
   const month = rentalToday().slice(0, 7);
-  const runtime = {
-    setCsrf() {},
-    api: {
-      async call(operation, input) {
-        if (operation === "session.get")
-          return {
-            profile: {
-              id: "staff-1",
-              name: "Staff",
-              phone: "",
-              permissions: ["availability:manage"],
-            },
-            csrfToken: crypto.randomUUID(),
-          };
-        if (operation === "admin.availability.list") return [block];
-        if (operation === "admin.availability.stock")
-          return {
-            month,
-            productSlug: "muse-dress",
-            products: [
-              {
-                slug: "muse-dress",
-                name: "Muse Dress",
-                quantity: 1,
-                visibility: "published",
-              },
-            ],
-            days: [
-              { date: `${month}-28`, reserved: 0, blocked: 1, available: 0 },
-            ],
-          };
-        assert.equal(operation, "admin.availability.save");
-        saved = input.block;
-        return saved;
-      },
-    },
-  };
+  const runtime = adminRuntime(staffProfile(["availability:manage"]), {
+    "admin.availability.list": () => [saved ?? block],
+    "admin.availability.stock": () => ({
+      month,
+      productSlug: "muse-dress",
+      products: [
+        {
+          slug: "muse-dress",
+          name: "Muse Dress",
+          quantity: 1,
+          visibility: "published",
+        },
+      ],
+      days: [{ date: `${month}-28`, reserved: 0, blocked: 1, available: 0 }],
+    }),
+    "admin.availability.save": (input) => (saved = input.block),
+  });
   const user = userEvent.setup();
   render(
-    <ApiProvider runtime={runtime} scope="admin">
+    <AdminApp runtime={runtime} url="/admin/availability">
       <AdminAvailability />
-    </ApiProvider>,
+    </AdminApp>,
   );
   await user.click(await screen.findByRole("button", { name: "Sửa khóa" }));
   const start = screen.getByLabelText("Từ ngày");

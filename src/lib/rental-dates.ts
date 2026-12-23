@@ -33,3 +33,11 @@ export function rentalDateError(
   if (returned < pickup) return "Return date cannot be before pickup.";
   return null;
 }
+
+/** A real day written YYYY-MM-DD. PostgreSQL has no year 0000. */
+export function isCalendarDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000"))
+    return false;
+  const day = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value);
+}

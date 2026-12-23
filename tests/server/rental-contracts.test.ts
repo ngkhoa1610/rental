@@ -65,7 +65,8 @@ test("quote and staff mapper return explicit DTOs with correct permission names"
     userId: "u",
     active: true,
     version: 2,
-    permissions: ["payments_write"],
+    // A retired permission may still be stored; it is not sent to the staff page.
+    permissions: ["payments_write", "orders_manage"],
     user: {
       name: "Staff",
       phone: "090",
@@ -73,7 +74,7 @@ test("quote and staff mapper return explicit DTOs with correct permission names"
       email: "private@test.invalid",
     },
   } as unknown as StaffRecord;
-  assert.deepEqual(mapStaff(staff).permissions, ["payments:write"]);
+  assert.deepEqual(mapStaff(staff).permissions, ["orders:manage"]);
   assert.ok(!("email" in mapStaff(staff)));
 });
 test("repository puts owner and publication conditions in SQL query and matches approved held statuses", async () => {
