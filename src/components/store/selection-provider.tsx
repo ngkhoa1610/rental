@@ -13,7 +13,9 @@ import {
 } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useRentalApi } from "./api-provider";
 import { useCatalogData } from "./catalog-data";
+import { NoticeFocus } from "./focus";
 import {
   createSelectionStore,
   selectionStorageKey,
@@ -32,6 +34,7 @@ const SelectionContext = createContext<
 
 export function SelectionProvider({ children }: { children: ReactNode }) {
   const { t } = useLanguage();
+  const { claimFocus } = useRentalApi();
   const { products, ready: catalogReady, error } = useCatalogData();
   const failed = !catalogReady && Boolean(error);
   const slugKey = JSON.stringify(products.map((p) => p.slug));
@@ -102,27 +105,29 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   return (
     <SelectionContext value={{ ...snapshot, failed, dispatch }}>
       {children}
-      <div className={message.text ? "selection-feedback" : undefined}>
-        <p role="status" aria-live="polite" aria-atomic="true">
-          {t(message.text, { name: message.name })}
-          {message.text &&
-            snapshot.persistence === "unavailable" &&
-            t(
-              " Device storage is unavailable; changes last for this visit only.",
-            )}
-        </p>
-        {message.text && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("Dismiss notification")}
-            onClick={() => setMessage({ text: "", name: "" })}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        )}
-      </div>
+      <NoticeFocus onReturn={claimFocus}>
+        <div className={message.text ? "selection-feedback" : undefined}>
+          <p role="status" aria-live="polite" aria-atomic="true">
+            {t(message.text, { name: message.name })}
+            {message.text &&
+              snapshot.persistence === "unavailable" &&
+              t(
+                " Device storage is unavailable; changes last for this visit only.",
+              )}
+          </p>
+          {message.text && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t("Dismiss notification")}
+              onClick={() => setMessage({ text: "", name: "" })}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+      </NoticeFocus>
     </SelectionContext>
   );
 }

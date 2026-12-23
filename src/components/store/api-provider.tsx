@@ -27,6 +27,7 @@ import {
 import { errorText } from "@/lib/language";
 import { useApiAction as useAction } from "@/components/api-actions";
 import { ActionNotice } from "@/components/action-notice";
+import { foldedBy, isUsable, NoticeFocus } from "./focus";
 
 function createRuntime() {
   let csrf: string | null = null;
@@ -42,48 +43,58 @@ export { useRequestKey } from "@/components/api-actions";
 /**
  * The shared action, plus keyboard focus for customer forms. Browsers drop focus
  * from a control that is disabled while busy, so it is put back afterwards,
- * unless the customer has moved on. Attach `outcomeRef` to the result, which
- * takes focus on success, and to the error, for when the control stays locked.
+ * unless the customer has moved on or a newer request has started. Attach
+ * `outcomeRef` to the result, which takes focus on success, and to the error, for
+ * when the control stays locked. `landing` finds the place for when the control
+ * is gone, also if this form is gone with it.
  */
-export function useApiAction() {
+export function useApiAction(landing?: () => HTMLElement | null) {
   const { run: start, ...action } = useAction();
-  const { busy, error } = action;
-  const used = useRef<Element>(null);
+  const { claimFocus, settleFocus } = useRentalApi();
   const outcome = useRef<HTMLElement>(null);
   const outcomeRef = useCallback((element: HTMLElement | null) => {
     outcome.current = element;
   }, []);
-  useEffect(() => {
-    const control = used.current;
-    if (busy || !control) return;
-    used.current = null;
-    // After the frame in which the browser drops focus or a second click lands.
-    requestAnimationFrame(() => {
-      const usable =
-        control.isConnected &&
-        control.matches("button, input, select, textarea") &&
-        !control.matches(":disabled");
-      const toOutcome = outcome.current && !(error && usable);
-      const target = toOutcome ? outcome.current : (control as HTMLElement);
-      const active = document.activeElement;
-      // Focus lands on a container around the form when a disabled control is
-      // clicked, or when a drawer loses content. That is not a move elsewhere.
-      if (!active || active === control || active.contains(target))
-        target?.focus({ preventScroll: !toOutcome });
-    });
-  }, [busy, error]);
-  const run = (work: () => Promise<unknown>) =>
-    // `work` starts only when no other write is running.
-    start(async () => {
-      used.current = document.activeElement;
+  const run = async (work: () => Promise<unknown>) => {
+    const sent: { turn: number; control: Element }[] = [];
+    let failed = false;
+    // `work` starts only when no other write of this form is running.
+    await start(async () => {
+      sent.push({
+        turn: claimFocus(),
+        control: document.activeElement ?? document.body,
+      });
       try {
         await work();
       } catch (failure) {
         // Cancelled because the account changed: nothing to tell this customer.
         if (failure instanceof ApiError && failure.code === "ABORTED") return;
+        failed = true;
         throw failure;
       }
     });
+    if (!sent.length) return;
+    const [{ turn, control }] = sent;
+    settleFocus(turn, () => {
+      const usable =
+        isUsable(control) && control.matches("button, input, select, textarea");
+      const back = usable ? (control as HTMLElement) : null;
+      const elsewhere = () => {
+        // Safari does not focus a clicked button, so nothing was lost.
+        if (failed && control === document.body) return null;
+        return (
+          foldedBy(control)?.querySelector("summary") ?? landing?.() ?? null
+        );
+      };
+      const target =
+        (failed ? back : null) ?? outcome.current ?? back ?? elsewhere();
+      const active = document.activeElement;
+      // Focus lands on a container around the form when a disabled control is
+      // clicked, or when a drawer loses content. That is not a move elsewhere.
+      if (!active || active === control || active.contains(target))
+        target?.focus({ preventScroll: target === back });
+    });
+  };
   return { ...action, run, outcomeRef };
 }
 
@@ -99,6 +110,10 @@ interface ApiContextValue extends AccountSnapshot {
   setDraft: (update: (previous: RentalDraft) => RentalDraft) => void;
   sendingQuote: (quoteId: string, notes: string) => string[];
   quotesAnswered: (quoteIds: readonly string[]) => void;
+  /** Call when the customer starts something: earlier requests stop moving focus. */
+  claimFocus: () => number;
+  /** Runs `move` once the page shows the result, unless there was a newer claim. */
+  settleFocus: (turn: number, move: () => void) => void;
 }
 const ApiContext = createContext<ApiContextValue | null>(null);
 
@@ -145,6 +160,24 @@ export function ApiProvider({
       })),
     [account],
   );
+  const focusTurn = useRef(0);
+  const claimFocus = useCallback(() => ++focusTurn.current, []);
+  // State, so that the move waits for the result to be on the page. It is kept
+  // here because the form that sent the request may be gone by then.
+  const [settled, setSettled] = useState({ turn: 0, move: () => {} });
+  const settleFocus = useCallback(
+    (turn: number, move: () => void) =>
+      setSettled((previous) =>
+        previous.turn > turn ? previous : { turn, move },
+      ),
+    [],
+  );
+  useEffect(() => {
+    // After the frame in which the browser drops focus or a second click lands.
+    requestAnimationFrame(() => {
+      if (settled.turn === focusTurn.current) settled.move();
+    });
+  }, [settled]);
   const loadVersion = useRef(0);
   const refreshSession = useCallback(
     async (requireProfile = false) => {
@@ -312,18 +345,22 @@ export function ApiProvider({
         setDraft: account.setDraft,
         sendingQuote: account.sendingQuote,
         quotesAnswered: account.quotesAnswered,
+        claimFocus,
+        settleFocus,
       }}
     >
       {children}
-      <ActionNotice
-        // What one customer did is not news for the next.
-        message={notice.visit === snapshot.visit ? notice.message : ""}
-        sequence={notice.sequence}
-        scope="customer"
-        onDismiss={() =>
-          setNotice((previous) => ({ ...previous, message: "" }))
-        }
-      />
+      <NoticeFocus onReturn={claimFocus}>
+        <ActionNotice
+          // What one customer did is not news for the next.
+          message={notice.visit === snapshot.visit ? notice.message : ""}
+          sequence={notice.sequence}
+          scope="customer"
+          onDismiss={() =>
+            setNotice((previous) => ({ ...previous, message: "" }))
+          }
+        />
+      </NoticeFocus>
     </ApiContext>
   );
 }

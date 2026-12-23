@@ -217,11 +217,11 @@
     box-shadow: inset 0 0 0 2px var(--primary-foreground);
     @apply font-bold;
   }
-  & button:disabled {
+  & button:is(:disabled, [aria-disabled="true"]) {
     background: #f1eeef;
     @apply text-[#8b7f85] line-through opacity-100;
   }
-  & button:not(:disabled):hover {
+  & button:not(:disabled, [aria-disabled="true"]):hover {
     @apply border-primary;
   }
   @media (max-width: 639px) {

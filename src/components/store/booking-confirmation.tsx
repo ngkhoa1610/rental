@@ -71,15 +71,23 @@ export function EarlierRequest({
   );
 }
 
+const closedTitles: Partial<Record<RentalOrder["status"], string>> = {
+  rejected: "This request was declined.",
+  cancelled: "This request was cancelled.",
+};
+
 /** The order may be reviewed already: the same request again shows it as it is now. */
 export function BookingConfirmation({ order }: { order: RentalOrder }) {
   const { t } = useLanguage();
+  const closedTitle = closedTitles[order.status];
   return (
     <div className={panelStyle}>
-      <span className="grid place-items-center [background:#eaf5ef] text-success rounded-[50%] w-[44px] h-[44px]">
-        <Check aria-hidden="true" />
-      </span>
-      <h3>{t("We've received your request.")}</h3>
+      {!closedTitle && (
+        <span className="grid place-items-center [background:#eaf5ef] text-success rounded-[50%] w-[44px] h-[44px]">
+          <Check aria-hidden="true" />
+        </span>
+      )}
+      <h3>{t(closedTitle ?? "We've received your request.")}</h3>
       <p>
         {t("Booking ID")}{" "}
         <strong className="block [font-family:var(--font-geist-mono),monospace] text-[19px] mt-[4px] wrap-anywhere">
@@ -102,6 +110,11 @@ export function BookingConfirmation({ order }: { order: RentalOrder }) {
         <StatusBadge order={order} />
       )}
       <OrderDates order={order} />
+      {closedTitle && (
+        <p>
+          {t("To rent, check availability again, then send a new request.")}
+        </p>
+      )}
       <CopyMessage message={bookingMessage(order)} />
       <ContactOptions
         message={bookingMessage(order)}

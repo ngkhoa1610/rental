@@ -4,6 +4,7 @@ import { T, useLanguage } from "@/components/store/language-provider";
 import Link from "next/link";
 import { Heart, ShoppingBag, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LockableButton } from "@/components/store/focus";
 import { useSelection } from "@/components/store/selection-provider";
 
 interface ProductActionProps {
@@ -43,11 +44,11 @@ export function AddToBagButton({ slug, name }: ProductActionProps) {
   const added = selection.bag.includes(slug);
   return (
     <div className="flex-1 min-w-0">
-      <Button
-        type="button"
+      <LockableButton
         className="home-cta w-full"
         onClick={() => dispatch({ type: "add-to-bag", slug })}
-        disabled={!ready || added}
+        disabled={!ready}
+        locked={added}
       >
         {added ? (
           <Check aria-hidden="true" />
@@ -55,7 +56,7 @@ export function AddToBagButton({ slug, name }: ProductActionProps) {
           <ShoppingBag aria-hidden="true" />
         )}
         <T>{added ? "In your rental bag" : "Add to rental bag"}</T>
-      </Button>
+      </LockableButton>
       <p
         className="mt-3 text-[0.875rem] leading-[1.6] text-[color:var(--home-muted)] [&_a]:underline [&_a]:text-[color:var(--home-accent-hover)]"
         aria-live="polite"

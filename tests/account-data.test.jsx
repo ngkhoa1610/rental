@@ -248,7 +248,7 @@ for (const [change, products] of [
     watch.disconnect();
     assert.doesNotMatch(
       seen.join(),
-      /Đang tải trang phục|Giỏ thuê đang trống|vừa thay đổi/,
+      /Đang tải sản phẩm đã lưu|Giỏ thuê đang trống|vừa thay đổi/,
     );
   });
 
@@ -2005,6 +2005,36 @@ for (const [status, label] of [
     await click("Sao chép thông tin đơn");
     assert.match(copied.at(-1), /ORDER-1/);
     assert.doesNotMatch(copied.at(-1), /xác nhận yêu cầu/);
+  });
+
+for (const [status, title] of [
+  ["rejected", "Yêu cầu này đã bị từ chối."],
+  ["cancelled", "Yêu cầu này đã hủy."],
+  ["confirmed", "Đã nhận yêu cầu của bạn."],
+])
+  test(`BL-27 AC9: the same request again, now ${status}, says so and allows a new one`, async () => {
+    const { server } = await sentAndLost();
+    server.orders[0].status = status;
+    await resend();
+    const shown = () => document.querySelector(".store-api-panel[role=status]");
+    const closed = status !== "confirmed";
+    same(shown());
+    assert.equal(shown().querySelector("h3").textContent, title);
+    assert.match(shown().textContent, /ORDER-1/);
+    assert.match(shown().textContent, new RegExp(dates.pickupDate));
+    assert.ok(shown().querySelector(`[data-status=${status}]`));
+    assert.equal(Boolean(shown().querySelector(".text-success")), !closed);
+    assert.equal(text().includes("Đã nhận yêu cầu của bạn."), !closed);
+    assert.equal(
+      shown().textContent.includes(
+        "Muốn thuê, hãy kiểm tra lịch thuê rồi gửi yêu cầu mới.",
+      ),
+      closed,
+    );
+    await recheckAndSend();
+    assert.equal(server.orders.length, 2);
+    assert.match(shown().textContent, /ORDER-2/);
+    assert.match(shown().textContent, /Chờ shop duyệt/);
   });
 
 test("BL-53 AC8: a request that is still pending is shown as before", async () => {

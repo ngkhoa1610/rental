@@ -16,7 +16,7 @@ import { redirect } from "next/navigation";
 export const metadata: Metadata = {
   title: "Elmee — Thuê trang phục cho dịp của bạn",
   description:
-    "Khám phá trang phục, xem lịch trống và gửi yêu cầu thuê để Elmee xác nhận.",
+    "Khám phá trang phục và phụ kiện, xem lịch trống và gửi yêu cầu thuê để Elmee xác nhận.",
 };
 
 export default function HomePage() {

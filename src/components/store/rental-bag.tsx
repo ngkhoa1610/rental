@@ -12,6 +12,7 @@ import { WishlistButton } from "@/components/store/selection-actions";
 import { useSelection } from "@/components/store/selection-provider";
 import { formatPrice } from "@/lib/catalog";
 import { listedSubtotal, selectedProducts } from "@/lib/rental-selection";
+import { useRentalApi } from "./api-provider";
 import { RentalRequest } from "./rental-request";
 import { SavedRegion } from "./saved-region";
 
@@ -30,8 +31,11 @@ export function RentalBag() {
   const { products } = useCatalogData();
   const { selection, dispatch } = useSelection();
   const region = useRef<HTMLDivElement>(null);
-  const restoreFocus = () =>
+  const { claimFocus } = useRentalApi();
+  const restoreFocus = () => {
+    claimFocus();
     requestAnimationFrame(() => region.current?.focus());
+  };
   const items = selectedProducts(products, selection.bag);
 
   const empty = (

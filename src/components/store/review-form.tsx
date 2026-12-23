@@ -14,13 +14,13 @@ export function ReviewForm({
 }) {
   const { api, session } = useRentalApi(),
     { t } = useLanguage(),
-    { busy, error, run } = useApiAction(),
+    { busy, error, run, outcomeRef } = useApiAction(),
     key = useRequestKey();
   const [files, setFiles] = useState<File[]>([]);
   const uploaded = useRef(new Map<File, string>());
   if (order.review)
     return (
-      <p role="status">
+      <p ref={outcomeRef} tabIndex={-1} role="status">
         {t("Your review")} · {t(order.review.moderation)}
       </p>
     );

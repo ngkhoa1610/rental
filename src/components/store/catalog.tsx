@@ -15,9 +15,9 @@ import {
   X,
 } from "lucide-react";
 import { RetryButton, useCatalogData } from "./catalog-data";
+import { LockableButton } from "./focus";
 import { T, useLanguage } from "@/components/store/language-provider";
 import { translate } from "@/lib/language";
-import { Button } from "@/components/ui/button";
 import { scrollToStart } from "@/components/ui/section-button";
 import { EmptyState } from "@/components/store/page-heading";
 import { ProductCard } from "@/components/store/product-card";
@@ -597,27 +597,25 @@ export function Catalog() {
                 className="store-cat-pagination"
                 aria-label={t("Catalog pages")}
               >
-                <Button
-                  type="button"
+                <LockableButton
                   variant="outline"
-                  disabled={currentPage === 1}
+                  locked={currentPage === 1}
                   onClick={() => goToPage(Math.max(1, currentPage - 1))}
                 >
                   <T>{"Previous"}</T>
-                </Button>
+                </LockableButton>
                 <span aria-live="polite">
                   {isVi
                     ? `Trang ${currentPage} / ${pageCount}`
                     : `Page ${currentPage} / ${pageCount}`}
                 </span>
-                <Button
-                  type="button"
+                <LockableButton
                   variant="outline"
-                  disabled={currentPage === pageCount}
+                  locked={currentPage === pageCount}
                   onClick={() => goToPage(Math.min(pageCount, currentPage + 1))}
                 >
                   <T>{"Next"}</T>
-                </Button>
+                </LockableButton>
               </nav>
             )}
           </>
