@@ -53,10 +53,28 @@
   @media (min-width: 1024px) {
     @apply min-h-[46rem];
 
-    /* Clothes rail */
+    /* Wooden bar: round shading over a grain, with a lighter sawn end */
     &::before {
       content: "";
-      @apply absolute top-7 right-0 left-[60%] h-1.5 rounded-full bg-primary;
+      @apply absolute top-[1.0625rem] right-0 left-[60%] h-5.5;
+      border-radius: 4px 7px 9px 4px / 4px 11px 11px 4px;
+      background:
+        radial-gradient(
+          ellipse 5px 10px at calc(100% - 5px) 50%,
+          #f6dda3 35%,
+          #c98f3c 45% 60%,
+          #f0cf8b 70% 90%,
+          transparent 100%
+        ),
+        linear-gradient(
+          rgb(255 240 200 / 55%),
+          transparent 38%,
+          rgb(84 44 8 / 55%)
+        ),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='22' fill='none' stroke='%238a5518' stroke-opacity='.55'%3E%3Cpath d='M0 5q60-3 110 0t100 1 110-1M0 10q40 3 80 0 14-5 30-5t30 5q90 4 180 0M0 14q50-1 82 0 12 4 28 4t30-4q90-3 180 0M0 19q90 2 170-1t150 1'/%3E%3Cellipse cx='110' cy='11.5' rx='13' ry='3.2'/%3E%3Cellipse cx='110' cy='11.5' rx='5' ry='1.4' fill='%238a5518'/%3E%3C/svg%3E"),
+        #d6a044;
+      box-shadow: 0 8px 12px -6px rgb(57 20 16 / 45%);
+      rotate: -0.5deg;
     }
   }
 }
@@ -88,13 +106,7 @@
   padding-top: 7.5rem;
   filter: drop-shadow(0 18px 28px rgb(57 20 16 / 22%));
 
-  /* Cord, from the rail (or the top of the photo) into the eyelet */
-  &::before {
-    content: "";
-    @apply absolute top-0 left-1/2 z-1 w-0.5 -translate-x-1/2 bg-primary;
-    height: 9rem;
-  }
-  &:empty {
+  &:not(:has(> section)) {
     @apply hidden;
   }
 
@@ -139,22 +151,30 @@
 
   @media (min-width: 640px) and (max-width: 1023px) {
     padding-top: 12rem;
-    &::before {
-      height: 13.5rem;
-    }
   }
   @media (min-width: 1024px) {
     @apply mr-12 ml-auto;
     padding-top: 5.5rem;
-    &::before {
-      top: 1.75rem;
-      height: 5.25rem;
-    }
   }
   @media (prefers-reduced-motion: no-preference) {
     transform-origin: 50% 1.75rem;
     animation: store-auth-settle 1100ms ease-out;
   }
+}
+/* From the bar, or the top of the photo, into the eyelet of the tag */
+@utility store-auth-rope {
+  @apply absolute top-0 left-1/2 z-1 w-15 -translate-x-1/2 overflow-hidden;
+  height: 9.25rem;
+  @media (min-width: 640px) and (max-width: 1023px) {
+    height: 13.75rem;
+  }
+  @media (min-width: 1024px) {
+    top: 2.25rem;
+    height: 5rem;
+  }
+}
+@utility store-auth-knot {
+  @apply absolute top-2 left-1/2 z-2 hidden w-16 -translate-x-1/2 overflow-visible lg:block;
 }
 @keyframes store-auth-settle {
   0% {
