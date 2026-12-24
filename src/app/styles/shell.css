@@ -420,7 +420,7 @@ body:has(.selection-feedback) .store-action-notice {
 }
 @utility home-mobile-bar {
   @media (max-width: 900px) {
-    @apply grid grid-cols-4 w-[min(100%,560px)] m-auto;
+    @apply grid grid-cols-3 w-[min(100%,560px)] m-auto;
 
     & > a,
     & > button {

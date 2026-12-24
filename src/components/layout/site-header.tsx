@@ -5,7 +5,6 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
-  CalendarDays,
   ChevronRight,
   House,
   Menu,
@@ -32,7 +31,6 @@ import { useRentalApi } from "@/components/store/api-provider";
 const navigation = [
   { label: "Home", href: "/", icon: House },
   { label: "Rent clothing", href: "/products", icon: Shirt },
-  { label: "Check available dates", href: "/availability", icon: CalendarDays },
   { label: "Size & rental guide", href: "/rental-guide", icon: Ruler },
   { label: "Feedback", href: "/feedback", icon: MessageSquare },
 ];
@@ -124,7 +122,6 @@ function NavLink({
 const mobileLinks = [
   { label: "Home", href: "/", icon: House },
   { label: "Looks", href: "/products", icon: Shirt },
-  { label: "Available dates", href: "/availability", icon: CalendarDays },
 ];
 
 function MobileNav() {
