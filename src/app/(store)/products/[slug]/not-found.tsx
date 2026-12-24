@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { T } from "@/components/store/language-provider";
 import { PageHeading, EmptyState } from "@/components/store/page-heading";
+
+export const metadata: Metadata = { title: "Không tìm thấy sản phẩm — Elmee" };
 
 export default function ProductNotFound() {
   return (

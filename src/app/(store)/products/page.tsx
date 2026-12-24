@@ -2,6 +2,7 @@
 import { QuickBooking } from "@/components/store/quick-booking";
 import { Catalog } from "@/components/store/catalog";
 import { PageHeading } from "@/components/store/page-heading";
+import { catalogForHtml } from "@/server/rental/storefront";
 import { publicMetadata } from "@/lib/site-metadata";
 
 export const metadata = publicMetadata({
@@ -125,7 +126,8 @@ function CatalogStandees() {
   );
 }
 
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  const listed = await catalogForHtml();
   return (
     <div className="store-cat">
       <header className="store-cat-hero">
@@ -146,7 +148,7 @@ export default function ProductsPage() {
         className="store-cat-collection"
         aria-labelledby="store-catalog-heading"
       >
-        <Catalog />
+        <Catalog listed={listed} />
       </section>
     </div>
   );

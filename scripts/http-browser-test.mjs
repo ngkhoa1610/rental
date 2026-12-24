@@ -158,6 +158,15 @@ try {
   assert.match(html, /HTTP fixture dress/);
   assert.doesNotMatch(html, /Hidden fixture/);
   pass("public SQL catalog, PDP and private field projection");
+  const listing = await (await fetch(origin + "/products")).text();
+  assert.match(listing, /<a[^>]*href="\/products\/http-fixture"/);
+  assert.doesNotMatch(listing, /hidden-fixture|Fixture from SQL/);
+  for (const slug of ["hidden-fixture", "missing"]) {
+    const missing = await fetch(`${origin}/products/${slug}`);
+    assert.equal(missing.status, 404);
+    assert.match(await missing.text(), /name="robots" content="noindex/);
+  }
+  pass("catalog HTML links to published products; others are a real 404");
   const guest = await fetch(origin + "/api/v1/me/orders");
   assert.equal(guest.status, 401);
   const cross = await fetch(origin + "/api/v1/admin/products", {

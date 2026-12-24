@@ -120,7 +120,8 @@ const order = (value: unknown) =>
     value.history,
     (entry) =>
       record(entry) &&
-      fields(entry, ["actorId", "at", "action", "note"]) &&
+      fields(entry, ["at", "action", "note"]) &&
+      (entry.actorId === undefined || text(entry.actorId)) &&
       (entry.actor === undefined ||
         (record(entry.actor) &&
           fields(entry.actor, ["name"]) &&

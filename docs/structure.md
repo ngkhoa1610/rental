@@ -59,7 +59,7 @@ flowchart LR
 2. `src/lib/api/contracts.ts` khai kiểu vào và ra. `apiRoutes` trong `src/lib/api/http.ts` ghép tên thao tác với phương thức và đường dẫn. Phản hồi được kiểm tra trước khi dùng.
 3. `handler.ts` kiểm phiên, nguồn gửi, CSRF, hạn mức. `input.ts` kiểm dữ liệu.
 4. `service.ts` ghép các hàm xử lý. `authorize` trong `unit-of-work.ts` kiểm quyền bằng dữ liệu vừa đọc từ database.
-5. `mappers.ts` chỉ trả trường được phép. Không trả thẳng dòng Prisma.
+5. `mappers.ts` chỉ trả trường được phép. Đơn cho khách luôn đi qua `mapCustomerOrder`, nơi bỏ mã nhân viên. Không trả thẳng dòng Prisma.
 
 Thao tác ghi nghiệp vụ đi qua `mutation` trong `unit-of-work.ts`, trừ tạo báo giá, sửa hồ sơ, đăng xuất, tải ảnh và các thao tác đăng nhập, mật khẩu. Hàm này gói quyền, khóa chống gửi trùng và phần ghi trong **một** giao dịch. Nghiệp vụ bên trong kiểm `version` và ghi `AuditEvent`.
 
@@ -159,6 +159,8 @@ Người đã đăng nhập được đếm theo tài khoản, người khác th
 
 - Trang khách công khai: dùng `publicMetadata` và thêm đường dẫn vào `publicPaths`. Trang riêng tư: đặt `robots: privatePage`. Tiêu đề theo mẫu "Tên trang — Elmee". Không đặt canonical hay ảnh chia sẻ ở layout gốc.
 - `site-metadata.ts` được `next.config.ts` nạp, nên không import bằng `@/` và không dùng mã server.
+- **Không đặt `loading.tsx` ở `(store)/`, `products/` hay `products/[slug]/`.** File đó làm Next gửi mã 200 trước khi biết sản phẩm có tồn tại. Liên kết tới sản phẩm đặt `OpeningHint` bên trong để báo đang mở.
+- `/products` dựng theo từng yêu cầu. `catalogForHtml` chỉ đọc database khi trình duyệt tải cả trang; `NavLink` ở đầu trang tải trước trang này để chuyển trang vẫn tức thì.
 - Trang quản trị: thêm vào `adminNavigation`, bọc bằng `adminPage`, dùng `admin-data.tsx`, `admin-list.tsx`, `admin-ui.tsx`.
 - Đổi ảnh chia sẻ chung thì đổi cả tên file, vì Zalo và Facebook nhớ ảnh cũ. Ảnh 1200 × 630, tối đa 300 KB.
 
@@ -207,16 +209,16 @@ Sửa danh sách `productDetailFields`, model `ProductDetail` và thêm migratio
 
 Lệnh nằm ở [setup.md](setup.md#11-test-và-cổng-chất-lượng).
 
-| Nơi                                        | Kiểm gì                                                         |
-| ------------------------------------------ | --------------------------------------------------------------- |
-| `tests/*.test.mjs`                         | Quy tắc thuần: ngày, danh mục, bản dịch, chặn mật khẩu          |
-| `tests/*.test.jsx`                         | Giao diện trong jsdom: form, tiêu điểm, đổi tài khoản, quản trị |
-| `tests/server/`                            | Giá, hạn mức, thư, kho ảnh, giao dịch, đóng mở Google           |
-| `tests/integration/rental-service.test.ts` | Kho, đơn, quyền, gửi cùng lúc, email trên PostgreSQL thật       |
-| `tests/integration/passwords.test.ts`      | Đổi, đặt lại mật khẩu và các ca chạy đua                        |
-| `tests/integration/seed-products.test.mjs` | Lệnh nạp sản phẩm; chạy riêng bằng `node --test`                |
-| `scripts/smoke-test.mjs`                   | Các trang trên bản build                                        |
-| `scripts/http-browser-test.mjs`            | HTTP và trình duyệt với database tạm; cần Playwright            |
+| Nơi                                        | Kiểm gì                                                                    |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `tests/*.test.mjs`                         | Quy tắc thuần: ngày, danh mục, bản dịch, chặn mật khẩu                     |
+| `tests/*.test.jsx`                         | Giao diện trong jsdom: form, tiêu điểm, đổi tài khoản, quản trị            |
+| `tests/server/`                            | Giá, hạn mức, thư, kho ảnh, giao dịch, đóng mở Google, danh mục trong HTML |
+| `tests/integration/rental-service.test.ts` | Kho, đơn, quyền, gửi cùng lúc, email trên PostgreSQL thật                  |
+| `tests/integration/passwords.test.ts`      | Đổi, đặt lại mật khẩu và các ca chạy đua                                   |
+| `tests/integration/seed-products.test.mjs` | Lệnh nạp sản phẩm; chạy riêng bằng `node --test`                           |
+| `scripts/smoke-test.mjs`                   | Các trang trên bản build                                                   |
+| `scripts/http-browser-test.mjs`            | HTTP và trình duyệt với database tạm; cần Playwright                       |
 
 Sửa kho, quyền, giao dịch hoặc mật khẩu thì phải chạy test integration. Test giả lập không thay được PostgreSQL ở các phần này.
 

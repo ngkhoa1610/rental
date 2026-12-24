@@ -5,6 +5,7 @@ import Link from "next/link";
 import { T, useLanguage } from "@/components/store/language-provider";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { FashionImage } from "@/components/ui/fashion-image";
+import { OpeningHint } from "@/components/store/opening-hint";
 import { WishlistButton } from "@/components/store/selection-actions";
 import { formatPrice, rentalUnit, type Product } from "@/lib/catalog";
 
@@ -73,6 +74,7 @@ export function ProductCardLayout({
               <span className="store-card-hover-cta" aria-hidden="true">
                 <T>{"View available dates"}</T> ↗
               </span>
+              <OpeningHint />
             </Link>
           ) : (
             image
@@ -91,7 +93,14 @@ export function ProductCardLayout({
             <T>{product.collection}</T>
           </p>
           <h2>
-            {href ? <Link href={href}>{product.name}</Link> : product.name}
+            {href ? (
+              <Link href={href}>
+                {product.name}
+                <OpeningHint />
+              </Link>
+            ) : (
+              product.name
+            )}
           </h2>
           <p className="store-price">
             <strong>{formatPrice(product.price)}</strong>
