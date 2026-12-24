@@ -420,6 +420,8 @@ test("header marks the product business route active and exposes no feature URLs
     "page",
   );
   assert.equal(mainNav.querySelector('[href="/accessories"]'), null);
+  // The dates page stays open from the footer, not from any menu.
+  assert.equal(document.querySelector('[href="/availability"]'), null);
   for (const link of screen.getAllByRole("link"))
     assert.doesNotMatch(link.getAttribute("href"), /search|[?#]/);
 });
@@ -442,6 +444,7 @@ test("mobile menu marks products active without an accessories entry and Escape 
   assert.equal(products.getAttribute("href"), "/products");
   assert.equal(products.getAttribute("aria-current"), "page");
   assert.equal(menu.querySelector('[href="/accessories"]'), null);
+  assert.equal(menu.querySelector('[href="/availability"]'), null);
   await user.keyboard("{Escape}");
   assert.equal(screen.queryByRole("dialog"), null);
   await waitFor(() => assert.equal(document.activeElement, trigger));
