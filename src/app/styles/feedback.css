@@ -38,27 +38,29 @@
 }
 
 /*
- * Every row is one rope. The first card of a row draws it across all columns,
- * and --drop lowers each card to where the rope sags in its column.
+ * Every row is one rope. The first item of a row draws it across all columns,
+ * and --drop lowers each peg to where the rope sags in its column.
  */
 @utility store-clothesline {
-  --columns: 2;
-  --sag: 1.5rem;
-  @apply grid gap-y-12;
+  --columns: 1;
+  --sag: 1.25rem;
+  --drop: 0.95;
+  @apply grid gap-y-14;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
 
   @media (min-width: 640px) {
-    --columns: 3;
+    --columns: 2;
     --sag: 2.25rem;
+    --drop: 0.71;
   }
 
   @media (min-width: 1024px) {
-    --columns: 4;
+    --columns: 3;
     --sag: 3rem;
   }
 
   & > * {
-    @apply relative px-2 sm:px-3.5;
+    @apply relative px-3 sm:px-5;
     padding-top: calc(var(--sag) * var(--drop));
   }
 
@@ -74,33 +76,24 @@
   }
 
   @media (max-width: 639px) {
-    & > * {
-      --drop: 0.71;
-      --slope: 1.5deg;
-    }
-
-    & > :nth-child(even) {
-      --slope: -1.5deg;
-    }
-
-    & > :nth-child(odd)::before {
+    & > *::before {
       content: "";
     }
   }
 
   @media (640px <= width < 1024px) {
+    & > :nth-child(odd)::before {
+      content: "";
+    }
+  }
+
+  @media (min-width: 1024px) {
     & > * {
       --drop: 0.53;
-      --slope: 2deg;
     }
 
     & > :nth-child(3n + 2) {
       --drop: 0.95;
-      --slope: 0deg;
-    }
-
-    & > :nth-child(3n) {
-      --slope: -2deg;
     }
 
     & > :nth-child(3n + 1)::before {
@@ -108,106 +101,35 @@
     }
   }
 
-  @media (min-width: 1024px) {
-    & > * {
-      --drop: 0.42;
-      --slope: 2.5deg;
-    }
+  & > :nth-child(odd) {
+    --tilt: -1.5deg;
+  }
 
-    & > :is(:nth-child(4n + 2), :nth-child(4n + 3)) {
-      --drop: 0.89;
-      --slope: 0.8deg;
-    }
-
-    & > :nth-child(4n + 3) {
-      --slope: -0.8deg;
-    }
-
-    & > :nth-child(4n) {
-      --slope: -2.5deg;
-    }
-
-    & > :nth-child(4n + 1)::before {
-      content: "";
-    }
+  & > :nth-child(even) {
+    --tilt: 1.5deg;
   }
 }
 
-/* A card hangs by its pegs, so it turns around its top edge. */
-@utility store-clothesline-card {
-  --peg: linear-gradient(90deg, #b98d5e, #e0bd8f 45%, #b98d5e);
+@utility store-peg {
+  @apply relative mx-auto max-w-[23rem];
+}
+
+/* Covers the bundle, so a click anywhere on it opens the focus view. */
+@utility store-peg-open {
+  @apply absolute -inset-x-1 -top-4 -bottom-4 z-4 cursor-zoom-in rounded-[0.75rem];
+}
+
+/* One peg holds everything from one customer, so the bundle swings as one. */
+@utility store-peg-bundle {
   @apply relative;
-  rotate: var(--slope);
+  rotate: var(--tilt);
   transform-origin: 50% 0;
 
-  /* Wooden pegs: one in the middle, or one near each corner of a cloth. */
   &::after {
     content: "";
-    @apply pointer-events-none absolute inset-x-[10%] -top-4 z-1 h-8;
-    background: var(--peg) 50% 0 / 0.625rem 100% no-repeat;
+    @apply pointer-events-none absolute -top-4 left-1/2 z-3 h-9 w-3 -translate-x-1/2;
+    background: linear-gradient(90deg, #b98d5e, #e0bd8f 45%, #b98d5e);
     filter: drop-shadow(0 2px 2px rgb(57 20 16 / 30%));
-  }
-
-  & p {
-    @apply text-[0.9375rem] leading-[1.55] whitespace-pre-wrap wrap-anywhere sm:text-[1.125rem];
-  }
-
-  & small {
-    @apply mt-3 block text-[0.875rem] font-semibold;
-  }
-
-  &[data-tone="1"] {
-    --cloth: var(--primary);
-    --cloth-ink: var(--primary-foreground);
-  }
-
-  &[data-tone="2"] {
-    --cloth: var(--store-surface-sand);
-  }
-
-  /* Words are printed on a cloth with a scalloped hem. */
-  &[data-kind="cloth"] {
-    @apply min-h-36 px-4 pt-8 pb-10 sm:min-h-52 sm:px-6 sm:pt-10;
-    color: var(--cloth-ink, var(--foreground));
-    filter: drop-shadow(0 10px 10px rgb(57 20 16 / 16%));
-
-    &::before {
-      content: "";
-      @apply absolute inset-0 -z-1;
-      background: var(--cloth, var(--accent));
-      mask:
-        linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 0.75rem) no-repeat,
-        radial-gradient(0.75rem at 50% 0, #000 97%, transparent) 0 100% / 1.5rem
-          0.8rem round no-repeat;
-    }
-
-    &::after {
-      background:
-        var(--peg) 0 0 / 0.625rem 100% no-repeat,
-        var(--peg) 100% 0 / 0.625rem 100% no-repeat;
-    }
-
-    & img {
-      @apply mt-4 h-auto w-full rounded-[0.5rem];
-    }
-  }
-
-  &[data-kind="photo"] {
-    @apply bg-card p-2 pb-5 sm:p-2.5 sm:pb-5;
-    box-shadow: 0 14px 28px -16px rgb(57 20 16 / 50%);
-
-    & img {
-      @apply block aspect-4/5 w-full object-cover object-[50%_20%];
-    }
-
-    & p {
-      @apply mt-3 text-[0.9375rem] leading-[1.45];
-    }
-  }
-
-  &[data-kind="chat"] img {
-    @apply block h-auto w-full rounded-[1rem] border border-border;
-    box-shadow: 0 14px 28px -16px rgb(57 20 16 / 50%);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -216,23 +138,173 @@
     @media (hover: hover) and (pointer: fine) {
       transition: rotate 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
 
-      &:hover {
-        rotate: calc(var(--slope) - 2.5deg);
+      .store-peg:hover & {
+        rotate: calc(var(--tilt) * -1);
       }
     }
   }
 }
 
-@utility store-clothesline-sample {
-  @apply absolute! right-2 -bottom-3.5 z-2 rounded-[0.375rem] border-2 border-primary bg-card px-2 py-0.5 text-[0.8125rem] leading-[1.4] font-bold text-primary;
+@utility store-peg-chat {
+  @apply relative z-2 h-auto w-full rounded-[0.875rem] border border-border;
+  box-shadow: 0 12px 24px -14px rgb(57 20 16 / 50%);
+
+  & + & {
+    @apply -mt-3;
+    rotate: 1deg;
+  }
+}
+
+/* Words sent from an order are printed on a cloth with a scalloped hem. */
+@utility store-peg-cloth {
+  @apply relative z-2 min-h-44 px-6 pt-10 pb-10;
+  filter: drop-shadow(0 10px 10px rgb(57 20 16 / 16%));
+
+  &::before {
+    content: "";
+    @apply absolute inset-0 -z-1 bg-accent;
+    mask:
+      linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 0.75rem) no-repeat,
+      radial-gradient(0.75rem at 50% 0, #000 97%, transparent) 0 100% / 1.5rem
+        0.8rem round no-repeat;
+  }
+
+  & p {
+    @apply text-[1.125rem] leading-[1.55] whitespace-pre-wrap wrap-anywhere;
+  }
+
+  & small {
+    @apply mt-3 block text-[0.875rem] font-semibold;
+  }
+}
+
+/* Photos fan out from behind the words, or straight from the peg. */
+@utility store-peg-photos {
+  --photo: 72%;
+  @apply relative z-1 flex flex-wrap justify-center;
+
+  &[data-count="2"] {
+    --photo: 53%;
+  }
+
+  &[data-count="3"] {
+    --photo: 36%;
+  }
+
+  :is(.store-peg-chat, .store-peg-cloth) + & {
+    @apply -mt-3;
+  }
+
+  & img {
+    @apply -mx-[2%] block aspect-4/5 h-auto border-6 border-card bg-card object-cover object-[50%_20%];
+    width: var(--photo);
+    box-shadow: 0 14px 28px -14px rgb(57 20 16 / 55%);
+    rotate: 2deg;
+  }
+
+  &[data-count="2"] img {
+    rotate: 5deg;
+
+    &:nth-child(even) {
+      @apply mt-4;
+      rotate: -4deg;
+    }
+  }
+
+  &[data-count="3"] img {
+    rotate: 6deg;
+
+    &:nth-child(3n + 2) {
+      @apply z-1 mt-5;
+      rotate: 0deg;
+    }
+
+    &:nth-child(3n) {
+      rotate: -6deg;
+    }
+  }
+}
+
+@utility store-peg-sample {
+  @apply absolute right-0 -bottom-4 z-3 rounded-[0.375rem] border-2 border-primary bg-card px-2 py-0.5 text-[0.8125rem] leading-[1.4] font-bold text-primary;
+
+  /* A single photo is narrower than the chat, so the label moves in to it. */
+  .store-peg-photos[data-count="1"] + & {
+    @apply right-[10%];
+  }
+}
+
+@utility store-feedback-overlay {
+  @apply fixed inset-0 z-50 bg-black/70 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0;
+}
+
+@utility store-feedback-focus {
+  @apply pointer-events-none fixed inset-0 z-50 m-auto flex h-fit w-fit max-w-[min(64rem,calc(100%-2rem))] flex-col items-center gap-4 outline-none;
+
+  & > * {
+    @apply pointer-events-auto;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-state="open"] {
+      animation: store-feedback-grow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    &[data-state="closed"] {
+      animation: store-feedback-grow 180ms ease-in reverse forwards;
+    }
+  }
+}
+
+@utility store-feedback-focus-panel {
+  @apply relative grid max-h-[calc(100dvh-9rem)] w-full gap-5 overflow-y-auto overscroll-contain rounded-[1.25rem] bg-background p-4 text-foreground sm:p-6;
+
+  & > div {
+    @apply w-full max-w-[28rem] justify-self-center;
+  }
+
+  & [data-count] {
+    @apply grid content-start gap-3;
+  }
+
+  & [data-count] img {
+    @apply h-auto w-full rounded-[0.75rem];
+  }
+
+  & [data-count="2"],
+  & [data-count="3"] {
+    @apply grid-cols-2;
+  }
+
+  @media (min-width: 768px) {
+    &:has(> div + div) {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+
+      & > div {
+        @apply max-w-none;
+      }
+    }
+  }
+
+  & .store-peg-sample {
+    @apply sticky bottom-0 col-span-full justify-self-end;
+  }
+}
+
+@utility store-feedback-focus-close {
+  @apply inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-5 text-[0.9375rem] font-semibold text-foreground;
+
+  & svg {
+    @apply size-4;
+  }
+
+  &:focus-visible {
+    outline-color: #fffaf0;
+  }
 }
 
 @utility store-feedback-empty {
   @apply grid gap-10;
-
-  & [data-kind="photo"] {
-    @apply aspect-4/5;
-  }
 
   & > p {
     @apply max-w-[44ch] text-[1.0625rem] leading-[1.65];
@@ -256,5 +328,12 @@
 
   70% {
     transform: rotate(-1.1deg);
+  }
+}
+
+@keyframes store-feedback-grow {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.45);
   }
 }

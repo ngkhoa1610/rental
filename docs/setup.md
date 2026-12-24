@@ -239,11 +239,11 @@ Muốn đóng lại, xóa `ALLOW_SEARCH_INDEXING` và triển khai lại. Google
 ### Thêm feedback của khách
 
 1. Chỉ đăng khi khách đồng ý. Che tên, ảnh đại diện, số điện thoại, địa chỉ.
-2. Chép ảnh mặc đồ vào `src/assets/feedback/anh/`, ảnh tin nhắn vào `src/assets/feedback/tin-nhan/`. Dùng `.jpg`, `.png` hoặc `.webp`. Trang xếp theo tên file.
-3. Tin nhắn bằng chữ và chú thích ảnh sửa ở `src/lib/feedback-wall.ts`.
+2. Trong `src/assets/feedback/khach/`, tạo một thư mục cho mỗi khách, ví dụ `khach-01`. Đừng đặt tên thật của khách. Mỗi thư mục là một kẹp trên dây, xếp theo tên thư mục.
+3. Chép ảnh của khách đó vào. Ảnh chụp đoạn chat đặt tên bắt đầu bằng `chat`, ví dụ `chat.png`. Ảnh mặc đồ đặt tên khác, ví dụ `1.jpg`, `2.jpg`. Dùng `.jpg`, `.png` hoặc `.webp`. Nên cắt ảnh chat chỉ còn vài dòng khen.
 4. Xem lại ở `/feedback`, rồi triển khai lại.
 
-Thẻ mẫu nằm ở `src/lib/feedback-samples.ts` và tự ẩn khi có feedback thật. Muốn gỡ sớm, đổi thành `export const feedbackSamples = null;` rồi triển khai lại.
+Kẹp mẫu nằm ở `src/assets/feedback/mau/` và tự ẩn khi có feedback thật. Muốn gỡ sớm, đổi `showSamples` thành `false` trong `src/lib/feedback-wall.ts` rồi triển khai lại.
 
 ## 7. Đưa lên Render và Vercel
 

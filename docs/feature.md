@@ -321,16 +321,18 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 
 `/feedback` gộp hai nguồn:
 
-- **Shop đưa lên:** ảnh khách mặc đồ, ảnh chụp tin nhắn, tin nhắn chép lại. Cách thêm ở [setup.md](setup.md#thêm-feedback-của-khách). Hiện chưa có nội dung thật.
+- **Shop đưa lên:** mỗi khách một bộ ảnh, gồm ảnh chụp đoạn chat và ảnh khách mặc đồ thuê. Cách thêm ở [setup.md](setup.md#thêm-feedback-của-khách). Hiện chưa có nội dung thật.
 - **Khách gửi:** đơn hoàn tất có form đánh giá gồm điểm 1 đến 5, nội dung tối đa 2.000 ký tự và tối đa 3 ảnh, cùng giới hạn như ảnh sản phẩm. Mỗi đơn một đánh giá.
 
-Mỗi hàng là một dây phơi. Tin nhắn và đánh giá hiện trên mảnh vải, ảnh hiện trên thẻ ảnh, đều kẹp bằng kẹp gỗ. Máy tính có 4 thẻ mỗi dây, máy tính bảng 3, điện thoại 2.
+Mỗi hàng là một dây phơi. Một kẹp gỗ giữ mọi ảnh của một khách: đoạn chat ở trên, ảnh mặc đồ xòe bên dưới. Đánh giá gửi từ đơn thuê hiện trên mảnh vải, kèm ảnh nếu có. Máy tính có 3 kẹp mỗi dây, máy tính bảng 2, điện thoại 1.
 
-**Nội dung mẫu:** khi chưa có feedback thật, trang treo 8 thẻ minh họa. Mỗi thẻ có nhãn "Mẫu" và đầu trang ghi rõ đây không phải lời của khách. Các thẻ mẫu tự ẩn khi có feedback thật đầu tiên, hoặc khi site [mở với Google](setup.md#mở-site-cho-google).
+Bấm vào một kẹp thì bộ ảnh phóng to giữa màn hình và xung quanh tối đi. Đóng bằng cách bấm ra ngoài, bấm nút "Bấm ra ngoài hoặc bấm vào đây để đóng", hoặc nhấn Esc.
+
+**Nội dung mẫu:** khi chưa có feedback thật, trang treo 6 kẹp minh họa. Mỗi kẹp có nhãn "Mẫu" và đầu trang ghi rõ đây không phải lời của khách. Các kẹp mẫu tự ẩn khi có feedback thật đầu tiên, hoặc khi site [mở với Google](setup.md#mở-site-cho-google).
 
 Đánh giá chỉ công khai khi khách đồng ý **và** nhân viên duyệt. Khách không đồng ý thì không duyệt được. Quyết định nào cũng cần lý do và có thể đổi lại.
 
-**UAT:** gửi hai đánh giá, một có và một không đồng ý công khai. Chỉ đánh giá thứ nhất duyệt được và hiện ở `/feedback`. Từ chối nó: trang không còn hiện. Khi chưa có feedback thật, mọi thẻ đều có nhãn "Mẫu"; đặt `ALLOW_SEARCH_INDEXING=true` và `APP_ORIGIN` là tên miền HTTPS thì không còn thẻ mẫu.
+**UAT:** gửi hai đánh giá, một có và một không đồng ý công khai. Chỉ đánh giá thứ nhất duyệt được và hiện ở `/feedback`. Từ chối nó: trang không còn hiện. Khi chưa có feedback thật, mọi kẹp đều có nhãn "Mẫu", kể cả khi phóng to; đặt `ALLOW_SEARCH_INDEXING=true` và `APP_ORIGIN` là tên miền HTTPS thì không còn kẹp mẫu. Mở và đóng một kẹp bằng chuột, bằng cảm ứng và bằng bàn phím: đóng xong vẫn ở đúng chỗ cũ trên trang.
 
 ## 10. Google và chia sẻ liên kết
 

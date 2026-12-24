@@ -1,7 +1,8 @@
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { FeedbackContent } from "@/lib/feedback-wall";
+import type { CustomerFeedback } from "@/lib/feedback-wall";
+import { FeedbackFocus } from "./feedback-focus";
 
 type PublishedReview = {
   id: string;
@@ -9,111 +10,133 @@ type PublishedReview = {
   story: string;
   media: { storageKey: string; alt: string }[];
 };
-type Card = {
-  key: string;
-  kind: "photo" | "chat" | "cloth";
-  tone?: number;
-  body: ReactNode;
-};
 
-/** Take one card from each group in turn so every line mixes photos and words. */
-function interleave(groups: Card[][]): Card[] {
-  const longest = Math.max(...groups.map((group) => group.length));
-  return Array.from({ length: longest }, (_, index) =>
-    groups.flatMap((group) => group[index] ?? []),
-  ).flat();
+type Photo = { key: string; alt: string; image: StaticImageData | string };
+
+/** The same pieces twice: small on the line, then full size in the focus view. */
+function Bundle({
+  words,
+  photos,
+  size,
+}: {
+  words: ReactNode;
+  photos: Photo[];
+  size: "line" | "focus";
+}) {
+  return (
+    <>
+      {words}
+      {photos.length > 0 && (
+        <div
+          className={size === "line" ? "store-peg-photos" : undefined}
+          data-count={Math.min(photos.length, 3)}
+        >
+          {photos.map(({ key, alt, image }) => (
+            <Image
+              key={key}
+              src={image}
+              alt={alt}
+              sizes={
+                size === "line"
+                  ? "(max-width: 639px) 60vw, 260px"
+                  : "(max-width: 767px) 90vw, 480px"
+              }
+              // Review photos are permission checked, so they skip the optimizer.
+              {...(typeof image === "string" && {
+                width: 400,
+                height: 500,
+                unoptimized: true,
+              })}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
 }
 
-function contentCards(
-  { photos, chats, messages }: FeedbackContent,
-  isSample: boolean,
-): Card[][] {
-  return [
-    messages.map(({ text, from }, index) => ({
-      key: `message-${index}`,
-      kind: "cloth",
-      tone: index % 3,
-      body: (
-        <>
-          <p>{text}</p>
-          {from && <small>{from}</small>}
-        </>
-      ),
-    })),
-    photos.map(({ name, image, caption }) => ({
-      key: `photo-${name}`,
-      kind: "photo",
-      body: (
-        <>
-          <Image
-            src={image}
-            alt={isSample ? "Ảnh minh họa" : "Ảnh khách mặc đồ thuê tại Elmee"}
-            sizes="(max-width: 639px) 50vw, 280px"
-          />
-          {caption && <p>{caption}</p>}
-        </>
-      ),
-    })),
-    chats.map(({ name, image, caption }) => ({
-      key: `chat-${name}`,
-      kind: "chat",
-      body: (
-        <Image
-          src={image}
-          alt={
-            isSample
-              ? "Ảnh tin nhắn minh họa"
-              : (caption ?? "Ảnh chụp tin nhắn feedback của khách")
-          }
-          sizes="(max-width: 639px) 50vw, 280px"
-        />
-      ),
-    })),
-  ];
-}
-
-function reviewCards(reviews: PublishedReview[]): Card[] {
-  return reviews.map(({ id, story, rating, media }, index) => ({
-    key: `review-${id}`,
-    kind: "cloth",
-    tone: (index + 1) % 3,
-    body: (
-      <>
-        <p>{story}</p>
-        {media.map(({ storageKey, alt }) => (
-          <Image
-            key={storageKey}
-            src={`/media/${storageKey}`}
-            alt={alt}
-            width={400}
-            height={500}
-            unoptimized
-          />
-        ))}
-        <small>Đã thuê tại Elmee, chấm {rating}/5</small>
-      </>
-    ),
+function CustomerBundle({
+  feedback,
+  isSample,
+}: {
+  feedback: CustomerFeedback;
+  isSample: boolean;
+}) {
+  const words = feedback.chats.map((chat) => (
+    <Image
+      key={chat.src}
+      className="store-peg-chat"
+      src={chat}
+      alt={
+        isSample
+          ? "Đoạn chat minh họa"
+          : "Ảnh chụp đoạn chat feedback của khách"
+      }
+      sizes="(max-width: 639px) 90vw, 480px"
+    />
+  ));
+  const photos = feedback.photos.map((image) => ({
+    key: image.src,
+    alt: isSample ? "Ảnh minh họa" : "Ảnh khách mặc đồ thuê tại Elmee",
+    image,
   }));
+  const tag = isSample && <b className="store-peg-sample">Mẫu</b>;
+  return (
+    <FeedbackFocus
+      isSample={isSample}
+      preview={
+        <article className="store-peg-bundle">
+          <Bundle words={words} photos={photos} size="line" />
+          {tag}
+        </article>
+      }
+    >
+      {words.length > 0 && <div>{words}</div>}
+      <Bundle words={null} photos={photos} size="focus" />
+      {tag}
+    </FeedbackFocus>
+  );
+}
+
+function ReviewBundle({ story, rating, media }: PublishedReview) {
+  const words = (
+    <div className="store-peg-cloth">
+      <p>{story}</p>
+      <small>Đã thuê tại Elmee, chấm {rating}/5</small>
+    </div>
+  );
+  const photos = media.map(({ storageKey, alt }) => ({
+    key: storageKey,
+    alt,
+    image: `/media/${storageKey}`,
+  }));
+  return (
+    <FeedbackFocus
+      preview={
+        <article className="store-peg-bundle">
+          <Bundle words={words} photos={photos} size="line" />
+        </article>
+      }
+    >
+      <Bundle words={words} photos={photos} size="focus" />
+    </FeedbackFocus>
+  );
 }
 
 export function FeedbackWall({
-  photos,
-  chats,
-  messages,
+  customers,
   reviews,
   reviewsFailed = false,
-  samples = null,
-}: FeedbackContent & {
+  samples = [],
+}: {
+  customers: CustomerFeedback[];
   reviews: PublishedReview[];
   reviewsFailed?: boolean;
-  samples?: FeedbackContent | null;
+  samples?: CustomerFeedback[];
 }) {
-  const real = interleave([
-    ...contentCards({ photos, chats, messages }, false),
-    reviewCards(reviews),
-  ]);
-  const isSample = !real.length && samples !== null;
-  const cards = isSample ? interleave(contentCards(samples, true)) : real;
+  const hasFeedback = customers.length + reviews.length > 0;
+  const isSample = !hasFeedback && samples.length > 0;
+  const bundles = isSample ? samples : customers;
 
   return (
     <div className="store-feedback">
@@ -127,32 +150,32 @@ export function FeedbackWall({
 
       {isSample && (
         <p className="store-feedback-notice">
-          Góc này đang treo thử. Các thẻ có nhãn Mẫu là nội dung minh họa, không
+          Góc này đang treo thử. Các ảnh có nhãn Mẫu là nội dung minh họa, không
           phải lời của khách.
         </p>
       )}
 
-      {cards.length > 0 ? (
-        <ul className="store-clothesline" aria-label="Các thẻ trên dây phơi">
-          {cards.map(({ key, kind, tone, body }) => (
-            <li key={key}>
-              <article
-                className="store-clothesline-card"
-                data-kind={kind}
-                data-tone={tone}
-              >
-                {isSample && <b className="store-clothesline-sample">Mẫu</b>}
-                {body}
-              </article>
+      {hasFeedback || isSample ? (
+        <ul className="store-clothesline" aria-label="Feedback trên dây phơi">
+          {bundles.map((feedback) => (
+            <li key={feedback.id}>
+              <CustomerBundle feedback={feedback} isSample={isSample} />
+            </li>
+          ))}
+          {reviews.map((review) => (
+            <li key={review.id}>
+              <ReviewBundle {...review} />
             </li>
           ))}
         </ul>
       ) : (
         <div className="store-feedback-empty">
           <div className="store-clothesline" aria-hidden="true">
-            {["cloth", "photo", "cloth", "photo"].map((kind, index) => (
-              <div key={index}>
-                <div className="store-clothesline-card" data-kind={kind} />
+            {[1, 2, 3].map((peg) => (
+              <div key={peg}>
+                <div className="store-peg-bundle">
+                  <div className="store-peg-cloth" />
+                </div>
               </div>
             ))}
           </div>
