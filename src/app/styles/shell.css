@@ -378,6 +378,25 @@ body:has(.selection-feedback) .store-action-notice {
     }
   }
 }
+/* `OpeningHint`: the link dims at once, the notice follows when it takes longer. */
+.store-theme a:has([data-opening]) {
+  @apply opacity-60;
+  cursor: progress;
+}
+
+@utility store-opening-notice {
+  @apply fixed z-46 top-[88px] left-[50%] py-[10px] px-[18px] text-[14px];
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  @apply rounded-full;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 8px 30px #342e2b15;
+  &:empty {
+    @apply hidden;
+  }
+}
+
 @utility selection-feedback {
   @apply fixed z-45 bottom-[24px] left-[50%];
   transform: translateX(-50%);

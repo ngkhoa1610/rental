@@ -34,6 +34,9 @@ export interface Product {
   readonly description: string;
 }
 
+/** What a product card needs. Descriptions can be long, so the first HTML omits them. */
+export type ListedProduct = Omit<Product, "description">;
+
 export const catalogPageSize = 6;
 
 export interface CatalogFilters {

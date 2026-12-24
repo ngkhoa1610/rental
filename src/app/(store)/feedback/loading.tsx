@@ -1,4 +1,4 @@
-export default function StoreLoading() {
+export default function FeedbackLoading() {
   return (
     <div
       className="[padding-block:1rem_3rem] [&_p]:mb-6 [&_p]:text-[color:var(--home-muted)]"

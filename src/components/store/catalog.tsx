@@ -31,6 +31,8 @@ import {
   occasions,
   sortOptions,
   type CatalogFilters,
+  type ListedProduct,
+  type Product,
 } from "@/lib/catalog";
 import { plainRichText } from "@/lib/rich-text";
 
@@ -66,9 +68,21 @@ function getCollectionSwatch(name: string, index: number) {
   return COLLECTION_SWATCH_FALLBACK[index % COLLECTION_SWATCH_FALLBACK.length];
 }
 
-export function Catalog() {
+/** `listed` is what the server put in the HTML, shown until the browser has its own. */
+export function Catalog({
+  listed = null,
+}: {
+  listed?: readonly ListedProduct[] | null;
+}) {
   const { t } = useLanguage();
-  const { products, ready, error } = useCatalogData();
+  const { products: loaded, ready: isLoaded, error } = useCatalogData();
+  const products = useMemo<readonly Product[]>(
+    () =>
+      isLoaded || !listed
+        ? loaded
+        : listed.map((product) => ({ ...product, description: "" })),
+    [isLoaded, listed, loaded],
+  );
   const [inputs, setInputs] =
     useState<Record<keyof CatalogFilters, string>>(emptyCatalogFilters);
   const filters = useMemo(() => normalizeCatalogFilters(inputs), [inputs]);
@@ -100,6 +114,9 @@ export function Catalog() {
     () => normalizeSearch(filters.query).split(/\s+/).filter(Boolean),
     [filters.query],
   );
+
+  // A search also reads descriptions, which the server list leaves out.
+  const ready = isLoaded || Boolean(listed && !queryWords.length);
 
   const queryMatchedProducts = useMemo(() => {
     if (!queryWords.length) return products;
@@ -617,6 +634,21 @@ export function Catalog() {
                   <T>{"Next"}</T>
                 </LockableButton>
               </nav>
+            )}
+            {listed && listed.length > catalogPageSize && (
+              // Without JavaScript the page buttons do nothing.
+              <noscript>
+                <ul
+                  className="mt-6 grid gap-4 [&_a]:underline"
+                  aria-label="Sản phẩm khác"
+                >
+                  {listed.slice(catalogPageSize).map(({ slug, name }) => (
+                    <li key={slug}>
+                      <a href={`/products/${slug}`}>{name}</a>
+                    </li>
+                  ))}
+                </ul>
+              </noscript>
             )}
           </>
         ) : (

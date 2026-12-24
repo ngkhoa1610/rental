@@ -110,7 +110,14 @@ function NavLink({
   const active =
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
   return (
-    <Link {...props} href={href} aria-current={active ? "page" : undefined} />
+    <Link
+      {...props}
+      href={href}
+      // Rendered per request, so not loaded ahead by default. Without this the
+      // catalogue would open only after a reply. Every link to it benefits.
+      prefetch={href === "/products" ? true : undefined}
+      aria-current={active ? "page" : undefined}
+    />
   );
 }
 

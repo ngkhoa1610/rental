@@ -190,7 +190,10 @@ export function mapCustomerOrder(record: OrderRecord): RentalOrder {
   return {
     ...order,
     status: order.status === "cleaning" ? "returned" : order.status,
-    history: order.history.flatMap((entry) => {
+    history: order.history.flatMap((recorded) => {
+      // Who works at the shop is not for customers. The empty field stays for tabs
+      // opened before this change, whose code rejects an order without it.
+      const entry = { ...recorded, actorId: "" };
       if (entry.action === orderStatusLabels.cleaning) {
         cleaned = true;
         if (returned) return [];

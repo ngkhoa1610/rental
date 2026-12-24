@@ -90,6 +90,8 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 
 - Khách tìm theo tên, mô tả, danh mục, bộ sưu tập, dịp; có dấu hay không dấu đều được. Có thể lọc và xếp theo giá. Mỗi trang có 6 món.
 - Tìm, lọc và chuyển trang diễn ra tại chỗ, không đổi địa chỉ trang.
+- Danh sách có ngay khi trang mở, rồi trình duyệt tải lại để lấy giá mới nhất. Tìm theo chữ chờ lần tải này xong.
+- Bấm mở một sản phẩm thì liên kết mờ đi ngay. Chờ quá 0,3 giây thì hiện "Đang mở sản phẩm…".
 - Phụ kiện là sản phẩm bình thường thuộc danh mục "Phụ kiện", cùng cách tính lịch và giá. Chữ dành cho phụ kiện không gọi món đó là trang phục và không hỏi size mặc.
 - Chỉ sản phẩm "Đang hiển thị" có trong danh mục. Danh mục trống khi shop chưa có sản phẩm là đúng.
 
@@ -197,7 +199,7 @@ Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu
 
 ### Khách xem đơn
 
-`/account/orders` hiện mọi đơn của khách, gồm trạng thái, tiền, cách nhận và lịch sử. Khách đọc được ghi chú của nhân viên, trừ ghi chú khi đưa đồ vào hoặc ra khỏi giặt/kiểm. Khách không thấy tên nhân viên trên trang.
+`/account/orders` hiện mọi đơn của khách, gồm trạng thái, tiền, cách nhận và lịch sử. Khách đọc được ghi chú của nhân viên, trừ ghi chú khi đưa đồ vào hoặc ra khỏi giặt/kiểm. Khách không thấy tên nhân viên trên trang, và dữ liệu gửi cho khách không có mã nhân viên.
 
 ### Nhân viên chuyển bước
 
@@ -327,9 +329,10 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 - Mặc định web **đóng** với Google. Chủ shop [mở khi sẵn sàng](setup.md#mở-site-cho-google). Bản xem trước trên Vercel luôn đóng.
 - Khi mở, Google thấy trang chủ, sản phẩm, lịch trống, hướng dẫn, feedback và từng sản phẩm đang hiển thị. Giỏ, yêu thích, tài khoản, đặt lại mật khẩu và quản trị luôn đóng.
 - Gửi liên kết sản phẩm qua Zalo hay Facebook sẽ hiện tên, mô tả và ảnh của món đó. Trang khác dùng ảnh chung. Ảnh, tiêu đề chia sẻ hoạt động kể cả khi đóng với Google.
-- Đường dẫn sản phẩm sai hiện trang không tìm thấy nhưng vẫn trả mã HTTP 200, kèm lệnh không cho Google ghi nhận (BL-56).
+- Sản phẩm không có hoặc đang ẩn trả mã HTTP 404 kèm lệnh không cho Google ghi nhận. Mất database thì trang sản phẩm trả 500, để Google quay lại sau thay vì gỡ trang.
+- Trang `/products` có sẵn liên kết tới mọi sản phẩm đang hiển thị, kể cả khi trình duyệt tắt JavaScript.
 
-**UAT:** khi đóng, header của mọi trang có `X-Robots-Tag: noindex`. Khi mở, `/sitemap.xml` có đủ sản phẩm đang hiển thị, không có sản phẩm ẩn; `/cart` vẫn có noindex.
+**UAT:** khi đóng, header của mọi trang có `X-Robots-Tag: noindex`. Khi mở, `/sitemap.xml` có đủ sản phẩm đang hiển thị, không có sản phẩm ẩn; `/cart` vẫn có noindex. Mở một sản phẩm đang ẩn: mã 404. Xem mã nguồn `/products`: có tên và liên kết sản phẩm, không có sản phẩm ẩn.
 
 ## 11. Còn chờ chủ shop
 

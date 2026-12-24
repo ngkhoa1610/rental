@@ -24,7 +24,6 @@ import {
   isListed,
   mapAdminOrder,
   mapCustomerOrder,
-  mapOrder,
   rentalDate,
   summarizePayments,
 } from "./mappers";
@@ -231,7 +230,7 @@ export function orderServices(
             "customer.order_received",
             "staff.order_requested",
           ]);
-          return mapOrder(
+          return mapCustomerOrder(
             await tx.rentalOrder.findUniqueOrThrow({
               where: { id: order.id },
               include: orderRelations,
