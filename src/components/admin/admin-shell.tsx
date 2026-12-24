@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { KeyRound, Lock, LogOut, Menu, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { adminAccount, adminNavigation, can } from "@/lib/access";
@@ -45,6 +46,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     ({ href }) => href === path,
   )?.title;
   const signedIn = Boolean(session.profile);
+  /** Only a form to show, so the empty menu gives way to a photo. */
+  const atDoor =
+    !signedIn &&
+    (signingIn || Boolean(signedOutTitle) || (ready && !sessionError));
   const access = owner && [owner.id, ...owner.permissions].join(" ");
   const checkedFor = useRef<string | null>(undefined);
   const title = useRef<HTMLHeadingElement>(null);
@@ -102,7 +107,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [owner, ready, signedIn, signingIn]);
 
   return (
-    <div className="admin-workspace">
+    <div className="admin-workspace" data-door={atDoor || undefined}>
       <a className="home-skip" href="#admin-main">
         {t("Skip to content")}
       </a>
@@ -118,6 +123,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           if (next && !event.currentTarget.contains(next)) setMenuOpen(false);
         }}
       >
+        {atDoor && (
+          <Image
+            className="admin-door-photo"
+            src="/images/sakura-luna-set.png"
+            alt=""
+            fill
+            sizes="(max-width: 900px) 100vw, 45vw"
+          />
+        )}
         <p className="admin-brand">
           ELMEE <span>{t("Administration")}</span>
         </p>

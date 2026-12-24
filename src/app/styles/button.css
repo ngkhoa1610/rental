@@ -125,3 +125,40 @@
     text-align: end;
   }
 }
+
+/* Password input with a show/hide button inside its right edge. */
+.ui-password {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.ui-password-control {
+  position: relative;
+  & input {
+    padding-right: 3rem !important;
+    &::-ms-reveal {
+      display: none;
+    }
+  }
+  & > button {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    border-radius: 8px;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    &:hover {
+      color: var(--primary);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: -4px;
+    }
+  }
+  & svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApiAction } from "@/components/api-actions";
 import { Button } from "@/components/ui/button";
 import { LockableButton } from "@/components/ui/lockable-button";
+import { PasswordField } from "@/components/ui/password-field";
 import type { ApiScope } from "@/lib/access";
 import { ApiError, type Session } from "@/lib/api/contracts";
 import { passwordPath, sendPasswordRequest } from "@/lib/api/password";
@@ -45,20 +46,15 @@ function useOutcome(outcome: string | boolean) {
 }
 
 function NewPasswordField({ name }: { name: string }) {
-  const hint = useId();
   return (
-    <label>
-      Mật khẩu mới
-      <input
-        type="password"
-        name={name}
-        autoComplete="new-password"
-        aria-describedby={hint}
-        required
-        minLength={15}
-      />
-      <small id={hint}>Dùng từ 15 đến 128 ký tự.</small>
-    </label>
+    <PasswordField
+      label="Mật khẩu mới"
+      hint="Dùng từ 15 đến 128 ký tự."
+      name={name}
+      autoComplete="new-password"
+      required
+      minLength={15}
+    />
   );
 }
 
@@ -304,15 +300,12 @@ export function ChangePassword({
             });
           }}
         >
-          <label>
-            Mật khẩu hiện tại
-            <input
-              type="password"
-              name="currentPassword"
-              autoComplete="current-password"
-              required
-            />
-          </label>
+          <PasswordField
+            label="Mật khẩu hiện tại"
+            name="currentPassword"
+            autoComplete="current-password"
+            required
+          />
           <NewPasswordField name="newPassword" />
           <SubmitButton busy={busy}>Đổi mật khẩu</SubmitButton>
         </form>

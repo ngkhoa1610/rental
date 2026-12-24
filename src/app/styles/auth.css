@@ -1,0 +1,258 @@
+/* The sign-in form, wherever it appears: account pages, bag and booking drawer. */
+@utility store-auth-form {
+  & > header {
+    @apply grid gap-2;
+  }
+  & > header p {
+    @apply text-muted-foreground;
+  }
+  & > button {
+    @apply min-h-12 w-full text-[1rem] font-semibold;
+  }
+  & > .store-text-link {
+    @apply inline-flex min-h-11 items-center justify-self-center;
+  }
+  & [role="alert"] {
+    @apply rounded-[0.65rem] px-4 py-3 font-semibold text-primary;
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+  }
+}
+@utility store-auth-switch {
+  @apply grid gap-2 border-t border-border pt-4;
+  & p {
+    @apply text-[0.9375rem] text-muted-foreground;
+  }
+  & button {
+    @apply min-h-11 w-full border-primary text-[0.9375rem] text-primary;
+  }
+}
+
+/*
+ * The sign-in page: a look on the left, a clothes rail coming out from behind it, and
+ * the form as the swing tag hanging on that rail.
+ */
+@utility store-auth {
+  --auth-drop: 4.5rem;
+  @apply relative pb-14;
+
+  & > .store-account-page {
+    @apply mt-6 empty:hidden;
+    & .store-page-heading,
+    & > #rental-orders > .store-api-panel {
+      @apply hidden;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    margin-inline: calc(var(--page-gutter) * -1);
+    padding-inline: var(--page-gutter);
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    @apply -mt-14;
+  }
+  @media (min-width: 1024px) {
+    @apply min-h-[46rem];
+
+    /* Clothes rail */
+    &::before {
+      content: "";
+      @apply absolute top-7 right-0 left-[60%] h-1.5 rounded-full bg-primary;
+    }
+  }
+}
+@utility store-auth-photo {
+  @apply absolute inset-x-0 top-0 h-56 overflow-hidden;
+  background: var(--store-surface-sand);
+  & img {
+    @apply object-cover object-[50%_10%];
+  }
+  /* The cord hangs in the middle, so the face moves out of its way. */
+  @media (max-width: 1023px) {
+    & img {
+      transform: translate(-22%, 0) scale(1.45);
+      transform-origin: 50% 12%;
+    }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    @apply h-88;
+  }
+  @media (min-width: 1024px) {
+    @apply right-auto bottom-14 h-auto w-[66%] rounded-[1.5rem];
+    & img {
+      @apply object-[50%_0%];
+    }
+  }
+}
+@utility store-auth-tag {
+  @apply relative mx-auto max-w-[27.5rem];
+  padding-top: 7.5rem;
+  filter: drop-shadow(0 18px 28px rgb(57 20 16 / 22%));
+
+  /* Cord, from the rail (or the top of the photo) into the eyelet */
+  &::before {
+    content: "";
+    @apply absolute top-0 left-1/2 z-1 w-0.5 -translate-x-1/2 bg-primary;
+    height: 9rem;
+  }
+  &:empty {
+    @apply hidden;
+  }
+
+  & > section {
+    @apply rounded-b-[1.25rem] border-0 bg-card px-6 pt-16 pb-7 sm:px-9 sm:pb-9;
+    clip-path: polygon(
+      3.25rem 0,
+      calc(100% - 3.25rem) 0,
+      100% 3.25rem,
+      100% 100%,
+      0 100%,
+      0 3.25rem
+    );
+    /* Eyelet: a ring with a hole that shows what is behind the tag */
+    background-image: radial-gradient(
+      circle at 50% 1.75rem,
+      transparent 0.5rem,
+      var(--primary) 0.55rem 0.8rem,
+      transparent 0.85rem
+    );
+    mask-image: radial-gradient(
+      circle at 50% 1.75rem,
+      transparent 0.5rem,
+      black 0.55rem
+    );
+  }
+  & h1 {
+    font-family:
+      "Sofia Sans VN", "Sofia Sans VN Fallback", system-ui, sans-serif;
+    @apply text-[clamp(2.25rem,5vw,3rem)] leading-[1.1] font-bold text-primary;
+  }
+  & header p {
+    @apply mt-2 text-muted-foreground;
+  }
+  /* The forgot and reset forms, whose heading is outside the form */
+  & > section > header {
+    @apply mb-6;
+  }
+  & > section > .store-api-form > button {
+    @apply min-h-12 text-[1rem] font-semibold;
+  }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    padding-top: 12rem;
+    &::before {
+      height: 13.5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    @apply mr-12 ml-auto;
+    padding-top: 5.5rem;
+    &::before {
+      top: 1.75rem;
+      height: 5.25rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transform-origin: 50% 1.75rem;
+    animation: store-auth-settle 1100ms ease-out;
+  }
+}
+@keyframes store-auth-settle {
+  0% {
+    rotate: 1.6deg;
+  }
+  45% {
+    rotate: -0.8deg;
+  }
+  75% {
+    rotate: 0.3deg;
+  }
+}
+
+/* Staff: the same tag motif as a small label on the photo; the form stays plain. */
+.admin-workspace[data-door] {
+  @media (min-width: 901px) {
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+  }
+  & .admin-sidebar {
+    position: relative;
+    justify-content: flex-end;
+    padding: 32px;
+    border: 0;
+    background: #e9e2da;
+    @media (max-width: 900px) {
+      flex-flow: column;
+      align-items: flex-start;
+      height: 200px;
+      padding: 16px;
+    }
+  }
+  & .admin-door-photo {
+    object-fit: cover;
+    object-position: 50% 0;
+    @media (max-width: 900px) {
+      object-position: 50% 4%;
+    }
+  }
+  & .admin-brand {
+    position: relative;
+    display: block;
+    align-self: flex-start;
+    padding: 14px 26px 14px 46px;
+    border-radius: 0 10px 10px 0;
+    background:
+      radial-gradient(
+        circle at 24px 50%,
+        #e9e2da 5px,
+        var(--primary) 5.5px 8px,
+        transparent 8.5px
+      ),
+      var(--card);
+    clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 70%, 0 30%);
+  }
+  & .admin-main {
+    display: grid;
+    align-content: center;
+    justify-content: center;
+    grid-template-columns: minmax(0, 400px);
+    @media (max-width: 900px) {
+      padding-block: 32px;
+    }
+  }
+  & .admin-heading {
+    margin-bottom: 6px;
+    & h1 {
+      font-size: 32px;
+    }
+  }
+  & .admin-login {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    & > p {
+      color: var(--muted-foreground);
+      font-size: 15px;
+    }
+    & form {
+      gap: 18px;
+      margin-top: 14px;
+    }
+    & input {
+      min-height: 48px;
+      font-size: 16px;
+    }
+    & .ui-button {
+      min-height: 48px;
+      font-size: 15px;
+    }
+    & .admin-link {
+      justify-self: center;
+    }
+    & [role="alert"] {
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #fdeeef;
+    }
+  }
+}

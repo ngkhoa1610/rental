@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useApiAction } from "@/components/api-actions";
 import { Button } from "@/components/ui/button";
+import { PasswordField } from "@/components/ui/password-field";
 import { useAdmin } from "./admin-provider";
 
 function signInError(status: number): string {
@@ -58,20 +59,17 @@ export function AdminSignIn({ autoFocus }: { autoFocus?: boolean }) {
           disabled={busy}
         />
       </label>
-      <label>
-        Mật khẩu
-        <input
-          type="password"
-          name="password"
-          autoComplete="current-password"
-          required
-          disabled={busy}
-        />
-      </label>
+      <PasswordField
+        label="Mật khẩu"
+        name="password"
+        autoComplete="current-password"
+        required
+        disabled={busy}
+      />
+      {error && <p role="alert">{error}</p>}
       <Button type="submit" disabled={busy}>
         {busy ? "Đang xử lý…" : "Đăng nhập"}
       </Button>
-      {error && <p role="alert">{error}</p>}
       <Link
         className="admin-link"
         href="/admin/forgot-password"
