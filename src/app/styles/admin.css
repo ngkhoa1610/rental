@@ -364,7 +364,7 @@
 
     @media (max-width: 900px) {
       min-height: calc(100dvh - 120px);
-      padding: 16px 16px 40px;
+      padding: 16px 16px 104px; /* The last button can scroll clear of the toast. */
       border-radius: 14px 14px 0 0;
     }
   }
@@ -537,8 +537,13 @@
     @media (min-width: 700px) {
       & > .admin-surface:has(> .admin-action-group) {
         grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 24px;
         align-items: center;
 
+        & > .admin-action-group {
+          grid-column: 2;
+          grid-row: 1 / span 2;
+        }
         & > .admin-toolbar > :first-child {
           margin-right: 0;
         }
@@ -1589,8 +1594,21 @@
           color: #8a2631;
         }
       }
+      /* Filled, so it cannot be taken for the keyboard's ring on another day. */
       &[aria-pressed="true"] {
-        box-shadow: inset 0 0 0 2px var(--primary);
+        background: var(--admin-accent-ink);
+
+        &,
+        & strong {
+          color: #fff;
+        }
+        &:focus-visible {
+          outline-color: #fff !important;
+        }
+        &[aria-current] > span {
+          background: #fff;
+          color: var(--admin-accent-ink);
+        }
       }
     }
     & button > span {
