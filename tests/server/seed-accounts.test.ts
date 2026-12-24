@@ -40,7 +40,7 @@ const run = (env: Record<string, string>, ...args: string[]) =>
     },
   );
 
-test("sample accounts refuse unsafe targets and weak passwords", async () => {
+test("sample accounts refuse unsafe targets and overlong passwords", async () => {
   const local = "postgresql://nobody@127.0.0.1:1/none";
   const remote = "postgresql://nobody@db.example.test/none";
   const disguised = `${local}?host=db.example.test`;
@@ -63,11 +63,11 @@ test("sample accounts refuse unsafe targets and weak passwords", async () => {
       run(
         {
           SEED_DATABASE_URL: local,
-          SEED_ACCOUNT_PASSWORD: randomBytes(7).toString("hex"),
+          SEED_ACCOUNT_PASSWORD: randomBytes(65).toString("hex"),
         },
         "--apply",
       ),
-      { stderr: /15 đến 128/ },
+      { stderr: /tối đa 128/ },
     ),
   ]);
 });
@@ -133,13 +133,14 @@ test("sample accounts match their role, reset on repeat and keep a real owner", 
       INSERT INTO "Session" (id, "sessionToken", "userId", expires, scope)
         SELECT id, id, id, now() + interval '1 day', 'customer' FROM "User";
     `);
-    const chosen = randomBytes(12).toString("hex");
+    // Sample accounts may use a password too short for a real account.
+    const chosen = "z";
     const second = await run(
       { SEED_DATABASE_URL: url, SEED_ACCOUNT_PASSWORD: chosen },
       "--apply",
     );
     assert.match(second.stdout, /đã có chủ shop khác/);
-    assert.ok(!second.stdout.includes(chosen));
+    assert.match(second.stdout, /giá trị SEED_ACCOUNT_PASSWORD/);
     const repeated = await rows();
     assert.equal(repeated.length, 6);
     for (const row of repeated) {

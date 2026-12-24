@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { Prisma } from "../src/generated/prisma/client";
 import type { StaffPermission } from "../src/generated/prisma/enums";
 import { permissions } from "../src/lib/access";
-import { hashPassword, newPassword } from "../src/server/auth/password";
+import { hashSamplePassword, loginPassword } from "../src/server/auth/password";
 import { currentPermissions, permissionNames } from "../src/server/auth/policy";
 import { getDatabase } from "../src/server/db/client";
 import { serializable } from "../src/server/db/transaction";
@@ -123,9 +123,11 @@ async function main() {
   // The repository is public, so it must never hold a password that works.
   const chosen = process.env.SEED_ACCOUNT_PASSWORD;
   const password = chosen || randomBytes(12).toString("hex");
-  if (!newPassword.safeParse(password).success)
-    throw new SeedError("SEED_ACCOUNT_PASSWORD cần từ 15 đến 128 ký tự.");
-  const hashes = await Promise.all(accounts.map(() => hashPassword(password)));
+  if (!loginPassword.safeParse(password).success)
+    throw new SeedError("SEED_ACCOUNT_PASSWORD dài tối đa 128 ký tự.");
+  const hashes = await Promise.all(
+    accounts.map(() => hashSamplePassword(password)),
+  );
 
   const db = getDatabase();
   try {

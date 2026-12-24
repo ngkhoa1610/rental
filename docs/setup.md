@@ -101,7 +101,7 @@ Muốn chạy như bản thật trên máy: `npm run build` rồi `npm run start
 | Nhân viên đánh giá | `nhan-vien-danh-gia@elmee.test` | Đánh giá                       |
 | Khách              | `khach@elmee.test`              | Khu khách                      |
 
-- Muốn tự chọn mật khẩu chung, điền `SEED_ACCOUNT_PASSWORD` từ 15 đến 128 ký tự.
+- Muốn tự chọn mật khẩu chung, điền `SEED_ACCOUNT_PASSWORD`, tối đa 128 ký tự. Tài khoản mẫu được phép dùng mật khẩu ngắn, tài khoản thật vẫn cần từ 15 ký tự. Email mẫu nằm trong repo công khai, nên phải khóa các tài khoản này hoặc đổi sang mật khẩu mạnh trước khi mở web cho khách.
 - Chạy lại lệnh sẽ đặt lại mật khẩu, quyền và đăng xuất năm tài khoản này. Tài khoản khác giữ nguyên. Database đã có chủ shop khác thì lệnh bỏ qua chủ shop mẫu.
 - Lệnh tạo tài khoản mẫu từ chối chế độ production và database không nằm trên máy. Với database thử ở xa, thêm `--remote`.
 - Địa chỉ `.test` không nhận được thư.

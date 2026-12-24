@@ -30,10 +30,19 @@ function deriveKey(password: string, salt: Buffer): Promise<Buffer> {
   });
 }
 
-export async function hashPassword(password: string): Promise<string> {
+async function hash(password: string): Promise<string> {
   const salt = randomBytes(saltBytes);
-  const key = await deriveKey(newPassword.parse(password), salt);
+  const key = await deriveKey(password, salt);
   return `scrypt-v1:${salt.toString("hex")}:${key.toString("hex")}`;
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  return hash(newPassword.parse(password));
+}
+
+/** For scripts/seed-accounts.ts only: accepts passwords too short for real accounts. */
+export async function hashSamplePassword(password: string): Promise<string> {
+  return hash(loginPassword.parse(password));
 }
 
 export async function verifyPassword(
