@@ -78,7 +78,7 @@ Lịch "Tạm ngưng cho thuê" do nhân viên đặt cũng trừ vào số món
 
 Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quản trị.
 
-**Menu.** Menu đầu trang và bảng menu trên điện thoại có bốn mục: Nhà Elmee, Tủ đồ Elmee, Size & hướng dẫn thuê, Feedback. Thanh dưới trên điện thoại có Nhà Elmee, Sản phẩm và Menu. Theo yêu cầu của chủ shop (25/12/2026), menu không có mục thuê phụ kiện và tra lịch trống. Trang `/availability` vẫn hoạt động và mở được từ "Xem lịch trống" ở chân trang.
+**Menu.** Menu đầu trang và bảng menu trên điện thoại có bốn mục: Nhà Elmee, Tủ đồ Elmee, Size & hướng dẫn thuê, Góc feedback. Thanh dưới trên điện thoại có Nhà Elmee, Sản phẩm và Menu. Theo yêu cầu của chủ shop (25/12/2026), menu không có mục thuê phụ kiện và tra lịch trống. Trang `/availability` vẫn hoạt động và mở được từ "Xem lịch trống" ở chân trang.
 
 **UAT:** mở trang chủ trên máy tính và điện thoại, không thấy hai mục đó trong menu. Bấm "Xem lịch trống" ở chân trang: trang tra lịch mở bình thường.
 
