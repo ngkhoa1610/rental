@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { connection } from "next/server";
-import type { Product } from "@/lib/catalog";
+import type { ListedProduct, Product } from "@/lib/catalog";
 import { getDatabase } from "@/server/db/client";
 import { logFailure } from "@/server/http/failure-log";
 import { mapCatalog } from "./mappers";
@@ -23,25 +24,52 @@ export async function storeProduct(slug: string) {
 export const storeProductDetails = (slug: string) =>
   publishedProductDetails(getDatabase(), slug);
 
-const sitemapLimit = 8000;
-
-/** For the sitemap: none when the database fails or does not answer in time. */
-export async function publishedSlugs(): Promise<string[]> {
+/** The published list, or null when the database fails or takes too long. */
+async function storeProductsWithin(limit: number, operation: string) {
   let timer: NodeJS.Timeout | undefined;
   // The connection timeout does not cover a query that hangs.
   const tooLate = new Promise<never>((_, reject) => {
     const error = Object.assign(new Error("No answer in time"), {
       code: "DATABASE_TIMEOUT",
     });
-    timer = setTimeout(() => reject(error), sitemapLimit);
+    timer = setTimeout(() => reject(error), limit);
   });
   try {
-    const products = await Promise.race([storeProducts(), tooLate]);
-    return products.map(({ slug }) => slug);
+    return await Promise.race([storeProducts(), tooLate]);
   } catch (error) {
-    logFailure(error, { operation: "sitemap", stage: "database" });
-    return [];
+    logFailure(error, { operation, stage: "database" });
+    return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** For the sitemap: none when the database fails or does not answer in time. */
+export async function publishedSlugs(): Promise<string[]> {
+  const products = await storeProductsWithin(8000, "sitemap");
+  return (products ?? []).map(({ slug }) => slug);
+}
+
+/**
+ * The list for the first HTML of `/products`. Null leaves the browser to load it:
+ * when the database does not answer, and when the app itself asks for the page,
+ * because it already has the list or is loading it.
+ */
+export async function catalogForHtml(): Promise<ListedProduct[] | null> {
+  // Browsers say "document" for a page load; crawlers do not send this header.
+  if ((await headers()).get("sec-fetch-dest") === "empty") return null;
+  const products = await storeProductsWithin(3000, "catalog.html");
+  return (
+    products?.map((product) => ({
+      slug: product.slug,
+      name: product.name,
+      category: product.category,
+      collection: product.collection,
+      occasions: product.occasions,
+      price: product.price,
+      rentalDays: product.rentalDays,
+      image: product.image,
+      imageAlt: product.imageAlt,
+    })) ?? null
+  );
 }

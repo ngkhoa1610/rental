@@ -1618,6 +1618,17 @@ test("staff see who handled each step, and customers never do", async () => {
     const input = { idempotencyKey: key(), quoteId, notes: "" };
     const created = await shop.call("orders.create", input);
     const orderId = created.id;
+    // Cancelled later, by the customer.
+    const pending = await shop.call("orders.create", {
+      idempotencyKey: key(),
+      quoteId: (await quote("handled", 3)).id,
+      notes: "",
+    });
+    const cancelled = await shop.call("orders.cancel", {
+      idempotencyKey: key(),
+      orderId: pending.id,
+      version: pending.version,
+    });
     const saved = await move(created, created.version, "confirmed");
     const opened = await live(admin).call("admin.orders.get", { orderId });
     for (const view of [saved, opened]) {
@@ -1626,11 +1637,14 @@ test("staff see who handled each step, and customers never do", async () => {
         ["customer", "admin"],
       );
       assert.equal(view.history[1].actor?.name, staffName);
+      assert.equal(view.history[1].actorId, "owner");
       const text = JSON.stringify(view.history);
       assert.ok(!text.includes("@") && !text.includes("phone"));
     }
     const answers = [
       created,
+      cancelled,
+      // A repeated send, now that staff have confirmed the order.
       await shop.call("orders.create", input),
       await shop.call("orders.get", { orderId }),
       await shop.call("orders.list", undefined),
@@ -1645,7 +1659,21 @@ test("staff see who handled each step, and customers never do", async () => {
     for (const answer of answers) {
       assert.ok(!JSON.stringify(answer).includes(staffName));
       assert.ok(!JSON.stringify(answer).includes('"actor"'));
+      for (const order of [answer].flat()) {
+        // Other tests add orders without a history straight to the database.
+        if (order.id === orderId) assert.ok(order.history.length > 0);
+        // Not left out: tabs opened before BL-32 reject an order without the text.
+        for (const { actorId } of order.history) assert.equal(actorId, "");
+      }
     }
+    // The answer to a duplicate leads to the order, and names nobody.
+    await assert.rejects(
+      shop.call("orders.create", { ...input, idempotencyKey: key() }),
+      (error: ApiError) => {
+        assert.deepEqual(error.fields, { orderId });
+        return error.code === "CONFLICT";
+      },
+    );
   } finally {
     await db.user.update({
       where: { id: "owner" },

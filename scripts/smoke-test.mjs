@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
+import pg from "pg";
 
 const checkDatabase = process.argv.includes("--database");
 const databaseUrl = checkDatabase ? process.env.RENTAL_TEST_DATABASE_URL : "";
@@ -68,6 +69,30 @@ async function readPage(path) {
   return { response, html: await response.text() };
 }
 
+/** People and crawlers without JavaScript find products in the page itself. */
+async function checkCatalogHtml() {
+  const client = new pg.Client({ connectionString: databaseUrl });
+  await client.connect();
+  try {
+    await client.query(
+      `INSERT INTO "Product" ("id", "slug", "name", "description", "category", "collection", "occasions", "price", "rentalDays", "quantity", "visibility", "updatedAt")
+       SELECT 'smoke-' || state, 'smoke-' || state, 'Smoke ' || state, 'Smoke', 'Dresses', 'Smoke', '{}', 1000, 1, 1, state::"Visibility", now()
+       FROM unnest(ARRAY['published', 'draft']) AS state`,
+    );
+    await client.query(
+      `INSERT INTO "ProductImage" ("id", "productId", "url", "alt", "position")
+       SELECT "id", "id", '/images/elmee-share.jpg', 'Smoke', 0 FROM "Product" WHERE "id" LIKE 'smoke-%'`,
+    );
+    const { html } = await readPage("/products");
+    assert.match(html, /href="\/products\/smoke-published"/);
+    assert.doesNotMatch(html, /smoke-draft/);
+    pass("catalog HTML links to published products only");
+  } finally {
+    await client.query(`DELETE FROM "Product" WHERE "id" LIKE 'smoke-%'`);
+    await client.end();
+  }
+}
+
 let checks = 0;
 function pass(message) {
   checks += 1;
@@ -103,6 +128,7 @@ try {
       }
       pass(`fresh database: ${path}`);
     }
+    await checkCatalogHtml();
   }
 
   for (const path of ["/api/auth/session", "/api/admin/auth/session"]) {
@@ -279,6 +305,21 @@ try {
   assert.match(missing.html, /Trang này không có trong tủ đồ/);
   assert.match(missing.html, /<title>Không tìm thấy trang — Elmee<\/title>/);
   pass("branded page 404");
+
+  // A failure must not look like a removed product, nor like a working page.
+  const unknown = await readPage("/products/khong-co");
+  assert.equal(unknown.response.status, checkDatabase ? 404 : 500);
+  assert.match(tag(unknown.html, "robots"), /content="noindex/);
+  if (checkDatabase)
+    assert.match(
+      unknown.html,
+      /<title>Không tìm thấy sản phẩm — Elmee<\/title>/,
+    );
+  pass(
+    checkDatabase
+      ? "unknown product returns 404"
+      : "product page without a database returns 500",
+  );
 
   const secured = await readPage("/products");
   assert.equal(

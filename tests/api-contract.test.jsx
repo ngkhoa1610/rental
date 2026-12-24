@@ -164,3 +164,39 @@ test("HTTP adapter sends dates only and rejects malformed availability checks", 
     );
   }
 });
+
+test("an order is accepted with and without staff ids in its history", async () => {
+  const entry = {
+    at: "2030-01-01T12:00:00.000Z",
+    action: "Approved",
+    note: "",
+  };
+  const read = (history) =>
+    createHttpApi({
+      getCsrfToken: () => "csrf",
+      fetcher: async () =>
+        Response.json({
+          data: [
+            {
+              id: "order-1",
+              customerId: "customer-1",
+              contact: { name: "Customer", phone: "0900000000" },
+              pickupDate: "2030-02-01",
+              returnDate: "2030-02-03",
+              lines: [],
+              notes: "",
+              status: "confirmed",
+              version: 2,
+              createdAt: "2030-01-01T12:00:00.000Z",
+              history: [history],
+            },
+          ],
+        }),
+    }).call("orders.list", undefined);
+  for (const extra of [{}, { actorId: "" }, { actorId: "staff" }])
+    assert.equal((await read({ ...entry, ...extra })).length, 1);
+  await assert.rejects(
+    read({ ...entry, actorId: 7 }),
+    errorCode("INVALID_RESPONSE"),
+  );
+});

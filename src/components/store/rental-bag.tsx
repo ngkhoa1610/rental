@@ -9,6 +9,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/store/page-heading";
 import { WishlistButton } from "@/components/store/selection-actions";
+import { OpeningHint } from "@/components/store/opening-hint";
 import { useSelection } from "@/components/store/selection-provider";
 import { formatPrice, rentalUnit } from "@/lib/catalog";
 import { chosenSizes } from "@/lib/store-details";
@@ -94,6 +95,7 @@ export function RentalBag() {
                       fill
                       sizes="120px"
                     />
+                    <OpeningHint />
                   </Link>
                   <div className="[&>p]:text-[0.875rem] [&>p_span]:text-[color:var(--home-muted)] flex-1 min-w-0">
                     <p className="store-overline">
@@ -102,6 +104,7 @@ export function RentalBag() {
                     <h2>
                       <Link href={`/products/${product.slug}`}>
                         {product.name}
+                        <OpeningHint />
                       </Link>
                     </h2>
                     <p>

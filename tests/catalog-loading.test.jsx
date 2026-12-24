@@ -439,3 +439,77 @@ for (const collapsed of [false, true])
         : checkButton(),
     );
   });
+
+/** Like the server: no descriptions. */
+const listed = (...products) =>
+  products.map((product) => {
+    const rest = { ...product };
+    delete rest.description;
+    return rest;
+  });
+const many = Array.from({ length: 8 }, (_, index) => ({
+  ...set,
+  slug: `mau-${index}`,
+  name: `Mẫu ${index}`,
+}));
+
+test("server markup links to every listed product", () => {
+  const view = document.createElement("div");
+  view.innerHTML = renderToString(
+    store().app(<Catalog listed={listed(...many)} />),
+  );
+  const region = view.querySelector(".store-cat-results");
+  assert.equal(region.getAttribute("aria-busy"), "false");
+  assert.equal(region.querySelectorAll(".store-product-card").length, 6);
+  // The page buttons need JavaScript, so the rest is there for when it is off.
+  const links = [...region.querySelectorAll("a[href]")];
+  for (const { slug, name } of many)
+    assert.ok(
+      links.some(
+        (link) =>
+          link.getAttribute("href") === `/products/${slug}` &&
+          link.textContent === name,
+      ),
+      slug,
+    );
+  assert.equal(region.querySelectorAll("noscript a").length, 2);
+});
+
+test("the server list is shown until the browser has its own", async () => {
+  const user = userEvent.setup();
+  const { app, lists, settle } = store();
+  const tree = app(<Catalog listed={listed(dress, set)} />);
+  const container = document.createElement("div");
+  document.body.append(container);
+  container.innerHTML = renderToString(tree);
+  const mismatches = [];
+  render(tree, {
+    container,
+    hydrate: true,
+    onRecoverableError: (error) => mismatches.push(error),
+  });
+  assert.deepEqual(mismatches, []);
+  assert.deepEqual(names(), [dress.name, set.name]);
+  assert.equal(lists.length, 1);
+  await user.click(screen.getByRole("button", { name: /^Váy/ }));
+  assert.deepEqual(names(), [dress.name]);
+  // Without descriptions a search could wrongly find nothing.
+  await user.type(search(), dress.name);
+  assertLoading();
+  await settle(0, list({ ...dress, price: 987000 }, top));
+  assert.deepEqual(names(), [dress.name]);
+  assert.match(results().textContent, /987\.000/);
+  await user.clear(search());
+  await user.click(screen.getByRole("button", { name: /^Váy/ }));
+  assert.deepEqual(names(), [dress.name, top.name]);
+});
+
+test("a failed load keeps the server list and still offers a retry", async () => {
+  const { app, settle } = store();
+  render(app(<Catalog listed={listed(dress)} />));
+  await settle(0, broken());
+  assert.deepEqual(names(), [dress.name]);
+  assert.ok(retryIn(screen.getByRole("alert")));
+  await userEvent.type(search(), "x");
+  assert.match(results().textContent, /Chưa tải được danh sách sản phẩm/);
+});

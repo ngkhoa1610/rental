@@ -72,7 +72,8 @@ export interface OrderChange extends RentalDates {
   status: "pending" | "accepted" | "rejected";
 }
 export interface AuditEntry {
-  actorId: string;
+  /** Admin only. Customers get an empty text, and later no field at all. */
+  actorId?: string;
   at: string;
   action: string;
   note: string;
