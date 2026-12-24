@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 const maxTilt = 2.2;
 
@@ -67,15 +67,54 @@ export function AuthCord() {
     };
   }, []);
   return (
-    <svg
-      ref={cord}
-      className="store-auth-cord"
-      viewBox="0 0 24 100"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M12 100C10 70 5 34 9 6C10 0 14 0 15 6C19 34 14 70 12 100" />
-    </svg>
+    <>
+      {/* Narrow screens: both strands come down from above the photo. */}
+      <svg
+        ref={cord}
+        className="store-auth-cord lg:hidden"
+        viewBox="0 0 24 224"
+        preserveAspectRatio="xMidYMax slice"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <Strand path="M5 0C4 60 9 150 11 224" />
+        <Strand path="M19 0C21 70 14 150 13 224" />
+      </svg>
+      {/* Wide screens: looped over the rail. */}
+      <svg
+        className="store-auth-cord hidden lg:block"
+        viewBox="0 0 24 94"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <Strand path="M13 94C16 66 20 36 17 10C16 2 8 2 7 10C4 32 10 64 11 94" />
+      </svg>
+    </>
+  );
+}
+
+/** A thin twisted rope along a path. */
+function Strand({ path }: { path: string }) {
+  // One each: a pattern in a drawing that is not displayed cannot be used elsewhere.
+  const twist = useId();
+  return (
+    <g fill="none">
+      <defs>
+        <pattern
+          id={twist}
+          width="4"
+          height="3.4"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(-34)"
+        >
+          <rect width="4" height="3.4" fill="#8f2424" />
+          <rect width="4" height="0.9" fill="#4a0505" />
+          <rect y="1.5" width="4" height="0.8" fill="#c9807a" />
+        </pattern>
+      </defs>
+
+      <path d={path} stroke="#4a0505" strokeWidth="3.8" />
+      <path d={path} stroke={`url(#${twist})`} strokeWidth="3.1" />
+    </g>
   );
 }

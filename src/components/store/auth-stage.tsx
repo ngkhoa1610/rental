@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
+import { AuthBell } from "./auth-bell";
 import { AuthCord } from "./auth-cord";
 import { useRentalApi } from "./api-provider";
 import { T } from "./language-provider";
@@ -47,6 +48,7 @@ export function AuthStage({
           {children}
         </section>
       </div>
+      <AuthBell />
     </div>
   );
 }
@@ -70,6 +72,7 @@ export function AccountFrame({ children }: { children: ReactNode }) {
         {guest && <AuthCord />}
         <SessionPanel />
       </aside>
+      {guest && <AuthBell />}
       <section className="store-account-page">{children}</section>
     </div>
   );

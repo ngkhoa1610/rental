@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { PasswordField } from "@/components/ui/password-field";
+import { chime, readyChime } from "@/lib/shop-bell";
 import { useApiAction, useRentalApi } from "./api-provider";
 
 function credentialError(status: number, registering: boolean): string {
@@ -42,6 +43,7 @@ export function AuthSignIn({
       aria-busy={busy}
       onSubmit={(event) => {
         event.preventDefault();
+        readyChime();
         const data = new FormData(event.currentTarget);
         const credentials = {
           email: String(data.get("email") ?? "").trim(),
@@ -83,6 +85,7 @@ export function AuthSignIn({
           onSignedIn();
           if (!(await refreshSession(true)))
             throw new Error("Không thể tải phiên tài khoản. Vui lòng thử lại.");
+          void chime();
           notify(registering ? "Đã tạo tài khoản." : "Signed in successfully.");
         });
       }}
