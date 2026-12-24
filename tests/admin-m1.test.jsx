@@ -75,6 +75,9 @@ test("dashboard queue links preselect orders and staff can transition a pending 
         total: key === "pending" ? 12 : 0,
         orders: key === "pending" ? [summaryOf(pending)] : [],
       })),
+      week: [],
+      items: { renting: 0, cleaning: 0 },
+      topProducts: [],
     }),
     "admin.orders.list": ({ queue }) =>
       pageOf(
@@ -94,7 +97,9 @@ test("dashboard queue links preselect orders and staff can transition a pending 
       <AdminOverview />
     </AdminApp>,
   );
-  const queue = await screen.findByRole("link", { name: "Chờ duyệt 12" });
+  const queue = await screen.findByRole("link", {
+    name: "Xem cả 12 đơn chờ duyệt",
+  });
   assert.equal(queue.getAttribute("href"), "/admin/orders?queue=pending");
   const pendingSection = screen.getByRole("region", { name: "Chờ duyệt" });
   const detail = within(pendingSection).getByRole("link", {

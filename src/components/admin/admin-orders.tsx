@@ -77,16 +77,18 @@ function OrderList({
     params.get("dateKind") === "returnDate" ? "returnDate" : "pickupDate";
   const from = dateParam(params, "from");
   const to = dateParam(params, "to");
+  /** Opened by the address on arrival; afterwards only staff open or close it. */
+  const [datesOpen] = useState(Boolean(from || to));
   const filtered = Boolean(query || status || queue || from || to);
   const filter = (changes: Record<string, string>) =>
     setParams({ ...changes, page: undefined });
 
   return (
     <section className="admin-surface" aria-labelledby="admin-order-list">
-      <h2 id="admin-order-list" tabIndex={-1} ref={heading}>
+      <h2 id="admin-order-list" className="sr-only" tabIndex={-1} ref={heading}>
         Danh sách đơn
       </h2>
-      <div className="admin-filters">
+      <div className="admin-filters admin-order-filters">
         <AdminFilterInput
           key={cleared}
           type="search"
@@ -125,33 +127,38 @@ function OrderList({
               ))}
             </select>
           </label>
-          <label className="admin-filter-wide">
-            Lọc ngày theo
-            <select
-              value={dateKind}
-              onChange={(event) => filter({ dateKind: event.target.value })}
-            >
-              <option value="pickupDate">Ngày nhận</option>
-              <option value="returnDate">Ngày trả</option>
-            </select>
-          </label>
-          <AdminFilterInput
-            key={`from-${cleared}`}
-            type="date"
-            label="Từ ngày"
-            value={from}
-            max={to || undefined}
-            onApply={(value) => filter({ from: value })}
-          />
-          <AdminFilterInput
-            key={`to-${cleared}`}
-            type="date"
-            label="Đến ngày"
-            value={to}
-            min={from || undefined}
-            onApply={(value) => filter({ to: value })}
-          />
         </div>
+        <details className="admin-more" open={datesOpen}>
+          <summary>Lọc theo ngày{(from || to) && " (đang lọc)"}</summary>
+          <div className="admin-filter-row">
+            <label className="admin-filter-wide">
+              Lọc ngày theo
+              <select
+                value={dateKind}
+                onChange={(event) => filter({ dateKind: event.target.value })}
+              >
+                <option value="pickupDate">Ngày nhận</option>
+                <option value="returnDate">Ngày trả</option>
+              </select>
+            </label>
+            <AdminFilterInput
+              key={`from-${cleared}`}
+              type="date"
+              label="Từ ngày"
+              value={from}
+              max={to || undefined}
+              onApply={(value) => filter({ from: value })}
+            />
+            <AdminFilterInput
+              key={`to-${cleared}`}
+              type="date"
+              label="Đến ngày"
+              value={to}
+              min={from || undefined}
+              onApply={(value) => filter({ to: value })}
+            />
+          </div>
+        </details>
       </div>
       {from && to && from > to && (
         <p role="alert">Ngày kết thúc phải từ ngày bắt đầu trở đi.</p>

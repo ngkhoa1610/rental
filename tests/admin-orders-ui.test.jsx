@@ -210,7 +210,13 @@ test("overview puts late work first and hides orders from staff without that per
     queue("overdue", late),
     queue("cleaning"),
   ];
-  let summary = { today: "2030-01-10", queues };
+  let summary = {
+    today: "2030-01-10",
+    queues,
+    week: [{ date: "2030-01-10", pickups: 2, returns: 0 }],
+    items: { renting: 3, cleaning: 1 },
+    topProducts: [{ slug: "dam-hoa", name: "Đầm hoa", quantity: 4 }],
+  };
   const runtime = adminRuntime(manager, {
     "admin.orders.summary": () => summary,
   });
@@ -221,23 +227,60 @@ test("overview puts late work first and hides orders from staff without that per
     </AdminApp>,
   );
   await screen.findByText("Trễ 3 ngày");
+  const work = within(screen.getByRole("group", { name: "Chọn loại việc" }));
   assert.deepEqual(
-    screen
-      .getAllByRole("region")
-      .map((region) => region.getAttribute("aria-label")),
-    ["Trả quá hạn", "Chờ duyệt"],
+    work.getAllByRole("button").map(({ textContent }) => textContent),
+    [
+      "Trả quá hạn 1",
+      "Quá ngày lấy 0",
+      "Chờ duyệt 1",
+      "Giao hôm nay 0",
+      "Nhận trả hôm nay 0",
+      "Đang giặt/kiểm đồ 0",
+    ],
   );
+  const pressed = () => work.getByRole("button", { pressed: true }).textContent;
+  assert.equal(pressed(), "Trả quá hạn 1");
   assert.equal(
     screen.getByRole("link", { name: /late-1/ }).getAttribute("href"),
     "/admin/orders?queue=overdue&order=late-1",
   );
-  assert.ok(screen.getByRole("link", { name: "Giao hôm nay 0" }));
+  await user.click(work.getByRole("button", { name: "Giao hôm nay 0" }));
+  assert.equal(pressed(), "Giao hôm nay 0");
+  await screen.findByText("Không có đơn nào ở mục này.");
+  assert.equal(screen.queryByRole("link", { name: /late-1/ }), null);
+
+  const week = screen.getByRole("table", {
+    name: "Lịch giao và nhận trả 7 ngày tới",
+  });
+  assert.deepEqual(
+    within(week)
+      .getAllByRole("cell")
+      .map(({ textContent }) => textContent),
+    ["2", "0"],
+  );
+  assert.ok(within(week).getByRole("rowheader", { name: "Hôm nay 10/01" }));
+  assert.ok(screen.getByText("Đầm hoa"));
+  // This account may not moderate, so the dashboard asks for no reviews.
+  assert.equal(screen.queryByText(/Đánh giá chờ duyệt/), null);
+  assert.ok(
+    !runtime.state.calls.some(([name]) => name.startsWith("admin.reviews")),
+  );
 
   summary = {
     ...summary,
     queues: queues.map(({ key }) => queue(key)),
+    topProducts: [],
   };
   await user.click(screen.getByRole("button", { name: "Làm mới" }));
+  await screen.findByText("Chưa có món nào được thuê trong 30 ngày qua.");
+  cleanup();
+
+  render(
+    <AdminApp runtime={runtime}>
+      <AdminOverview />
+    </AdminApp>,
+  );
   await screen.findByText("Hôm nay không có đơn nào cần xử lý.");
   cleanup();
 

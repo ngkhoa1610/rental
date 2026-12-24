@@ -2215,6 +2215,57 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
     assert.deepEqual(list.items.slice(0, 4), queue.orders, key);
   }
 
+  // The dashboard's week starts today and agrees with today's two queues.
+  const totalOf = (key: string) =>
+    summary.queues.find((queue) => queue.key === key)?.total;
+  assert.deepEqual(
+    summary.week.map(({ date }) => date),
+    Array.from({ length: 7 }, (_, day) => iso(day)),
+  );
+  for (const [day, { date, pickups, returns }] of summary.week.entries()) {
+    const expected = {
+      pickups: everything.filter(
+        ({ status, pickupDate }) =>
+          status === "confirmed" && pickupDate === date,
+      ).length,
+      returns: everything.filter(
+        ({ status, pickupDate, returnDate }) =>
+          returnDate === date &&
+          (status === "renting" ||
+            (status === "confirmed" && pickupDate >= iso(0))),
+      ).length,
+    };
+    assert.deepEqual({ pickups, returns }, expected, date);
+    if (day === 0) {
+      assert.equal(pickups, totalOf("pickup"));
+      assert.equal(returns, totalOf("return"));
+    }
+  }
+  const lines = await db.orderLine.findMany({ include: { order: true } });
+  const pieces = (keep: (line: (typeof lines)[number]) => boolean) =>
+    lines.filter(keep).reduce((sum, { quantity }) => sum + quantity, 0);
+  assert.deepEqual(summary.items, {
+    renting: pieces(({ order }) => order.status === "renting"),
+    cleaning: pieces(({ order }) => order.status === "cleaning"),
+  });
+  const taken = ["renting", "cleaning", "returned", "completed"];
+  const recent = (line: (typeof lines)[number]) => {
+    const pickup = line.order.pickupDate.toISOString().slice(0, 10);
+    return (
+      taken.includes(line.order.status) && pickup > iso(-30) && pickup <= iso(0)
+    );
+  };
+  const slugs = new Map(
+    (await db.product.findMany()).map(({ id, slug }) => [id, slug]),
+  );
+  assert.ok(summary.topProducts.length > 0 && summary.topProducts.length <= 5);
+  for (const { slug, quantity } of summary.topProducts)
+    assert.equal(
+      quantity,
+      pieces((line) => slugs.get(line.productId) === slug && recent(line)),
+      slug,
+    );
+
   const all = await db.rentalOrder.count();
   const seen = new Set<string>();
   const first = await api.call("admin.orders.list", {});

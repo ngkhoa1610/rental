@@ -179,7 +179,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   <KeyRound aria-hidden="true" /> {t(adminAccount.label)}
                 </Link>
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   disabled={busy}
                   onClick={() => {
                     if (confirmLeave()) void run(signOut);

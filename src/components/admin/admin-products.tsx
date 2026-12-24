@@ -150,7 +150,12 @@ function ProductWorkspace({
       aria-labelledby="admin-products-list"
     >
       <div className="admin-toolbar">
-        <h2 id="admin-products-list">Danh sách sản phẩm</h2>
+        <h2 id="admin-products-list" className="sr-only">
+          Danh sách sản phẩm
+        </h2>
+        <p className="admin-count" aria-live="polite">
+          {filtered.length} / {products.length} sản phẩm
+        </p>
         <div className="admin-action-group">
           <AdminRefresh onClick={() => reload()} />
           <Button
@@ -206,13 +211,10 @@ function ProductWorkspace({
       {multiDay > 0 && (
         <p className="admin-warning" role="note">
           {multiDay} sản phẩm còn giá cho nhiều ngày. Ở cột Giá thuê, tìm dòng
-          ghi số ngày (ví dụ “/ 3 ngày”), bấm Chỉnh sửa rồi đổi sang giá một
+          ghi số ngày (ví dụ “/ 3 ngày”), bấm tên sản phẩm rồi đổi sang giá một
           ngày.
         </p>
       )}
-      <p className="admin-count" aria-live="polite">
-        {filtered.length} / {products.length} sản phẩm
-      </p>
       {filtered.length ? (
         <div className="admin-table-wrap">
           <table className="admin-table" aria-labelledby="admin-products-list">
@@ -227,7 +229,6 @@ function ProductWorkspace({
                   Số lượng
                 </th>
                 <th scope="col">Trạng thái</th>
-                <th scope="col">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -248,7 +249,18 @@ function ProductWorkspace({
                         <span aria-hidden="true" className="admin-thumb" />
                       )}
                       <span className="admin-stack">
-                        <strong>{t(product.name)}</strong>
+                        <button
+                          type="button"
+                          className="admin-row-link"
+                          aria-label={`Chỉnh sửa ${t(product.name)}`}
+                          data-product-action={`edit:${product.slug}`}
+                          onClick={() => {
+                            actionToRestore.current = `edit:${product.slug}`;
+                            setEditing(product);
+                          }}
+                        >
+                          {t(product.name)}
+                        </button>
                         <span>{product.slug}</span>
                       </span>
                     </div>
@@ -276,20 +288,6 @@ function ProductWorkspace({
                         </span>
                       </>
                     )}
-                  </td>
-                  <td data-label="Thao tác">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      aria-label={`Chỉnh sửa ${t(product.name)}`}
-                      data-product-action={`edit:${product.slug}`}
-                      onClick={() => {
-                        actionToRestore.current = `edit:${product.slug}`;
-                        setEditing(product);
-                      }}
-                    >
-                      Chỉnh sửa
-                    </Button>
                   </td>
                 </tr>
               ))}

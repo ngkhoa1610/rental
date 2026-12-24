@@ -152,7 +152,7 @@ Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu
 
 | Trang                 | Quyền cần có          | Làm được gì                                                   |
 | --------------------- | --------------------- | ------------------------------------------------------------- |
-| `/admin`              | Bất kỳ quyền nào      | Xem việc cần làm hôm nay; số liệu đơn cần `orders:manage`     |
+| `/admin`              | Bất kỳ quyền nào      | Dashboard việc cần làm; số liệu đơn cần `orders:manage`       |
 | `/admin/orders`       | `orders:manage`       | Tìm, lọc, xem và chuyển bước đơn                              |
 | `/admin/products`     | `catalog:manage`      | Thêm, sửa, ẩn hoặc hiện sản phẩm, ảnh, giá, số lượng          |
 | `/admin/availability` | `availability:manage` | Xem số món còn từng ngày; tạm ngưng hoặc mở lại               |
@@ -161,7 +161,15 @@ Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu
 | `/admin/team`         | `staff:manage`        | Khóa hoặc mở tài khoản, đổi quyền nhân viên                   |
 | `/admin/account`      | Mọi nhân viên         | Đổi mật khẩu của mình                                         |
 
-**Tổng quan** có sáu hàng việc, việc trễ đứng trước: trả quá hạn, quá ngày lấy, chờ duyệt, giao hôm nay, nhận trả hôm nay, đang giặt/kiểm đồ. Mỗi hàng ghi tổng số và mở nhanh tối đa 4 đơn.
+**Tổng quan** là dashboard, chỉ dùng số liệu có trong app và không có doanh thu, vì thanh toán nằm ngoài app:
+
+- _Việc cần xử lý:_ sáu loại việc, việc trễ đứng trước: trả quá hạn, quá ngày lấy, chờ duyệt, giao hôm nay, nhận trả hôm nay, đang giặt/kiểm đồ. Mỗi loại ghi tổng số; bấm vào loại nào thì bên cạnh hiện tối đa 4 đơn của loại đó và lối mở cả danh sách. Mới vào thì chọn sẵn loại trễ nhất còn việc.
+- _Lịch giao và nhận trả 7 ngày tới:_ số đơn giao và nhận trả từng ngày, tính cả hôm nay. Chỉ gồm đơn đã xác nhận và đang thuê, không gồm đơn chờ duyệt và đơn trễ. Dòng hôm nay luôn khớp hai loại việc "Giao hôm nay" và "Nhận trả hôm nay".
+- _Đồ và feedback:_ số món đang cho thuê, số món đang giặt/kiểm, số đánh giá chờ duyệt (cần quyền duyệt), và 5 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính.
+
+Nhân viên không có quyền đơn chỉ thấy lối vào các trang mình được dùng.
+
+**Giao diện.** Menu nền mận sậm để phân biệt với trang khách. Mỗi trang là một tờ trắng; các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không lồng card trong card. Màu chỉ dành cho việc trễ, lỗi và nút chính. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
 
 **Danh sách** đơn và khách có 20 dòng mỗi trang. Tìm đơn theo mã, tên hoặc số điện thoại, không cần dấu. Bộ lọc, số trang và đơn đang mở nằm trong địa chỉ trang, nên nút Back và tải lại mở đúng chỗ.
 
@@ -175,11 +183,12 @@ Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu
 
 **UAT, ở 390 và 1440 px:**
 
-1. So số ở từng hàng việc với danh sách mở từ hàng đó. Mở một đơn rồi bấm Back: đúng trang và bộ lọc cũ.
+1. Ở Tổng quan, bấm từng loại việc: số ghi ở đó bằng số đơn của danh sách mở từ nó, dòng "Hôm nay" của lịch 7 ngày khớp. Mở một đơn rồi bấm Back: đúng trang và bộ lọc cũ.
 2. Đăng nhập nhân viên chỉ có quyền khách hàng: mở `/admin/orders` thấy báo không có quyền, không thấy lịch sử thuê.
 3. Tạm ngưng một món rồi cho thuê lại: số còn lại ở lịch đổi đúng, trang khách cũng đổi.
 4. Mở một mục ở hai tab, lưu lần lượt: tab sau báo lỗi và giữ nội dung.
 5. Tài khoản khách không vào được trang quản trị nào.
+6. Đi qua mọi trang: không có khung lồng khung, không tràn ngang; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm trên nền sậm.
 
 ## 4. Đơn thuê
 

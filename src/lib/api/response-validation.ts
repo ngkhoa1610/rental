@@ -272,6 +272,25 @@ export function assertApiOutput(
             queue.key === orderQueueKeys[index] &&
             money(queue.total) &&
             list(queue.orders, orderSummary),
+        ) &&
+        list(
+          value.week,
+          (day) =>
+            record(day) &&
+            text(day.date) &&
+            money(day.pickups) &&
+            money(day.returns),
+        ) &&
+        record(value.items) &&
+        money(value.items.renting) &&
+        money(value.items.cleaning) &&
+        list(
+          value.topProducts,
+          (item) =>
+            record(item) &&
+            text(item.slug) &&
+            text(item.name) &&
+            money(item.quantity),
         );
       break;
     case "admin.staff.list":

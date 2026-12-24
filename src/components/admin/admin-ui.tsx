@@ -28,11 +28,14 @@ export function AdminRefresh({
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
+      className="admin-icon-button"
+      aria-label="Làm mới"
+      title="Làm mới"
       disabled={disabled}
       onClick={onClick}
     >
-      <RefreshCw aria-hidden="true" /> Làm mới
+      <RefreshCw aria-hidden="true" />
     </Button>
   );
 }

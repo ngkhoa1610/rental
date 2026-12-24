@@ -141,6 +141,12 @@ export interface OrderQueueSummary {
   /** Today in Asia/Ho_Chi_Minh, the day the queues were computed for. */
   today: string;
   queues: { key: OrderQueueKey; total: number; orders: OrderSummary[] }[];
+  /** Orders to hand over and to take back on each of the seven days from today. */
+  week: { date: string; pickups: number; returns: number }[];
+  /** Pieces, not orders, that are out of the shop or being washed or checked. */
+  items: { renting: number; cleaning: number };
+  /** Pieces customers took in the last 30 days, the most rented first. */
+  topProducts: { slug: string; name: string; quantity: number }[];
 }
 export interface Mutation {
   idempotencyKey: string;

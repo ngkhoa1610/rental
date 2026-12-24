@@ -6,6 +6,7 @@ import {
   type OrderQueueKey,
   type OrderSummary,
 } from "@/lib/api/contracts";
+import { dashboardFigures } from "./dashboard-read";
 import { rentalToday } from "@/lib/rental-dates";
 import { monthDates } from "@/lib/rental-calendar";
 import {
@@ -411,6 +412,7 @@ export function adminReadServices(
               .filter(({ queue }) => queue === key)
               .flatMap(({ id }) => orders.get(id) ?? []),
           })),
+          ...(await dashboardFigures(tx, today)),
         };
       }, snapshot),
   };
