@@ -267,7 +267,7 @@ Số 100.000đ chỉ là ví dụ, không phải giá của shop.
 
 **Trang đăng nhập.** Chỉ là cách trình bày, không đổi quy tắc đăng nhập, quyền hay giới hạn thử.
 
-- Khách chưa đăng nhập mở `/account` hoặc `/account/orders` thấy ảnh và thẻ có form, treo bằng dây thừng trên thanh gỗ (màn hình hẹp chỉ có dây). Đăng nhập xong, đúng trang đó hiện nội dung của khách. Trang quên và đặt lại mật khẩu dùng cùng khung.
+- Khách chưa đăng nhập mở `/account` hoặc `/account/orders` thấy ảnh và thẻ treo có form. Đăng nhập xong, đúng trang đó hiện nội dung của khách. Trang quên và đặt lại mật khẩu dùng cùng khung.
 - Khu quản trị có khung riêng: ảnh và form, không có menu khi chưa đăng nhập. Không khu nào dẫn sang khu kia.
 - Mọi ô mật khẩu có nút hiện hoặc ẩn chữ đã gõ. Mặc định luôn ẩn.
 - Form trong giỏ thuê và bảng đặt thuê là cùng một form, không có ảnh, để khách không rời việc đang làm.
