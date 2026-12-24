@@ -7,7 +7,8 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import { createServiceApi } from "../../src/server/rental/service";
 import { handleRentalRequest } from "../../src/server/http/handler";
 import { sessionContext, tokenCookie } from "../../src/server/http/security";
-import { principalFromUser } from "../../src/server/auth/policy";
+import { principalFromUser, storedRole } from "../../src/server/auth/policy";
+import type { StaffPermission } from "../../src/generated/prisma/enums";
 import { handleAuth } from "../../src/server/auth/handler";
 import { hashPassword } from "../../src/server/auth/password";
 import {
@@ -23,12 +24,16 @@ import { rentalToday } from "../../src/lib/rental-dates";
 import { orderStatusLabels } from "../../src/lib/order-workflow";
 import { healthResponse } from "../../src/server/http/health";
 import { adminAccess } from "../../src/server/auth/admin-access";
-import { adminNavigation, permissions } from "../../src/lib/access";
+import { adminNavigation, rolePermissions } from "../../src/lib/access";
 import { inputSchemas } from "../../src/server/rental/input";
 import { operationPermission } from "../../src/server/rental/unit-of-work";
 import {
+  activityKinds,
   ApiError,
   orderQueueKeys,
+  type ActivityEntry,
+  type ActivityKind,
+  type InventoryBlock,
   type ManagedProduct,
   type OperationName,
   type RentalOrder,
@@ -556,7 +561,6 @@ test("staff revoke enforces server permissions", async () => {
       id: "owner",
       version: 1,
       active: false,
-      permissions: [],
     }),
     rejects("FORBIDDEN"),
   );
@@ -565,7 +569,6 @@ test("staff revoke enforces server permissions", async () => {
     id: "staff",
     version: 1,
     active: false,
-    permissions: [],
   });
   const staffUser = await db.user.findUniqueOrThrow({
     where: { id: "staff" },
@@ -897,31 +900,31 @@ test("Cloudinary product photos attach only to the matching product and follow p
     );
   const customerCookie = `${tokenCookie("customer")}=${customerSessionToken}`;
   assert.equal((await upload({ cookie: customerCookie })).status, 401);
-  const ordersStaff = await db.user.create({
+  const formerStaff = await db.user.create({
     data: {
-      email: "storage-orders-staff@test.invalid",
-      name: "Orders staff",
-      staff: { create: { permissions: ["orders_manage"] } },
+      email: "storage-former-staff@test.invalid",
+      name: "Former staff",
+      staff: { create: {} },
     },
   });
   const staffToken = randomBytes(32).toString("base64url");
   await db.session.create({
     data: {
       sessionToken: createHash("sha256").update(staffToken).digest("hex"),
-      userId: ordersStaff.id,
+      userId: formerStaff.id,
       scope: "admin",
       expires: new Date(Date.now() + 3600000),
     },
   });
   const staffCookie = `${tokenCookie("admin")}=${staffToken}`;
+  const staffCsrf = await getAdminCsrf(staffCookie);
+  await db.staffProfile.update({
+    where: { userId: formerStaff.id },
+    data: { active: false },
+  });
   assert.equal(
-    (
-      await upload({
-        cookie: staffCookie,
-        "x-csrf-token": await getAdminCsrf(staffCookie),
-      })
-    ).status,
-    403,
+    (await upload({ cookie: staffCookie, "x-csrf-token": staffCsrf })).status,
+    401,
   );
   assert.equal((await upload({ origin: "https://other.invalid" })).status, 403);
   const wrongCsrf = "invalid";
@@ -1857,26 +1860,14 @@ test("health is ok on a migrated database", async () => {
   assert.equal((await healthResponse(db)).status, 200);
 });
 
-/** Every stored permission name, including retired ones. */
-const storedPermission = {
-  "orders:manage": "orders_manage",
-  "payments:write": "payments_write",
-  "catalog:manage": "catalog_manage",
-  "availability:manage": "availability_manage",
-  "customers:read": "customers_read",
-  "content:manage": "content_manage",
-  "reviews:moderate": "reviews_moderate",
-  "staff:manage": "staff_manage",
-} as const;
-type StoredPermission =
-  (typeof storedPermission)[keyof typeof storedPermission];
-async function staffMember(id: string, granted: StoredPermission[]) {
+/** One Staff account. What an older version stored for it must not matter. */
+async function staffMember(id: string, permissions: StaffPermission[] = []) {
   const user = await db.user.create({
     data: {
       id,
       name: id,
       email: `${id}@test.invalid`,
-      staff: { create: { permissions: granted } },
+      staff: { create: { permissions } },
     },
     include: { staff: true },
   });
@@ -1929,14 +1920,13 @@ const adminInputs: Record<
       imageAlt: "x",
     },
   },
-  "admin.availability.list": undefined,
   "admin.availability.stock": { month: "2030-01" },
   "admin.availability.save": {
     idempotencyKey: "k",
     block: {
       ...range,
       id: "",
-      productSlug: "p",
+      productSlug: "missing",
       version: 0,
       quantity: 1,
       reason: "x",
@@ -1944,6 +1934,7 @@ const adminInputs: Record<
   },
   "admin.availability.remove": mutationInput,
   "admin.customers.list": {},
+  "admin.customers.get": { customerId: "x" },
   "admin.content.list": undefined,
   "admin.content.save": {
     idempotencyKey: "k",
@@ -1964,7 +1955,14 @@ const adminInputs: Record<
     note: "n",
   },
   "admin.staff.list": undefined,
-  "admin.staff.update": { ...mutationInput, active: true, permissions: [] },
+  "admin.staff.update": { ...mutationInput, active: true },
+  "admin.staff.invite": {
+    idempotencyKey: "k",
+    name: "x",
+    email: "table@test.invalid",
+  },
+  "admin.staff.resend": { idempotencyKey: "k", id: "x" },
+  "admin.activity.list": {},
   "admin.payments.list": undefined,
   "admin.orders.list": {},
   "admin.orders.get": { orderId: "x" },
@@ -1983,56 +1981,91 @@ const adminInputs: Record<
   },
 };
 
-test("every staff operation is refused without its own permission", async () => {
+/** Their permissions are retired. Every operation not listed is for both roles. */
+const forNobody: OperationName[] = [
+  "admin.content.list",
+  "admin.content.save",
+  "admin.payments.list",
+  "admin.payments.record",
+];
+const forAdminOnly: OperationName[] = [
+  "admin.activity.list",
+  "admin.staff.invite",
+  "admin.staff.list",
+  "admin.staff.resend",
+  "admin.staff.update",
+];
+
+test("BL-82 AC1, AC7: what each role may do, for every staff operation", async () => {
   const operations = Object.keys(inputSchemas).filter((name) =>
     name.startsWith("admin."),
-  );
+  ) as OperationName[];
   assert.deepEqual(Object.keys(adminInputs).sort(), operations.sort());
-  const holders = new Map(
-    await Promise.all(
-      Object.entries(storedPermission).map(async ([name, stored]) => {
-        const others = Object.values(storedPermission).filter(
-          (value) => value !== stored,
-        );
-        return [name, await staffMember(`lacks-${stored}`, others)] as const;
-      }),
-    ),
-  );
-  for (const [name, input] of Object.entries(adminInputs)) {
-    const operation = name as OperationName;
-    const needed = operationPermission[operation];
-    assert.ok(needed, `${operation} must declare a permission`);
-    const call = (context: ServiceContext) =>
-      createServiceApi(db, context).call(operation, input as never);
-    await assert.rejects(
-      call(holders.get(needed)!.context),
-      rejects("FORBIDDEN"),
-      operation,
-    );
-    // The same staff member passes this check where the permission is held.
-    const [, allowed] = [...holders].find(([lacks]) => lacks !== needed)!;
-    await call(allowed.context).catch((error: unknown) =>
-      assert.notEqual(
-        error instanceof ApiError &&
-          error.message === "Your account cannot perform this action.",
-        true,
+  assert.deepEqual(Object.keys(operationPermission).sort(), operations);
+  // Stored by an older version: too little for one, too much for the other.
+  const narrow = await staffMember("role-narrow", ["reviews_moderate"]);
+  const wide = await staffMember("role-wide", [
+    "staff_manage",
+    "payments_write",
+    "content_manage",
+  ]);
+  const locked = await staffMember("role-locked");
+  await db.staffProfile.update({
+    where: { userId: "role-locked" },
+    data: { active: false },
+  });
+  const outcome = async (operation: OperationName, context: ServiceContext) => {
+    try {
+      const input = adminInputs[operation as keyof typeof adminInputs];
+      await createServiceApi(db, context).call(operation, input as never);
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      if (error.code === "UNAUTHENTICATED") return "signed out";
+      if (error.code === "FORBIDDEN") return "refused";
+      assert.notEqual(error.code, "VALIDATION", operation);
+    }
+    return "allowed";
+  };
+  for (const operation of operations) {
+    const retired = forNobody.includes(operation);
+    const staff =
+      retired || forAdminOnly.includes(operation) ? "refused" : "allowed";
+    assert.deepEqual(
+      {
         operation,
-      ),
-    );
-    await assert.rejects(call(customer), rejects("FORBIDDEN"), operation);
-    await assert.rejects(
-      call({ ...admin, principal: null }),
-      rejects("UNAUTHENTICATED"),
-      operation,
+        admin: await outcome(operation, admin),
+        narrow: await outcome(operation, narrow.context),
+        wide: await outcome(operation, wide.context),
+        locked: await outcome(operation, locked.context),
+        customer: await outcome(operation, customer),
+        nobody: await outcome(operation, { ...admin, principal: null }),
+      },
+      {
+        operation,
+        admin: retired ? "refused" : "allowed",
+        narrow: staff,
+        wide: staff,
+        locked: "signed out",
+        customer: "refused",
+        nobody: "signed out",
+      },
     );
   }
+  await assert.rejects(
+    createServiceApi(db, admin).call("admin.staff.update", {
+      ...mutationInput,
+      active: true,
+      permissions: [],
+    } as never),
+    rejects("VALIDATION"),
+  );
 });
 
 test("admin pages check the staff session and permission on the server", async (t) => {
   const logged = t.mock.method(console, "error", () => undefined);
   const access = (href: string, cookie?: string, database = db) =>
     adminAccess(href, new Headers(cookie ? { cookie } : {}), database);
-  const reader = await staffMember("customers-only", ["customers_read"]);
+  const reader = await staffMember("page-reader");
   for (const { href, permission } of adminNavigation) {
     assert.equal(await access(href), "signed-out", href);
     assert.equal(
@@ -2048,15 +2081,12 @@ test("admin pages check the staff session and permission on the server", async (
     );
     assert.equal(
       await access(href, reader.cookie),
-      !permission || permission === "customers:read" ? "allowed" : "denied",
+      permission === "staff:manage" ? "denied" : "allowed",
       href,
     );
   }
   assert.equal(await access("/admin/unknown", reader.cookie), "denied");
-  // Their own account page needs a staff session and no permission.
-  const beginner = await staffMember("no-permission", []);
-  assert.equal(await access("/admin", beginner.cookie), "denied");
-  assert.equal(await access("/admin/account", beginner.cookie), "allowed");
+  assert.equal(await access("/admin/account", reader.cookie), "allowed");
   assert.equal(await access("/admin/account"), "signed-out");
   assert.equal(
     await access(
@@ -2074,37 +2104,43 @@ test("admin pages check the staff session and permission on the server", async (
   assert.equal(logged.mock.callCount(), 1);
   assert.doesNotMatch(String(logged.mock.calls[0].arguments[0]), /PRIVATE/);
   await db.staffProfile.update({
-    where: { userId: "customers-only" },
+    where: { userId: "page-reader" },
     data: { active: false },
   });
   assert.equal(await access("/admin/customers", reader.cookie), "signed-out");
 });
 
-test("a retired permission left in the database does not break sign-in or the staff page", async () => {
-  const legacy = await staffMember("legacy", [
-    "payments_write",
-    "orders_manage",
-  ]);
-  const retired = await staffMember("retired", ["payments_write"]);
-  const session = async (cookie: string) => {
-    const response = await handleRentalRequest(
-      new Request(`${process.env.APP_ORIGIN}/api/v1/admin/session`, {
-        headers: { cookie },
-      }),
-      ["admin", "session"],
-      db,
-    );
-    return (await response.json()).data.profile.permissions;
-  };
-  assert.deepEqual(await session(legacy.cookie), ["orders:manage"]);
-  assert.deepEqual(await session(retired.cookie), []);
-  assert.equal(
-    await adminAccess("/admin", new Headers({ cookie: retired.cookie }), db),
-    "denied",
+test("BL-82 AC2: session and staff list follow the role, not the stored list", async () => {
+  const legacy = await staffMember("legacy", ["payments_write"]);
+  const response = await handleRentalRequest(
+    new Request(`${process.env.APP_ORIGIN}/api/v1/admin/session`, {
+      headers: { cookie: legacy.cookie },
+    }),
+    ["admin", "session"],
+    db,
   );
-  const members = await live(admin).call("admin.staff.list", undefined);
-  for (const member of members)
-    assert.ok(member.permissions.every((name) => permissions.includes(name)));
+  assert.deepEqual(
+    (await response.json()).data.profile.permissions,
+    rolePermissions.staff,
+  );
+  const { members } = await live(admin).call("admin.staff.list", undefined);
+  const roles = new Map(members.map(({ id, role }) => [id, role]));
+  assert.equal(roles.get("owner"), "admin");
+  assert.equal(roles.get("legacy"), "staff");
+  for (const { id, role, permissions } of members) {
+    assert.deepEqual(permissions, rolePermissions[role], id);
+  }
+  // A lock writes the whole role, for a return to an older version of the app.
+  await live(admin).call("admin.staff.update", {
+    idempotencyKey: key(),
+    id: "legacy",
+    version: 1,
+    active: false,
+  });
+  const stored = await db.staffProfile.findUniqueOrThrow({
+    where: { userId: "legacy" },
+  });
+  assert.deepEqual(stored.permissions, storedRole("staff").permissions);
 });
 
 test("thousands of orders and customers stay paged, searchable and under 100 KB", async () => {
@@ -2145,10 +2181,7 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
     WHERE o."id" LIKE 'bulk-%' AND p."id" LIKE 'bulk-%'`;
   assert.ok((await db.rentalOrder.count()) >= 3200);
 
-  const staff = await staffMember("bulk-reader", [
-    "orders_manage",
-    "customers_read",
-  ]);
+  const staff = await staffMember("bulk-reader");
   const size = async (path: string) => {
     const started = performance.now();
     const response = await handleRentalRequest(
@@ -3867,4 +3900,557 @@ test("BL-71 AC4-6: a tampered request form saves nothing", async () => {
   const sent = await person.order(quoted.id, notes);
   assert.equal(sent.status, 200);
   assert.equal(sent.data.notes, notes);
+});
+
+/** The month of a day, and one calendar day of it, for the stock page. */
+const stockOf = (
+  context: ServiceContext,
+  productSlug: string,
+  month = iso(0).slice(0, 7),
+) =>
+  live(context).call("admin.availability.stock", {
+    productSlug,
+    month,
+  });
+const monthEdge = (month: string, offset: number) => {
+  const edge = new Date(`${month}-01T00:00:00Z`);
+  edge.setUTCDate(edge.getUTCDate() + offset);
+  return edge;
+};
+
+test("BL-35 AC3: orders and blocks add up to the numbers of every day", async () => {
+  await stocked("held", 10);
+  const rows = {
+    confirmed: await placed("held", 1, 3, "confirmed"),
+    current: await placed("held", -1, 2, "renting"),
+    early: await placed("held", 5, 6, "renting"),
+    overdue: await placed("held", -40, -2, "renting"),
+    cleaning: await placed("held", -3, -2, "cleaning"),
+  };
+  for (const status of ["pending", "returned", "completed"] as const)
+    await placed("held", 0, 4, status);
+  for (const [from, to, quantity] of [
+    [-35, 1, 2],
+    [2, 40, 1],
+  ])
+    await db.inventoryBlock.create({
+      data: {
+        productId: "held",
+        pickupDate: day(from),
+        returnDate: day(to),
+        quantity,
+        reason: "Sửa",
+        createdById: "owner",
+      },
+    });
+  const months = new Set([-40, 0, 5, 40].map((n) => iso(n).slice(0, 7)));
+  const seen = new Map<string, { heldFrom: string; heldTo: string | null }>();
+  for (const month of months) {
+    const stock = await stockOf(admin, "held", month);
+    assert.ok(stock.orders);
+    for (const order of stock.orders) seen.set(order.id, order);
+    for (const { date, reserved, blocked } of stock.days) {
+      const sum = (rows: { quantity: number }[]) =>
+        rows.reduce((total, { quantity }) => total + quantity, 0);
+      assert.equal(
+        sum(
+          stock.orders.filter(
+            ({ heldFrom, heldTo }) =>
+              heldFrom <= date && (heldTo === null || date <= heldTo),
+          ),
+        ),
+        reserved,
+        date,
+      );
+      assert.equal(
+        sum(
+          stock.blocks.filter(
+            ({ pickupDate, returnDate }) =>
+              pickupDate <= date && date <= returnDate,
+          ),
+        ),
+        blocked,
+        date,
+      );
+    }
+  }
+  assert.deepEqual(
+    Object.fromEntries(
+      Object.entries(rows).map(([name, { id }]) => {
+        const held = seen.get(id);
+        return [name, [held?.heldFrom, held?.heldTo]];
+      }),
+    ),
+    {
+      confirmed: [iso(1), iso(3)],
+      current: [iso(-1), iso(2)],
+      // Handed over before its pickup date: away from today on.
+      early: [iso(0), iso(6)],
+      overdue: [iso(-40), null],
+      cleaning: [iso(-3), null],
+    },
+  );
+  assert.equal(seen.size, 5);
+});
+
+test("BL-35 AC4, AC6: who holds the item; only this month and item", async () => {
+  await stocked("edges", 5);
+  await stocked("edges-other", 5);
+  const month = iso(100).slice(0, 7);
+  const next = monthEdge(month, 32).toISOString().slice(0, 7);
+  const length = monthEdge(next, -1).getUTCDate();
+  const block = (productId: string, from: number, to: number, reason: string) =>
+    db.inventoryBlock.create({
+      data: {
+        productId,
+        pickupDate: monthEdge(month, from),
+        returnDate: monthEdge(month, to),
+        quantity: 1,
+        reason,
+        createdById: "owner",
+      },
+    });
+  await block("edges", -5, -1, "before");
+  await block("edges", length, length + 3, "after");
+  await block("edges-other", 3, 4, "other item");
+  await block("edges", length - 1, length + 1, "last day");
+  await block("edges", -2, 0, "first day");
+  const order = await placed("edges", 100, 101, "confirmed");
+
+  const keeper = await staffMember("stock-reader");
+  const plain = await stockOf(keeper.context, "edges", month);
+  assert.deepEqual(
+    plain.blocks.map(({ reason }) => reason),
+    ["first day", "last day"],
+  );
+  assert.ok(plain.blocks.every(({ productSlug }) => productSlug === "edges"));
+  const reserved = plain.days.find(({ date }) => date === iso(100))?.reserved;
+  assert.equal(reserved, 1);
+  assert.deepEqual(plain.orders, [
+    {
+      id: order.id,
+      contactName: "c",
+      status: "confirmed",
+      quantity: 1,
+      pickupDate: iso(100),
+      returnDate: iso(101),
+      heldFrom: iso(100),
+      heldTo: iso(101),
+    },
+  ]);
+});
+
+test("BL-36: one customer by id, under the same rule as the list", async () => {
+  const reader = await staffMember("reads-customers");
+  const api = live(reader.context);
+  const get = (customerId: string) =>
+    api.call("admin.customers.get", { customerId });
+  const buyer = await db.user.findUniqueOrThrow({ where: { id: "c" } });
+  assert.deepEqual(await get("c"), {
+    id: "c",
+    name: buyer.name,
+    phone: buyer.phone,
+    permissions: [],
+  });
+  for (const id of ["missing", "reads-customers"])
+    await assert.rejects(get(id), rejects("NOT_FOUND"), id);
+  // Staff who rented something are customers too.
+  await staffMember("staff-renter");
+  await stocked("staff-rented");
+  const { id: orderId } = await placed("staff-rented", 1, 2, "pending");
+  await db.rentalOrder.create({
+    data: {
+      customer: { connect: { id: "staff-renter" } },
+      contactName: "r",
+      contactPhone: "0900000000",
+      pickupDate: day(1),
+      returnDate: day(2),
+      total: 1,
+      quote: {
+        create: {
+          userId: "staff-renter",
+          pickupDate: day(1),
+          returnDate: day(2),
+          total: 1,
+          policyLabel: "Fixture",
+          policyVersion: "fixture",
+          expiresAt: day(1),
+        },
+      },
+    },
+  });
+  assert.equal((await get("staff-renter")).id, "staff-renter");
+  const own = await api.call("admin.orders.list", {
+    customerId: "staff-renter",
+  });
+  assert.equal(own.total, 1);
+  assert.ok(own.items.every(({ id }) => id !== orderId));
+});
+
+test("BL-37: staff see the items and the name on the order", async () => {
+  await stocked("reviewed");
+  const order = await placed("reviewed", -5, -4, "completed");
+  await db.rentalOrder.update({
+    where: { id: order.id },
+    data: { contactName: "Tên trên đơn" },
+  });
+  // The order keeps the name the item had when it was rented.
+  await db.product.update({
+    where: { id: "reviewed" },
+    data: { name: "Tên mới" },
+  });
+  const created = await live(customer).call("reviews.create", {
+    idempotencyKey: key(),
+    orderId: order.id,
+    rating: 5,
+    story: "Đẹp",
+    consentToPublish: true,
+    mediaIds: [],
+  });
+  const read = async (context: ServiceContext) => {
+    const { items } = await live(context).call("admin.reviews.list", {
+      moderation: "pending",
+    });
+    const found = items.find(({ id }) => id === created.id);
+    assert.ok(found);
+    return found;
+  };
+  const moderator = await staffMember("moderator");
+  const seen = await read(moderator.context);
+  assert.deepEqual(seen.items, ["reviewed"]);
+  assert.equal(seen.customerName, "Tên trên đơn");
+  const decided = await live(moderator.context).call("admin.reviews.moderate", {
+    idempotencyKey: key(),
+    id: created.id,
+    version: 1,
+    decision: "approved",
+    note: "Ảnh rõ",
+  });
+  const own = await live(customer).call("orders.get", { orderId: order.id });
+  for (const review of [created, decided, own.review!])
+    assert.ok(!("items" in review) && !("customerName" in review));
+});
+
+const activity = (
+  input: { page?: number; kind?: ActivityKind } = {},
+  context = admin,
+) => live(context).call("admin.activity.list", input);
+/** The newest event about this subject. */
+async function logged(kind: ActivityKind, subject: string) {
+  const entry = (await activity({ kind })).items.find(
+    (item) => item.subject === subject,
+  );
+  assert.ok(entry, `${kind} ${subject}`);
+  return entry;
+}
+
+test("BL-38 AC1: only the Admin reads the activity log", async () => {
+  const trusted = await staffMember("trusted", ["staff_manage"]);
+  await assert.rejects(activity({}, trusted.context), rejects("FORBIDDEN"));
+  await assert.rejects(activity({}, customer), rejects("FORBIDDEN"));
+  const response = await handleRentalRequest(
+    new Request(`${process.env.APP_ORIGIN}/api/v1/admin/activity`, {
+      headers: { cookie: trusted.cookie },
+    }),
+    ["admin", "activity"],
+    db,
+  );
+  assert.equal(response.status, 403);
+});
+
+test("BL-38 AC2, AC5: pages, kinds and events from older versions", async () => {
+  await stocked("logged");
+  await staffMember("provisioned");
+  // Older than every event the other tests write.
+  const at = new Date("2020-01-01T00:00:00Z");
+  const event = {
+    actorId: "owner",
+    scope: "admin",
+    entity: "product",
+    entityId: "logged",
+    action: "Product saved",
+    note: "logged",
+    createdAt: at,
+  } as const;
+  const block = {
+    ...event,
+    entity: "inventory-block",
+    action: "Unavailable dates removed",
+    note: "Sửa khóa",
+  };
+  const operator = {
+    ...event,
+    actorId: "provisioned",
+    entity: "staff",
+    entityId: "provisioned",
+    action: "Staff provisioned by operator",
+    note: "Initial role: staff",
+  };
+  await db.auditEvent.createMany({
+    data: [
+      ...Array.from({ length: 25 }, (_, n) => ({
+        ...event,
+        id: `log-${String(n).padStart(2, "0")}`,
+      })),
+      { ...block, id: "log-block", entityId: "deleted-block" },
+      { ...operator, id: "log-operator" },
+      // None of these belongs in the log.
+      { ...event, id: "log-no-1", entity: "password" },
+      {
+        ...event,
+        id: "log-no-2",
+        entity: "product-photo",
+        entityId: "https://storage.invalid/a.webp",
+      },
+      { ...event, id: "log-no-3", entity: "content" },
+      {
+        ...event,
+        id: "log-no-4",
+        entity: "review",
+        scope: "customer" as const,
+        actorId: "c",
+      },
+    ],
+  });
+  const pages: ActivityEntry[] = [];
+  for (let page = 1; ; page++) {
+    const result = await activity({ page });
+    assert.equal(result.page, page);
+    assert.ok(result.items.length <= 20);
+    pages.push(...result.items);
+    if (page * result.pageSize >= result.total) {
+      assert.equal(pages.length, result.total);
+      break;
+    }
+  }
+  const order = pages.map(({ at, id }) => [at, id] as const);
+  assert.deepEqual(
+    order,
+    order.toSorted(([a, x], [b, y]) =>
+      a === b ? (x < y ? 1 : -1) : a < b ? 1 : -1,
+    ),
+  );
+  assert.equal(new Set(pages.map(({ id }) => id)).size, pages.length);
+  assert.ok(!pages.some(({ id }) => id.startsWith("log-no-")));
+  assert.doesNotMatch(JSON.stringify(pages), /storage\.invalid|@test\.invalid/);
+  const found = (id: string) => pages.find((entry) => entry.id === id)!;
+  assert.deepEqual(found("log-00"), {
+    id: "log-00",
+    at: at.toISOString(),
+    kind: "product",
+    action: "Product saved",
+    subject: "logged",
+    note: "logged",
+    actorName: "owner",
+  });
+  assert.equal(found("log-block").subject, "");
+  assert.equal(found("log-block").note, "Sửa khóa");
+  assert.equal(found("log-operator").subject, "provisioned");
+  assert.equal(found("log-operator").actorName, "");
+  assert.equal(found("log-operator").note, "Vai trò ban đầu: nhân viên");
+
+  for (const kind of activityKinds) {
+    const result = await activity({ kind });
+    assert.equal(
+      result.total,
+      pages.filter((entry) => entry.kind === kind).length,
+    );
+    assert.ok(result.items.every((entry) => entry.kind === kind));
+  }
+  assert.ok((await activity({ page: 9999 })).items.length);
+  for (const input of [{ page: 0 }, { kind: "password" }, { extra: 1 }])
+    await assert.rejects(
+      activity(input as never),
+      rejects("VALIDATION"),
+      JSON.stringify(input),
+    );
+});
+
+test("BL-38 AC3: a product save says what changed, once, in its transaction", async () => {
+  await stocked("noted", 2);
+  const old = await managed("noted");
+  const input = {
+    idempotencyKey: key(),
+    product: {
+      ...old,
+      name: "Đầm mới",
+      price: 150000,
+      rentalDays: 1,
+      quantity: 3,
+      visibility: "draft" as const,
+      description: "Khác",
+    },
+  };
+  const count = () =>
+    db.auditEvent.count({ where: { entity: "product", entityId: "noted" } });
+  await live(admin).call("admin.products.save", input);
+  await live(admin).call("admin.products.save", input);
+  assert.equal(await count(), 1);
+  assert.equal(
+    (await logged("product", "Đầm mới")).note.replace(/\u00a0/g, " "),
+    "Tên: noted → Đầm mới · Giá: 100.000 ₫ / 3 ngày → 150.000 ₫ / ngày · Số món: 2 → 3 · Đang hiển thị → Đang ẩn · đổi nội dung khác",
+  );
+  // A refused save leaves no line.
+  await assert.rejects(
+    live(admin).call("admin.products.save", {
+      ...input,
+      idempotencyKey: key(),
+    }),
+    rejects("CONFLICT"),
+  );
+  assert.equal(await count(), 1);
+
+  const note = async (change: Partial<ManagedProduct>) => {
+    const { details, ...product } = await managed("noted");
+    assert.ok(details);
+    await live(admin).call("admin.products.save", {
+      idempotencyKey: key(),
+      product: { ...product, details, ...change },
+    });
+    return (await logged("product", "Đầm mới")).note;
+  };
+  assert.equal(await note({}), "Lưu lại, không đổi nội dung");
+  assert.equal(
+    await note({ details: { ...emptyProductDetails, bust: "82" } }),
+    "đổi nội dung khác",
+  );
+  assert.equal(await note({ imageAlt: "Ảnh khác" }), "đổi nội dung khác");
+  assert.equal(
+    await note({
+      additionalPhotos: [{ url: "/images/sakura-luna-dress.png", alt: "Hai" }],
+    }),
+    "đổi nội dung khác",
+  );
+  // Leaving out details and further photos keeps them, so nothing changed.
+  assert.equal(
+    await note({ details: undefined, additionalPhotos: undefined }),
+    "Lưu lại, không đổi nội dung",
+  );
+
+  await live(admin).call("admin.products.save", {
+    idempotencyKey: key(),
+    product: {
+      ...old,
+      slug: "noted-new",
+      name: "Món vừa thêm",
+      version: 0,
+      rentalDays: 1,
+    },
+  });
+  assert.equal(
+    (await logged("product", "Món vừa thêm")).note.replace(/\u00a0/g, " "),
+    "Thêm mới · Giá: 100.000 ₫ / ngày · Số món: 2 · Đang hiển thị",
+  );
+});
+
+test("BL-38 AC3, AC4: blocked dates name the item, even after they are removed", async () => {
+  await stocked("noted-block", 5);
+  await stocked("noted-other", 5);
+  const label = (offset: number) => iso(offset).split("-").reverse().join("/");
+  const save = (change: Partial<InventoryBlock>) =>
+    live(admin).call("admin.availability.save", {
+      idempotencyKey: key(),
+      block: {
+        id: "",
+        version: 0,
+        productSlug: "noted-block",
+        pickupDate: iso(1),
+        returnDate: iso(1),
+        quantity: 1,
+        reason: "Sửa khóa",
+        ...change,
+      },
+    });
+  const { id } = await save({});
+  const newest = async () => {
+    const [entry] = await db.auditEvent.findMany({
+      where: { entity: "inventory-block", entityId: id },
+      orderBy: { createdAt: "desc" },
+      take: 1,
+    });
+    return entry.note;
+  };
+  assert.equal(
+    await newest(),
+    `Món: noted-block · Số món: 1 · Ngày: ${label(1)} · Lý do: Sửa khóa`,
+  );
+  await save({ id, version: 1, returnDate: iso(3), quantity: 2 });
+  assert.equal(
+    await newest(),
+    `Món: noted-block · Số món: 1 → 2 · Ngày: ${label(1)} → ${label(1)} đến ${label(3)} · Lý do: Sửa khóa`,
+  );
+  const long = "Lý do dài ".repeat(100);
+  const moved = await save({
+    id,
+    version: 2,
+    returnDate: iso(3),
+    quantity: 2,
+    productSlug: "noted-other",
+    reason: long,
+  });
+  assert.equal(moved.reason, long.trim());
+  const note = await newest();
+  assert.ok(note.length <= 1000);
+  assert.ok(
+    note.startsWith(
+      `Món: noted-other · Chuyển từ: noted-block · Số món: 2 · Ngày: ${label(1)} đến ${label(3)} · Lý do: Sửa khóa → Lý do dài`,
+    ),
+    note,
+  );
+  await live(admin).call("admin.availability.remove", {
+    idempotencyKey: key(),
+    id,
+    version: 3,
+  });
+  const removed = await logged("availability", "noted-other");
+  assert.equal(removed.action, "Unavailable dates removed");
+  // Each line keeps the item it was about at that time.
+  assert.ok(await logged("availability", "noted-block"));
+});
+
+test("BL-38 AC3: staff locks and review decisions are written out", async () => {
+  await staffMember("noted-staff");
+  for (const [index, [active, note]] of (
+    [
+      [false, "Khóa tài khoản"],
+      [true, "Mở lại tài khoản"],
+      [true, "Lưu lại, không đổi gì"],
+    ] as const
+  ).entries()) {
+    await live(admin).call("admin.staff.update", {
+      idempotencyKey: key(),
+      id: "noted-staff",
+      version: index + 1,
+      active,
+    });
+    const entry = await logged("staff", "noted-staff");
+    assert.equal(entry.actorName, "owner");
+    assert.equal(entry.note, note);
+  }
+
+  await stocked("noted-review");
+  const order = await placed("noted-review", -5, -4, "completed");
+  const review = await db.customerReview.create({
+    data: {
+      orderId: order.id,
+      customerId: "c",
+      rating: 5,
+      story: "Đẹp",
+      consentToPublish: true,
+    },
+  });
+  for (const [index, decision] of (
+    ["approved", "rejected"] as const
+  ).entries()) {
+    await live(admin).call("admin.reviews.moderate", {
+      idempotencyKey: key(),
+      id: review.id,
+      version: index + 1,
+      decision,
+      note: "Lý do",
+    });
+    const entry = await logged("review", order.id);
+    assert.equal(entry.action, `Review ${decision}`);
+    assert.equal(entry.note, "Lý do");
+  }
 });

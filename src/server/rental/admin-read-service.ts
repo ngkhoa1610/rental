@@ -1,8 +1,16 @@
 import "server-only";
-import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
+  Prisma,
+  type AuditEvent,
+  type PrismaClient,
+} from "@/generated/prisma/client";
+import {
+  activityKinds,
   ApiError,
   orderQueueKeys,
+  type ActivityEntry,
+  type ActivityKind,
+  type StockOrder,
   type OrderQueueKey,
   type OrderSummary,
 } from "@/lib/api/contracts";
@@ -11,7 +19,8 @@ import { monthDates } from "@/lib/rental-calendar";
 import {
   mapManagedProduct,
   mapContent,
-  mapReview,
+  mapAdminReview,
+  mapBlock,
   mapStaff,
   mapAdminOrder,
   mapOrder,
@@ -25,12 +34,17 @@ import {
   allocationSources,
   allocations,
   fromToday,
+  OPEN_END,
   peakOccupancy,
 } from "./stock";
 import type { OrderRecord } from "./models";
+import { activeEmailConfiguration } from "@/server/email/mailer";
+import { authorize } from "./unit-of-work";
+import { activityEntities, activityNote, blockNoteProduct } from "./activity";
 
 type AdminReadOperation =
   | Extract<keyof RentalServices, `admin.${string}.list`>
+  | "admin.customers.get"
   | "admin.orders.get"
   | "admin.orders.summary"
   | "admin.availability.stock";
@@ -162,6 +176,124 @@ async function summarize(
     ];
   });
 }
+/** Who holds the item, for the rows the calendar was counted from. */
+async function stockOrders(
+  tx: Prisma.TransactionClient,
+  reservations: Awaited<ReturnType<typeof allocationSources>>["reservations"],
+): Promise<StockOrder[]> {
+  const orders = new Map(
+    (
+      await tx.rentalOrder.findMany({
+        where: { id: { in: reservations.map(({ orderId }) => orderId) } },
+        select: {
+          id: true,
+          contactName: true,
+          status: true,
+          pickupDate: true,
+          returnDate: true,
+        },
+      })
+    ).map((order) => [order.id, order]),
+  );
+  return reservations
+    .flatMap((held) => {
+      const order = orders.get(held.orderId);
+      if (!order) return [];
+      return [
+        {
+          id: order.id,
+          contactName: order.contactName,
+          status: order.status,
+          quantity: held.quantity,
+          pickupDate: rentalDate(order.pickupDate),
+          returnDate: rentalDate(order.returnDate),
+          heldFrom: rentalDate(held.pickupDate),
+          heldTo:
+            held.returnDate.getTime() === OPEN_END.getTime()
+              ? null
+              : rentalDate(held.returnDate),
+        },
+      ];
+    })
+    .sort(
+      (a, b) =>
+        a.heldFrom.localeCompare(b.heldFrom) || a.id.localeCompare(b.id),
+    );
+}
+/** Adds the names one page of events is about. Only names and order ids are read. */
+async function describe(
+  tx: Prisma.TransactionClient,
+  events: readonly Pick<
+    AuditEvent & { actor: { name: string | null } },
+    | "id"
+    | "actorId"
+    | "actor"
+    | "entity"
+    | "entityId"
+    | "action"
+    | "note"
+    | "createdAt"
+  >[],
+): Promise<ActivityEntry[]> {
+  const about = (kind: ActivityKind) => ({
+    id: {
+      in: events
+        .filter(({ entity }) => entity === activityEntities[kind])
+        .map(({ entityId }) => entityId),
+    },
+  });
+  const [products, blocks, reviews, staff] = await Promise.all([
+    tx.product.findMany({
+      where: about("product"),
+      select: { id: true, name: true },
+    }),
+    tx.inventoryBlock.findMany({
+      where: about("availability"),
+      select: { id: true, product: { select: { name: true } } },
+    }),
+    tx.customerReview.findMany({
+      where: about("review"),
+      select: { id: true, orderId: true },
+    }),
+    tx.user.findMany({
+      where: about("staff"),
+      select: { id: true, name: true },
+    }),
+  ]);
+  const subjects: Record<ActivityKind, Map<string, string>> = {
+    product: new Map(products.map(({ id, name }) => [id, name])),
+    availability: new Map(blocks.map(({ id, product }) => [id, product.name])),
+    review: new Map(reviews.map(({ id, orderId }) => [id, orderId])),
+    staff: new Map(staff.map(({ id, name }) => [id, name ?? ""])),
+  };
+  return events.flatMap((event) => {
+    const kind = activityKinds.find(
+      (name) => activityEntities[name] === event.entity,
+    );
+    if (!kind) return [];
+    // Nobody can change their own access here: only an operator's command, which has no
+    // account of its own, names the new member as the one who did it.
+    const byOperator = kind === "staff" && event.actorId === event.entityId;
+    return [
+      {
+        id: event.id,
+        at: event.createdAt.toISOString(),
+        kind,
+        action: event.action,
+        subject:
+          (kind === "availability" && blockNoteProduct(event.note)) ||
+          subjects[kind].get(event.entityId) ||
+          "",
+        note: activityNote(kind, event.note),
+        actorName: byOperator ? "" : (event.actor.name ?? ""),
+      },
+    ];
+  });
+}
+type CustomerRow = { id: string; name: string; phone: string };
+/** Anyone but staff, and staff who rented something. The list and the page share it. */
+const isCustomer = Prisma.sql`(NOT EXISTS (SELECT 1 FROM "StaffProfile" s WHERE s."userId" = u."id") OR EXISTS (SELECT 1 FROM "RentalOrder" o WHERE o."customerId" = u."id"))`;
+const selectCustomers = Prisma.sql`SELECT u."id", coalesce(u."name", '') AS name, u."phone" FROM "User" u`;
 const newestFirst = Prisma.sql`ORDER BY "createdAt" DESC, "id" DESC`;
 /** Counts and rows come from one moment, so a total never disagrees with its page. */
 const snapshot = {
@@ -186,24 +318,15 @@ export function adminReadServices(
         ...(details && { details: details(product.id) }),
       }));
     },
-    "admin.availability.list": async () =>
-      (
-        await db.inventoryBlock.findMany({
-          include: { product: { select: { slug: true } } },
-          orderBy: { pickupDate: "asc" },
-        })
-      ).map((b) => ({
-        id: b.id,
-        productSlug: b.product.slug,
-        pickupDate: rentalDate(b.pickupDate),
-        returnDate: rentalDate(b.returnDate),
-        quantity: b.quantity,
-        reason: b.reason,
-        version: b.version,
-      })),
-    "admin.availability.stock": ({ month, productSlug }) =>
+    "admin.availability.stock": ({ month, productSlug }, context) =>
       db.$transaction(
         async (tx) => {
+          const actor = await authorize(
+            tx,
+            "admin.availability.stock",
+            context,
+          );
+          const seesOrders = actor?.permissions.includes("orders:manage");
           const dates = monthDates(month);
           if (!dates.length)
             throw new ApiError("VALIDATION", "Chọn tháng hợp lệ.");
@@ -231,7 +354,13 @@ export function adminReadServices(
           if (!selected && productSlug)
             throw new ApiError("NOT_FOUND", "Không tìm thấy sản phẩm.");
           if (!selected)
-            return { products: choices, productSlug: null, days: [] };
+            return {
+              products: choices,
+              productSlug: null,
+              days: [],
+              ...(seesOrders ? { orders: [] } : {}),
+              blocks: [],
+            };
 
           const boundaries = dates.map((date) => new Date(`${date}T00:00:00Z`));
           const { reservations, blocks } = await allocationSources(
@@ -253,13 +382,28 @@ export function adminReadServices(
               available: Math.max(0, selected.quantity - reserved - blocked),
             };
           });
-          return { products: choices, productSlug: selected.slug, days };
+          return {
+            products: choices,
+            productSlug: selected.slug,
+            days,
+            // The same rows as the numbers above, so both always agree.
+            ...(seesOrders
+              ? { orders: await stockOrders(tx, reservations) }
+              : {}),
+            blocks: blocks
+              .toSorted(
+                (a, b) =>
+                  a.pickupDate.getTime() - b.pickupDate.getTime() ||
+                  a.id.localeCompare(b.id),
+              )
+              .map((block) => mapBlock(block, selected.slug)),
+          };
         },
         { isolationLevel: "RepeatableRead" },
       ),
     "admin.customers.list": ({ page: requested, query }) =>
       db.$transaction(async (tx) => {
-        const condition = Prisma.sql`(NOT EXISTS (SELECT 1 FROM "StaffProfile" s WHERE s."userId" = u."id") OR EXISTS (SELECT 1 FROM "RentalOrder" o WHERE o."customerId" = u."id"))${
+        const condition = Prisma.sql`${isCustomer}${
           query
             ? Prisma.sql` AND ${matches(query, [Prisma.sql`coalesce(u."name", '')`], Prisma.sql`u."phone"`)}`
             : Prisma.empty
@@ -268,10 +412,8 @@ export function adminReadServices(
           Prisma.sql`SELECT count(*)::int AS total FROM "User" u WHERE ${condition}`,
         );
         const { skip, ...position } = pageAt(requested, total);
-        const items = await tx.$queryRaw<
-          { id: string; name: string; phone: string }[]
-        >(
-          Prisma.sql`SELECT u."id", coalesce(u."name", '') AS name, u."phone" FROM "User" u WHERE ${condition} ORDER BY u."createdAt" DESC, u."id" DESC LIMIT ${PAGE_SIZE} OFFSET ${skip}`,
+        const items = await tx.$queryRaw<CustomerRow[]>(
+          Prisma.sql`${selectCustomers} WHERE ${condition} ORDER BY u."createdAt" DESC, u."id" DESC LIMIT ${PAGE_SIZE} OFFSET ${skip}`,
         );
         return {
           items: items.map((user) => ({ ...user, permissions: [] })),
@@ -279,6 +421,13 @@ export function adminReadServices(
           ...position,
         };
       }, snapshot),
+    "admin.customers.get": async ({ customerId }) => {
+      const [user] = await db.$queryRaw<CustomerRow[]>(
+        Prisma.sql`${selectCustomers} WHERE ${isCustomer} AND u."id" = ${customerId}`,
+      );
+      if (!user) throw new ApiError("NOT_FOUND", "Không tìm thấy khách hàng.");
+      return { ...user, permissions: [] };
+    },
     "admin.content.list": async () =>
       (
         await db.editorialContent.findMany({
@@ -286,27 +435,77 @@ export function adminReadServices(
           orderBy: { createdAt: "desc" },
         })
       ).map(mapContent),
-    "admin.reviews.list": ({ page: requested, moderation }) =>
+    "admin.reviews.list": ({ page: requested, moderation }, context) =>
       db.$transaction(async (tx) => {
+        const actor = await authorize(tx, "admin.reviews.list", context);
+        const showCustomer = Boolean(
+          actor?.permissions.some(
+            (name) => name === "customers:read" || name === "orders:manage",
+          ),
+        );
         const where = moderation ? { moderation } : {};
         const total = await tx.customerReview.count({ where });
         const { skip, ...position } = pageAt(requested, total);
         const reviews = await tx.customerReview.findMany({
           where,
-          include: { media: true },
+          include: {
+            media: true,
+            order: {
+              select: {
+                contactName: true,
+                lines: {
+                  select: { name: true },
+                  orderBy: [{ name: "asc" }, { id: "asc" }],
+                },
+              },
+            },
+          },
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           take: PAGE_SIZE,
           skip,
         });
-        return { items: reviews.map(mapReview), total, ...position };
+        return {
+          items: reviews.map((review) => mapAdminReview(review, showCustomer)),
+          total,
+          ...position,
+        };
       }, snapshot),
-    "admin.staff.list": async () =>
-      (
+    "admin.activity.list": ({ page: requested, kind }) =>
+      db.$transaction(async (tx) => {
+        const kinds = kind ? [kind] : activityKinds;
+        const where = {
+          scope: "admin" as const,
+          entity: { in: kinds.map((name) => activityEntities[name]) },
+        };
+        const total = await tx.auditEvent.count({ where });
+        const { skip, ...position } = pageAt(requested, total);
+        const events = await tx.auditEvent.findMany({
+          where,
+          select: {
+            id: true,
+            actorId: true,
+            entity: true,
+            entityId: true,
+            action: true,
+            note: true,
+            createdAt: true,
+            actor: { select: { name: true } },
+          },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: PAGE_SIZE,
+          skip,
+        });
+        return { items: await describe(tx, events), total, ...position };
+      }, snapshot),
+    "admin.staff.list": async () => ({
+      members: (
         await db.staffProfile.findMany({
           include: { user: true },
           orderBy: { createdAt: "asc" },
         })
       ).map(mapStaff),
+      canInvite: activeEmailConfiguration() !== null,
+    }),
     "admin.payments.list": async () =>
       (
         await db.rentalOrder.findMany({

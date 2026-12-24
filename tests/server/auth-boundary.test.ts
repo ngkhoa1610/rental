@@ -6,6 +6,7 @@ import { handleAuth } from "../../src/server/auth/handler";
 import {
   authBoundary,
   principalFromUser,
+  storedRole,
   type IdentityRecord,
 } from "../../src/server/auth/policy";
 import {
@@ -21,7 +22,6 @@ const identity: IdentityRecord = {
   staff: {
     active: true,
     isOwner: false,
-    permissions: ["orders_manage"],
     version: 1,
   },
 };
@@ -41,9 +41,24 @@ test("auth cookie names and base paths are isolated by scope", () => {
 test("principals drop staff permissions on customer scope and reject disabled membership", () => {
   const customer = principalFromUser(identity, "customer");
   assert.deepEqual(customer?.permissions, []);
-  assert.equal(customer?.isOwner, false);
   const admin = principalFromUser(identity, "admin");
   assert.ok(admin);
+  assert.deepEqual(admin.permissions, [
+    "orders:manage",
+    "catalog:manage",
+    "availability:manage",
+    "customers:read",
+    "reviews:moderate",
+  ]);
+  assert.throws(() => requirePermission(admin, "staff:manage"));
+  const boss = principalFromUser(
+    { ...identity, staff: { ...identity.staff!, isOwner: true } },
+    "admin",
+  );
+  requirePermission(boss, "staff:manage");
+  // Written for an older version of the app, which reads the stored list.
+  assert.equal(storedRole("admin").permissions.length, 6);
+  assert.ok(!storedRole("staff").permissions.includes("staff_manage"));
   requirePermission(admin, "orders:manage");
   assert.throws(() => requirePermission(admin, "payments:write"));
   assert.throws(() => requireCustomer(admin));

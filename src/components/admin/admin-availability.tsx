@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { AdminStockSnapshot, InventoryBlock } from "@/lib/api/contracts";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import Link from "next/link";
+import {
+  ApiError,
+  type AdminStockSnapshot,
+  type InventoryBlock,
+  type StockOrder,
+} from "@/lib/api/contracts";
 import { errorText } from "@/lib/language";
-import { rentalDateError, rentalToday } from "@/lib/rental-dates";
+import { monthDates } from "@/lib/rental-calendar";
+import { dateLabel, rentalDateError, rentalToday } from "@/lib/rental-dates";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
@@ -13,57 +21,55 @@ import {
   LockableButton,
   useFormLock,
 } from "@/components/ui/lockable-button";
-import { AdminData } from "./admin-data";
+import { useAdminUrl } from "./admin-list";
+import { OrderBadge } from "./admin-order-parts";
+import { StockMonth, dayName } from "./admin-stock-month";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
-const formatDay = (date: string) => date.split("-").reverse().join("/");
-
+/** One product, one month and one day of it; the address says which. */
 export function AdminAvailability() {
-  const [month, setMonth] = useState(() => rentalToday().slice(0, 7));
-  const [slug, setSlug] = useState("");
-  return (
-    <AdminData operation="admin.availability.list" input={undefined}>
-      {(blocks, reload) => (
-        <AvailabilityWorkspace
-          blocks={blocks}
-          reload={reload}
-          month={month}
-          slug={slug}
-          setMonth={setMonth}
-          setSlug={setSlug}
-        />
-      )}
-    </AdminData>
-  );
-}
-
-function AvailabilityWorkspace({
-  blocks,
-  reload,
-  month,
-  slug,
-  setMonth,
-  setSlug,
-}: {
-  blocks: InventoryBlock[];
-  reload: (notice?: string) => void;
-  month: string;
-  slug: string;
-  setMonth: (month: string) => void;
-  setSlug: (slug: string) => void;
-}) {
-  const { api } = useAdmin();
+  const { api, session } = useAdmin();
   const { t } = useLanguage();
+  const [params, setParams] = useAdminUrl();
+  const signedIn = Boolean(session.profile);
+  const today = rentalToday();
+  // Anyone can edit the address: what the API would refuse counts as not set.
+  const asked = params.get("month") ?? "";
+  const month = monthDates(asked).length ? asked : today.slice(0, 7);
+  const slug = params.get("product") ?? "";
+  const askedDay = params.get("day") ?? "";
+  const day = monthDates(month).includes(askedDay)
+    ? askedDay
+    : today.startsWith(month)
+      ? today
+      : month + "-01";
+
   const [edit, setEdit] = useState<InventoryBlock | "new" | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
-  const [stock, setStock] = useState<AdminStockSnapshot>();
-  const [pending, setPending] = useState(true);
-  const [stockError, setStockError] = useState("");
+  const [state, setState] = useState<{
+    answered?: string;
+    stock?: AdminStockSnapshot;
+    error?: string;
+  }>({});
+  const [notice, setNotice] = useState("");
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  /** The button that opened the form or the question, to go back to. */
+  const opener = useRef<HTMLElement>(null);
   const { busy, error, run, clearError } = useApiAction();
   const key = useRequestKey();
 
+  const request = JSON.stringify([month, slug, revision]);
+  const pending = state.answered !== request;
+  const stockError = pending ? "" : (state.error ?? "");
+  const stock = pending || stockError ? undefined : state.stock;
+  /** Also while a month loads or fails, so the product can still be changed. */
+  const products = state.stock?.products;
+
   useEffect(() => {
+    // Signing in again reloads, because the last answer may have been a refusal.
+    if (!signedIn) return;
     const abort = new AbortController();
     void api
       .call(
@@ -71,110 +77,139 @@ function AvailabilityWorkspace({
         { month, productSlug: slug || undefined },
         { signal: abort.signal },
       )
-      .then((result) => {
-        if (!abort.signal.aborted) {
-          setStock(result);
-          setPending(false);
-        }
+      .then((stock) => {
+        if (!abort.signal.aborted) setState({ answered: request, stock });
       })
       .catch((error: unknown) => {
-        if (!abort.signal.aborted) {
-          setStockError(errorText(error));
-          setPending(false);
-        }
+        if (abort.signal.aborted) return;
+        if (
+          slug &&
+          error instanceof ApiError &&
+          (error.code === "NOT_FOUND" || error.code === "VALIDATION")
+        )
+          // A wrong product in the address counts as none.
+          return setParams({ product: undefined });
+        const text = errorText(error);
+        setState((previous) => ({
+          ...previous,
+          answered: request,
+          error: text,
+        }));
       });
     return () => abort.abort();
-  }, [api, month, slug, revision]);
+  }, [api, month, request, setParams, signedIn, slug]);
+
+  useEffect(() => {
+    // The form or question that was saved is gone; continue from the result.
+    if (notice && document.activeElement === document.body)
+      noticeRef.current?.focus();
+  }, [notice, revision]);
 
   const selected = stock?.products.find(
     (product) => product.slug === stock.productSlug,
   );
-  const thisYear = Number(rentalToday().slice(0, 4));
-  const years = Array.from({ length: 11 }, (_, index) => thisYear - 5 + index);
-  const lastDay = stock?.days.at(-1)?.date;
-  const visibleBlocks = lastDay
-    ? blocks.filter(
-        (block) =>
-          block.productSlug === selected?.slug &&
-          block.pickupDate <= lastDay &&
-          block.returnDate >= month + "-01",
-      )
-    : [];
+  const shownDay = stock?.days.find(({ date }) => date === day);
+  const thisYear = Number(today.slice(0, 4));
+  const years = [
+    ...new Set([
+      ...Array.from({ length: 11 }, (_, index) => thisYear - 5 + index),
+      Number(month.slice(0, 4)),
+    ]),
+  ].sort((a, b) => a - b);
 
-  /** The saved change shows in both the block list and the daily stock. */
-  function refresh(notice?: string) {
-    beginRead();
+  /** The saved change shows in the calendar, the day and the list together. */
+  function refresh(notice = "") {
+    show({});
+    setNotice(notice);
     setRevision((value) => value + 1);
-    reload(notice);
   }
 
-  function showMonth(value: string) {
-    beginRead();
-    setMonth(value);
-  }
-
-  function beginRead() {
-    setPending(true);
-    setStockError("");
+  /** Another product, month or day. An open question was about the old one. */
+  function show(changes: Record<string, string | undefined>) {
+    setNotice("");
     setEdit(null);
     setRemoving(null);
+    setParams(changes);
+  }
+
+  function close() {
+    flushSync(() => {
+      setEdit(null);
+      setRemoving(null);
+    });
+    opener.current?.focus();
   }
 
   return (
     <>
+      {notice && (
+        <p className="admin-notice" role="status" tabIndex={-1} ref={noticeRef}>
+          {t(notice)}
+        </p>
+      )}
       {edit && selected && stock && (
         <BlockEditor
           key={edit === "new" ? "new" : edit.id}
           block={edit === "new" ? null : edit}
           products={stock.products}
           defaultSlug={selected.slug}
-          defaultDate={
-            month === rentalToday().slice(0, 7) ? rentalToday() : month + "-01"
-          }
-          onCancel={() => setEdit(null)}
+          defaultDate={day}
+          onCancel={close}
           onSaved={() => refresh("Đã lưu lịch tạm ngưng.")}
         />
       )}
       <section className="admin-surface" aria-labelledby="admin-stock-title">
         <div className="admin-page-actions">
           <div>
-            <h2 id="admin-stock-title">Số món còn cho thuê từng ngày</h2>
+            <h2 id="admin-stock-title" tabIndex={-1} ref={title}>
+              Số món còn cho thuê từng ngày
+            </h2>
             <p className="text-muted-foreground">
-              “Khách đặt” gồm đơn đã xác nhận, đang thuê, trả quá hạn và đồ đang
-              giặt/kiểm.
+              Chọn một ngày để xem đơn và lịch tạm ngưng đang giữ món.
             </p>
           </div>
           <div className="admin-action-group">
-            <AdminRefresh
-              disabled={pending || busy || !!edit}
-              onClick={() => refresh()}
-            />
-            <Button
-              disabled={pending || busy || !!edit || !!stockError || !selected}
-              onClick={() => {
+            <AdminRefresh disabled={busy || !!edit} onClick={() => refresh()} />
+            <LockableButton
+              locked={pending || busy}
+              reason={
+                edit
+                  ? "Lưu hoặc hủy phần đang nhập ở trên trước."
+                  : stockError
+                    ? "Cần tải được lịch kho trước."
+                    : !pending && !selected
+                      ? "Thêm sản phẩm trước khi tạm ngưng."
+                      : ""
+              }
+              onClick={(event) => {
+                opener.current = event.currentTarget;
+                setNotice("");
                 setRemoving(null);
                 setEdit("new");
               }}
             >
               Tạm ngưng cho thuê
-            </Button>
+            </LockableButton>
           </div>
         </div>
         <div className="admin-filters admin-field-row">
           <label>
             Sản phẩm
             <select
-              value={slug || stock?.productSlug || ""}
-              disabled={busy || !!edit || !stock?.products.length}
-              onChange={(event) => {
-                beginRead();
-                setSlug(event.target.value);
-              }}
+              value={slug || state.stock?.productSlug || ""}
+              disabled={busy || !!edit || !products?.length}
+              onChange={(event) => show({ product: event.target.value })}
             >
-              {!stock?.products.length && (
-                <option value="">Chưa có sản phẩm</option>
+              {!products?.length && (
+                <option value={slug}>
+                  {pending
+                    ? "Đang tải…"
+                    : stockError
+                      ? "Chưa tải được sản phẩm"
+                      : "Chưa có sản phẩm"}
+                </option>
               )}
-              {stock?.products.map((product) => (
+              {products?.map((product) => (
                 <option key={product.slug} value={product.slug}>
                   {product.name}
                   {product.visibility === "draft" ? " · Đang ẩn" : ""}
@@ -189,7 +224,10 @@ function AvailabilityWorkspace({
                 disabled={busy || !!edit}
                 value={month.slice(5)}
                 onChange={(event) =>
-                  showMonth(`${month.slice(0, 4)}-${event.target.value}`)
+                  show({
+                    month: `${month.slice(0, 4)}-${event.target.value}`,
+                    day: undefined,
+                  })
                 }
               >
                 {Array.from({ length: 12 }, (_, index) => (
@@ -208,7 +246,10 @@ function AvailabilityWorkspace({
                 disabled={busy || !!edit}
                 value={month.slice(0, 4)}
                 onChange={(event) =>
-                  showMonth(`${event.target.value}-${month.slice(5)}`)
+                  show({
+                    month: `${event.target.value}-${month.slice(5)}`,
+                    day: undefined,
+                  })
                 }
               >
                 {years.map((year) => (
@@ -226,67 +267,47 @@ function AvailabilityWorkspace({
             <Button
               variant="outline"
               onClick={() => {
-                beginRead();
-                setRevision((value) => value + 1);
+                // This button goes away while the calendar loads again.
+                title.current?.focus();
+                refresh();
               }}
             >
               Thử lại
             </Button>
           </div>
-        ) : selected ? (
+        ) : stock && selected ? (
           <>
             <p className="text-muted-foreground">
               Shop có tổng cộng: <strong>{selected.quantity} món</strong>
             </p>
-            <div className="admin-days">
-              {stock?.days.map((day) => (
-                <article
-                  className="admin-stock-day"
-                  key={day.date}
-                  data-empty={day.available === 0 || undefined}
-                >
-                  <time dateTime={day.date}>{formatDay(day.date)}</time>
-                  <dl>
-                    <div>
-                      <dt>Khách đặt</dt>
-                      <dd>{day.reserved}</dd>
-                    </div>
-                    <div>
-                      <dt>Tạm ngưng</dt>
-                      <dd>{day.blocked}</dd>
-                    </div>
-                    <div>
-                      <dt>Còn lại</dt>
-                      <dd>
-                        <strong>{day.available}</strong>
-                      </dd>
-                    </div>
-                  </dl>
-                </article>
-              ))}
-            </div>
+            <StockMonth
+              days={stock.days}
+              selected={day}
+              onSelect={(date) => setParams({ month, day: date })}
+            />
+            {shownDay && <StockDay day={shownDay} stock={stock} />}
           </>
         ) : (
           <AdminEmpty>Chưa có sản phẩm để xem lịch kho.</AdminEmpty>
         )}
       </section>
-      {!pending && !stockError && selected && (
+      {stock && selected && (
         <section className="admin-surface" aria-labelledby="admin-blocks-title">
           <h2 id="admin-blocks-title">Đang tạm ngưng trong tháng</h2>
-          {visibleBlocks.length === 0 && (
+          {stock.blocks.length === 0 && (
             <AdminEmpty>
               Sản phẩm này không tạm ngưng ngày nào trong tháng.
             </AdminEmpty>
           )}
-          {visibleBlocks.map((block) => (
+          {stock.blocks.map((block) => (
             <article className="admin-record" key={block.id}>
               <div className="admin-page-actions">
                 <div>
                   <h3>
-                    {formatDay(block.pickupDate)} –{" "}
-                    {formatDay(block.returnDate)}
+                    {dateLabel(block.pickupDate)} –{" "}
+                    {dateLabel(block.returnDate)}
                   </h3>
-                  <p>
+                  <p className="admin-order-note">
                     {block.quantity} món · {block.reason}
                   </p>
                 </div>
@@ -294,7 +315,9 @@ function AvailabilityWorkspace({
                   <Button
                     variant="outline"
                     disabled={busy || !!edit}
-                    onClick={() => {
+                    onClick={(event) => {
+                      opener.current = event.currentTarget;
+                      setNotice("");
                       setRemoving(null);
                       setEdit(block);
                     }}
@@ -304,9 +327,10 @@ function AvailabilityWorkspace({
                   <Button
                     variant="outline"
                     disabled={busy || !!edit}
-                    onClick={() => {
+                    onClick={(event) => {
+                      opener.current = event.currentTarget;
                       clearError();
-                      setEdit(null);
+                      setNotice("");
                       setRemoving(block.id);
                     }}
                   >
@@ -318,8 +342,8 @@ function AvailabilityWorkspace({
                 <div className="admin-confirm grid gap-[12px]">
                   <p>Cho thuê lại {block.quantity} món trong những ngày này?</p>
                   <div className="admin-action-group">
-                    <Button
-                      disabled={busy}
+                    <LockableButton
+                      locked={busy}
                       onClick={() => {
                         const payload = {
                           id: block.id,
@@ -335,12 +359,8 @@ function AvailabilityWorkspace({
                       }}
                     >
                       Xác nhận cho thuê lại
-                    </Button>
-                    <Button
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => setRemoving(null)}
-                    >
+                    </LockableButton>
+                    <Button variant="outline" disabled={busy} onClick={close}>
                       Vẫn tạm ngưng
                     </Button>
                   </div>
@@ -353,6 +373,108 @@ function AvailabilityWorkspace({
       )}
     </>
   );
+}
+
+/** The three numbers of one day and everything they are made of. */
+function StockDay({
+  day,
+  stock,
+}: {
+  day: AdminStockSnapshot["days"][number];
+  stock: AdminStockSnapshot;
+}) {
+  const { date } = day;
+  const orders = stock.orders?.filter(
+    ({ heldFrom, heldTo }) =>
+      heldFrom <= date && (heldTo === null || heldTo >= date),
+  );
+  const blocks = stock.blocks.filter(
+    ({ pickupDate, returnDate }) => pickupDate <= date && returnDate >= date,
+  );
+  return (
+    <section className="admin-day-detail" aria-labelledby="admin-day-title">
+      <div aria-live="polite">
+        <h3 id="admin-day-title">
+          <time dateTime={date}>
+            {dayName(date)}, {dateLabel(date)}
+          </time>
+        </h3>
+        <dl className="admin-day-counts">
+          <div>
+            <dt>Khách đặt</dt>
+            <dd>{day.reserved}</dd>
+          </div>
+          <div>
+            <dt>Tạm ngưng</dt>
+            <dd>{day.blocked}</dd>
+          </div>
+          <div>
+            <dt>Còn lại</dt>
+            <dd>{day.available}</dd>
+          </div>
+        </dl>
+      </div>
+      {!orders && day.reserved > 0 && (
+        <p className="text-muted-foreground">
+          Bạn cần có quyền quản lý đơn thuê để xem từng đơn.
+        </p>
+      )}
+      {day.reserved === 0 && day.blocked === 0 && (
+        <p>Ngày này không có đơn hay lịch tạm ngưng nào giữ món.</p>
+      )}
+      <ul className="admin-day-holds">
+        {orders?.map((order) => (
+          <li key={order.id}>
+            <div className="admin-stack">
+              <Link
+                className="admin-link"
+                href={`/admin/orders?order=${encodeURIComponent(order.id)}`}
+              >
+                {order.id}
+              </Link>
+              <strong>{order.contactName}</strong>
+              <span>{heldText(order)}</span>
+            </div>
+            <span className="admin-badges">
+              <OrderBadge status={order.status} />
+              {order.status === "renting" && order.heldTo === null && (
+                <span className="admin-badge" data-status="conflict">
+                  Trả quá hạn
+                </span>
+              )}
+              <strong>{order.quantity} món</strong>
+            </span>
+          </li>
+        ))}
+        {blocks.map((block) => (
+          <li key={block.id}>
+            <div className="admin-stack">
+              <strong>Tạm ngưng</strong>
+              <p className="admin-order-note">{block.reason}</p>
+              <span>
+                {dateLabel(block.pickupDate)} – {dateLabel(block.returnDate)}
+              </span>
+            </div>
+            <strong>{block.quantity} món</strong>
+          </li>
+        ))}
+      </ul>
+      {date < rentalToday() && (
+        <p className="text-muted-foreground">
+          Đơn đã trả, hoàn tất hoặc hủy không còn giữ món nên không có ở đây.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function heldText({ pickupDate, returnDate, heldFrom, heldTo }: StockOrder) {
+  // Handed over before the pickup date: away since then.
+  const since = heldFrom < pickupDate ? ` từ ${dateLabel(heldFrom)}` : "";
+  // Nobody knows the last day yet, so none is shown.
+  if (heldTo === null)
+    return `Thuê từ ${dateLabel(pickupDate)}, giữ món${since} tới khi xong`;
+  return `Thuê ${dateLabel(pickupDate)} – ${dateLabel(returnDate)}${since && `, giữ món${since}`}`;
 }
 
 function BlockEditor({
@@ -500,7 +622,7 @@ function BlockEditor({
         </label>
         {error && <p role="alert">{t(error)}</p>}
         <div className="admin-action-group">
-          <LockableButton {...saveButton} disabled={busy}>
+          <LockableButton {...saveButton} locked={busy}>
             {busy ? "Đang lưu…" : "Lưu lịch tạm ngưng"}
           </LockableButton>
           <Button

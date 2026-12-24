@@ -1,6 +1,6 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { adminAccount, adminNavigation, permissions } from "@/lib/access";
+import { adminAccount, adminNavigation } from "@/lib/access";
 import { ApiError } from "@/lib/api/contracts";
 import { getDatabase } from "@/server/db/client";
 import { logFailure } from "@/server/http/failure-log";
@@ -29,10 +29,7 @@ export async function adminAccess(
     );
     if (!principal) return "signed-out";
     const allowed =
-      own ||
-      (page?.permission
-        ? principal.permissions.includes(page.permission)
-        : principal.permissions.some((name) => permissions.includes(name)));
+      !page?.permission || principal.permissions.includes(page.permission);
     return allowed ? "allowed" : "denied";
   } catch (error) {
     if (error instanceof ApiError && error.code === "UNAUTHENTICATED")

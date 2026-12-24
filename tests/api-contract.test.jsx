@@ -200,3 +200,126 @@ test("an order is accepted with and without staff ids in its history", async () 
     errorCode("INVALID_RESPONSE"),
   );
 });
+
+test("the admin pages of stock, reviews, customers and activity are checked", async () => {
+  const page = (item) => ({ items: [item], total: 1, page: 1, pageSize: 20 });
+  const block = {
+    id: "b",
+    productSlug: "muse",
+    pickupDate: "2030-02-01",
+    returnDate: "2030-02-03",
+    quantity: 1,
+    reason: "Sửa",
+    version: 1,
+  };
+  const held = {
+    id: "o",
+    contactName: "Hoa",
+    status: "renting",
+    quantity: 1,
+    pickupDate: "2030-01-01",
+    returnDate: "2030-01-02",
+    heldFrom: "2030-01-01",
+    heldTo: null,
+  };
+  const stock = {
+    products: [
+      { slug: "muse", name: "Muse", quantity: 2, visibility: "draft" },
+    ],
+    productSlug: "muse",
+    days: Array.from({ length: 28 }, (_, index) => ({
+      date: `2030-02-${String(index + 1).padStart(2, "0")}`,
+      reserved: 0,
+      blocked: 0,
+      available: 2,
+    })),
+    blocks: [block],
+  };
+  const review = {
+    id: "r",
+    orderId: "o",
+    rating: 5,
+    story: "Đẹp",
+    consentToPublish: true,
+    mediaIds: [],
+    moderation: "pending",
+    moderationNote: "",
+    version: 1,
+    items: ["Muse"],
+  };
+  const entry = {
+    id: "e",
+    at: "2030-01-01T00:00:00.000Z",
+    kind: "staff",
+    action: "Staff access updated",
+    subject: "",
+    note: "",
+    actorName: "",
+  };
+  const customer = { id: "c", name: "", phone: "", permissions: [] };
+  const read = async (operation, input, data) => {
+    const urls = [];
+    await createHttpApi({
+      scope: "admin",
+      getCsrfToken: () => null,
+      fetcher: async (url) => {
+        urls.push(url);
+        return Response.json({ data });
+      },
+    }).call(operation, input);
+    return urls[0];
+  };
+  for (const [operation, input, url, accepted, refused] of [
+    [
+      "admin.availability.stock",
+      { month: "2030-02", productSlug: "muse" },
+      "/api/v1/admin/availability/stock?month=2030-02&productSlug=muse",
+      [stock, { ...stock, orders: [held, { ...held, heldTo: "2030-02-02" }] }],
+      [
+        { ...stock, blocks: undefined },
+        { ...stock, blocks: [{ ...block, quantity: "1" }] },
+        { ...stock, orders: null },
+        { ...stock, orders: [{ ...held, heldTo: undefined }] },
+        { ...stock, orders: [{ ...held, status: "lost" }] },
+      ],
+    ],
+    [
+      "admin.reviews.list",
+      { page: 2 },
+      "/api/v1/admin/reviews?page=2",
+      [page(review), page({ ...review, customerName: "Hoa" })],
+      [
+        page({ ...review, items: undefined }),
+        page({ ...review, customerName: null }),
+      ],
+    ],
+    [
+      "admin.customers.get",
+      { customerId: "c" },
+      "/api/v1/admin/customers/detail?customerId=c",
+      [customer],
+      [page(customer), { ...customer, phone: null }],
+    ],
+    [
+      "admin.activity.list",
+      { kind: "staff" },
+      "/api/v1/admin/activity?kind=staff",
+      [page(entry)],
+      [
+        [entry],
+        page({ ...entry, kind: "password" }),
+        page({ ...entry, at: "soon" }),
+        page({ ...entry, actorName: undefined }),
+      ],
+    ],
+  ]) {
+    for (const data of accepted)
+      assert.equal(await read(operation, input, data), url);
+    for (const data of refused)
+      await assert.rejects(
+        read(operation, input, data),
+        errorCode("INVALID_RESPONSE"),
+        JSON.stringify(data),
+      );
+  }
+});

@@ -3,34 +3,19 @@ import {
   Component,
   useCallback,
   useLayoutEffect,
-  useRef,
-  type ReactNode,
+  type ComponentProps,
   type RefObject,
 } from "react";
+import { NoticeFocus as SharedNoticeFocus } from "@/components/ui/notice-focus";
 
 export { LockableButton } from "@/components/ui/lockable-button";
+export { foldedBy, isUsable } from "@/components/ui/notice-focus";
 
 /**
  * Keyboard focus in the customer area when the control that has it goes away or
  * is locked. Browsers then drop focus to the start of the page. Requests are
  * handled by `useApiAction` in `api-provider.tsx`.
  */
-
-/** The closed <details> that hides this element, if any. */
-export function foldedBy(element: Element) {
-  const details = element.closest("details:not([open])");
-  return details?.querySelector("summary")?.contains(element) ? null : details;
-}
-
-/** Whether the customer can still use this control. */
-export function isUsable(element: Element) {
-  return (
-    element.isConnected &&
-    !element.matches(":disabled") &&
-    !element.closest("[hidden]") &&
-    !foldedBy(element)
-  );
-}
 
 /** For a control that is removed: if it has focus then, focus moves to `focusId`. */
 export function useFocusHandoff(focusId: string) {
@@ -84,61 +69,9 @@ export class RemovalHandoff extends Component<{
   }
 }
 
-/** Around a floating notice: closing it returns focus to where the customer was. */
-export function NoticeFocus({
-  onReturn,
-  children,
-}: {
-  onReturn: () => void;
-  children: ReactNode;
-}) {
-  const before = useRef<HTMLElement>(null);
-  return (
-    <div
-      className="contents"
-      onFocus={({ currentTarget, relatedTarget }) => {
-        // Null when the window itself gets focus back, which is not a move.
-        if (
-          relatedTarget instanceof HTMLElement &&
-          !currentTarget.contains(relatedTarget)
-        )
-          before.current = relatedTarget;
-      }}
-      onBlur={({ currentTarget, relatedTarget }) => {
-        // The customer went on from here, unless only the window lost focus.
-        if (
-          relatedTarget
-            ? !currentTarget.contains(relatedTarget)
-            : document.hasFocus()
-        )
-          before.current = null;
-      }}
-      onClick={({ currentTarget, target, detail }) => {
-        if (!(target as Element).closest("button")) return;
-        const active = document.activeElement;
-        // Safari does not focus a clicked button, so focus never left its place.
-        if (
-          active &&
-          active !== document.body &&
-          !currentTarget.contains(active)
-        )
-          return;
-        const previous = before.current;
-        before.current = null;
-        onReturn();
-        // A tap must not open the keyboard of a phone. Keys report no clicks.
-        const typing = previous?.matches(
-          "textarea, input:not([type=checkbox], [type=radio])",
-        );
-        if (previous && isUsable(previous) && !(detail && typing))
-          // The page may have been scrolled before this click.
-          previous.focus({ preventScroll: detail > 0 });
-        // Also when the previous place could not take focus.
-        if (!previous || document.activeElement !== previous)
-          document.getElementById("store-main")?.focus({ preventScroll: true });
-      }}
-    >
-      {children}
-    </div>
-  );
+/** Closing a floating notice of the customer area; see `ui/notice-focus.tsx`. */
+export function NoticeFocus(
+  props: Omit<ComponentProps<typeof SharedNoticeFocus>, "contentId">,
+) {
+  return <SharedNoticeFocus {...props} contentId="store-main" />;
 }
