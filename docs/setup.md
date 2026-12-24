@@ -243,6 +243,8 @@ Muốn đóng lại, xóa `ALLOW_SEARCH_INDEXING` và triển khai lại. Google
 3. Tin nhắn bằng chữ và chú thích ảnh sửa ở `src/lib/feedback-wall.ts`.
 4. Xem lại ở `/feedback`, rồi triển khai lại.
 
+Thẻ mẫu nằm ở `src/lib/feedback-samples.ts` và tự ẩn khi có feedback thật. Muốn gỡ sớm, đổi thành `export const feedbackSamples = null;` rồi triển khai lại.
+
 ## 7. Đưa lên Render và Vercel
 
 Repo đã nối với Vercel: merge vào `main` có thể tự đưa web lên, hãy coi như luôn xảy ra. Database chưa tự cập nhật. Tình trạng tài khoản Vercel, tên miền và database chạy thật do chủ shop xác nhận ([BL-11](feature.md#11-còn-chờ-chủ-shop)).

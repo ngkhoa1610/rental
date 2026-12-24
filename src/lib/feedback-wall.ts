@@ -6,6 +6,11 @@ export type FeedbackImage = {
   image: StaticImageData;
   caption?: string;
 };
+export type FeedbackContent = {
+  photos: FeedbackImage[];
+  chats: FeedbackImage[];
+  messages: FeedbackMessage[];
+};
 
 /**
  * Tin nhắn chép lại bằng chữ. Tin đầu danh sách hiện trước.

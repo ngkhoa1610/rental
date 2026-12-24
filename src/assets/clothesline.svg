@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 10" preserveAspectRatio="none">
+  <g fill="none" vector-effect="non-scaling-stroke">
+    <path d="M0 0 Q50 19 100 0" stroke="#7a5a45" stroke-width="3" vector-effect="non-scaling-stroke"/>
+    <path d="M0 0 Q50 19 100 0" stroke="#dcc7a8" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+  </g>
+</svg>

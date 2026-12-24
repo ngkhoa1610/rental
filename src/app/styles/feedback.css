@@ -1,14 +1,10 @@
 @utility store-feedback {
-  @apply grid gap-[clamp(3.5rem,8vw,6rem)] pb-10;
+  @apply grid gap-[clamp(2.5rem,6vw,4rem)] pb-10;
 
-  & :is(h1, h2) {
+  & h1 {
     font-family:
       "Sofia Sans VN", "Sofia Sans VN Fallback", system-ui, sans-serif;
     font-weight: 700;
-  }
-
-  & h2 {
-    @apply mb-8 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.2] text-primary;
   }
 }
 
@@ -41,182 +37,224 @@
   }
 }
 
-/* Each photo carries its own stretch of cord, so any count and any wrap works. */
-@utility store-feedback-line {
-  @apply grid grid-cols-2 gap-y-10;
+/*
+ * Every row is one rope. The first card of a row draws it across all columns,
+ * and --drop lowers each card to where the rope sags in its column.
+ */
+@utility store-clothesline {
+  --columns: 2;
+  --sag: 1.5rem;
+  @apply grid gap-y-12;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
 
   @media (min-width: 640px) {
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    --columns: 3;
+    --sag: 2.25rem;
   }
 
-  & > li {
-    @apply relative px-2 pt-7 sm:px-4;
+  @media (min-width: 1024px) {
+    --columns: 4;
+    --sag: 3rem;
   }
 
-  & > li::before {
-    content: "";
-    @apply absolute inset-x-0 -top-8 h-16 rounded-[50%];
-    border: 2px solid color-mix(in srgb, var(--primary) 45%, transparent);
-    clip-path: inset(50% 0 0);
+  & > * {
+    @apply relative px-2 sm:px-3.5;
+    padding-top: calc(var(--sag) * var(--drop));
   }
 
-  & figure {
-    @apply relative bg-card p-2.5 pb-3;
-    rotate: var(--hang, -2deg);
-    transform-origin: 50% 0;
-    box-shadow: 0 12px 26px -16px rgb(57 20 16 / 45%);
+  & > *::before {
+    --hook: radial-gradient(closest-side, #7a5a45 92%, transparent);
+    @apply pointer-events-none absolute -top-1.5 left-0;
+    width: calc(100% * var(--columns));
+    height: calc(var(--sag) + 0.375rem);
+    background:
+      var(--hook) 0 0 / 0.75rem 0.75rem no-repeat,
+      var(--hook) 100% 0 / 0.75rem 0.75rem no-repeat,
+      url("../../assets/clothesline.svg") 0 100% / 100% var(--sag) no-repeat;
   }
 
-  /* Clip */
-  & figure::before {
-    content: "";
-    @apply absolute -top-3 left-1/2 z-1 h-7 w-3 -translate-x-1/2 rounded-[3px] bg-primary;
-  }
-
-  & > li:nth-child(3n + 2) {
-    --hang: 1.5deg;
-  }
-
-  & > li:nth-child(3n) {
-    --hang: -0.75deg;
-  }
-
-  & > li:nth-child(4n + 2) figure {
-    @apply mt-3;
-  }
-
-  & :is(img, figure > span) {
-    @apply block aspect-4/5 w-full object-cover object-[50%_20%];
-  }
-
-  & figcaption {
-    @apply pt-3 text-[0.9375rem] leading-[1.45] wrap-anywhere;
-  }
-
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    & figure {
-      transition: rotate 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  @media (max-width: 639px) {
+    & > * {
+      --drop: 0.71;
+      --slope: 1.5deg;
     }
 
-    & > li:hover figure {
-      rotate: calc(var(--hang, -2deg) * -1);
+    & > :nth-child(even) {
+      --slope: -1.5deg;
+    }
+
+    & > :nth-child(odd)::before {
+      content: "";
+    }
+  }
+
+  @media (640px <= width < 1024px) {
+    & > * {
+      --drop: 0.53;
+      --slope: 2deg;
+    }
+
+    & > :nth-child(3n + 2) {
+      --drop: 0.95;
+      --slope: 0deg;
+    }
+
+    & > :nth-child(3n) {
+      --slope: -2deg;
+    }
+
+    & > :nth-child(3n + 1)::before {
+      content: "";
+    }
+  }
+
+  @media (min-width: 1024px) {
+    & > * {
+      --drop: 0.42;
+      --slope: 2.5deg;
+    }
+
+    & > :is(:nth-child(4n + 2), :nth-child(4n + 3)) {
+      --drop: 0.89;
+      --slope: 0.8deg;
+    }
+
+    & > :nth-child(4n + 3) {
+      --slope: -0.8deg;
+    }
+
+    & > :nth-child(4n) {
+      --slope: -2.5deg;
+    }
+
+    & > :nth-child(4n + 1)::before {
+      content: "";
     }
   }
 }
 
-@utility store-feedback-chat {
-  columns: 3 18rem;
-  column-gap: 1.75rem;
+/* A card hangs by its pegs, so it turns around its top edge. */
+@utility store-clothesline-card {
+  --peg: linear-gradient(90deg, #b98d5e, #e0bd8f 45%, #b98d5e);
+  @apply relative;
+  rotate: var(--slope);
+  transform-origin: 50% 0;
 
-  & > li {
-    @apply mb-7 break-inside-avoid;
+  /* Wooden pegs: one in the middle, or one near each corner of a cloth. */
+  &::after {
+    content: "";
+    @apply pointer-events-none absolute inset-x-[10%] -top-4 z-1 h-8;
+    background: var(--peg) 50% 0 / 0.625rem 100% no-repeat;
+    filter: drop-shadow(0 2px 2px rgb(57 20 16 / 30%));
   }
-}
-
-@utility store-feedback-bubble {
-  @apply rounded-[1.75rem] rounded-bl-[0.4rem] px-6 py-5;
-  width: 92%;
-  background: var(--store-surface-sand);
 
   & p {
-    @apply text-[1.0625rem] leading-[1.65] whitespace-pre-wrap wrap-anywhere;
-  }
-
-  & img {
-    @apply mt-4 h-auto w-full rounded-[1rem];
+    @apply text-[0.9375rem] leading-[1.55] whitespace-pre-wrap wrap-anywhere sm:text-[1.125rem];
   }
 
   & small {
     @apply mt-3 block text-[0.875rem] font-semibold;
   }
 
-  &:nth-child(3n + 2) {
-    @apply rounded-br-[0.4rem] rounded-bl-[1.75rem] bg-primary text-primary-foreground;
-    margin-inline-start: 8%;
+  &[data-tone="1"] {
+    --cloth: var(--primary);
+    --cloth-ink: var(--primary-foreground);
   }
 
-  &:nth-child(3n) {
-    background: var(--accent);
+  &[data-tone="2"] {
+    --cloth: var(--store-surface-sand);
+  }
+
+  /* Words are printed on a cloth with a scalloped hem. */
+  &[data-kind="cloth"] {
+    @apply min-h-36 px-4 pt-8 pb-10 sm:min-h-52 sm:px-6 sm:pt-10;
+    color: var(--cloth-ink, var(--foreground));
+    filter: drop-shadow(0 10px 10px rgb(57 20 16 / 16%));
+
+    &::before {
+      content: "";
+      @apply absolute inset-0 -z-1;
+      background: var(--cloth, var(--accent));
+      mask:
+        linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 0.75rem) no-repeat,
+        radial-gradient(0.75rem at 50% 0, #000 97%, transparent) 0 100% / 1.5rem
+          0.8rem round no-repeat;
+    }
+
+    &::after {
+      background:
+        var(--peg) 0 0 / 0.625rem 100% no-repeat,
+        var(--peg) 100% 0 / 0.625rem 100% no-repeat;
+    }
+
+    & img {
+      @apply mt-4 h-auto w-full rounded-[0.5rem];
+    }
+  }
+
+  &[data-kind="photo"] {
+    @apply bg-card p-2 pb-5 sm:p-2.5 sm:pb-5;
+    box-shadow: 0 14px 28px -16px rgb(57 20 16 / 50%);
+
+    & img {
+      @apply block aspect-4/5 w-full object-cover object-[50%_20%];
+    }
+
+    & p {
+      @apply mt-3 text-[0.9375rem] leading-[1.45];
+    }
+  }
+
+  &[data-kind="chat"] img {
+    @apply block h-auto w-full rounded-[1rem] border border-border;
+    box-shadow: 0 14px 28px -16px rgb(57 20 16 / 50%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: store-clothesline-breeze 1.5s ease-in-out 2;
+
+    @media (hover: hover) and (pointer: fine) {
+      transition: rotate 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      &:hover {
+        rotate: calc(var(--slope) - 2.5deg);
+      }
+    }
   }
 }
 
-@utility store-feedback-shot {
-  rotate: -1deg;
-
-  &:nth-child(even) {
-    rotate: 1deg;
-  }
-
-  & img {
-    @apply h-auto w-full rounded-[1.25rem] border border-border;
-    box-shadow: 0 16px 32px -22px rgb(57 20 16 / 50%);
-  }
+@utility store-clothesline-sample {
+  @apply absolute! right-2 -bottom-3.5 z-2 rounded-[0.375rem] border-2 border-primary bg-card px-2 py-0.5 text-[0.8125rem] leading-[1.4] font-bold text-primary;
 }
 
 @utility store-feedback-empty {
-  @apply grid items-center gap-12;
+  @apply grid gap-10;
 
-  & .store-feedback-line {
-    @apply grid-cols-3;
+  & [data-kind="photo"] {
+    @apply aspect-4/5;
   }
 
-  @media (min-width: 1024px) {
-    grid-template-columns: 3fr 2fr;
-  }
-
-  & figure > span {
-    @apply grid place-items-center bg-muted;
-  }
-
-  & figure svg {
-    @apply size-[28%] text-primary opacity-45;
-    stroke-width: 1.25;
-  }
-}
-
-@utility store-feedback-waiting {
-  @apply grid justify-items-start gap-4;
-
-  & p {
+  & > p {
     @apply max-w-[44ch] text-[1.0625rem] leading-[1.65];
   }
 }
 
-@utility store-feedback-typing {
-  @apply inline-flex shrink-0 gap-1.5 rounded-[1.5rem] rounded-bl-[0.4rem] px-5 py-4;
-  background: var(--store-surface-sand);
-
-  & i {
-    @apply size-2.5 rounded-full bg-primary;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    & i {
-      animation: store-feedback-dot 1.4s ease-in-out infinite;
-    }
-
-    & i:nth-child(2) {
-      animation-delay: 160ms;
-    }
-
-    & i:nth-child(3) {
-      animation-delay: 320ms;
-    }
-  }
-}
-
 @utility store-feedback-notice {
-  @apply rounded-[0.75rem] bg-muted px-4 py-3;
+  @apply rounded-[0.75rem] px-4 py-3;
+  background: var(--store-primary-soft);
 }
 
-@keyframes store-feedback-dot {
+@keyframes store-clothesline-breeze {
   0%,
-  60%,
   100% {
-    opacity: 0.35;
+    transform: rotate(0deg);
   }
 
   30% {
-    opacity: 1;
+    transform: rotate(1.4deg);
+  }
+
+  70% {
+    transform: rotate(-1.1deg);
   }
 }

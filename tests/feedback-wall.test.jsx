@@ -12,7 +12,7 @@ const nothing = { photos: [], chats: [], messages: [], reviews: [] };
 
 test("an empty wall says so and shows no sample feedback", () => {
   render(<FeedbackWall {...nothing} />);
-  assert.match(screen.getByRole("status").textContent, /Chưa có feedback nào/);
+  assert.match(screen.getByRole("status").textContent, /Dây phơi còn trống/);
   assert.equal(screen.queryAllByRole("img").length, 0);
   assert.equal(screen.queryAllByRole("listitem").length, 0);
 });
@@ -54,4 +54,31 @@ test("shop feedback stays visible when published reviews cannot load", () => {
   );
   assert.ok(screen.getByText("Tin nhắn"));
   assert.match(screen.getByRole("status").textContent, /Chưa tải được/);
+});
+
+const samples = {
+  photos: [{ name: "mau-1", image, caption: "Chú thích mẫu" }],
+  chats: [],
+  messages: [{ text: "Lời mẫu" }],
+};
+
+test("samples fill an empty wall and every card is labelled", () => {
+  render(<FeedbackWall {...nothing} samples={samples} />);
+  assert.equal(screen.getAllByRole("listitem").length, 2);
+  assert.equal(screen.getAllByText("Mẫu").length, 2);
+  assert.ok(screen.getByText(/không phải lời của khách/));
+  assert.ok(screen.getByAltText("Ảnh minh họa"));
+});
+
+test("samples disappear as soon as there is real feedback", () => {
+  render(
+    <FeedbackWall
+      {...nothing}
+      messages={[{ text: "Lời thật" }]}
+      samples={samples}
+    />,
+  );
+  assert.ok(screen.getByText("Lời thật"));
+  assert.equal(screen.queryByText("Lời mẫu"), null);
+  assert.equal(screen.queryByText("Mẫu"), null);
 });
