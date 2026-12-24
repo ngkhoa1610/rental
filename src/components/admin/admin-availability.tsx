@@ -147,7 +147,8 @@ export function AdminAvailability() {
       setEdit(null);
       setRemoving(null);
     });
-    opener.current?.focus();
+    // A reload meanwhile may have replaced the button that opened the form.
+    (opener.current?.isConnected ? opener.current : title.current)?.focus();
   }
 
   return (

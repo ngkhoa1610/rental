@@ -209,6 +209,13 @@ test("BL-82 AC6: samples of older versions are locked and make room for the new 
       { email: "reviews@example.com", active: false, isOwner: false },
       { email: "staff@example.com", active: true, isOwner: false },
     ]);
+    const closed = await db.query(
+      `SELECT id FROM "User" WHERE NOT active ORDER BY id`,
+    );
+    assert.deepEqual(
+      closed.rows,
+      ["orders", "owner", "products", "reviews"].map((id) => ({ id })),
+    );
     assert.deepEqual((await db.query(`SELECT "userId" FROM "Session"`)).rows, [
       { userId: "other" },
     ]);

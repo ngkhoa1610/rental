@@ -111,12 +111,18 @@ async function main() {
       const old = await tx.staffProfile.findMany({
         where: {
           user: { email: { in: retired } },
-          OR: [{ active: true }, { isOwner: true }],
+          OR: [{ active: true }, { isOwner: true }, { user: { active: true } }],
         },
         select: { userId: true, user: { select: { email: true } } },
       });
-      for (const { userId } of old)
+      for (const { userId } of old) {
         await retireStaff(tx, userId, "Retired sample account");
+        // Its password is known, so it must not open the customer area either.
+        await tx.user.update({
+          where: { id: userId },
+          data: { active: false },
+        });
+      }
       const samples = accounts.map(({ email }) => email);
       const realAdmin = await tx.staffProfile.count({
         where: { isOwner: true, user: { email: { notIn: samples } } },

@@ -111,7 +111,7 @@ Khách tự đăng ký ở `/account`. Mỗi shop có một **Admin**, tạo b�
 
 ```sh
 npm run staff:provision -- --email EMAIL_CUA_BAN --name "Tên Admin" --role admin
-npm run staff:provision -- --email staff@example.com --name "Tên nhân viên" --role staff
+npm run staff:provision -- --email EMAIL_NHAN_VIEN --name "Tên nhân viên" --role staff
 ```
 
 - Lệnh hỏi mật khẩu hai lần và không hiện chữ. Đừng ghi mật khẩu vào dòng lệnh.
@@ -130,7 +130,7 @@ Trong cùng một bước, lệnh tạo Admin mới và khóa Admin cũ: đăng 
 **Admin hoặc nhân viên quên mật khẩu mà không nhận được thư:**
 
 ```sh
-npm run staff:password-reset -- --email staff@example.com
+npm run staff:password-reset -- --email EMAIL_CAN_DAT_LAI
 ```
 
 Lệnh in tên máy chủ và database trước khi hỏi mật khẩu mới. Sai database thì bấm Ctrl+C. Lệnh đăng xuất người đó ở mọi nơi, không đổi quyền, không mở khóa tài khoản đã khóa và không dùng cho khách.

@@ -135,7 +135,7 @@ Mã server của `orders.change`, `admin.orders.resolve`, `admin.payments.*` và
 - Trang quản trị nào cũng trả nội dung qua `adminPage` (`src/server/auth/admin-page.tsx`). Trang ẩn hay hiện chỉ để tiện dùng; **API mới là nơi quyết định quyền**. Thao tác `admin.*` chưa khai quyền luôn bị từ chối.
 - Có hai vai trò: Admin và Staff. `StaffProfile.isOwner` là dữ kiện được lưu: `true` là Admin, `false` là Staff. Cột giữ tên cũ vì đổi tên cần migration.
 - Quyền tính từ vai trò mỗi lần đọc `StaffProfile`, không tin dữ liệu gửi lên. Cột `permissions` không quyết định gì; `storedRole` vẫn ghi đủ quyền của vai trò để quay lại mã cũ được.
-- Thư mời dùng chung liên kết với đặt lại mật khẩu, sống 24 giờ, chỉ liên kết mới nhất dùng được. Thư gửi sau khi lưu; gửi lỗi thì xóa liên kết và báo Admin. Khóa hay mở tài khoản đều xóa liên kết. Phản hồi, nhật ký và `IdempotencyRecord` không chứa liên kết.
+- Thư mời dùng chung liên kết với đặt lại mật khẩu, sống 24 giờ, chỉ thư mời mới nhất dùng được. Thư gửi sau khi lưu; gửi lỗi thì xóa liên kết và báo Admin. Khóa hay mở tài khoản đều xóa liên kết. Phản hồi, nhật ký và `IdempotencyRecord` không chứa liên kết.
 - Hai khu không import mã của nhau, trừ vài file dùng chung. `tests/admin-frame.test.jsx` giữ danh sách đó.
 - Thao tác ghi cần đúng nguồn (`APP_ORIGIN`) và CSRF. Riêng báo giá công khai không cần CSRF.
 - `lockUser` phải chạy **trước** mọi lần tạo phiên cho tài khoản có sẵn, đổi mật khẩu, tạo hoặc dùng liên kết. Quyết định dựa trên dữ liệu đọc sau khi khóa. Băm mật khẩu trước khi mở giao dịch.

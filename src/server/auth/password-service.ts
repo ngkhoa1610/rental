@@ -212,7 +212,7 @@ export const mayBeInvited = (user: Account) =>
 
 /**
  * An invitation is a password link that lives longer. Call with the account locked, or
- * in the transaction that creates it. Only the newest link works.
+ * in the transaction that creates it. Only the newest invitation works.
  */
 export async function createInviteLink(
   tx: Prisma.TransactionClient,
