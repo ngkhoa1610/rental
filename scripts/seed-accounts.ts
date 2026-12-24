@@ -8,7 +8,7 @@ import { parseArgs } from "node:util";
 import { Prisma } from "../src/generated/prisma/client";
 import type { StaffPermission } from "../src/generated/prisma/enums";
 import { permissions } from "../src/lib/access";
-import { hashPassword, newPassword } from "../src/server/auth/password";
+import { hashSamplePassword, loginPassword } from "../src/server/auth/password";
 import { currentPermissions, permissionNames } from "../src/server/auth/policy";
 import { getDatabase } from "../src/server/db/client";
 import { serializable } from "../src/server/db/transaction";
@@ -27,18 +27,18 @@ const allPermissions = (
   Object.keys(permissionNames) as StaffPermission[]
 ).filter((name) => permissions.includes(permissionNames[name]));
 
-// The .test domain is reserved, so these addresses can never belong to a real person.
+// example.com is reserved, so these addresses can never belong to a real person.
 const accounts: SampleAccount[] = [
   {
     role: "Chủ shop",
-    email: "chu-shop@elmee.test",
-    name: "Chủ shop mẫu",
+    email: "owner@example.com",
+    name: "Owner",
     staff: { isOwner: true, permissions: allPermissions },
   },
   {
     role: "Nhân viên đơn thuê",
-    email: "nhan-vien-don@elmee.test",
-    name: "Nhân viên đơn thuê mẫu",
+    email: "orders@example.com",
+    name: "Order Staff",
     staff: {
       isOwner: false,
       permissions: ["orders_manage", "availability_manage", "customers_read"],
@@ -46,8 +46,8 @@ const accounts: SampleAccount[] = [
   },
   {
     role: "Nhân viên sản phẩm",
-    email: "nhan-vien-san-pham@elmee.test",
-    name: "Nhân viên sản phẩm mẫu",
+    email: "products@example.com",
+    name: "Product Staff",
     staff: {
       isOwner: false,
       permissions: ["catalog_manage", "availability_manage"],
@@ -55,14 +55,14 @@ const accounts: SampleAccount[] = [
   },
   {
     role: "Nhân viên đánh giá",
-    email: "nhan-vien-danh-gia@elmee.test",
-    name: "Nhân viên đánh giá mẫu",
+    email: "reviews@example.com",
+    name: "Review Staff",
     staff: { isOwner: false, permissions: ["reviews_moderate"] },
   },
   {
     role: "Khách hàng",
-    email: "khach@elmee.test",
-    name: "Khách hàng mẫu",
+    email: "customer@example.com",
+    name: "Customer",
   },
 ];
 
@@ -123,9 +123,11 @@ async function main() {
   // The repository is public, so it must never hold a password that works.
   const chosen = process.env.SEED_ACCOUNT_PASSWORD;
   const password = chosen || randomBytes(12).toString("hex");
-  if (!newPassword.safeParse(password).success)
-    throw new SeedError("SEED_ACCOUNT_PASSWORD cần từ 15 đến 128 ký tự.");
-  const hashes = await Promise.all(accounts.map(() => hashPassword(password)));
+  if (!loginPassword.safeParse(password).success)
+    throw new SeedError("SEED_ACCOUNT_PASSWORD dài tối đa 128 ký tự.");
+  const hashes = await Promise.all(
+    accounts.map(() => hashSamplePassword(password)),
+  );
 
   const db = getDatabase();
   try {

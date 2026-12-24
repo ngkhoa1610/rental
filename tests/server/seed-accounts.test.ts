@@ -40,12 +40,12 @@ const run = (env: Record<string, string>, ...args: string[]) =>
     },
   );
 
-test("sample accounts refuse unsafe targets and weak passwords", async () => {
+test("sample accounts refuse unsafe targets and overlong passwords", async () => {
   const local = "postgresql://nobody@127.0.0.1:1/none";
   const remote = "postgresql://nobody@db.example.test/none";
   const disguised = `${local}?host=db.example.test`;
   await Promise.all([
-    run({}).then(({ stdout }) => assert.match(stdout, /chu-shop@elmee\.test/)),
+    run({}).then(({ stdout }) => assert.match(stdout, /owner@example\.com/)),
     assert.rejects(run({ DATABASE_URL: local }, "--apply"), {
       stderr: /Điền SEED_DATABASE_URL/,
     }),
@@ -63,11 +63,11 @@ test("sample accounts refuse unsafe targets and weak passwords", async () => {
       run(
         {
           SEED_DATABASE_URL: local,
-          SEED_ACCOUNT_PASSWORD: randomBytes(7).toString("hex"),
+          SEED_ACCOUNT_PASSWORD: randomBytes(65).toString("hex"),
         },
         "--apply",
       ),
-      { stderr: /15 đến 128/ },
+      { stderr: /tối đa 128/ },
     ),
   ]);
 });
@@ -102,23 +102,19 @@ test("sample accounts match their role, reset on repeat and keep a real owner", 
         permissions,
       ]),
       [
+        ["customer@example.com", null, null],
         [
-          "chu-shop@elmee.test",
-          true,
-          "orders:manage,catalog:manage,availability:manage,customers:read,reviews:moderate,staff:manage",
-        ],
-        ["khach@elmee.test", null, null],
-        ["nhan-vien-danh-gia@elmee.test", false, "reviews:moderate"],
-        [
-          "nhan-vien-don@elmee.test",
+          "orders@example.com",
           false,
           "orders:manage,availability:manage,customers:read",
         ],
         [
-          "nhan-vien-san-pham@elmee.test",
-          false,
-          "catalog:manage,availability:manage",
+          "owner@example.com",
+          true,
+          "orders:manage,catalog:manage,availability:manage,customers:read,reviews:moderate,staff:manage",
         ],
+        ["products@example.com", false, "catalog:manage,availability:manage"],
+        ["reviews@example.com", false, "reviews:moderate"],
       ],
     );
     for (const { passwordHash } of created)
@@ -133,20 +129,21 @@ test("sample accounts match their role, reset on repeat and keep a real owner", 
       INSERT INTO "Session" (id, "sessionToken", "userId", expires, scope)
         SELECT id, id, id, now() + interval '1 day', 'customer' FROM "User";
     `);
-    const chosen = randomBytes(12).toString("hex");
+    // Sample accounts may use a password too short for a real account.
+    const chosen = "z";
     const second = await run(
       { SEED_DATABASE_URL: url, SEED_ACCOUNT_PASSWORD: chosen },
       "--apply",
     );
     assert.match(second.stdout, /đã có chủ shop khác/);
-    assert.ok(!second.stdout.includes(chosen));
+    assert.match(second.stdout, /giá trị SEED_ACCOUNT_PASSWORD/);
     const repeated = await rows();
     assert.equal(repeated.length, 6);
     for (const row of repeated) {
       if (row.email === "real@example.test") {
         assert.equal(row.passwordHash, "kept");
         assert.equal(row.isOwner, true);
-      } else if (row.email === "chu-shop@elmee.test") {
+      } else if (row.email === "owner@example.com") {
         assert.equal(row.active, false);
         assert.equal(row.isOwner, false);
       } else {
@@ -164,7 +161,7 @@ test("sample accounts match their role, reset on repeat and keep a real owner", 
       ).rows
         .map(({ userId }) => userId)
         .sort(),
-      [created[0].id, "real"].sort(),
+      [created.find(({ isOwner }) => isOwner)?.id, "real"].sort(),
     );
   } finally {
     await server.stop();

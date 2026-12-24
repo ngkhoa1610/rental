@@ -93,25 +93,25 @@ Muốn chạy như bản thật trên máy: `npm run build` rồi `npm run start
 
 `npm run db:seed:accounts -- --apply` ghi vào `SEED_DATABASE_URL`:
 
-| Vai trò            | Email                           | Quyền                          |
-| ------------------ | ------------------------------- | ------------------------------ |
-| Chủ shop           | `chu-shop@elmee.test`           | Tất cả                         |
-| Nhân viên đơn thuê | `nhan-vien-don@elmee.test`      | Đơn thuê, lịch kho, khách hàng |
-| Nhân viên sản phẩm | `nhan-vien-san-pham@elmee.test` | Sản phẩm, lịch kho             |
-| Nhân viên đánh giá | `nhan-vien-danh-gia@elmee.test` | Đánh giá                       |
-| Khách              | `khach@elmee.test`              | Khu khách                      |
+| Vai trò            | Email                  | Quyền                          |
+| ------------------ | ---------------------- | ------------------------------ |
+| Chủ shop           | `owner@example.com`    | Tất cả                         |
+| Nhân viên đơn thuê | `orders@example.com`   | Đơn thuê, lịch kho, khách hàng |
+| Nhân viên sản phẩm | `products@example.com` | Sản phẩm, lịch kho             |
+| Nhân viên đánh giá | `reviews@example.com`  | Đánh giá                       |
+| Khách              | `customer@example.com` | Khu khách                      |
 
-- Muốn tự chọn mật khẩu chung, điền `SEED_ACCOUNT_PASSWORD` từ 15 đến 128 ký tự.
+- Muốn tự chọn mật khẩu chung, điền `SEED_ACCOUNT_PASSWORD`, tối đa 128 ký tự. Tài khoản mẫu được phép dùng mật khẩu ngắn, tài khoản thật vẫn cần từ 15 ký tự. Email mẫu nằm trong repo công khai, nên phải khóa các tài khoản này hoặc đổi sang mật khẩu mạnh trước khi mở web cho khách.
 - Chạy lại lệnh sẽ đặt lại mật khẩu, quyền và đăng xuất năm tài khoản này. Tài khoản khác giữ nguyên. Database đã có chủ shop khác thì lệnh bỏ qua chủ shop mẫu.
 - Lệnh tạo tài khoản mẫu từ chối chế độ production và database không nằm trên máy. Với database thử ở xa, thêm `--remote`.
-- Địa chỉ `.test` không nhận được thư.
+- Địa chỉ `@example.com` dành riêng cho ví dụ, không ai sở hữu và không nhận được thư.
 
 ### Tài khoản thật
 
 Khách tự đăng ký ở `/account`. Tài khoản quản trị tạo bằng lệnh. Lệnh ghi vào `DATABASE_URL` trong `.env`, vì vậy **kiểm tra địa chỉ này trước khi chạy**.
 
 ```sh
-npm run staff:provision -- --email owner@example.com --name "Tên chủ shop" --role owner
+npm run staff:provision -- --email EMAIL_CUA_BAN --name "Tên chủ shop" --role owner
 npm run staff:provision -- --email staff@example.com --name "Tên nhân viên" --role staff --permissions orders:manage,availability:manage
 ```
 
