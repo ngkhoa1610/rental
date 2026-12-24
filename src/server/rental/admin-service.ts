@@ -71,6 +71,8 @@ export function adminServices(
             "Đường dẫn này đã dùng cho sản phẩm khác. Sửa đường dẫn rồi lưu lại.",
           );
         requireVersion(existing, value.version);
+        if (value.rentalDays !== 1 && value.rentalDays !== existing?.rentalDays)
+          throw new ApiError("VALIDATION", "Nhập giá thuê cho một ngày.");
         const remote = new Map<string, { active?: string; bound?: string }>();
         for (const path of urls) {
           const reference = parseProductPhotoPath(path);

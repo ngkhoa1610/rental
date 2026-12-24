@@ -326,11 +326,14 @@ test("a slow answer cannot undo a later saved step", async () => {
 
 test("a block that already started can be extended without moving its start date", async () => {
   let saved;
+  const day = (offset) => rentalToday(Date.now() + offset * 86_400_000);
+  const started = day(-3);
   const block = {
     id: "block-1",
     productSlug: "muse-dress",
-    pickupDate: "2020-01-01",
-    returnDate: "2999-01-01",
+    pickupDate: started,
+    // The server accepts at most 367 days.
+    returnDate: day(40),
     quantity: 1,
     version: 1,
     reason: "Sửa",
@@ -361,9 +364,9 @@ test("a block that already started can be extended without moving its start date
   );
   await user.click(await screen.findByRole("button", { name: "Sửa" }));
   const start = screen.getByLabelText("Từ ngày");
-  assert.equal(start.value, "2020-01-01");
+  assert.equal(start.value, started);
   assert.ok(start.checkValidity());
   await user.click(screen.getByRole("button", { name: "Lưu lịch tạm ngưng" }));
   await screen.findByText("Đã lưu lịch tạm ngưng.");
-  assert.equal(saved.pickupDate, "2020-01-01");
+  assert.equal(saved.pickupDate, started);
 });

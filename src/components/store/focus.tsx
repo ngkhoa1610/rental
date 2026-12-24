@@ -4,12 +4,11 @@ import {
   useCallback,
   useLayoutEffect,
   useRef,
-  type ComponentProps,
   type ReactNode,
   type RefObject,
 } from "react";
-import { cn } from "cn";
-import { Button } from "@/components/ui/button";
+
+export { LockableButton } from "@/components/ui/lockable-button";
 
 /**
  * Keyboard focus in the customer area when the control that has it goes away or
@@ -83,26 +82,6 @@ export class RemovalHandoff extends Component<{
   render() {
     return null;
   }
-}
-
-/** A button that has nothing left to do, but keeps focus and says it is locked. */
-export function LockableButton({
-  locked,
-  onClick,
-  className,
-  ...props
-}: Omit<ComponentProps<typeof Button>, "type" | "asChild"> & {
-  locked: boolean;
-}) {
-  return (
-    <Button
-      {...props}
-      type="button"
-      aria-disabled={locked || undefined}
-      className={cn("store-lockable", className)}
-      onClick={locked ? undefined : onClick}
-    />
-  );
 }
 
 /** Around a floating notice: closing it returns focus to where the customer was. */

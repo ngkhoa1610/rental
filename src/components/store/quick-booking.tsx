@@ -3,11 +3,15 @@
 import { useRef, useState } from "react";
 import { CalendarDays, ChevronDown, Loader2, X } from "lucide-react";
 import { useCatalogData } from "./catalog-data";
-import { Button } from "@/components/ui/button";
+import {
+  fieldValue,
+  LockableButton,
+  useFormLock,
+} from "@/components/ui/lockable-button";
 import { categories, type Product } from "@/lib/catalog";
 import { dateLabel, rentalDateError } from "@/lib/rental-dates";
 import { chosenSizes } from "@/lib/store-details";
-import { ApiError } from "@/lib/api/contracts";
+import { ApiError, type RentalDates } from "@/lib/api/contracts";
 import { useRentalApi, useApiAction } from "./api-provider";
 import { useLanguage } from "./language-provider";
 import { RentalDateFields, getRentalDayCount } from "./rental-date-fields";
@@ -57,6 +61,15 @@ export function QuickBooking({
   const shownError = error || (!ready && listNeeded && listError);
   const dayCount = getRentalDayCount(draft.pickupDate, draft.returnDate);
   const isBar = variant === "bar";
+  const datesLock = (dates: RentalDates) => t(rentalDateError(dates) ?? "");
+  const [form, blocked, checkButton] = useFormLock(
+    (form) =>
+      datesLock({
+        pickupDate: fieldValue(form, "pickupDate"),
+        returnDate: fieldValue(form, "returnDate"),
+      }),
+    datesLock(draft),
+  );
 
   return (
     <div
@@ -104,10 +117,11 @@ export function QuickBooking({
         }
       >
         <form
+          ref={form}
           aria-label={t("Check available dates")}
           aria-busy={busy || listLoading}
-          onSubmit={(e) => {
-            e.preventDefault();
+          onSubmit={(event) => {
+            if (blocked(event)) return;
             if (busy || listLoading) return;
             setListNeeded(!ready);
             if (!ready) {
@@ -116,8 +130,6 @@ export function QuickBooking({
               return;
             }
             void run(async () => {
-              const invalid = rentalDateError(draft);
-              if (invalid) throw new Error(invalid);
               const items = products.filter(
                 (p) => !category || p.category === category,
               );
@@ -178,9 +190,9 @@ export function QuickBooking({
             </select>
           </label>
 
-          <Button
+          <LockableButton
+            {...checkButton}
             ref={submit}
-            type="submit"
             className={`home-cta ${isBar ? "store-bar-submit" : ""}`}
             disabled={busy || listLoading}
           >
@@ -195,7 +207,7 @@ export function QuickBooking({
             ) : (
               t("Check availability")
             )}
-          </Button>
+          </LockableButton>
         </form>
       </div>
 

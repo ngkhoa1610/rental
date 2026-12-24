@@ -115,6 +115,7 @@ export function AuthSignIn({
           autoComplete={`${registering ? "new" : "current"}-password`}
           aria-describedby={registering ? "register-password-hint" : undefined}
           required
+          minLength={registering ? 15 : undefined}
           disabled={busy}
         />
         {registering && (

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useApiAction } from "@/components/api-actions";
 import { Button } from "@/components/ui/button";
+import { LockableButton } from "@/components/ui/lockable-button";
 import type { ApiScope } from "@/lib/access";
 import { ApiError, type Session } from "@/lib/api/contracts";
 import { passwordPath, sendPasswordRequest } from "@/lib/api/password";
@@ -54,6 +55,7 @@ function NewPasswordField({ name }: { name: string }) {
         autoComplete="new-password"
         aria-describedby={hint}
         required
+        minLength={15}
       />
       <small id={hint}>Dùng từ 15 đến 128 ký tự.</small>
     </label>
@@ -196,6 +198,7 @@ export function ResetPassword({
       aria-busy={busy}
       onSubmit={(event) => {
         event.preventDefault();
+        if (!code) return;
         const data = new FormData(event.currentTarget);
         void run(async () => {
           setUnusable(false);
@@ -203,7 +206,7 @@ export function ResetPassword({
             await sendPasswordRequest(scope, {
               action: "reset-password",
               body: {
-                token: code ?? "",
+                token: code,
                 password: String(data.get("password") ?? ""),
               },
             });
@@ -220,7 +223,12 @@ export function ResetPassword({
       }}
     >
       <NewPasswordField name="password" />
-      <SubmitButton busy={busy}>Lưu mật khẩu mới</SubmitButton>
+      <LockableButton
+        type="submit"
+        reason={code === null ? "Đang đọc liên kết trong thư…" : ""}
+      >
+        {busy ? "Đang xử lý…" : "Lưu mật khẩu mới"}
+      </LockableButton>
       {error && (
         <p ref={outcome} tabIndex={-1} role="alert">
           {error}

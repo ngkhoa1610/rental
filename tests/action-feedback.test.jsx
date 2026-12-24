@@ -93,6 +93,7 @@ test("all existing completed API writes have feedback; passive reads never gener
     "profile.update",
     "session.logout",
     "orders.create",
+    "orders.cancel",
     "reviews.create",
     "admin.products.save",
     "admin.availability.save",

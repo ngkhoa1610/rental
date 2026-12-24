@@ -8,6 +8,7 @@ import {
   type OperationName,
 } from "@/lib/api/contracts";
 import { categories, occasions } from "@/lib/catalog";
+import { isContactPhone } from "@/lib/contact-details";
 import { permissions } from "@/lib/access";
 import { isCalendarDate } from "@/lib/rental-dates";
 import { parseProductPhotoPath } from "@/server/storage/product-photos";
@@ -17,7 +18,9 @@ import {
   mapDetails,
   type ProductDetailField,
 } from "@/lib/product-details";
-const text = (max: number) => z.string().trim().min(1).max(max);
+/** PostgreSQL text cannot hold a NUL character. */
+export const plain = (value: string) => !value.includes("\0");
+const text = (max: number) => z.string().trim().min(1).max(max).refine(plain);
 const id = text(128);
 const slug = z
   .string()
@@ -30,8 +33,6 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const filterDate = z.string().refine(isCalendarDate);
 /** Query strings carry text; ten thousand pages is far past any real list. */
 const page = z.coerce.number().int().min(1).max(10000).optional();
-/** PostgreSQL text cannot hold a NUL character. */
-const plain = (value: string) => !value.includes("\0");
 const search = z.string().trim().max(100).refine(plain).optional();
 const orderStatus = z.enum([
   "pending",
@@ -78,10 +79,10 @@ export const inputSchemas = {
     mediaIds: z.array(id).max(3),
   }),
   "catalog.list": z.strictObject({
-    query: z.string().max(100).optional(),
-    category: z.string().max(80).optional(),
-    occasion: z.string().max(80).optional(),
-    collection: z.string().max(100).optional(),
+    query: z.string().max(100).refine(plain).optional(),
+    category: z.string().max(80).refine(plain).optional(),
+    occasion: z.string().max(80).refine(plain).optional(),
+    collection: z.string().max(100).refine(plain).optional(),
     sort: z.enum(["featured", "price-asc", "price-desc"]).optional(),
   }),
   "catalog.get": z.strictObject({ slug }),
@@ -89,10 +90,7 @@ export const inputSchemas = {
   "session.logout": empty,
   "profile.update": z.strictObject({
     name: text(100),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+?[\d ()-]{8,20}$/),
+    phone: z.string().trim().refine(isContactPhone),
   }),
   "availability.calendar": z.strictObject({
     productSlug: slug,
@@ -114,14 +112,12 @@ export const inputSchemas = {
   "orders.create": z.strictObject({
     ...mutation,
     quoteId: id,
-    notes: z.string().trim().max(1000),
-    unansweredQuoteIds: z
-      .array(id.refine(plain))
-      .max(maxUnansweredQuotes)
-      .optional(),
+    notes: z.string().trim().max(1000).refine(plain),
+    unansweredQuoteIds: z.array(id).max(maxUnansweredQuotes).optional(),
   }),
   "orders.list": empty,
   "orders.get": z.strictObject({ orderId: id }),
+  "orders.cancel": z.strictObject(order),
   "orders.change": z.strictObject({
     ...order,
     kind: z.enum(["dates", "cancel"]),
@@ -161,7 +157,7 @@ export const inputSchemas = {
     ...mutation,
     block: z.strictObject({
       ...dates,
-      id: z.string().max(128),
+      id: z.string().max(128).refine(plain),
       productSlug: slug,
       version,
       quantity: z.number().int().min(1).max(100),
@@ -178,7 +174,7 @@ export const inputSchemas = {
   "admin.content.save": z.strictObject({
     ...mutation,
     content: z.strictObject({
-      id: z.string().max(128),
+      id: z.string().max(128).refine(plain),
       version,
       kind: z.enum(["collection", "lookbook"]),
       title: text(100),
@@ -224,9 +220,9 @@ export const inputSchemas = {
     dateKind: z.enum(["pickupDate", "returnDate"]).optional(),
     from: filterDate.optional(),
     to: filterDate.optional(),
-    customerId: id.refine(plain).optional(),
+    customerId: id.optional(),
   }),
-  "admin.orders.get": z.strictObject({ orderId: id.refine(plain) }),
+  "admin.orders.get": z.strictObject({ orderId: id }),
   "admin.orders.summary": empty,
   "admin.orders.transition": z.strictObject({
     ...order,

@@ -31,6 +31,8 @@ export function rentalDateError(
   dates: { pickupDate: string; returnDate: string },
   now = Date.now(),
 ): string | null {
+  if (!dates.pickupDate || !dates.returnDate)
+    return "Choose pickup and return dates.";
   const pickup = parseRentalDate(dates.pickupDate);
   const returned = parseRentalDate(dates.returnDate);
   if (pickup === null || returned === null)
@@ -38,6 +40,8 @@ export function rentalDateError(
   if (dates.pickupDate < rentalToday(now))
     return "Pickup date cannot be in the past.";
   if (returned < pickup) return "Return date cannot be before pickup.";
+  if (returned - pickup > 366 * 86_400_000)
+    return "Choose a range of at most 367 days.";
   return null;
 }
 

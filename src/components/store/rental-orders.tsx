@@ -3,14 +3,14 @@ import { dateLabel } from "@/lib/rental-dates";
 import { ReviewForm } from "./review-form";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/catalog";
 import { ApiError, type RentalOrder } from "@/lib/api/contracts";
 import { errorText } from "@/lib/language";
 import { asksForDelivery } from "@/lib/store-details";
 import { isSystemNote, orderStatusLabels } from "@/lib/order-workflow";
-import { useRentalApi } from "./api-provider";
+import { useApiAction, useRentalApi, useRequestKey } from "./api-provider";
 import { LockableButton, useFocusHandoff } from "./focus";
 import { AccountStatus, ordersRegionId } from "./session-panel";
 import { Flower2 } from "lucide-react";
@@ -76,6 +76,11 @@ function OrderList() {
       controller.abort();
     };
   }, [api, revision]);
+  const reload = () => {
+    setLoading(true);
+    setError("");
+    setRevision((value) => value + 1);
+  };
   const [search, setSearch] = useState("");
   const searchField = useRef<HTMLInputElement>(null);
   const wanted = search.trim().toLowerCase();
@@ -102,11 +107,7 @@ function OrderList() {
           ref={refreshRef}
           variant="outline"
           locked={loading}
-          onClick={() => {
-            setLoading(true);
-            setError("");
-            setRevision((value) => value + 1);
-          }}
+          onClick={reload}
         >
           <T>{"Refresh orders"}</T>
         </LockableButton>
@@ -156,6 +157,7 @@ function OrderList() {
         <OrderCard
           key={order.id}
           order={order}
+          onOutdated={reload}
           onUpdated={(updated) =>
             setOrders((current) =>
               (current ?? []).map((item) =>
@@ -169,11 +171,149 @@ function OrderList() {
   );
 }
 
+/** Cancelling a request the store has not decided on, or what to do afterwards. */
+function OrderCancellation({
+  order,
+  onUpdated,
+  onOutdated,
+}: {
+  order: RentalOrder;
+  onUpdated: (order: RentalOrder) => void;
+  onOutdated: () => void;
+}) {
+  const { api } = useRentalApi();
+  const { t } = useLanguage();
+  // The whole list goes away when the session turns out to have ended.
+  const { busy, error, run, clearError, outcomeRef } = useApiAction(() =>
+    document.getElementById(ordersRegionId),
+  );
+  const requestKey = useRequestKey();
+  const [asking, setAsking] = useState(false);
+  const [result, setResult] = useState("");
+  const question = useId();
+  const kept = useRef(false);
+  // Each button replaces the one that was just used, so it takes over focus.
+  const focusQuestion = useCallback(
+    (element: HTMLElement | null) => element?.focus(),
+    [],
+  );
+  const focusTrigger = useCallback((element: HTMLElement | null) => {
+    if (element && kept.current) element.focus();
+    kept.current = false;
+  }, []);
+  const pending = order.status === "pending";
+  const cancel = () =>
+    void run(async () => {
+      const input = { orderId: order.id, version: order.version };
+      try {
+        onUpdated(
+          await api.call("orders.cancel", {
+            ...input,
+            idempotencyKey: requestKey(input),
+          }),
+        );
+        setResult("You cancelled this request.");
+      } catch (failure) {
+        if (!(failure instanceof ApiError && failure.code === "CONFLICT"))
+          throw failure;
+        setResult(
+          "This request has just changed. Check its new status at the top.",
+        );
+        onOutdated();
+      }
+      setAsking(false);
+    });
+  if (!pending && order.status !== "confirmed" && !result) return null;
+  return (
+    <div className="store-api-form">
+      {result && (
+        <p ref={outcomeRef} tabIndex={-1} role="status">
+          {t(result)}
+        </p>
+      )}
+      {order.status === "confirmed" && (
+        <p>
+          <T>{"To cancel or change dates, message the store."}</T>
+        </p>
+      )}
+      {pending && !asking && (
+        <>
+          <p>
+            <T>
+              {"To change dates, cancel this request, then send a new one."}
+            </T>
+          </p>
+          <div className="store-api-actions">
+            <Button
+              ref={focusTrigger}
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setResult("");
+                clearError();
+                setAsking(true);
+              }}
+            >
+              <T>{"Cancel request"}</T>
+            </Button>
+          </div>
+        </>
+      )}
+      {pending && asking && (
+        <div
+          role="group"
+          aria-labelledby={question}
+          className="store-api-panel"
+        >
+          <h4
+            id={question}
+            ref={focusQuestion}
+            tabIndex={-1}
+            className="font-semibold"
+          >
+            <T>{"Cancel this request?"}</T>
+          </h4>
+          <p>
+            <T>
+              {
+                "This cannot be undone. To rent these looks, you will need to send a new request."
+              }
+            </T>
+          </p>
+          <div className="store-api-actions">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                kept.current = true;
+                setAsking(false);
+              }}
+            >
+              <T>{"Keep request"}</T>
+            </Button>
+            <Button type="button" disabled={busy} onClick={cancel}>
+              <T>{"Confirm cancellation"}</T>
+            </Button>
+          </div>
+          {error && (
+            <p ref={outcomeRef} tabIndex={-1} role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function OrderCard({
   order,
   onUpdated,
+  onOutdated,
 }: {
   order: RentalOrder;
+  onOutdated: () => void;
   onUpdated: (order: RentalOrder) => void;
 }) {
   const { t } = useLanguage();
@@ -257,6 +397,11 @@ function OrderCard({
           <p className="whitespace-pre-wrap wrap-anywhere">{order.notes}</p>
         </div>
       )}
+      <OrderCancellation
+        order={order}
+        onUpdated={onUpdated}
+        onOutdated={onOutdated}
+      />
       {order.status === "completed" && (
         <ReviewForm order={order} onUpdated={onUpdated} />
       )}

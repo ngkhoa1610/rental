@@ -14,9 +14,16 @@ const submittedEntry = {
   action: "Request submitted",
   note: "Pending approval; no reservation or payment.",
 };
-/** Only the server's own note is translated. Notes that people type stay as typed. */
+/** The same action as a cancellation by staff, so the order progress finds it. */
+export const customerCancelledEntry = {
+  action: orderStatusLabels.cancelled,
+  note: "Cancelled by the customer.",
+};
+/** Only the server's own notes are translated. Notes that people type stay as typed. */
 export const isSystemNote = (entry: { action: string; note: string }) =>
-  entry.action === submittedEntry.action && entry.note === submittedEntry.note;
+  [submittedEntry, customerCancelledEntry].some(
+    ({ action, note }) => entry.action === action && entry.note === note,
+  );
 /** The first step of each status is the usual next one. */
 export const orderTransitions: Record<OrderStatus, OrderStatus[]> = {
   pending: ["confirmed", "rejected", "cancelled"],

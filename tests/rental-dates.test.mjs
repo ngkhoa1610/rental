@@ -44,6 +44,16 @@ test("today, same-day and next-day dates pass; past pickup and reversed ranges f
   );
 });
 
+test("a rental needs both dates and lasts at most 367 days, as on the server", () => {
+  const now = Date.parse("2030-01-01T17:00:00Z");
+  const pickupDate = "2030-01-02";
+  const error = (returnDate) =>
+    rentalDateError({ pickupDate, returnDate }, now);
+  assert.match(error(""), /Choose pickup and return dates/);
+  assert.equal(error("2031-01-03"), null);
+  assert.match(error("2031-01-04"), /at most 367 days/);
+});
+
 test("dates are read as day, month, year, and an empty or damaged date as nothing", () => {
   assert.equal(dateLabel("2026-12-25"), "25/12/2026");
   for (const value of ["", "2026-02-30", "25/12/2026"])

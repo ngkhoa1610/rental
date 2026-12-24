@@ -29,6 +29,7 @@ import { operationPermission } from "../../src/server/rental/unit-of-work";
 import {
   ApiError,
   orderQueueKeys,
+  type ManagedProduct,
   type OperationName,
   type RentalOrder,
 } from "../../src/lib/api/contracts";
@@ -498,7 +499,7 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     collection: "Bộ Tết",
     occasions: ["Party" as const],
     price: 350000,
-    rentalDays: 3,
+    rentalDays: 1,
     quantity: 2,
     visibility: "draft" as const,
     image: photo("muse"),
@@ -529,7 +530,6 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     collection: "Bộ mới",
     occasions: [],
     price: 420000,
-    rentalDays: 2,
     quantity: 5,
     image: photo("soleil"),
     imageAlt: "Ảnh ba",
@@ -970,6 +970,7 @@ test("Cloudinary product photos attach only to the matching product and follow p
     ...managed,
     slug,
     image: photo,
+    rentalDays: 1,
     visibility: "draft" as const,
     version: 0,
   };
@@ -1207,9 +1208,17 @@ test("availability check matches a one-item quote for every published product", 
     price: 100000,
     rentalDays: 3,
   };
+  const images = {
+    create: {
+      url: "/images/sakura-muse-dress.png",
+      alt: "Fixture",
+      position: 0,
+    },
+  };
   await db.product.create({
     data: {
       ...shared,
+      images,
       slug: checkSlug("draft"),
       name: "draft",
       quantity: 5,
@@ -1222,6 +1231,7 @@ test("availability check matches a one-item quote for every published product", 
     await db.product.create({
       data: {
         ...shared,
+        images,
         slug: productSlug,
         name,
         quantity,
@@ -1756,10 +1766,34 @@ test("only current commitments limit lowering quantity", async () => {
 test("one incomplete product hides only itself and staff can repair it", async (t) => {
   t.mock.method(console, "error", () => {});
   await stocked("broken");
+  const { id: earlierQuote } = await quote("broken", 3);
+  assert.equal(await checked("broken", 3), 1);
   await db.product.update({
     where: { id: "broken" },
     data: { category: "Bags", images: { deleteMany: {} } },
   });
+  // Calls that skip the page: hidden from the catalog means hidden everywhere.
+  const written = () =>
+    Promise.all([db.rentalOrder.count(), db.rentalQuote.count()]);
+  const before = await written();
+  assert.equal(await checked("broken", 3), undefined);
+  await assert.rejects(quote("broken", 3), rejects("NOT_FOUND"));
+  await assert.rejects(
+    live(customer).call("availability.calendar", {
+      productSlug: "broken",
+      month: iso(3).slice(0, 7),
+    }),
+    rejects("NOT_FOUND"),
+  );
+  await assert.rejects(
+    live(customer).call("orders.create", {
+      idempotencyKey: key(),
+      quoteId: earlierQuote,
+      notes: "",
+    }),
+    rejects("UNAVAILABLE"),
+  );
+  assert.deepEqual(await written(), before);
   const listed = await live(customer).call("catalog.list", {});
   assert.ok(listed.length > 0);
   assert.equal(
@@ -3311,4 +3345,498 @@ test("everything works before the product details migration, and right after it"
   assert.deepEqual(after.details, emptyProductDetails);
   const details = { ...emptyProductDetails, bust: "82" };
   assert.deepEqual((await saveProduct(after, details)).details, details);
+});
+
+/** Everything a refused order step must leave alone. */
+const orderState = async (id: string) =>
+  JSON.stringify([
+    await db.rentalOrder.findUnique({ where: { id } }),
+    await db.auditEvent.findMany({ where: { orderId: id } }),
+    await db.orderNotification.findMany({ where: { orderId: id } }),
+  ]);
+
+test("BL-67 AC1, AC3, AC6: a customer cancels a pending request once", async (t) => {
+  const { messages } = await mailbox(t);
+  await stocked("cancel", 2);
+  const person = await visitor("cancel");
+  const { data: order } = await person.order(
+    (await person.quote("cancel")).data.id,
+  );
+  const body = { orderId: order.id, version: order.version };
+  const requestKey = key();
+  // The same request twice at once, and again after a lost answer.
+  const replies = [
+    ...(await Promise.all([
+      person.send("me/orders/cancel", body, requestKey),
+      person.send("me/orders/cancel", body, requestKey),
+    ])),
+    await person.send("me/orders/cancel", body, requestKey),
+  ];
+  assert.deepEqual(statuses(replies), [200, 200, 200]);
+  for (const { data } of replies) assert.deepEqual(data, replies[0].data);
+  const { data: cancelled } = replies[0];
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(cancelled.version, order.version + 1);
+  const written = await db.auditEvent.findMany({
+    where: { orderId: order.id, action: "Cancelled" },
+  });
+  assert.deepEqual(
+    written.map(({ scope, actorId, note }) => [scope, actorId, note]),
+    [["customer", person.id, "Cancelled by the customer."]],
+  );
+  const seen = await live(admin).call("admin.orders.get", {
+    orderId: order.id,
+  });
+  assert.equal(seen.status, "cancelled");
+  assert.deepEqual(
+    seen.history.map(({ action, actor }) => [action, actor?.scope]),
+    [
+      ["Request submitted", "customer"],
+      ["Cancelled", "customer"],
+    ],
+  );
+  // No email about it, and the waiting ones are no longer true.
+  await sendDueNotifications(db);
+  assert.deepEqual(
+    (await queued()).map(({ event, lastError }) => [event, lastError]).sort(),
+    [
+      ["customer.order_received", "OUTDATED"],
+      ["staff.order_requested", "OUTDATED"],
+    ],
+  );
+  assert.equal(messages.length, 0);
+
+  const before = await orderState(order.id);
+  for (const version of [order.version, cancelled.version]) {
+    const again = await person.send("me/orders/cancel", { ...body, version });
+    assert.equal(again.status, 409);
+    assert.equal(again.error.code, "CONFLICT");
+  }
+  // Staff who still have the old page open are told too.
+  const approval = await approve(await visitor("owner", "admin"), order);
+  assert.equal(approval.status, 409);
+  assert.equal(await orderState(order.id), before);
+});
+
+test("BL-67 AC2: only the owner of a pending request can cancel it", async () => {
+  await stocked("keep", 20);
+  const [person, stranger] = await visitors("keep", 2);
+  const { data: order } = await person.order(
+    (await person.quote("keep")).data.id,
+  );
+  const body = { orderId: order.id, version: order.version };
+  const before = await orderState(order.id);
+  const foreign = await stranger.send("me/orders/cancel", body);
+  const missing = await stranger.send("me/orders/cancel", {
+    ...body,
+    orderId: "missing",
+  });
+  assert.equal(foreign.status, 404);
+  assert.deepEqual(foreign, missing);
+  for (const wrong of [
+    { ...body, status: "completed" },
+    { ...body, customerId: person.id },
+    { ...body, version: 0 },
+    { ...body, orderId: "a\0b" },
+    { orderId: order.id },
+  ])
+    assert.equal((await person.send("me/orders/cancel", wrong)).status, 400);
+  assert.equal(
+    (await person.send("me/orders/cancel", { ...body, version: 9 })).status,
+    409,
+  );
+  const origin = process.env.APP_ORIGIN ?? "";
+  const unsigned = await handleRentalRequest(
+    new Request(`${origin}/api/v1/me/orders/cancel`, {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    ["me", "orders", "cancel"],
+    db,
+  );
+  assert.equal(unsigned.status, 401);
+  await assert.rejects(
+    live(admin).call("orders.cancel", { ...body, idempotencyKey: key() }),
+    rejects("FORBIDDEN"),
+  );
+  assert.equal(await orderState(order.id), before);
+
+  for (const status of [
+    "confirmed",
+    "renting",
+    "returned",
+    "cleaning",
+    "completed",
+    "rejected",
+    "cancelled",
+  ] as const) {
+    const later = await placed("keep", 5, 6, status);
+    const saved = await orderState(later.id);
+    await assert.rejects(
+      live(customer).call("orders.cancel", {
+        idempotencyKey: key(),
+        orderId: later.id,
+        version: 1,
+      }),
+      (error) =>
+        rejects("CONFLICT")(error) && /Message the store/.test(String(error)),
+      status,
+    );
+    assert.equal(await orderState(later.id), saved);
+  }
+});
+
+test("BL-67 AC3: an approval and a cancellation at once: exactly one wins", async () => {
+  // Earlier tests may have used up this minute's requests.
+  await db.rateLimitBucket.deleteMany();
+  await stocked("decide", 500);
+  const staff = await visitor("owner", "admin");
+  const person = await visitor("decide");
+  for (let round = 0; round < 10; round++) {
+    const { data: order } = await person.order(
+      (await person.quote("decide")).data.id,
+    );
+    const cancelling = () =>
+      person.send("me/orders/cancel", {
+        orderId: order.id,
+        version: order.version,
+      });
+    // Take turns in being first.
+    const [approval, cancellation] =
+      round % 2
+        ? await Promise.all([approve(staff, order), cancelling()])
+        : (await Promise.all([cancelling(), approve(staff, order)])).reverse();
+    assert.deepEqual(statuses([approval, cancellation]).sort(), [200, 409]);
+    const lost = [approval, cancellation].find(({ status }) => status === 409);
+    assert.equal(
+      lost?.error.message,
+      "This record changed. Refresh it before trying again.",
+    );
+    const stored = await db.rentalOrder.findUniqueOrThrow({
+      where: { id: order.id },
+      include: { audits: true },
+    });
+    assert.equal(
+      stored.status,
+      approval.status === 200 ? "confirmed" : "cancelled",
+    );
+    assert.equal(stored.version, order.version + 1);
+    assert.equal(stored.audits.length, 2);
+  }
+});
+
+const earlyMessage = /not free every day before the pickup date/;
+/** Units left on each of these days, seen by a customer. */
+const left = (slug: string, ...days: number[]) =>
+  Promise.all(days.map((offset) => checked(slug, offset)));
+
+for (const quantity of [1, 2])
+  test(`BL-70: early handover holds ${quantity === 1 ? "the only item" : "one of two items"} from today`, async () => {
+    const slug = `early-${quantity}`;
+    await stocked(slug, quantity);
+    const order = await placed(slug, 5, 6, "confirmed");
+    const all = quantity;
+    const rest = quantity - 1;
+    assert.deepEqual(await left(slug, 0, 4, 5, 6, 7), [
+      all,
+      all,
+      rest,
+      rest,
+      all,
+    ]);
+    // A request that is only waiting holds nothing.
+    await placed(slug, 1, 2, "pending");
+    const handed = await move(order, 1, "renting");
+    assert.deepEqual(
+      [handed.status, handed.pickupDate, handed.returnDate],
+      ["renting", iso(5), iso(6)],
+    );
+    assert.equal(
+      (await db.rentalOrder.findUniqueOrThrow({ where: { id: order.id } }))
+        .total,
+      order.total,
+    );
+    assert.deepEqual(await left(slug, 0, 4, 5, 6, 7), [
+      rest,
+      rest,
+      rest,
+      rest,
+      all,
+    ]);
+    const month = { productSlug: slug, month: iso(0).slice(0, 7) };
+    const onDay = <T extends { date: string }>(days: T[]) =>
+      days.find(({ date }) => date === iso(0));
+    assert.equal(
+      onDay((await live(customer).call("availability.calendar", month)).days)
+        ?.available,
+      rest,
+    );
+    assert.equal(
+      onDay((await live(admin).call("admin.availability.stock", month)).days)
+        ?.reserved,
+      1,
+    );
+    if (!rest) {
+      await assert.rejects(quote(slug, 0), rejects("UNAVAILABLE"));
+      const waiting = await placed(slug, 1, 2, "pending");
+      await assert.rejects(
+        move(waiting, 1, "confirmed"),
+        rejects("UNAVAILABLE"),
+      );
+    } else assert.equal((await quote(slug, 0)).lines[0].available, rest);
+
+    // Back and being cleaned before the pickup date: still away, with no end date.
+    await move(order, 2, "cleaning");
+    assert.deepEqual(await left(slug, 0, 4, 7, 60), Array(4).fill(rest));
+    await move(order, 3, "completed");
+    assert.deepEqual(await left(slug, 0, 5, 60), Array(3).fill(all));
+  });
+
+test("BL-70: items returned early are free at once", async () => {
+  await stocked("early-back");
+  const order = await placed("early-back", 5, 6, "confirmed");
+  await move(order, 1, "renting");
+  assert.deepEqual(await left("early-back", 0, 5), [0, 0]);
+  await move(order, 2, "returned");
+  assert.deepEqual(await left("early-back", 0, 5), [1, 1]);
+});
+
+const hold = (slug: string, from: number, to: number) =>
+  db.inventoryBlock.create({
+    data: {
+      productId: slug,
+      pickupDate: day(from),
+      returnDate: day(to),
+      quantity: 1,
+      reason: "Fixture",
+      createdById: "owner",
+    },
+  });
+for (const [name, occupy] of [
+  ["a confirmed order", (slug) => placed(slug, 1, 1, "confirmed")],
+  ["blocked dates", (slug) => hold(slug, 4, 9)],
+  ["an overdue rental", (slug) => placed(slug, -5, -2, "renting")],
+  ["cleaning", (slug) => placed(slug, -5, -2, "cleaning")],
+  ["another early handover", (slug) => placed(slug, 9, 9, "renting")],
+] as [string, (slug: string) => Promise<unknown>][])
+  test(`BL-70 AC2: ${name} before the pickup date stops an early handover`, async () => {
+    for (const quantity of [1, 2]) {
+      const slug = `early-${name.replaceAll(" ", "-")}-${quantity}`;
+      await stocked(slug, quantity);
+      const order = await placed(slug, 5, 6, "confirmed");
+      await occupy(slug);
+      if (quantity === 2) {
+        const second = await placed(slug, 5, 6, "confirmed");
+        // One of the two is still free.
+        await move(second, 1, "renting");
+      }
+      const before = await orderState(order.id);
+      await assert.rejects(
+        move(order, 1, "renting"),
+        (error) =>
+          rejects("UNAVAILABLE")(error) && earlyMessage.test(String(error)),
+      );
+      assert.equal(await orderState(order.id), before);
+    }
+  });
+
+test("BL-70 AC3: a handover on the day or later is not checked again", async () => {
+  for (const from of [0, -1]) {
+    const slug = `on-time${from}`;
+    await stocked(slug);
+    const order = await placed(slug, from, 3, "confirmed");
+    await placed(slug, -5, -2, "renting");
+    assert.equal((await move(order, 1, "renting")).status, "renting");
+  }
+});
+
+test("BL-70 AC4: early handovers at the same time as other work never overbook", async () => {
+  await db.rateLimitBucket.deleteMany();
+  const staff = await visitor("owner", "admin");
+  const handOver = (order: { id: string }) =>
+    staff.send("admin/orders/transitions", {
+      orderId: order.id,
+      version: 1,
+      status: "renting",
+      note: "Fixture handover",
+    });
+  for (let round = 0; round < 6; round++) {
+    const slug = (name: string) => `clash-${name}-${round}`;
+    /** Alternates who starts first; the replies stay in the given order. */
+    const both = async (
+      first: () => Promise<Reply>,
+      second: () => Promise<Reply>,
+    ) => {
+      if (round % 2) return Promise.all([first(), second()]);
+      const [b, a] = await Promise.all([second(), first()]);
+      return [a, b];
+    };
+    const oneWins = (replies: Reply[], messages: RegExp) => {
+      assert.deepEqual(statuses(replies).sort(), [200, 409]);
+      const lost = replies.find(({ status }) => status === 409);
+      assert.match(lost?.error.message, messages);
+    };
+
+    // Two staff press the same button.
+    await stocked(slug("same"));
+    const same = await placed(slug("same"), 5, 6, "confirmed");
+    oneWins(
+      await both(
+        () => handOver(same),
+        () => handOver(same),
+      ),
+      /This record changed/,
+    );
+
+    // Two orders want the one item early.
+    await stocked(slug("two"));
+    const near = await placed(slug("two"), 5, 6, "confirmed");
+    const far = await placed(slug("two"), 8, 9, "confirmed");
+    oneWins(
+      await both(
+        () => handOver(near),
+        () => handOver(far),
+      ),
+      earlyMessage,
+    );
+
+    // Another order for the days before is approved.
+    await stocked(slug("approve"));
+    const early = await placed(slug("approve"), 5, 6, "confirmed");
+    const waiting = await placed(slug("approve"), 1, 2, "pending");
+    oneWins(
+      await both(
+        () => handOver(early),
+        () => approve(staff, waiting),
+      ),
+      /not free every day|no longer available/,
+    );
+
+    // The days before are blocked.
+    await stocked(slug("block"));
+    const blocked = await placed(slug("block"), 5, 6, "confirmed");
+    const replies = await both(
+      () => handOver(blocked),
+      () =>
+        staff.send("admin/availability/save", {
+          block: {
+            id: "",
+            version: 0,
+            productSlug: slug("block"),
+            pickupDate: iso(1),
+            returnDate: iso(2),
+            quantity: 1,
+            reason: "Fixture",
+          },
+        }),
+    );
+    assert.deepEqual(statuses(replies).sort(), [200, 409]);
+    assert.equal(
+      await db.inventoryBlock.count({ where: { productId: slug("block") } }),
+      replies[0].status === 200 ? 0 : 1,
+    );
+  }
+});
+
+test("BL-71 AC2: a price or name that changed after the quote needs a new check", async () => {
+  await stocked("repriced", 5);
+  const person = await visitor("repriced");
+  const { data: earlier } = await person.order(
+    (await person.quote("repriced")).data.id,
+  );
+  const { data: quoted } = await person.quote("repriced");
+  const before = await orderState(earlier.id);
+  for (const changed of [
+    { price: 90000 },
+    { price: 110000 },
+    { rentalDays: 1 },
+    { name: "Tên khác" },
+  ]) {
+    await db.product.update({ where: { id: "repriced" }, data: changed });
+    const refused = await person.order(quoted.id);
+    assert.equal(refused.status, 409);
+    assert.equal(refused.error.code, "QUOTE_EXPIRED");
+    assert.equal(
+      refused.error.message,
+      "A product in your quote changed. Check availability again.",
+    );
+    await db.product.update({
+      where: { id: "repriced" },
+      data: { price: 100000, rentalDays: 3, name: "repriced" },
+    });
+  }
+  assert.equal(
+    await db.rentalOrder.count({ where: { customerId: person.id } }),
+    1,
+  );
+  assert.equal(await orderState(earlier.id), before);
+  assert.equal((await person.order(quoted.id)).status, 200);
+});
+
+test("BL-71 AC3: a multi-day price is only kept, never introduced", async () => {
+  const a = live(admin);
+  const save = (product: object) =>
+    a.call("admin.products.save", {
+      idempotencyKey: key(),
+      product: product as ManagedProduct,
+    });
+  await stocked("three-days");
+  const legacy = await managed("three-days");
+  assert.equal(legacy.rentalDays, 3);
+  await assert.rejects(
+    save({ ...legacy, slug: "new-days", version: 0 }),
+    rejects("VALIDATION"),
+  );
+  assert.equal(await db.product.count({ where: { slug: "new-days" } }), 0);
+  await assert.rejects(
+    save({ ...legacy, rentalDays: 2 }),
+    rejects("VALIDATION"),
+  );
+  const kept = await save({ ...legacy, price: 90000 });
+  assert.equal(kept.rentalDays, 3);
+  const daily = await save({ ...kept, rentalDays: 1 });
+  await assert.rejects(
+    save({ ...daily, rentalDays: 3 }),
+    rejects("VALIDATION"),
+  );
+  assert.equal((await managed("three-days")).rentalDays, 1);
+});
+
+test("BL-71 AC4-6: a tampered request form saves nothing", async () => {
+  await stocked("tampered", 5);
+  const person = await visitor("tampered");
+  const { data: quoted } = await person.quote("tampered");
+  const delivery = "Đề nghị giao hàng (shop xác nhận phí/khu vực):";
+  for (const [notes, code] of [
+    ["a\0b", "VALIDATION"],
+    [delivery, "VALIDATION"],
+    [`${delivery}   \nGọi trước`, "VALIDATION"],
+  ]) {
+    const reply = await person.order(quoted.id, notes);
+    assert.equal(reply.status, 400, notes);
+    assert.equal(reply.error.code, code);
+  }
+  // Saved before the rule: no digits to call.
+  await db.user.update({
+    where: { id: person.id },
+    data: { phone: "--------" },
+  });
+  assert.equal((await person.order(quoted.id)).status, 400);
+  await assert.rejects(
+    live(customer).call("profile.update", { name: "c", phone: "--------" }),
+    rejects("VALIDATION"),
+  );
+  assert.equal(
+    await db.rentalOrder.count({ where: { customerId: person.id } }),
+    0,
+  );
+  await db.user.update({
+    where: { id: person.id },
+    data: { phone: "+84 90-000-0000" },
+  });
+  const notes = `${delivery} 1 Đường A`;
+  const sent = await person.order(quoted.id, notes);
+  assert.equal(sent.status, 200);
+  assert.equal(sent.data.notes, notes);
 });

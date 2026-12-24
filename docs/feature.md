@@ -32,7 +32,7 @@ stateDiagram-v2
   [*] --> pending: Khách gửi yêu cầu
   pending --> confirmed: Duyệt đơn
   pending --> rejected: Từ chối
-  pending --> cancelled: Hủy đơn
+  pending --> cancelled: Khách hoặc nhân viên hủy
   confirmed --> renting: Giao đồ
   confirmed --> cancelled: Hủy, hoặc khách không đến lấy
   renting --> returned: Đã nhận trả
@@ -55,9 +55,11 @@ stateDiagram-v2
 | `completed`               | Hoàn tất                              | Không                                                  |
 | `rejected`, `cancelled`   | Từ chối, Đã hủy                       | Không                                                  |
 
+**Giao trước ngày nhận.** Đơn `renting` hoặc `cleaning` có ngày nhận còn ở phía trước thì giữ đồ từ **hôm nay**, không đợi tới ngày nhận. Xem [mục 4](#giao-đồ-trước-ngày-nhận).
+
 Lịch "Tạm ngưng cho thuê" do nhân viên đặt cũng trừ vào số món còn lại.
 
-**Việc nằm ngoài app.** Thanh toán, tiền cọc, phí ship, hoàn tiền và tư vấn size diễn ra giữa shop và khách. App không thu tiền, không ghi sổ tiền và không có kênh nhắn tin. Khách cũng chưa tự đổi ngày hay hủy đơn trên web; nhân viên hủy trong quản trị.
+**Việc nằm ngoài app.** Thanh toán, tiền cọc, phí ship, hoàn tiền và tư vấn size diễn ra giữa shop và khách. App không thu tiền, không ghi sổ tiền và không có kênh nhắn tin. Khách tự hủy được yêu cầu còn chờ duyệt; đơn đã xác nhận thì nhắn shop, nhân viên hủy trong quản trị.
 
 **Quy ước chung.** Giao diện chỉ có tiếng Việt. "Hôm nay" luôn tính theo giờ Việt Nam. Sản phẩm không có biến thể: size chỉ là lời tư vấn, kho đếm theo sản phẩm.
 
@@ -80,7 +82,8 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 
 - Ba ảnh đầu trang là ảnh minh họa. Ảnh tự đổi sau 7 giây và có nút dừng. Banner không ghi giá hay tên mẫu.
 - Lời hứa của shop nằm sẵn trong mã nguồn: 5 Không, sáu bước, hỏi đáp, ba ưu đãi và mốc thời gian ở trang hướng dẫn. Chỉ sửa khi chủ shop yêu cầu. Trang chủ và `/rental-guide` phải nói giống nhau.
-- **App không tự áp dụng ưu đãi nào.** Xem [mục 11](#11-còn-chờ-chủ-shop) về câu "giảm 20%, áp dụng tự động".
+- **App không tự áp dụng ưu đãi nào.** Chủ shop chốt 24/12/2026: giữ nguyên câu "giảm 20%" và cách tính giá. Báo giá vì vậy không trừ 20%, dù câu ưu đãi ghi áp dụng tự động.
+- Bước 1 trên trang chủ không nhắc "số lượng", vì form luôn gửi một món mỗi mẫu.
 - Kênh Zalo, Facebook, hotline đang để trống nên nút liên hệ báo đang cập nhật.
 
 ### Tìm và lọc sản phẩm
@@ -97,6 +100,26 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 - Lịch từng sản phẩm hiện còn hay hết theo ngày. Khoảng ngày có một ngày hết đồ, hoặc ngày chưa tải được, thì không chọn được.
 - Tra cả danh mục không cần cấu hình giá. Kiểm tra lịch trong form thuê thì cần, vì có báo giá.
 
+### Nút chưa dùng được
+
+Áp dụng cho cả khu khách và khu quản trị.
+
+- **Khi nào khóa.** Nút bị khóa khi còn thiếu thông tin bắt buộc, hoặc khi trang đã biết chắc server sẽ từ chối. Đủ điều kiện thì nút mở ngay, không cần tải lại trang.
+- **Luôn nói lý do.** Cạnh nút có một câu ngắn nói việc còn thiếu đầu tiên, ví dụ "Chọn ngày nhận và ngày trả." Trình đọc màn hình đọc câu này cùng tên nút. Không chỉ dựa vào màu mờ.
+- **Giữ tiêu điểm.** Nút bị khóa vẫn nhận được tiêu điểm bàn phím, bấm chuột hay Enter đều không gửi gì.
+- **Không khóa nhầm.** Nút tính từ giá trị đang có trong ô, kể cả giá trị do trình duyệt tự điền.
+- **Ngoại lệ: đăng nhập, đăng ký và các form mật khẩu.** Nút không khóa vì ô trống, do trình quản lý mật khẩu có thể điền mà trang không biết. Bấm khi còn thiếu thì trình duyệt chỉ vào ô thiếu và không gửi.
+- **Điều chỉ server biết** như vừa hết đồ thì nút vẫn mở, server từ chối kèm lý do.
+- **Server luôn kiểm lại.** Sửa trang bằng F12 hay gọi thẳng API không làm được gì hơn giao diện. Khóa nút chỉ để tiện dùng, không phải lớp bảo vệ.
+
+**UAT:**
+
+1. Mở form thuê khi chưa chọn ngày: "Kiểm tra lịch thuê" bị khóa, có lý do. Chọn đủ ngày: nút mở.
+2. Có báo giá nhưng hồ sơ thiếu số điện thoại: nút gửi bị khóa và nói thiếu số điện thoại. Lưu số: nút mở, không mất ghi chú.
+3. Dùng F12 bỏ thuộc tính khóa rồi bấm, hoặc gọi thẳng API: không có đơn mới, server trả lỗi.
+4. Dùng phím Tab tới nút bị khóa: tiêu điểm dừng ở nút, trình đọc màn hình đọc lý do.
+5. Để trình duyệt tự điền email và mật khẩu rồi bấm Đăng nhập ngay: vào được.
+
 ### Giỏ, dữ liệu đang nhập và khi có lỗi
 
 Đây là các quy tắc giữ cho khách không mất việc đang làm. Chúng áp dụng cho mọi trang khách.
@@ -104,7 +127,7 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 - **Giỏ và yêu thích lưu trên thiết bị**, không gắn với tài khoản. Mỗi sản phẩm trong giỏ được gửi với số lượng 1.
 - **Lỗi tải không được nói sai.** Chưa tải được thì báo lỗi và có nút "Thử lại", không nói "đang trống" hay "chưa có đơn".
 - **Lỗi gửi giữ nguyên nội dung đang nhập.** Mọi lỗi hiện bằng tiếng Việt, không lộ chi tiết hệ thống.
-- **Sản phẩm vừa đổi** tên, giá hoặc bị ẩn thì báo giá cũ hết dùng. Khách kiểm tra lịch lại.
+- **Sản phẩm vừa đổi** tên, giá hoặc bị ẩn thì báo giá cũ hết dùng, cả ở server. Khách kiểm tra lịch lại.
 - **Đăng xuất** xóa ngay ghi chú, địa chỉ, size, báo giá và đơn đang hiện. **Phiên hết hạn** thì giữ phần đang nhập cho đúng khách đó đăng nhập lại. Khách khác không thấy gì của khách trước.
 - **Bàn phím.** Mọi thao tác làm được bằng bàn phím. Nút vừa bấm biến mất thì tiêu điểm chuyển tới kết quả, không rơi về đầu trang. App không kéo tiêu điểm khi khách đã sang chỗ khác.
 - **Giảm chuyển động.** Khi máy khách bật chế độ này, hiệu ứng ngừng và nội dung vẫn đủ.
@@ -164,6 +187,14 @@ Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu
 
 **Không gửi trùng.** Mạng đứt sau khi shop đã nhận đơn thì khách bấm gửi lại không tạo đơn thứ hai. Web hiện mã và trạng thái của đơn trước, và nói yêu cầu vừa bấm chưa được gửi. Muốn gửi thêm, khách kiểm tra lịch rồi gửi lần nữa. Trình duyệt nhớ mã báo giá đã gửi tối đa 7 ngày, kể cả khi tải lại trang; không nhớ thông tin khách. Đăng xuất, đổi thiết bị hoặc xóa dữ liệu trình duyệt thì không còn nhớ.
 
+### Khách hủy yêu cầu
+
+- Đơn "Chờ duyệt" có nút "Hủy yêu cầu". Khách xác nhận một lần rồi đơn chuyển sang "Đã hủy", không hoàn tác được.
+- Muốn đổi ngày thì hủy yêu cầu này rồi gửi yêu cầu mới. Web nói rõ điều đó cạnh nút.
+- Đơn "Đã xác nhận" không có nút hủy. Trang nói: muốn hủy hoặc đổi ngày thì nhắn shop.
+- Khách chỉ hủy được đơn của mình. Shop vừa duyệt trước thì yêu cầu hủy bị từ chối, và khách thấy trạng thái mới.
+- Lịch sử ghi khách đã tự hủy. Web không gửi email cho lần hủy này.
+
 ### Khách xem đơn
 
 `/account/orders` hiện mọi đơn của khách, gồm trạng thái, tiền, cách nhận và lịch sử. Khách đọc được ghi chú của nhân viên, trừ ghi chú khi đưa đồ vào hoặc ra khỏi giặt/kiểm. Khách không thấy tên nhân viên trên trang.
@@ -173,11 +204,21 @@ Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu
 - Mỗi trạng thái có một nút chính và các nút phụ, theo [sơ đồ ở mục 1](#1-tổng-quan-trong-một-trang). Bấm nút, đọc phần xác nhận, nhập ghi chú rồi xác nhận.
 - Mọi bước cần ghi chú, tối đa 1.000 ký tự. Riêng "Khách không đến lấy" dùng câu có sẵn.
 - **Duyệt đơn** kiểm tra lại ngày và số món. Ngày nhận đã qua hoặc hết đồ thì không duyệt được, đơn vẫn chờ.
+- Đơn chờ duyệt đã qua ngày nhận thì nút "Duyệt đơn" bị khóa kèm lý do.
 - **"Khách không đến lấy"** chỉ có ở đơn đã xác nhận và đã qua ngày nhận. Nút này hủy đơn và nhả lịch. App không tự hủy.
 - **Giặt/kiểm đồ** là bước tùy chọn. Đồ chỉ cho thuê lại sau khi nhân viên bấm "Sẵn sàng cho thuê".
 - Từ chối, hủy và hoàn tất là điểm cuối, không quay lại được.
 - Đơn đã xác nhận có nhãn "Có thể thiếu đồ" khi đồ bị giữ ở nơi khác, ví dụ lượt trước trả trễ.
 - Lịch sử đơn trong quản trị ghi ai làm gì, lúc nào.
+
+### Giao đồ trước ngày nhận
+
+- Nhân viên giao sớm được khi đồ còn trống mọi ngày từ hôm nay tới hôm trước ngày nhận.
+- Những ngày đó đã có đơn đã xác nhận, đơn đang thuê, đồ đang giặt/kiểm hoặc lịch tạm ngưng chiếm hết thì web từ chối và đơn giữ nguyên "Đã xác nhận". Nhân viên chỉ đưa đồ cho khách sau khi web báo đã giao. Muốn giao, xử lý đơn hoặc lịch đang vướng trước.
+- Giao xong, đồ được giữ từ hôm nay tới hết ngày trả. Khách nhận lại sớm rồi đưa vào giặt/kiểm thì đồ cũng được giữ từ hôm nay.
+- Ngày thuê và tiền trên đơn không đổi. Phần xác nhận nhắc nhân viên rằng hôm nay chưa tới ngày nhận.
+- Giao đúng ngày hoặc trễ thì như cũ. Nhãn "Có thể thiếu đồ" vẫn dùng cho đơn đã xác nhận bị thiếu đồ vì lý do khác.
+- "Hôm nay" tính theo giờ Việt Nam.
 
 **UAT, dùng DB thử nghiệm có một sản phẩm số lượng 1:**
 
@@ -187,10 +228,13 @@ Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu
 4. Có đơn đang thuê quá hạn: mọi ngày sắp tới báo hết. Bấm "Đã nhận trả": lịch trống.
 5. Gửi yêu cầu rồi ngắt mạng trước khi có trả lời. Nối mạng, kiểm tra lịch và gửi lại: chỉ có một đơn, thấy mã đơn đó.
 6. Từ chối một đơn: khách thấy trạng thái và ghi chú.
+7. Khách hủy một yêu cầu chờ duyệt: đơn "Đã hủy" ở cả hai khu. Mở đơn ở hai trình duyệt, nhân viên duyệt trước rồi khách bấm hủy: bị từ chối, khách thấy "Đã xác nhận" và lời nhắn shop.
+8. Đơn đã duyệt nhận sau 5 ngày, bấm "Giao đồ" hôm nay: từ hôm nay tới ngày trả lịch báo hết. Nhận trả, đưa vào giặt/kiểm: vẫn hết. Sẵn sàng: lịch trống.
+9. Như bước 8, nhưng có đơn khác đã duyệt vào ngày mai: "Giao đồ" bị từ chối, cả hai đơn giữ nguyên.
 
 ## 5. Giá thuê theo ngày
 
-Tiền = giá một ngày × số ngày × số lượng. Ngày nhận và ngày trả đều tính. Cách đếm này còn chờ chủ shop xác nhận ([mục 11](#11-còn-chờ-chủ-shop)).
+Tiền = giá một ngày × số ngày × số lượng. Ngày nhận và ngày trả đều tính. Chủ shop đã chốt cách đếm này ngày 24/12/2026.
 
 | Nhận và trả              | Số ngày | Giá 100.000đ một ngày |
 | ------------------------ | ------- | --------------------- |
@@ -200,8 +244,8 @@ Tiền = giá một ngày × số ngày × số lượng. Ngày nhận và ngày
 
 Số 100.000đ chỉ là ví dụ, không phải giá của shop.
 
-- Sản phẩm mới luôn dùng giá một ngày.
-- Sản phẩm cũ có thể còn giá cho nhiều ngày, ví dụ "/ 3 ngày". App tính theo từng nhóm 3 ngày và làm tròn lên. Trang Sản phẩm báo còn bao nhiêu món như vậy. Muốn đổi, bấm "Đổi sang giá một ngày" rồi nhập giá mới. App không tự chia giá cũ.
+- Sản phẩm mới luôn dùng giá một ngày. Server cũng từ chối giá nhiều ngày cho sản phẩm mới, và không cho đổi giá một ngày sang nhiều ngày.
+- Sản phẩm cũ có thể còn giá cho nhiều ngày, ví dụ "/ 3 ngày". App tính theo từng nhóm 3 ngày và làm tròn lên. Trang Sản phẩm báo còn bao nhiêu món như vậy. Muốn đổi, bấm "Đổi sang giá một ngày" rồi nhập giá mới. App không tự chia giá cũ; chủ shop đã chốt shop tự nhập lại.
 - Báo giá ghi rõ: "Chưa gồm tiền cọc và phí giao hàng." App không cộng cọc, ship, phí trễ và không trừ ưu đãi.
 - Giỏ chỉ cộng tiền một ngày khi mọi món đều có giá một ngày.
 - Chưa [bật giá](setup.md#bật-giá-thuê-theo-ngày) thì khách xem được đồ và tra lịch, nhưng không có báo giá và không gửi được đơn.
@@ -291,21 +335,16 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 
 Nhóm phát triển không tự đặt giá, chính sách hay thông tin liên hệ. Chi tiết từng mã nằm trong [backlog](../.claude/workflow/backlog.md).
 
-| Việc cần trả lời hoặc cung cấp                                                                                                   | Vì sao cần                                                      | Mã           |
-| -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------ |
-| Sản phẩm thật: tên, ảnh, số lượng, **giá một ngày**, số đo, chất liệu                                                            | Chưa có thì web chưa cho thuê được                              | BL-60, BL-65 |
-| Xác nhận: nhận hôm nay, trả ngày mai tính là 2 ngày (web đang tính như vậy)                                                      | Ảnh hưởng tiền của mọi đơn                                      | BL-60        |
-| Vercel có phải nơi chạy chính thức không, tên miền, database, ai giữ mật khẩu hệ thống                                           | Cần để mở bán                                                   | BL-11        |
-| Dịch vụ email và địa chỉ gửi                                                                                                     | Báo đơn, đặt lại mật khẩu                                       | BL-63        |
-| Zalo, Facebook, hotline công khai                                                                                                | Nút liên hệ đang trống, trong khi hướng dẫn bảo khách nhắn shop | BL-07        |
-| Nội dung hợp đồng thuê, chính sách bảo mật và bảng đền bù; hoặc đồng ý tạm gỡ hai liên kết                                       | Hai liên kết ở chân trang đang dẫn tới trang không có           | BL-06        |
-| Hỏi Sở Công Thương về thủ tục trước khi mở web; tên, địa chỉ, mã số chủ sở hữu                                                   | Thủ tục pháp lý, nhóm phát triển không tự trả lời được          | BL-66        |
-| Web hứa "giảm trực tiếp 20% thứ Hai đến thứ Sáu, áp dụng tự động" nhưng **báo giá không trừ**. Sửa câu chữ hay làm phần tự giảm? | Khách có thể thấy web nói sai giá                               | Chưa có mã   |
-| Chính sách 5 Không nói ship 3 mẫu thử tận nơi cho khách; trang hướng dẫn nói chỉ dành cho khách thuê lần đầu. Câu nào đúng?      | Hai trang nói khác nhau                                         | Chưa có mã   |
-| Bước 1 trên trang chủ bảo khách "chọn số lượng" nhưng form thuê luôn gửi một món mỗi mẫu. Bỏ chữ hay thêm ô số lượng?            | Lời hướng dẫn không khớp form                                   | Chưa có mã   |
-| Nhân viên bấm "Giao đồ" trước ngày nhận thì lịch vẫn báo còn đồ cho tới ngày nhận. Chặn, cảnh báo hay giữ lịch từ ngày giao?     | Khách khác có thể đặt món đã rời shop                           | Chưa có mã   |
-| Trang chủ ghi "không cọc giữ giấy tờ cá nhân", nhưng một ưu đãi cùng trang yêu cầu thẻ sinh viên và CCCD. Có đúng ý shop không?  | Hai câu dễ bị hiểu là trái nhau                                 | Chưa có mã   |
-| Quyền dùng font trên web: Funky Bird ghi **chỉ dùng cá nhân**; Sofia Sans VN chưa rõ giấy phép. Mua giấy phép hay đổi font?      | Web bán hàng là mục đích thương mại                             | BL-09        |
-| Khách có được tự hủy, đổi ngày không; tới lúc nào; cọc xử lý ra sao                                                              | Hiện chỉ nhân viên hủy                                          | BL-67        |
-| Có cần nhắc ngày nhận, ngày trả và gửi lại email theo giờ không                                                                  | Cần dịch vụ hẹn giờ                                             | BL-41        |
-| Ngày mở web cho Google                                                                                                           | Nên chốt tên miền trước                                         | BL-14        |
+| Việc cần trả lời hoặc cung cấp                                                                                                                                                                         | Vì sao cần                                                      | Mã           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------ |
+| Sản phẩm thật: tên, ảnh, số lượng, **giá một ngày**, số đo, chất liệu                                                                                                                                  | Chưa có thì web chưa cho thuê được                              | BL-60, BL-65 |
+| Vercel có phải nơi chạy chính thức không, tên miền, database, ai giữ mật khẩu hệ thống                                                                                                                 | Cần để mở bán                                                   | BL-11        |
+| Địa chỉ Gmail của shop và mật khẩu ứng dụng, chủ shop tự điền vào [cấu hình](setup.md#bật-email)                                                                                                       | Đã chốt dùng Gmail của shop. Chưa có thì không gửi được thư     | BL-63        |
+| Zalo, Facebook, hotline công khai                                                                                                                                                                      | Nút liên hệ đang trống, trong khi hướng dẫn bảo khách nhắn shop | BL-07        |
+| Nội dung hợp đồng thuê, chính sách bảo mật và bảng đền bù; hoặc đồng ý tạm gỡ hai liên kết                                                                                                             | Hai liên kết ở chân trang đang dẫn tới trang không có           | BL-06        |
+| Hỏi Sở Công Thương về thủ tục trước khi mở web; tên, địa chỉ, mã số chủ sở hữu                                                                                                                         | Thủ tục pháp lý, nhóm phát triển không tự trả lời được          | BL-66        |
+| Chính sách 5 Không nói ship 3 mẫu thử tận nơi cho khách; trang hướng dẫn nói chỉ dành cho khách thuê lần đầu. Câu nào đúng?                                                                            | Hai trang nói khác nhau                                         | Chưa có mã   |
+| Trang chủ ghi "không cọc giữ giấy tờ cá nhân", nhưng một ưu đãi cùng trang yêu cầu thẻ sinh viên và CCCD. Có đúng ý shop không?                                                                        | Hai câu dễ bị hiểu là trái nhau                                 | Chưa có mã   |
+| Quyền dùng font trên web: Funky Bird ghi **chỉ dùng cá nhân**; Sofia Sans VN chưa rõ giấy phép. Chủ shop chọn giữ Funky Bird (24/12/2026), nên cần mua giấy phép web thương mại trước khi mở cho khách | Web bán hàng là mục đích thương mại                             | BL-09        |
+| Có cần nhắc ngày nhận, ngày trả và gửi lại email theo giờ không                                                                                                                                        | Cần dịch vụ hẹn giờ                                             | BL-41        |
+| Ngày mở web cho Google                                                                                                                                                                                 | Nên chốt tên miền trước                                         | BL-14        |

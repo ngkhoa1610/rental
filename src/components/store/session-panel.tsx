@@ -5,6 +5,12 @@ import { AuthSignIn } from "./auth-sign-in";
 import { usePathname } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  fieldValue,
+  LockableButton,
+  useFormLock,
+} from "@/components/ui/lockable-button";
+import { isContactPhone } from "@/lib/contact-details";
 import { useFocusHandoff } from "./focus";
 import { useAccountState, useApiAction, useRentalApi } from "./api-provider";
 
@@ -71,6 +77,16 @@ export function SessionPanel() {
       : contact.current.querySelector("summary");
   });
   const profile = session.profile;
+  const [contactForm, contactBlocked, saveButton] = useFormLock((form) => {
+    const phone = fieldValue(form, "phone");
+    if (!fieldValue(form, "name").trim()) return t("Enter your name.");
+    if (!phone.trim()) return t("Enter your phone number.");
+    return isContactPhone(phone)
+      ? ""
+      : t(
+          "The phone number needs at least 8 digits. Use only digits, spaces, +, - and brackets.",
+        );
+  });
   const [saved, setSaved] = useAccountState<boolean>();
   const [signedOut, setSignedOut] = useState(false);
   const customer = profile?.id ?? null;
@@ -120,8 +136,9 @@ export function SessionPanel() {
             <form
               className="store-api-form"
               key={profile.id}
+              ref={contactForm}
               onSubmit={(event) => {
-                event.preventDefault();
+                if (contactBlocked(event)) return;
                 const data = new FormData(event.currentTarget);
                 void run(async () => {
                   setSaved(null);
@@ -159,9 +176,9 @@ export function SessionPanel() {
                   disabled={busy}
                 />
               </label>
-              <Button variant="outline" disabled={busy}>
+              <LockableButton {...saveButton} variant="outline" disabled={busy}>
                 <T>{"Save contact details"}</T>
-              </Button>
+              </LockableButton>
             </form>
           </details>
           <Button

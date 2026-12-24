@@ -208,6 +208,10 @@ test("credential handler signs up customers and checks current staff membership 
       .status,
     403,
   );
+  assert.equal(
+    (await send("/api/auth/register", { ...form, name: "A\0B" })).status,
+    400,
+  );
   assert.equal(sessions.length, 0);
   const registration = await send("/api/auth/register", form);
   assert.ok(registration.ok, await registration.clone().text());

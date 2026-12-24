@@ -665,8 +665,10 @@ test("staff format a description, and one past the limit is not saved", async ()
   show();
   await user.click(await screen.findByRole("button", { name: /^Chỉnh sửa/ }));
   await screen.findByText("5.001/5.000 ký tự");
-  await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
-  await screen.findByText("Mô tả đã vượt giới hạn ký tự. Rút gọn rồi lưu.");
+  const save = screen.getByRole("button", { name: "Lưu sản phẩm" });
+  await user.click(save);
+  assert.equal(save.getAttribute("aria-disabled"), "true");
+  assert.ok(screen.getByText("Mô tả đã vượt giới hạn ký tự. Hãy rút gọn."));
   assert.equal(saved.length, 2);
 });
 

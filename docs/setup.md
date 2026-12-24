@@ -178,7 +178,18 @@ Muốn ngừng nhận đơn, xóa `RENTAL_PRICING_MODE` rồi triển khai lại
 
 Web gửi qua SMTP nên dùng được hầu hết dịch vụ. Đổi dịch vụ chỉ cần đổi các biến `EMAIL_*`.
 
-1. Lấy từ dịch vụ: máy chủ, cổng, tên đăng nhập, khóa SMTP, địa chỉ gửi đã xác minh. Chưa có tên miền thì có thể thử bằng Gmail: bật xác minh hai bước, tạo mật khẩu ứng dụng, dùng `smtp.gmail.com` cổng `465`, và `EMAIL_FROM` trùng tài khoản đó. Gmail có giới hạn số thư mỗi ngày.
+Chủ shop đã chọn gửi bằng Gmail của shop. Địa chỉ cụ thể do chủ shop tự điền, tài liệu này không ghi.
+
+1. Chuẩn bị Gmail của shop:
+   - Bật xác minh hai bước cho tài khoản Google đó, rồi tạo **mật khẩu ứng dụng**. Không dùng mật khẩu đăng nhập Gmail.
+   - Điền `EMAIL_SMTP_HOST=smtp.gmail.com`, `EMAIL_SMTP_PORT=465`.
+   - `EMAIL_SMTP_USER` là địa chỉ Gmail đầy đủ, `EMAIL_SMTP_PASSWORD` là mật khẩu ứng dụng.
+   - `EMAIL_FROM` dùng đúng địa chỉ đó, dạng `Elmee <địa-chỉ-gmail-của-shop>`.
+   - Đổi mật khẩu Google thì mật khẩu ứng dụng cũ mất hiệu lực, phải tạo lại. Gmail giới hạn số thư mỗi ngày.
+   - Không gửi mật khẩu ứng dụng qua chat, không commit vào mã nguồn.
+
+   Dùng dịch vụ khác thì lấy máy chủ, cổng, tên đăng nhập, khóa SMTP và địa chỉ gửi đã xác minh của dịch vụ đó.
+
 2. Điền các biến vào `.env` rồi gửi thư thử. Lệnh không cần database:
 
    ```sh

@@ -26,6 +26,7 @@ import {
   newPassword,
   verifyPassword,
 } from "./password";
+import { plain } from "@/server/rental/input";
 import {
   changePassword,
   lockUser,
@@ -40,7 +41,7 @@ const loginInput = z.strictObject({
   password: loginPassword,
 });
 const registerInput = z.strictObject({
-  name: z.string().trim().min(1).max(100),
+  name: z.string().trim().min(1).max(100).refine(plain),
   email: credentialEmail,
   password: newPassword,
 });

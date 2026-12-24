@@ -92,6 +92,7 @@ Mỗi quy tắc có một chủ. Tìm chủ trước khi sửa, đừng viết l
 | Danh mục, dịp, tìm và lọc sản phẩm                  | `src/lib/catalog.ts`                                                                  |
 | Số đo, chất liệu                                    | `src/lib/product-details.ts`; `src/server/rental/product-details.ts`                  |
 | Mô tả có định dạng                                  | `src/lib/rich-text.ts`                                                                |
+| Số điện thoại hợp lệ, dùng ở form và server         | `src/lib/contact-details.ts`                                                          |
 | Kênh liên hệ, ghi chú giao hàng, size tư vấn        | `src/lib/store-details.ts`                                                            |
 | Dữ liệu này của khách nào                           | `src/lib/customer-account.ts`                                                         |
 | Giỏ và yêu thích trên thiết bị                      | `src/lib/rental-selection.ts`                                                         |
@@ -175,6 +176,10 @@ Khai trong `contracts.ts`, `apiRoutes`, phần kiểm phản hồi, `input.ts`, 
 ### Tiêu điểm bàn phím
 
 Form dùng `useApiAction`; gắn `outcomeRef` vào kết quả và câu lỗi. Nút bị khóa hoặc biến mất ở khu khách dùng `LockableButton`, `useFocusHandoff`, `useDisabledHandoff` hoặc `RemovalHandoff` trong `focus.tsx`. Thao tác tự chuyển tiêu điểm gọi `claimFocus` để yêu cầu cũ không kéo khách về.
+
+### Khóa nút
+
+Quy tắc ở [feature.md](feature.md#nút-chưa-dùng-được). Cả hai khu dùng `src/components/ui/lockable-button.tsx`; `focus.tsx` chỉ xuất lại cho khu khách. Nút thiếu điều kiện dùng `LockableButton` với `aria-disabled` và `aria-describedby`, không dùng `disabled`, vì nút `disabled` không nhận tiêu điểm. Truyền câu lý do vào `reason`. Form dùng `useFormLock`: hàm truyền vào đọc giá trị thật trong ô và trả về câu lý do đầu tiên, hoặc chuỗi rỗng. `disabled` chỉ dành cho lúc đang gửi. `onSubmit` phải gọi `blocked(event)` trước tiên để kiểm lại cùng điều kiện, vì Enter trong ô cũng gửi form. Mỗi điều kiện khóa phải có kiểm tra tương ứng ở server.
 
 ### Giao diện
 

@@ -17,7 +17,13 @@ import { adminReadServices } from "./admin-read-service";
 import { authorize, audit, mutation } from "./unit-of-work";
 import { parseInput } from "./input";
 import { dateRange, allocations, peakOccupancy, requireStock } from "./stock";
-import { mapCatalog, mapCustomerOrder, mapQuote, mapReview } from "./mappers";
+import {
+  isListed,
+  mapCatalog,
+  mapCustomerOrder,
+  mapQuote,
+  mapReview,
+} from "./mappers";
 import { orderRelations } from "./prisma-repository";
 import {
   pricingConfiguration,
@@ -170,8 +176,10 @@ export function createServiceApi(
       const dates = monthDates(input.month);
       const product = await db.product.findFirst({
         where: { slug: input.productSlug, visibility: "published" },
+        include: { images: true },
       });
-      if (!product) throw new ApiError("NOT_FOUND", "Product not found.");
+      if (!product || !isListed(product))
+        throw new ApiError("NOT_FOUND", "Product not found.");
       if (!dates.length)
         throw new ApiError("VALIDATION", "Choose a valid calendar month.");
       const range = {
@@ -201,11 +209,13 @@ export function createServiceApi(
       // One snapshot, so stock and holds cannot come from different moments.
       return db.$transaction(
         async (tx) => {
-          const products = await tx.product.findMany({
-            where: { visibility: "published" },
-            select: { id: true, slug: true, quantity: true },
-            orderBy: { slug: "asc" },
-          });
+          const products = (
+            await tx.product.findMany({
+              where: { visibility: "published" },
+              include: { images: true },
+              orderBy: { slug: "asc" },
+            })
+          ).filter(isListed);
           const held = await allocations(
             tx,
             products.map(({ id }) => id),
@@ -241,9 +251,12 @@ export function createServiceApi(
             "VALIDATION",
             "Duplicate products are not allowed.",
           );
-        const products = await tx.product.findMany({
-          where: { slug: { in: slugs }, visibility: "published" },
-        });
+        const products = (
+          await tx.product.findMany({
+            where: { slug: { in: slugs }, visibility: "published" },
+            include: { images: true },
+          })
+        ).filter(isListed);
         if (products.length !== slugs.length)
           throw new ApiError("NOT_FOUND", "Product not found.");
         await lockProducts(

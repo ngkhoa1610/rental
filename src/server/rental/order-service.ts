@@ -6,7 +6,10 @@ import {
   type OperationName,
   type OrderStatus,
 } from "@/lib/api/contracts";
+import { isContactPhone } from "@/lib/contact-details";
+import { lacksDeliveryAddress } from "@/lib/store-details";
 import {
+  customerCancelledEntry,
   isMissedPickup,
   orderTransitions,
   orderStatusLabels,
@@ -18,13 +21,14 @@ import type { RentalServices, ServiceContext } from "./services";
 import { audit, mutation, requireVersion } from "./unit-of-work";
 import { adminOrderRelations, orderRelations } from "./prisma-repository";
 import {
+  isListed,
   mapAdminOrder,
   mapCustomerOrder,
   mapOrder,
   rentalDate,
   summarizePayments,
 } from "./mappers";
-import { dateRange, requireStock } from "./stock";
+import { dateRange, requireEarlyHandover, requireStock } from "./stock";
 import { priceLines, type PricingConfiguration } from "./pricing";
 import type { OrderRecord } from "./models";
 import { queueNotifications } from "@/server/notifications/outbox";
@@ -43,6 +47,7 @@ export function orderServices(
 ): Pick<
   RentalServices,
   | "orders.create"
+  | "orders.cancel"
   | "orders.change"
   | "admin.orders.transition"
   | "admin.orders.resolve"
@@ -121,10 +126,15 @@ export function orderServices(
           const user = await tx.user.findUniqueOrThrow({
             where: { id: actor.userId },
           });
-          if (!user.name?.trim() || !/^\+?[\d ()-]{8,20}$/.test(user.phone))
+          if (!user.name?.trim() || !isContactPhone(user.phone))
             throw new ApiError(
               "VALIDATION",
               "Complete your name and phone in your profile first.",
+            );
+          if (lacksDeliveryAddress(input.notes))
+            throw new ApiError(
+              "VALIDATION",
+              "Enter a delivery address for the store to review.",
             );
           if (!quote)
             throw new ApiError(
@@ -147,13 +157,17 @@ export function orderServices(
             tx,
             quote.lines.map((l) => l.productId),
           );
-          const active = await tx.product.count({
-            where: {
-              id: { in: quote.lines.map((l) => l.productId) },
-              visibility: "published",
-            },
+          const products = await tx.product.findMany({
+            where: { id: { in: quote.lines.map((l) => l.productId) } },
+            include: { images: true },
           });
-          if (active !== quote.lines.length)
+          const current = quote.lines.flatMap(({ productId, quantity }) => {
+            const product = products.find(({ id }) => id === productId);
+            return product && isListed(product)
+              ? [{ ...product, quantity }]
+              : [];
+          });
+          if (current.length !== quote.lines.length)
             throw new ApiError(
               "UNAVAILABLE",
               "Some products are no longer offered. Check availability again.",
@@ -162,6 +176,17 @@ export function orderServices(
             throw new ApiError(
               "QUOTE_EXPIRED",
               "The pricing policy changed. Check availability again.",
+            );
+          const amounts = priceLines(current, range, pricing);
+          if (
+            quote.lines.some(
+              ({ name, amount }, i) =>
+                name !== current[i].name || amount !== amounts[i],
+            )
+          )
+            throw new ApiError(
+              "QUOTE_EXPIRED",
+              "A product in your quote changed. Check availability again.",
             );
           await requireStock(tx, quote.lines, range);
           // Without its quote, a send that is still on its way cannot become an order.
@@ -223,6 +248,28 @@ export function orderServices(
           return mapCustomerOrder(order);
         },
       ),
+    "orders.cancel": (input, ctx) =>
+      modify(input, "orders.cancel", ctx, async (tx, actor, order) => {
+        if (order.status !== "pending")
+          throw new ApiError(
+            "CONFLICT",
+            "Only a request that is still awaiting approval can be cancelled here. Message the store instead.",
+          );
+        await tx.rentalOrder.update({
+          where: { id: order.id },
+          data: { status: "cancelled" },
+        });
+        // No email: the "cancelled" template speaks of a note from the store.
+        await audit(
+          tx,
+          actor,
+          "order",
+          order.id,
+          customerCancelledEntry.action,
+          customerCancelledEntry.note,
+          order.id,
+        );
+      }),
     "orders.change": (input, ctx) =>
       modify(input, "orders.change", ctx, async (tx, actor, order) => {
         if (
@@ -298,6 +345,7 @@ export function orderServices(
             );
             await requireStock(tx, order.lines, order, order.id);
           }
+          if (input.status === "renting") await requireEarlyHandover(tx, order);
           await tx.rentalOrder.update({
             where: { id: order.id },
             data: { status: input.status },

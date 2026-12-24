@@ -458,7 +458,13 @@ test("rental request explains invalid dates without calling the service", async 
   fillRequest(past);
   // fireEvent skips the browser's own min-date bubble and reaches the app's check.
   fireEvent.submit(screen.getByLabelText("Ngày nhận").closest("form"));
-  await alertText("Ngày nhận không được ở quá khứ.");
+  assert.ok(screen.getByText("Ngày nhận không được ở quá khứ."));
+  assert.equal(
+    screen
+      .getByRole("button", { name: "Kiểm tra lịch thuê" })
+      .getAttribute("aria-disabled"),
+    "true",
+  );
   requestKept(past);
 });
 

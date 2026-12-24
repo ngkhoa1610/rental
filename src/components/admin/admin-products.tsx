@@ -22,6 +22,12 @@ import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin, useUnsavedChanges } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
+import {
+  fieldValue,
+  LockableButton,
+  LockReason,
+  useFormLock,
+} from "@/components/ui/lockable-button";
 import { FashionImage } from "@/components/ui/fashion-image";
 import { AdminData } from "./admin-data";
 import { AdminRichText } from "./admin-rich-text";
@@ -47,6 +53,9 @@ const emptyProduct: ManagedProduct = {
   visibility: "draft",
   version: 0,
 };
+
+/** The path of a product page, as the server accepts it. */
+const pathShape = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const visibilityLabels = { draft: "Đang ẩn", published: "Đang hiển thị" };
 
@@ -344,6 +353,41 @@ function ProductEditor({
   const currentSlug = () =>
     existing ? product.slug : (slugInput.current?.value.trim() ?? "");
 
+  const [form, blocked, saveButton] = useFormLock((form) => {
+    const value = (name: string) => fieldValue(form, name).trim();
+    const whole = (name: string, min: number, max: number) => {
+      const number = Number(value(name));
+      return (
+        value(name) !== "" &&
+        Number.isInteger(number) &&
+        number >= min &&
+        number <= max
+      );
+    };
+    const undescribed = additionalPhotos.findIndex(({ alt }) => !alt.trim());
+    if (!value("name")) return "Nhập tên sản phẩm.";
+    if (!description) return "Nhập mô tả sản phẩm.";
+    if (description.length > maxDescriptionLength)
+      return "Mô tả đã vượt giới hạn ký tự. Hãy rút gọn.";
+    if (!value("category")) return "Chọn danh mục.";
+    if (!value("collection")) return "Nhập bộ sưu tập.";
+    if (!coverImage && !fieldValue(form, "image"))
+      return "Chọn ảnh đại diện cho sản phẩm.";
+    if (!value("imageAlt")) return "Nhập mô tả ảnh đại diện.";
+    if (undescribed >= 0) return `Nhập mô tả ảnh phụ ${undescribed + 1}.`;
+    if (!whole("price", 1, 2147483647))
+      return "Nhập giá thuê là số nguyên từ 1 đồng.";
+    if (!whole("quantity", 0, 100)) return "Nhập số món shop có, từ 0 đến 100.";
+    if (!value("slug")) return "Nhập đường dẫn.";
+    return existing || pathShape.test(value("slug"))
+      ? ""
+      : "Đường dẫn chỉ gồm chữ thường không dấu, số và dấu gạch ngang.";
+  });
+  const photoLock =
+    existing || pathShape.test(path.trim())
+      ? ""
+      : "Nhập tên và đường dẫn sản phẩm trước khi thêm ảnh phụ.";
+
   useEffect(() => {
     heading.current?.focus();
   }, []);
@@ -395,14 +439,13 @@ function ProductEditor({
         className="admin-form admin-product-form"
         aria-busy={busy}
         onChange={() => setTyped(true)}
+        ref={form}
         onSubmit={(event) => {
-          event.preventDefault();
+          if (blocked(event)) return;
           const form = event.currentTarget;
           const data = new FormData(form);
           const file = (
-            event.currentTarget.elements.namedItem(
-              "image",
-            ) as HTMLInputElement | null
+            form.elements.namedItem("image") as HTMLInputElement | null
           )?.files?.[0];
           const formValue = (name: string) =>
             String(data.get(name) ?? "").trim();
@@ -410,14 +453,6 @@ function ProductEditor({
             const name = formValue("name");
             const collection = formValue("collection");
             const alt = formValue("imageAlt");
-
-            if (!name || !description || !collection || !alt)
-              throw new Error(
-                "Nhập tên, mô tả, bộ sưu tập và mô tả ảnh trước khi lưu.",
-              );
-
-            if (description.length > maxDescriptionLength)
-              throw new Error("Mô tả đã vượt giới hạn ký tự. Rút gọn rồi lưu.");
 
             const checked = checkDetails(category, savedDetails, details);
             setInvalidDetails(checked.invalid);
@@ -460,8 +495,6 @@ function ProductEditor({
                 throw new Error("Đường dẫn vừa thay đổi. Vui lòng lưu lại.");
               image = uploaded.current.url;
             }
-            if (!image) throw new Error("Chọn ảnh đại diện cho sản phẩm.");
-
             const value: ManagedProduct = {
               slug,
               name,
@@ -736,34 +769,47 @@ function ProductEditor({
               </small>
             )}
             {additionalPhotos.length < maxProductPhotos - 1 && (
-              <label className="admin-upload">
-                <Plus aria-hidden="true" />
-                Thêm ảnh phụ
-                <input
-                  className="sr-only"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  aria-describedby="admin-product-photo-hint"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    const slug = currentSlug();
-                    if (file)
-                      void run(async () => {
-                        const url = await uploadProductImage(
-                          file,
-                          session.csrfToken,
-                          slug,
-                        );
-                        if (currentSlug() !== slug)
-                          throw new Error(
-                            "Đường dẫn vừa thay đổi. Vui lòng tải ảnh lại.",
+              <>
+                <label
+                  className="admin-upload"
+                  data-locked={photoLock !== "" || undefined}
+                >
+                  <Plus aria-hidden="true" />
+                  Thêm ảnh phụ
+                  <input
+                    className="sr-only"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-disabled={photoLock !== "" || undefined}
+                    aria-describedby={`${photoLock && "admin-product-photo-lock "}admin-product-photo-hint`}
+                    onClick={(event) => {
+                      if (photoLock) event.preventDefault();
+                    }}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (photoLock) return;
+                      const slug = currentSlug();
+                      if (file)
+                        void run(async () => {
+                          const url = await uploadProductImage(
+                            file,
+                            session.csrfToken,
+                            slug,
                           );
-                        addPhoto({ url, alt: "" });
-                      });
-                  }}
-                />
-              </label>
+                          if (currentSlug() !== slug)
+                            throw new Error(
+                              "Đường dẫn vừa thay đổi. Vui lòng tải ảnh lại.",
+                            );
+                          addPhoto({ url, alt: "" });
+                        });
+                    }}
+                  />
+                </label>
+                <LockReason id="admin-product-photo-lock">
+                  {photoLock}
+                </LockReason>
+              </>
             )}
           </fieldset>
         </div>
@@ -860,9 +906,9 @@ function ProductEditor({
         </div>
         <div className="admin-form-actions">
           {error && <p role="alert">{t(error)}</p>}
-          <Button type="submit" disabled={busy}>
+          <LockableButton {...saveButton} disabled={busy}>
             {busy ? "Đang lưu…" : "Lưu sản phẩm"}
-          </Button>
+          </LockableButton>
         </div>
       </form>
     </section>

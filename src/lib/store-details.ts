@@ -51,6 +51,15 @@ export function asksForDelivery(notes: string): boolean {
     .split("\n")
     .some((line) => line.startsWith(deliveryRequestPrefix));
 }
+/** Asks for delivery without saying where to. Notes are saved without end spaces. */
+export function lacksDeliveryAddress(notes: string): boolean {
+  const prefix = deliveryRequestPrefix.trimEnd();
+  return notes
+    .split("\n")
+    .some(
+      (line) => line.startsWith(prefix) && !line.slice(prefix.length).trim(),
+    );
+}
 /** The server and the database refuse longer notes. */
 const maxNotes = 1000;
 

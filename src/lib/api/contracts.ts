@@ -184,6 +184,8 @@ export interface ApiOperations {
   >;
   "orders.list": Operation<void, RentalOrder[]>;
   "orders.get": Operation<{ orderId: string }, RentalOrder>;
+  /** By the customer, and only while the store has not decided yet. */
+  "orders.cancel": Operation<OrderMutation, RentalOrder>;
   "orders.change": Operation<
     OrderMutation & {
       kind: "dates" | "cancel";

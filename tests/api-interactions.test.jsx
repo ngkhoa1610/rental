@@ -79,6 +79,14 @@ const quoteButton = () =>
   screen.getByRole("button", { name: t("Check availability") });
 const submitButton = () =>
   screen.getByRole("button", { name: t("Send rental request") });
+function assertLocked(button, reason) {
+  assert.equal(button.getAttribute("aria-disabled"), "true");
+  assert.match(
+    document.getElementById(button.getAttribute("aria-describedby"))
+      .textContent,
+    reason,
+  );
+}
 
 test("rental request preserves dates on quote failure and invalidates a quote when selection changes", async () => {
   let attempts = 0;
@@ -97,7 +105,7 @@ test("rental request preserves dates on quote failure and invalidates a quote wh
   assert.equal(screen.getByLabelText(t("Return date")).value, dates.returnDate);
   await user.click(quoteButton());
   await screen.findByRole("heading", { name: t("Rental quote") });
-  assert.ok(submitButton().disabled);
+  assertLocked(submitButton(), /^Đăng nhập ở trên/);
   view.rerender(form(runtime, ["luna-set"]));
   assert.equal(
     screen.queryByRole("button", { name: t("Send rental request") }),
@@ -148,7 +156,7 @@ test("rental request submits advisory size and delivery as notes, once, and show
   fireEvent.click(
     screen.getByLabelText(t("Request delivery for store review")),
   );
-  assert.ok(submitButton().disabled);
+  assertLocked(submitButton(), /^Nhập địa chỉ/);
   fireEvent.change(
     screen.getByRole("textbox", { name: new RegExp(t("Delivery address")) }),
     {
