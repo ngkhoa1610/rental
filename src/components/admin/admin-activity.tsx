@@ -38,15 +38,6 @@ const operatorActions = [
   "Sample staff account seeded",
   "Staff locked by operator",
 ];
-/** Notes the server wrote in English before the log had details. */
-const systemNotes = new Map([
-  ["Permissions updated", "Đổi quyền, không rõ chi tiết"],
-  ["Access disabled", "Khóa tài khoản"],
-  ["Initial role: owner", "Admin"],
-  ["Initial role: admin", "Admin"],
-  ["Initial role: staff", "Nhân viên"],
-  ["Development account", "Dùng để thử"],
-]);
 const unknownSubjects: Record<ActivityKind, string> = {
   product: "Không rõ sản phẩm nào",
   availability: "Không rõ món nào, vì lịch này đã bỏ",
@@ -144,9 +135,7 @@ function Entry({ entry }: { entry: ActivityEntry }) {
             ? (kind === "review" ? "Đơn " : "") + subject
             : unknownSubjects[kind]}
         </p>
-        {note && (
-          <p className="admin-order-note">{systemNotes.get(note) ?? note}</p>
-        )}
+        {note && <p className="admin-order-note">{note}</p>}
       </div>
     </li>
   );

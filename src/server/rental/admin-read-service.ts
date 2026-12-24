@@ -504,7 +504,10 @@ export function adminReadServices(
           include: { user: true },
           orderBy: { createdAt: "asc" },
         })
-      ).map(mapStaff),
+      ).map((record) => ({
+        ...mapStaff(record),
+        email: record.user.email ?? "",
+      })),
       canInvite: activeEmailConfiguration() !== null,
     }),
     "admin.payments.list": async () =>

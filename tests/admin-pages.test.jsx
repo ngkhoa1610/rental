@@ -169,7 +169,7 @@ test("BL-35 AC1: today is marked and chosen when the page opens", async () => {
 });
 
 test("BL-35 AC2-AC4: a day shows its numbers and each hold, and lives in the address", async () => {
-  const { user } = calendar("?month=2030-02", [
+  const { user, inputs } = calendar("?month=2030-02", [
     "availability:manage",
     "orders:manage",
   ]);
@@ -183,7 +183,12 @@ test("BL-35 AC2-AC4: a day shows its numbers and each hold, and lives in the add
   await user.keyboard("{Enter}");
   const day = await detail("06/02/2030");
   await focused(cell(/^Thứ Tư, 06/));
-  assert.equal(window.location.search, "?month=2030-02&day=2030-02-06");
+  // With the product on screen too, which was not in the address. Nothing reloads.
+  assert.equal(
+    window.location.search,
+    "?month=2030-02&product=dam-hoa&day=2030-02-06",
+  );
+  assert.equal(inputs("admin.availability.stock").length, 1);
   assert.deepEqual(
     day.getAllByRole("definition").map(({ textContent }) => textContent),
     ["2", "1", "0"],
@@ -282,6 +287,78 @@ test("BL-35 AC6-AC7: blocks come with the month, and closing a form or question 
   assert.equal(inputs("admin.availability.stock").length, 2);
 });
 
+test("BL-35: a typed pause survives an ended session and a failed reload", async (context) => {
+  context.mock.method(globalThis, "fetch", async () =>
+    Response.json({ ok: true }),
+  );
+  let failures = 0;
+  const saved = [];
+  const runtime = adminRuntime(staffProfile(["availability:manage"]), {
+    "admin.availability.stock": (input) => {
+      if (failures-- > 0) throw new ApiError("UNAVAILABLE", "down", {}, 503);
+      return stockOf()(input);
+    },
+    "admin.availability.save": ({ block }) => {
+      saved.push(block);
+      return block;
+    },
+  });
+  const month = `${Number(rentalToday().slice(0, 4)) + 1}-02`;
+  render(
+    <AdminApp
+      runtime={runtime}
+      url={`/admin/availability?product=vay-do&month=${month}`}
+    >
+      <AdminShell>
+        <AdminAvailability />
+      </AdminShell>
+    </AdminApp>,
+  );
+  const user = userEvent.setup();
+  await screen.findByRole("table");
+  await user.click(screen.getByRole("button", { name: "Tạm ngưng cho thuê" }));
+  const reason = screen.getByLabelText("Lý do tạm ngưng");
+  await user.type(reason, "Đang giặt");
+
+  const { profile } = runtime.state;
+  runtime.state.profile = null;
+  await user.click(screen.getByRole("button", { name: "Lưu lịch tạm ngưng" }));
+  await user.type(await screen.findByLabelText("Email"), "a@test.invalid");
+  await user.type(screen.getByLabelText("Mật khẩu"), crypto.randomUUID());
+  runtime.state.profile = profile;
+  failures = 1;
+  await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+
+  const retry = await screen.findByRole("button", { name: "Thử lại" });
+  assert.ok(reason.isConnected);
+  assert.equal(reason.value, "Đang giặt");
+  await user.click(retry);
+  await screen.findByRole("table");
+  assert.ok(reason.isConnected);
+  assert.equal(reason.value, "Đang giặt");
+  await user.click(screen.getByRole("button", { name: "Lưu lịch tạm ngưng" }));
+  await screen.findByText("Đã lưu lịch tạm ngưng.");
+  assert.deepEqual(
+    saved.map(({ productSlug, reason }) => [productSlug, reason]),
+    [["vay-do", "Đang giặt"]],
+  );
+  assert.equal(reason.isConnected, false);
+});
+
+test("BL-35 AC5: every product can be chosen after a day put one in the address", async () => {
+  const { user } = calendar("?month=2030-02");
+  await screen.findByRole("table");
+  await user.click(cell(/^Thứ Tư, 06/));
+  const select = screen.getByLabelText("Sản phẩm");
+  for (const slug of ["vay-do", "dam-hoa"]) {
+    await user.selectOptions(select, slug);
+    assert.equal(select.value, slug);
+    await screen.findByRole("table");
+    assert.equal(select.value, slug);
+    assert.match(window.location.search, new RegExp(`product=${slug}`));
+  }
+});
+
 /* BL-36 */
 
 const customer = {
@@ -337,6 +414,26 @@ test("BL-36 AC4: an unknown customer is named as such and leads to the list", as
   await user.click(screen.getByRole("button", { name: "Về danh sách khách" }));
   await screen.findByText("1 khách");
   assert.equal(window.location.search, "");
+});
+
+test("BL-36 AC4: an address the API refuses is an unknown customer too", async () => {
+  for (const id of ["a".repeat(200), "%00"]) {
+    open(
+      <AdminCustomers />,
+      ["customers:read"],
+      {
+        "admin.customers.get": () => {
+          throw new ApiError("VALIDATION", "Check your details.", {}, 400);
+        },
+      },
+      `/admin/customers?customer=${id}`,
+    );
+    assert.equal(
+      (await screen.findByRole("alert")).textContent,
+      "Không tìm thấy khách hàng.",
+    );
+    cleanup();
+  }
 });
 
 /* BL-37 */
@@ -410,7 +507,7 @@ test("BL-38 AC2-AC5: the log reads as Vietnamese sentences, old rows too", async
         kind: "staff",
         action: "Staff provisioned by operator",
         subject: "Lan",
-        note: "Initial role: staff",
+        note: "Vai trò ban đầu: nhân viên",
         actorName: "",
       }),
       entry("strange", { action: "Something else", actorName: "" }),
@@ -423,7 +520,10 @@ test("BL-38 AC2-AC5: the log reads as Vietnamese sentences, old rows too", async
   assert.match(rows[0].textContent, /01:30.*2\/1\/30|2\/1\/30.*01:30/);
   assert.equal(rows[1].textContent.split("Đầm hoa").length, 2);
   assert.match(rows[2].textContent, /Cho thuê lại.*Không rõ món nào.*Giặt/);
-  assert.match(rows[3].textContent, /Người vận hành.*Tạo tài khoản/);
+  assert.match(
+    rows[3].textContent,
+    /Người vận hành.*Tạo tài khoản.*Vai trò ban đầu: nhân viên/,
+  );
   assert.match(rows[4].textContent, /chưa có tên.*Thao tác khác/);
   assert.ok(!/Product|Staff|Initial|Something/.test(document.body.textContent));
 });
@@ -533,6 +633,7 @@ test("BL-39 AC2: any other address leads to the overview, and unknown parameters
 const member = {
   id: "staff-2",
   name: "Lan",
+  email: "lan@shop.test",
   phone: "",
   permissions: rolePermissions.staff,
   role: "staff",
@@ -651,6 +752,7 @@ test("BL-82 AC4: the team shows roles and locks Staff, never the Admin", async (
   assert.equal(card("Hoa").queryByRole("button"), null);
   card("Lan").getByText("Nhân viên");
   card("Lan").getByText("Đang hoạt động");
+  card("Lan").getByText("lan@shop.test");
   card("Mai").getByText("Đã khóa");
   assert.equal(screen.queryByRole("checkbox"), null);
   await user.click(card("Lan").getByRole("button", { name: "Khóa tài khoản" }));

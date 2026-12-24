@@ -22,10 +22,13 @@ type ReadOperation = Extract<
 export function AdminData<K extends ReadOperation>({
   operation,
   input,
+  refused,
   children,
 }: {
   operation: K;
   input: Input<K>;
+  /** Said when the API refuses the input itself, for input from an address. */
+  refused?: string;
   children: (
     data: Output<K>,
     reload: (notice?: string) => void,
@@ -69,7 +72,11 @@ export function AdminData<K extends ReadOperation>({
           (error instanceof ApiError && error.code === "ABORTED")
         )
           return;
-        const message = quiet ? undefined : errorText(error);
+        const message = quiet
+          ? undefined
+          : refused && error instanceof ApiError && error.code === "VALIDATION"
+            ? refused
+            : errorText(error);
         setState((previous) => ({
           data: previous.data,
           error: message,
@@ -77,7 +84,7 @@ export function AdminData<K extends ReadOperation>({
         }));
       });
     return () => controller.abort();
-  }, [api, operation, inputKey, request, quiet, signedIn]);
+  }, [api, operation, inputKey, request, quiet, refused, signedIn]);
 
   useEffect(() => {
     // The form that was saved may be gone; keyboard users continue from the result.

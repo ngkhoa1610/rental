@@ -427,8 +427,12 @@ export interface StaffMember extends Profile {
   needsPassword: boolean;
   version: number;
 }
+/** Only the list has the address, so that a mistyped invitation can be noticed. */
+export interface StaffTeamMember extends StaffMember {
+  email: string;
+}
 export interface StaffTeam {
-  members: StaffMember[];
+  members: StaffTeamMember[];
   /** False while the shop cannot send email, so nobody can be invited. */
   canInvite: boolean;
 }

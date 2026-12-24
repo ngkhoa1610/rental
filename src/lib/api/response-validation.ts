@@ -327,7 +327,10 @@ export function assertApiOutput(
     case "admin.staff.list":
       valid =
         record(value) &&
-        list(value.members, member) &&
+        list(
+          value.members,
+          (item) => member(item) && record(item) && text(item.email),
+        ) &&
         typeof value.canInvite === "boolean";
       break;
     case "admin.staff.update":

@@ -181,7 +181,11 @@ function CustomerPage({
       <Button className="admin-back" variant="ghost" onClick={onClose}>
         <ArrowLeft aria-hidden="true" /> Về danh sách khách
       </Button>
-      <AdminData operation="admin.customers.get" input={{ customerId }}>
+      <AdminData
+        operation="admin.customers.get"
+        input={{ customerId }}
+        refused="Không tìm thấy khách hàng."
+      >
         {(profile) => <CustomerContent profile={profile} />}
       </AdminData>
     </section>

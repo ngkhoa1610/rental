@@ -2124,6 +2124,11 @@ test("BL-82 AC2: session and staff list follow the role, not the stored list", a
     rolePermissions.staff,
   );
   const { members } = await live(admin).call("admin.staff.list", undefined);
+  // The list alone has the address, to notice a mistyped invitation.
+  assert.equal(
+    members.find(({ id }) => id === "legacy")?.email,
+    "legacy@test.invalid",
+  );
   const roles = new Map(members.map(({ id, role }) => [id, role]));
   assert.equal(roles.get("owner"), "admin");
   assert.equal(roles.get("legacy"), "staff");
@@ -2131,12 +2136,13 @@ test("BL-82 AC2: session and staff list follow the role, not the stored list", a
     assert.deepEqual(permissions, rolePermissions[role], id);
   }
   // A lock writes the whole role, for a return to an older version of the app.
-  await live(admin).call("admin.staff.update", {
+  const updated = await live(admin).call("admin.staff.update", {
     idempotencyKey: key(),
     id: "legacy",
     version: 1,
     active: false,
   });
+  assert.ok(!("email" in updated));
   const stored = await db.staffProfile.findUniqueOrThrow({
     where: { userId: "legacy" },
   });

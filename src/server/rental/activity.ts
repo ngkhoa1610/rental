@@ -107,9 +107,17 @@ export function blockNote(
   );
   return `${facts}${reason} → ${clip(after.reason, shared - reason.length)}`;
 }
+/**
+ * Every fact after the item's name, as `blockNote` writes them. A name may hold " · Số
+ * món: 9" itself, so one label is not enough to end it; and the reason, which comes last,
+ * may hold anything, so the first match counts.
+ */
+const loggedDays = String.raw`\d{2}/\d{2}/\d{4}(?: đến \d{2}/\d{2}/\d{4})?`;
+const blockFacts = new RegExp(
+  String.raw`^Món: (.+?)(?: · Chuyển từ: .+?)? · Số món: \d+(?: → \d+)? · Ngày: ${loggedDays}(?: → ${loggedDays})? · Lý do: `,
+);
 /** The item a block note was written for; undefined for notes from before `blockNote`. */
-export const blockNoteProduct = (note: string) =>
-  /^Món: (.+?) · (?:Chuyển từ|Số món): /.exec(note)?.[1];
+export const blockNoteProduct = (note: string) => blockFacts.exec(note)?.[1];
 
 export const staffNote = (before: boolean, after: boolean) =>
   before === after
@@ -120,7 +128,7 @@ export const staffNote = (before: boolean, after: boolean) =>
 
 /** English notes in staff events of older versions and of the operator's commands. */
 const storedStaffNotes: Record<string, string> = {
-  "Permissions updated": "Đổi quyền",
+  "Permissions updated": "Đổi quyền, không rõ chi tiết",
   "Access disabled": "Khóa tài khoản",
   "Initial role: owner": "Vai trò ban đầu: Admin",
   "Initial role: admin": "Vai trò ban đầu: Admin",
