@@ -78,6 +78,9 @@
   }
   @media (min-width: 1024px) {
     @apply right-auto bottom-14 h-auto w-[66%] rounded-[1.5rem];
+    box-shadow:
+      0 4px 10px -4px rgb(57 20 16 / 18%),
+      0 24px 44px -14px rgb(57 20 16 / 42%);
     & img {
       @apply object-[50%_0%];
     }
