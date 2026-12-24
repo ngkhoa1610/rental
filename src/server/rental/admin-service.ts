@@ -67,7 +67,8 @@ async function invitation(
   const { member, fresh } = await save(token);
   return {
     member,
-    // A link is removed when its email fails, so one that is left was sent.
+    // A failed email removes its link, so one that is left was sent, unless the first
+    // request died in between. The person then stays "Chưa đặt mật khẩu" and can be resent.
     sent: fresh
       ? await sendInvitation(db, member.id, token, origin, configuration)
       : await hasLiveLink(db, member.id),

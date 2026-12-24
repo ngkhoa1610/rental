@@ -595,6 +595,7 @@
   }
   .admin-notice {
     display: flex;
+    overflow-wrap: anywhere;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;

@@ -816,8 +816,20 @@ test("BL-80 AC1-AC3: an invitation says truthfully if the email went out", async
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   await user.click(send);
   await screen.findByText(/^Mai đã có tài khoản nhưng thư mời chưa gửi được/);
-  const [first, second] = inputs("admin.staff.invite");
+  // Mai again: an answered request is over, so this is a new one.
+  answers.push(
+    new ApiError("CONFLICT", "Email này đã có tài khoản. Hãy dùng email khác."),
+  );
+  for (const [label, value] of [
+    ["Tên nhân viên", "Mai"],
+    ["Email", "mai@shop.test"],
+  ])
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  await user.click(send);
+  await screen.findByRole("alert");
+  const [first, second, third, fourth] = inputs("admin.staff.invite");
   assert.deepEqual(first, second); // The same request again, with the same key.
+  assert.notEqual(third.idempotencyKey, fourth.idempotencyKey);
   assert.deepEqual(Object.keys(first).sort(), [
     "email",
     "idempotencyKey",

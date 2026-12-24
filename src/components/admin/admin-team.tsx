@@ -78,6 +78,8 @@ function InviteForm({
   const { api } = useAdmin();
   const { busy, error, run } = useApiAction();
   const key = useRequestKey();
+  /** Counts answers: inviting the same person again is a new request. */
+  const [turn, setTurn] = useState(0);
   const noName = "Nhập tên nhân viên.";
   const [form, blocked, sendButton] = useFormLock(
     (form) => {
@@ -109,8 +111,9 @@ function InviteForm({
           void run(async () => {
             const result = await api.call("admin.staff.invite", {
               ...input,
-              idempotencyKey: key(input),
+              idempotencyKey: key({ ...input, turn }),
             });
+            setTurn((value) => value + 1);
             fields.reset();
             reload(outcome(result, input.name));
           });
