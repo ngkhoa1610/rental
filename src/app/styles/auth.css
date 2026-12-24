@@ -32,7 +32,6 @@
  * the form as the swing tag hanging on that rail.
  */
 @utility store-auth {
-  --auth-drop: 4.5rem;
   @apply relative pb-14;
 
   & > .store-account-page {
@@ -44,6 +43,8 @@
   }
 
   @media (max-width: 1023px) {
+    /* A swaying tag must not make the page scroll sideways. */
+    overflow-x: clip;
     margin-inline: calc(var(--page-gutter) * -1);
     padding-inline: var(--page-gutter);
   }
@@ -53,10 +54,17 @@
   @media (min-width: 1024px) {
     @apply min-h-[46rem];
 
-    /* Clothes rail */
+    /* Clothes rail: a slim rod with a small round end */
     &::before {
       content: "";
-      @apply absolute top-7 right-0 left-[60%] h-1.5 rounded-full bg-primary;
+      @apply absolute top-[1.65rem] right-1 left-[60%] h-[3px] rounded-full;
+      background: linear-gradient(#a24a4a, var(--primary) 60%);
+      box-shadow: 0 5px 8px -2px rgb(57 20 16 / 22%);
+    }
+    &::after {
+      content: "";
+      @apply absolute top-[1.4375rem] right-0 size-2.5 rounded-full;
+      background: radial-gradient(circle at 35% 30%, #b96a66, #660000 65%);
     }
   }
 }
@@ -89,15 +97,11 @@
 @utility store-auth-tag {
   @apply relative mx-auto max-w-[27.5rem];
   padding-top: 7.5rem;
+  /* Where it hangs from; auth-cord.tsx sways it */
+  transform-origin: 50% 0;
   filter: drop-shadow(0 18px 28px rgb(57 20 16 / 22%));
 
-  /* Cord, from the rail (or the top of the photo) into the eyelet */
-  &::before {
-    content: "";
-    @apply absolute top-0 left-1/2 z-1 w-0.5 -translate-x-1/2 bg-primary;
-    height: 9rem;
-  }
-  &:empty {
+  &:not(:has(> section)) {
     @apply hidden;
   }
 
@@ -114,14 +118,14 @@
     /* Eyelet: a ring with a hole that shows what is behind the tag */
     background-image: radial-gradient(
       circle at 50% 1.75rem,
-      transparent 0.5rem,
-      var(--primary) 0.55rem 0.8rem,
-      transparent 0.85rem
+      transparent 0.42rem,
+      var(--primary) 0.45rem 0.56rem,
+      transparent 0.6rem
     );
     mask-image: radial-gradient(
       circle at 50% 1.75rem,
-      transparent 0.5rem,
-      black 0.55rem
+      transparent 0.42rem,
+      black 0.45rem
     );
   }
   & h1 {
@@ -142,32 +146,29 @@
 
   @media (min-width: 640px) and (max-width: 1023px) {
     padding-top: 12rem;
-    &::before {
-      height: 13.5rem;
-    }
   }
   @media (min-width: 1024px) {
     @apply mr-12 ml-auto;
     padding-top: 5.5rem;
-    &::before {
-      top: 1.75rem;
-      height: 5.25rem;
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
     transform-origin: 50% 1.75rem;
-    animation: store-auth-settle 1100ms ease-out;
   }
 }
-@keyframes store-auth-settle {
-  0% {
-    rotate: 1.6deg;
+/* From the rail, or the top of the photo, through the eyelet of the tag */
+@utility store-auth-cord {
+  @apply pointer-events-none absolute top-0 left-1/2 z-1 w-6 -translate-x-1/2 overflow-visible;
+  height: 9.25rem;
+  & path {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 1.25px;
+    vector-effect: non-scaling-stroke;
   }
-  45% {
-    rotate: -0.8deg;
+  @media (min-width: 640px) and (max-width: 1023px) {
+    height: 13.75rem;
   }
-  75% {
-    rotate: 0.3deg;
+  @media (min-width: 1024px) {
+    top: 1.5rem;
+    height: 5.75rem;
   }
 }
 

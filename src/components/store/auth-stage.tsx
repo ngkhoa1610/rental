@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
+import { AuthCord } from "./auth-cord";
 import { useRentalApi } from "./api-provider";
 import { T } from "./language-provider";
 import { SessionPanel } from "./session-panel";
@@ -33,6 +34,7 @@ export function AuthStage({
     <div className="store-auth">
       <AuthPhoto />
       <div className="store-auth-tag">
+        <AuthCord />
         <section>
           <header>
             <h1>
@@ -65,6 +67,7 @@ export function AccountFrame({ children }: { children: ReactNode }) {
     >
       {guest && <AuthPhoto />}
       <aside className={guest ? "store-auth-tag" : "store-account-sidebar"}>
+        {guest && <AuthCord />}
         <SessionPanel />
       </aside>
       <section className="store-account-page">{children}</section>
