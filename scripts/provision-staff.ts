@@ -1,49 +1,13 @@
 /** Server operator only. Staff credentials are provisioned separately from customer registration. */
 import "dotenv/config";
-import { createInterface } from "node:readline";
-import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 import { permissions } from "../src/lib/access";
 import { Prisma } from "../src/generated/prisma/client";
 import { getDatabase } from "../src/server/db/client";
 import { serializable } from "../src/server/db/transaction";
 import { permissionNames } from "../src/server/auth/policy";
-import {
-  credentialEmail,
-  hashPassword,
-  newPassword,
-} from "../src/server/auth/password";
-
-class ProvisioningError extends Error {}
-
-async function readPassword(prompt: string) {
-  if (!process.stdin.isTTY)
-    throw new ProvisioningError("Run this command in an interactive terminal.");
-  process.stderr.write(prompt);
-  const hiddenOutput = new Writable({
-    write(_chunk, _encoding, callback) {
-      callback();
-    },
-  });
-  const terminal = createInterface({
-    input: process.stdin,
-    output: hiddenOutput,
-    terminal: true,
-    historySize: 0,
-  });
-  try {
-    return await new Promise<string>((resolve, reject) => {
-      terminal.once("line", resolve);
-      terminal.once("close", () =>
-        reject(new ProvisioningError("Provisioning canceled.")),
-      );
-      terminal.once("SIGINT", () => terminal.close());
-    });
-  } finally {
-    terminal.close();
-    process.stderr.write("\n");
-  }
-}
+import { credentialEmail, hashPassword } from "../src/server/auth/password";
+import { askNewPassword, OperatorError } from "./ask-password";
 
 async function main() {
   const { values } = parseArgs({
@@ -63,7 +27,7 @@ async function main() {
     name.length > 100 ||
     (role !== "owner" && role !== "staff")
   )
-    throw new ProvisioningError(
+    throw new OperatorError(
       "Required: --email EMAIL --name NAME --role owner|staff.",
     );
   const email = parsedEmail.data;
@@ -81,15 +45,10 @@ async function main() {
         p === "staff:manage",
     )
   )
-    throw new ProvisioningError(
+    throw new OperatorError(
       "Use task permissions only; staff:manage is reserved for owner.",
     );
-  const password = await readPassword("Password: ");
-  if (!newPassword.safeParse(password).success)
-    throw new ProvisioningError("Use a password from 15 to 128 characters.");
-  const confirmation = await readPassword("Confirm password: ");
-  if (password !== confirmation)
-    throw new ProvisioningError("Passwords do not match.");
+  const password = await askNewPassword();
   const passwordHash = await hashPassword(password);
   const db = getDatabase();
   try {
@@ -98,12 +57,12 @@ async function main() {
         Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended('rental-staff-provision',0))`,
       );
       if (await tx.user.findUnique({ where: { email }, select: { id: true } }))
-        throw new ProvisioningError("A user already uses this email.");
+        throw new OperatorError("A user already uses this email.");
       if (
         role === "owner" &&
         (await tx.staffProfile.count({ where: { isOwner: true } }))
       )
-        throw new ProvisioningError("Owner already exists.");
+        throw new OperatorError("Owner already exists.");
       const { id: userId } = await tx.user.create({
         data: { email, name, passwordHash },
         select: { id: true },
@@ -136,7 +95,7 @@ async function main() {
 }
 void main().catch((error) => {
   console.error(
-    error instanceof ProvisioningError
+    error instanceof OperatorError
       ? error.message
       : "Provisioning failed. Check the database configuration and migration status.",
   );

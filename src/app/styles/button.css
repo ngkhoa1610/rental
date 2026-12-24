@@ -48,3 +48,80 @@
     @apply size-9;
   }
 }
+
+/* Looks like `:disabled`, but keeps focus. Clicks must not fall through to the
+   page behind, so hover is switched off here instead of by `pointer-events`. */
+.ui-lockable[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+  translate: none;
+  &[data-variant="default"]:hover {
+    background: var(--cta);
+  }
+  &[data-variant="outline"]:hover {
+    background: var(--background);
+  }
+  &[data-variant="ghost"]:hover {
+    background: transparent;
+  }
+}
+/* Locked until something is supplied: readable, and clearly not ready. */
+.ui-lockable[data-locked][aria-disabled="true"],
+.admin-form label.admin-upload[data-locked] {
+  &,
+  &:hover {
+    border: 1px dashed #8f7f76;
+    background: #ece6e0;
+    color: #5e524e;
+    box-shadow: none;
+    opacity: 1;
+    cursor: not-allowed;
+  }
+}
+.ui-lock-reason {
+  margin: 0.4rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: start;
+  text-wrap: pretty;
+}
+/* A form already leaves a gap below the button. */
+:is(.store-api-form, .admin-form) > .ui-lock-reason {
+  margin-top: -0.5rem;
+}
+/* In a row of buttons: on its own line, so unlocking moves no button. */
+:is(.admin-action-group, .admin-steps) > .ui-lock-reason {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+@media (min-width: 481px) {
+  .admin-steps > .ui-lock-reason {
+    order: 1;
+  }
+}
+.admin-action-group > .ui-lock-reason {
+  order: 1;
+}
+.admin-form-actions > .ui-lock-reason {
+  order: -1;
+  margin-top: 0;
+}
+/* Under the button, which ends the row on wide screens. */
+:is(.store-quick-form, .store-quick-bar-form) > .ui-lock-reason {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+@media (min-width: 901px) {
+  .store-quick-bar-form > .ui-lock-reason {
+    padding: 0.3rem 0.1rem 0.1rem;
+    text-align: end;
+  }
+}
+@media (min-width: 1024px) {
+  .store-quick-form > .ui-lock-reason {
+    grid-column: 2 / -1;
+    text-align: end;
+  }
+}

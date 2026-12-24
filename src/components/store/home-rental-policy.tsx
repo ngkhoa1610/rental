@@ -21,7 +21,7 @@ export const rentalSteps = [
     copy: (
       <T>
         {
-          "Choose the outfit, quantity, pickup and return dates. Send a request online or message Elmee with a reference photo and your rental details. Color and size are styling advice."
+          "Choose the outfit, pickup and return dates. Send a request online or message Elmee with a reference photo and your rental details. Color and size are styling advice."
         }
       </T>
     ),

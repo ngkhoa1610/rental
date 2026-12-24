@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
+import { indexingHeaders } from "./src/lib/site-metadata";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Link previews such as Zalo's read tags only in <head>, and any app can be one.
+  // This replaces the Next.js list, so it covers every client that names itself.
+  htmlLimitedBots: /.*/,
   distDir: process.env.RENTAL_BUILD_DIR || ".next",
   images: {
     remotePatterns: [],
@@ -30,6 +34,7 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      ...indexingHeaders(),
     ];
   },
 };

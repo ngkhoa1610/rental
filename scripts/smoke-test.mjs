@@ -44,6 +44,9 @@ const server = spawn(
       ...process.env,
       DATABASE_URL: databaseUrl,
       NEXT_TELEMETRY_DISABLED: "1",
+      // The build must be closed to search engines too: build without this variable.
+      ALLOW_SEARCH_INDEXING: "",
+      VERCEL_ENV: "",
     },
     stdio: ["ignore", "pipe", "pipe"],
   },
@@ -117,6 +120,8 @@ try {
     ["/cart", "Your next plans start here."],
     ["/account", "Your profile"],
     ["/account/orders", "Rental orders"],
+    ["/forgot-password", "Quên mật khẩu — Elmee"],
+    ["/reset-password", "Đặt mật khẩu mới — Elmee"],
     ["/feedback", "Góc feedback — Elmee"],
     ["/admin", 'admin-brand">ELMEE'],
     ["/admin/login", 'admin-brand">ELMEE'],
@@ -126,6 +131,9 @@ try {
     ["/admin/customers", 'admin-brand">ELMEE'],
     ["/admin/reviews", 'admin-brand">ELMEE'],
     ["/admin/team", 'admin-brand">ELMEE'],
+    ["/admin/account", 'admin-brand">ELMEE'],
+    ["/admin/forgot-password", "Quên mật khẩu — Quản trị Elmee"],
+    ["/admin/reset-password", "Đặt mật khẩu mới — Quản trị Elmee"],
   ];
   for (const [path, content] of pages) {
     const { response, html } = await readPage(path);
@@ -148,6 +156,72 @@ try {
     );
     pass(path);
   }
+
+  const metaTags = (html) => html.match(/<(?:meta|link)\b[^>]*>/g) ?? [];
+  const tag = (html, name) =>
+    metaTags(html).find((text) => text.includes(`="${name}"`)) ?? "";
+  for (const path of [
+    "/",
+    "/products",
+    "/availability",
+    "/rental-guide",
+    "/feedback",
+  ]) {
+    const { html } = await readPage(path);
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+    assert.ok(title && tag(html, "og:title").includes(title), path);
+    assert.match(tag(html, "og:description"), /content="[^"]{30,160}"/, path);
+    assert.match(tag(html, "og:locale"), /vi_VN/, path);
+    assert.equal(tag(html, "robots"), "", path);
+    assert.doesNotMatch(
+      metaTags(html).join("\n"),
+      /https?:\/\/(?:localhost|127\.0\.0\.1|[^"/]*vercel\.app)/,
+      path,
+    );
+    pass(`page details for link previews: ${path}`);
+  }
+  for (const path of [
+    "/cart",
+    "/wishlist",
+    "/account",
+    "/account/orders",
+    "/forgot-password",
+    "/reset-password",
+    "/admin/forgot-password",
+    "/admin/reset-password",
+  ]) {
+    const { html } = await readPage(path);
+    assert.match(tag(html, "robots"), /content="noindex/, path);
+    assert.equal(tag(html, "canonical") + tag(html, "og:title"), "", path);
+    pass(`private page stays out of search results: ${path}`);
+  }
+  for (const path of [
+    "/",
+    "/products",
+    "/cart",
+    "/admin/login",
+    "/api/v1/products",
+    "/images/elmee-share.jpg",
+    "/page-that-does-not-exist",
+    "/robots.txt",
+    "/sitemap.xml",
+  ]) {
+    const { response } = await readPage(path);
+    assert.equal(
+      response.headers.get("x-robots-tag"),
+      "noindex",
+      `${path}: build again without ALLOW_SEARCH_INDEXING`,
+    );
+  }
+  const robots = await readPage("/robots.txt");
+  assert.equal(robots.response.status, 200);
+  assert.match(robots.html, /Allow: \//);
+  assert.doesNotMatch(robots.html, /Disallow|Sitemap/i);
+  const sitemap = await readPage("/sitemap.xml");
+  assert.equal(sitemap.response.status, 200);
+  assert.match(sitemap.html, /<urlset/);
+  assert.doesNotMatch(sitemap.html, /<loc>/);
+  pass("the site is closed to search engines by default");
 
   const preview = await readPage("/layout-preview");
   assert.equal(preview.response.status, 404);
@@ -254,6 +328,20 @@ try {
     assert.ok(bytes.length > 1000 && bytes[0] === 137 && bytes[1] === 80);
     pass(`local image ${name}`);
   }
+  let standeeBytes = 0;
+  const { html: catalogHtml } = await readPage("/products");
+  // A plain SVG image is downloaded as it is, even when the page hides it.
+  assert.doesNotMatch(catalogHtml, /<image[^>]*\/images\/sakura-/);
+  for (const name of ["muse-dress", "luna-set", "soleil-top"]) {
+    const path = `/images/standee-${name}.webp`;
+    assert.ok(catalogHtml.includes(path), path);
+    const response = await fetch(`${origin}${path}`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type"), /image\/webp/);
+    standeeBytes += (await response.arrayBuffer()).byteLength;
+  }
+  assert.ok(standeeBytes <= 250000, `Catalog pictures: ${standeeBytes} bytes`);
+  pass("catalog decoration uses small pictures");
   const optimized = await fetch(
     `${origin}/_next/image?url=%2Fimages%2Fsakura-muse-dress.png&w=640&q=75`,
   );

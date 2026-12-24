@@ -15,7 +15,10 @@ import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { dress, set, top } from "./catalog-view-fixture.mjs";
-import { ApiProvider } from "../src/components/store/api-provider.tsx";
+import {
+  ApiProvider,
+  useRentalApi,
+} from "../src/components/store/api-provider.tsx";
 import { Catalog } from "../src/components/store/catalog.tsx";
 import { CatalogDataProvider } from "../src/components/store/catalog-data.tsx";
 import { QuickBooking } from "../src/components/store/quick-booking.tsx";
@@ -323,6 +326,39 @@ test("dates can be checked with the kept list, and its error is shown once", asy
   await user.click(checkButton());
   await screen.findByText("1 mẫu còn trống theo ngày đã chọn");
   assert.equal(checks.length, 1);
+});
+
+test("BL-69: a request sent from the date results keeps the size chosen before", async () => {
+  const user = userEvent.setup();
+  const { app, settle } = store();
+  function PickSize() {
+    const { setDraft } = useRentalApi();
+    const sizes = { [dress.slug]: "Need advice" };
+    return (
+      <button onClick={() => setDraft((draft) => ({ ...draft, sizes }))}>
+        pick size
+      </button>
+    );
+  }
+  render(
+    app(
+      <>
+        <PickSize />
+        <QuickBooking />
+      </>,
+    ),
+  );
+  await settle(0, list(dress));
+  await user.click(screen.getByRole("button", { name: "pick size" }));
+  fillDates();
+  await user.click(checkButton());
+  await user.click(
+    await screen.findByRole("button", { name: "Gửi yêu cầu thuê" }),
+  );
+  const drawer = await screen.findByRole("dialog");
+  within(drawer).getByText(
+    `${dress.name} · Size thường mặc (cần shop tư vấn): Cần tư vấn`,
+  );
 });
 
 test("an older success cannot replace a newer list", async () => {

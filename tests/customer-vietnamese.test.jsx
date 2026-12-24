@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, test } from "node:test";
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -20,6 +21,7 @@ import { Catalog } from "../src/components/store/catalog.tsx";
 import { CatalogDataProvider } from "../src/components/store/catalog-data.tsx";
 import { ContactOptions } from "../src/components/store/contact-options.tsx";
 import { ProductBooking } from "../src/components/store/product-booking.tsx";
+import { QuickBooking } from "../src/components/store/quick-booking.tsx";
 import { RentalOrders } from "../src/components/store/rental-orders.tsx";
 import { SelectionProvider } from "../src/components/store/selection-provider.tsx";
 import { translate } from "../src/lib/language.ts";
@@ -150,14 +152,15 @@ test("the contact sheet has a Vietnamese close button and returns focus", async 
   assert.equal(document.activeElement, trigger);
 });
 
-async function openBooking(product, contactName) {
+const contactSizing = "Nhắn shop tư vấn size qua Zalo";
+async function openBooking(product, contactName, fill = () => {}) {
   const user = userEvent.setup();
   const { container } = render(
     <ApiProvider runtime={runtime(calendar)}>
       <ProductBooking product={product} />
     </ApiProvider>,
   );
-  await screen.findAllByRole("button", { name: /^\d{4}-\d{2}-\d{2} · / });
+  await screen.findAllByRole("button", { name: /^\d{2}\/\d{2}\/\d{4} · / });
   const size = screen.queryByRole("group", { name: "Size bạn thường mặc" });
   if (size) await user.click(within(size).getByRole("button", { name: "M" }));
   const page = container.textContent;
@@ -165,6 +168,7 @@ async function openBooking(product, contactName) {
   assert.ok(screen.getByLabelText("Ngày nhận"));
   assert.ok(screen.getByLabelText("Ngày trả"));
   assert.ok(screen.getByRole("button", { name: "Gửi yêu cầu thuê" }));
+  fill();
   await user.click(screen.getByRole("button", { name: contactName }));
   // Without a clipboard the prepared message is shown for manual copying.
   Object.defineProperty(window.navigator, "clipboard", {
@@ -179,10 +183,7 @@ async function openBooking(product, contactName) {
 }
 
 test("clothing keeps the size choice and the size in the prepared message", async () => {
-  const { size, message } = await openBooking(
-    dress,
-    "Nhắn shop tư vấn size qua Zalo",
-  );
+  const { size, message } = await openBooking(dress, contactSizing);
   assert.deepEqual(
     within(size)
       .getAllByRole("button", { hidden: true })
@@ -190,6 +191,45 @@ test("clothing keeps the size choice and the size in the prepared message", asyn
     ["S", "M", "L", "Cần tư vấn"],
   );
   assert.match(message, /Size thường mặc \(cần shop tư vấn\): M/);
+  // No dates were chosen, so nothing stands in for them.
+  assert.match(message, /: M$/);
+  // The request form shows, and sends, the same size.
+  const user = userEvent.setup();
+  await user.keyboard("{Escape}");
+  await user.click(
+    await screen.findByRole("button", { name: "Gửi yêu cầu thuê" }),
+  );
+  within(await screen.findByRole("dialog")).getByText(
+    `${dress.name} · Size thường mặc (cần shop tư vấn): M`,
+  );
+});
+
+test("BL-69: chosen dates are day first in the prepared message and on the date bar", async () => {
+  const booked = () => {
+    fireEvent.change(screen.getByLabelText("Ngày nhận"), {
+      target: { value: "2099-12-25" },
+    });
+    fireEvent.change(screen.getByLabelText("Ngày trả"), {
+      target: { value: "2099-12-26" },
+    });
+  };
+  const { message } = await openBooking(dress, contactSizing, booked);
+  assert.match(message, / 25\/12\/2099 – 26\/12\/2099$/);
+  cleanup();
+  render(
+    <ApiProvider runtime={runtime({})}>
+      <QuickBooking variant="bar" />
+    </ApiProvider>,
+  );
+  await waitFor(() =>
+    assert.equal(screen.getByLabelText("Ngày nhận").disabled, false),
+  );
+  const trigger = document.querySelector(".store-quick-bar-mobile-trigger");
+  assert.doesNotMatch(trigger.textContent, /\d/);
+  booked();
+  assert.match(trigger.textContent, /25\/12\/2099 → 26\/12\/2099/);
+  assert.doesNotMatch(trigger.textContent, /2099-/);
+  assert.equal(screen.getByLabelText("Ngày nhận").value, "2099-12-25");
 });
 
 test("an accessory has no size choice and is not called clothing", async () => {

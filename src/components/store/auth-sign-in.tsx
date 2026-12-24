@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useApiAction, useRentalApi } from "./api-provider";
@@ -114,6 +115,7 @@ export function AuthSignIn({
           autoComplete={`${registering ? "new" : "current"}-password`}
           aria-describedby={registering ? "register-password-hint" : undefined}
           required
+          minLength={registering ? 15 : undefined}
           disabled={busy}
         />
         {registering && (
@@ -137,6 +139,11 @@ export function AuthSignIn({
         </Button>
       </div>
       {error && <p role="alert">{error}</p>}
+      {!registering && (
+        <Link className="store-text-link" href="/forgot-password">
+          Quên mật khẩu?
+        </Link>
+      )}
     </form>
   );
 }

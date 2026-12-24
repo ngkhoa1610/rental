@@ -3,11 +3,16 @@
 import { useEffect, useState } from "react";
 import type { AdminStockSnapshot, InventoryBlock } from "@/lib/api/contracts";
 import { errorText } from "@/lib/language";
-import { rentalToday } from "@/lib/rental-dates";
+import { rentalDateError, rentalToday } from "@/lib/rental-dates";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
+import {
+  fieldValue,
+  LockableButton,
+  useFormLock,
+} from "@/components/ui/lockable-button";
 import { AdminData } from "./admin-data";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
@@ -372,6 +377,30 @@ function BlockEditor({
   const today = rentalToday();
   const start =
     block?.pickupDate ?? (defaultDate > today ? defaultDate : today);
+  const [form, blocked, saveButton] = useFormLock((form) => {
+    const value = (name: string) => fieldValue(form, name);
+    const quantity = Number(value("quantity"));
+    if (!value("product")) return "Chọn sản phẩm.";
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100)
+      return "Nhập số món tạm ngưng từ 1 đến 100.";
+    if (!value("start")) return "Chọn ngày bắt đầu.";
+    const started =
+      block?.pickupDate === value("start") &&
+      block.productSlug === value("product");
+    if (value("start") < rentalToday() && !started)
+      return "Ngày bắt đầu đã qua. Chọn từ hôm nay trở đi.";
+    if (!value("end")) return "Chọn ngày kết thúc.";
+    if (value("end") < value("start"))
+      return "Ngày kết thúc phải từ ngày bắt đầu trở đi.";
+    if (
+      rentalDateError(
+        { pickupDate: value("start"), returnDate: value("end") },
+        Date.parse(value("start")),
+      )
+    )
+      return "Mỗi lần tạm ngưng tối đa 367 ngày.";
+    return value("reason").trim() ? "" : "Nhập lý do tạm ngưng.";
+  });
 
   return (
     <section
@@ -388,9 +417,10 @@ function BlockEditor({
         </p>
       )}
       <form
+        ref={form}
         className="admin-form"
         onSubmit={(event) => {
-          event.preventDefault();
+          if (blocked(event)) return;
           const data = new FormData(event.currentTarget);
           const payload = {
             id: block?.id ?? "",
@@ -470,9 +500,9 @@ function BlockEditor({
         </label>
         {error && <p role="alert">{t(error)}</p>}
         <div className="admin-action-group">
-          <Button disabled={busy}>
+          <LockableButton {...saveButton} disabled={busy}>
             {busy ? "Đang lưu…" : "Lưu lịch tạm ngưng"}
-          </Button>
+          </LockableButton>
           <Button
             type="button"
             variant="outline"

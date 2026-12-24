@@ -103,6 +103,11 @@ export function formatPrice(amount: number): string {
   }).format(amount);
 }
 
+/** What a listed price covers. Every place that shows one uses this. */
+export function rentalUnit(rentalDays: number): string {
+  return rentalDays === 1 ? "/ ngày" : `/ ${rentalDays} ngày`;
+}
+
 const filterLabels = {
   query: "Search",
   category: "Category",

@@ -168,8 +168,23 @@ model Product {
   orderLines   OrderLine[]
   blocks       InventoryBlock[]
   contentLinks ContentProduct[]
+  detail       ProductDetail?
 
   @@index([visibility, category])
+}
+
+/// Advice for customers. Kept out of Product: the code must also run before this table exists.
+/// Read it only through src/server/rental/product-details.ts, never with an include.
+model ProductDetail {
+  productId String  @id
+  sizeLabel String? @db.VarChar(30)
+  bust      String? @db.VarChar(15)
+  waist     String? @db.VarChar(15)
+  hips      String? @db.VarChar(15)
+  length    String? @db.VarChar(15)
+  material  String? @db.VarChar(200)
+  care      String? @db.VarChar(500)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
 
 model ProductImage {

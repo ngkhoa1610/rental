@@ -1,4 +1,5 @@
 import type { CatalogFilters, Product } from "../catalog";
+import type { ProductDetails } from "../product-details";
 
 /** Proposed FE contract v1. Dates are YYYY-MM-DD; money is integer VND. */
 export type Permission =
@@ -183,6 +184,8 @@ export interface ApiOperations {
   >;
   "orders.list": Operation<void, RentalOrder[]>;
   "orders.get": Operation<{ orderId: string }, RentalOrder>;
+  /** By the customer, and only while the store has not decided yet. */
+  "orders.cancel": Operation<OrderMutation, RentalOrder>;
   "orders.change": Operation<
     OrderMutation & {
       kind: "dates" | "cancel";
@@ -310,6 +313,8 @@ export interface ProductPhoto {
 }
 export interface ManagedProduct extends Product {
   additionalPhotos?: ProductPhoto[];
+  /** Absent when read: the database has no place for it yet. Absent when saved: keep it. */
+  details?: ProductDetails;
   version: number;
   quantity: number;
   visibility: "draft" | "published";

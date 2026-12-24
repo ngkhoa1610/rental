@@ -1,14 +1,14 @@
 "use client";
 import {
+  Component,
   useCallback,
   useLayoutEffect,
   useRef,
-  type ComponentProps,
   type ReactNode,
   type RefObject,
 } from "react";
-import { cn } from "cn";
-import { Button } from "@/components/ui/button";
+
+export { LockableButton } from "@/components/ui/lockable-button";
 
 /**
  * Keyboard focus in the customer area when the control that has it goes away or
@@ -57,24 +57,31 @@ export function useDisabledHandoff(
   });
 }
 
-/** A button that has nothing left to do, but keeps focus and says it is locked. */
-export function LockableButton({
-  locked,
-  onClick,
-  className,
-  ...props
-}: Omit<ComponentProps<typeof Button>, "type" | "asChild"> & {
-  locked: boolean;
-}) {
-  return (
-    <Button
-      {...props}
-      type="button"
-      aria-disabled={locked || undefined}
-      className={cn("store-lockable", className)}
-      onClick={locked ? undefined : onClick}
-    />
-  );
+/**
+ * When an update of the page removes the focused control from `area`, or `area`
+ * itself, focus moves to `target`. Place it after `target`, in the component that
+ * renders both. Only a class can see where focus was before the update; in an
+ * effect it is already lost.
+ */
+export class RemovalHandoff extends Component<{
+  area: RefObject<HTMLElement | null>;
+  target: RefObject<HTMLElement | null>;
+}> {
+  getSnapshotBeforeUpdate() {
+    const active = document.activeElement;
+    return active && this.props.area.current?.contains(active) ? active : null;
+  }
+  componentDidUpdate(_props: unknown, _state: unknown, before: Element | null) {
+    if (
+      before &&
+      !before.isConnected &&
+      document.activeElement === document.body
+    )
+      this.props.target.current?.focus();
+  }
+  render() {
+    return null;
+  }
 }
 
 /** Around a floating notice: closing it returns focus to where the customer was. */

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Check, Clock3 } from "lucide-react";
+import { dateLabel } from "@/lib/rental-dates";
 import { bookingMessage } from "@/lib/store-details";
 import type { RentalOrder } from "@/lib/api/contracts";
 import { orderStatusLabels } from "@/lib/order-workflow";
@@ -25,11 +26,11 @@ function OrderDates({ order }: { order: RentalOrder }) {
     <dl className="[&>div]:flex [&>div]:justify-between [&>div]:gap-[18px] [&>div]:py-[8px] [&>div]:[border-bottom:1px_solid_var(--border)] [&>div]:text-[12px] [&_dd]:font-semibold [&_dd]:text-right">
       <div>
         <dt>{t("Pickup date")}</dt>
-        <dd>{order.pickupDate}</dd>
+        <dd>{dateLabel(order.pickupDate)}</dd>
       </div>
       <div>
         <dt>{t("Return date")}</dt>
-        <dd>{order.returnDate}</dd>
+        <dd>{dateLabel(order.returnDate)}</dd>
       </div>
     </dl>
   );

@@ -77,7 +77,8 @@ export function useApiAction(landing?: () => HTMLElement | null) {
     const [{ turn, control }] = sent;
     settleFocus(turn, () => {
       const usable =
-        isUsable(control) && control.matches("button, input, select, textarea");
+        isUsable(control) &&
+        control.matches("button:not([data-locked]), input, select, textarea");
       const back = usable ? (control as HTMLElement) : null;
       const elsewhere = () => {
         // Safari does not focus a clicked button, so nothing was lost.
@@ -128,7 +129,11 @@ const publicOperations: readonly OperationName[] = [
 function customerIds<K extends OperationName>(operation: K, value: Output<K>) {
   if (operation === "orders.list")
     return (value as Output<"orders.list">).map((order) => order.customerId);
-  if (operation === "orders.create" || operation === "orders.get")
+  if (
+    operation === "orders.create" ||
+    operation === "orders.get" ||
+    operation === "orders.cancel"
+  )
     return [(value as Output<"orders.get">).customerId];
   return [];
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useSyncExternalStore } from "react";
+import { useId, useRef, useSyncExternalStore } from "react";
 import { rentalToday } from "@/lib/rental-dates";
 import type { RentalDates } from "@/lib/api/contracts";
 import { useLanguage } from "@/components/store/language-provider";
@@ -38,6 +38,8 @@ export function RentalDateFields({
   const { t } = useLanguage();
   const today = useSyncExternalStore(subscribe, rentalToday, () => "");
   const hintId = useId();
+  const pickupInput = useRef<HTMLInputElement>(null);
+  const returnInput = useRef<HTMLInputElement>(null);
   const fieldClass = compact ? "store-bar-field" : undefined;
 
   const fields = (
@@ -45,6 +47,7 @@ export function RentalDateFields({
       <label className={fieldClass}>
         <span>{t(change ? "New pickup date" : "Pickup date")}</span>
         <input
+          ref={pickupInput}
           name="pickupDate"
           type="date"
           lang="vi-VN"
@@ -55,12 +58,14 @@ export function RentalDateFields({
           aria-describedby={hintId}
           onChange={(event) => {
             const pickupDate = event.target.value;
+            // Read from the field: the browser may have filled both at once.
+            const returnDate = returnInput.current?.value ?? "";
             onChange({
               pickupDate,
               returnDate:
-                !dates.returnDate || dates.returnDate < pickupDate
+                !returnDate || returnDate < pickupDate
                   ? pickupDate
-                  : dates.returnDate,
+                  : returnDate,
             });
           }}
         />
@@ -68,6 +73,7 @@ export function RentalDateFields({
       <label className={fieldClass}>
         <span>{t(change ? "New return date" : "Return date")}</span>
         <input
+          ref={returnInput}
           name="returnDate"
           type="date"
           lang="vi-VN"
@@ -77,7 +83,10 @@ export function RentalDateFields({
           disabled={disabled || !today}
           aria-describedby={hintId}
           onChange={(event) =>
-            onChange({ ...dates, returnDate: event.target.value })
+            onChange({
+              pickupDate: pickupInput.current?.value ?? "",
+              returnDate: event.target.value,
+            })
           }
         />
       </label>

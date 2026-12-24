@@ -6,27 +6,37 @@ import { RentalDateFields } from "./rental-date-fields";
 import { rentalDateError } from "@/lib/rental-dates";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { formatPrice } from "@/lib/catalog";
-import type { Quote } from "@/lib/api/contracts";
+import {
+  fieldValue,
+  LockableButton,
+  useFormLock,
+} from "@/components/ui/lockable-button";
+import { formatPrice, rentalUnit } from "@/lib/catalog";
+import { ApiError, type Quote, type RentalDates } from "@/lib/api/contracts";
 import {
   useAccountState,
   useApiAction,
   useRentalApi,
   useRequestKey,
 } from "./api-provider";
-import { useDisabledHandoff } from "./focus";
+import { RemovalHandoff } from "./focus";
 import { SessionPanel } from "./session-panel";
 import { BookingConfirmation, EarlierRequest } from "./booking-confirmation";
+import { isContactPhone } from "@/lib/contact-details";
 import { sendRequest, type SendOutcome } from "@/lib/send-request";
-import { requestNotes } from "@/lib/store-details";
+import {
+  fittingSizeAdvice,
+  requestNotes,
+  type ChosenSize,
+} from "@/lib/store-details";
 
 export function RentalRequest({
   slugs,
-  advice = "",
+  sizes = [],
 }: {
   slugs: readonly string[];
-  advice?: string;
+  /** Sizes chosen for these products, sent to the store as advice. */
+  sizes?: readonly ChosenSize[];
 }) {
   const { t } = useLanguage();
   const { products, revisions } = useCatalogData();
@@ -34,6 +44,7 @@ export function RentalRequest({
     api,
     session,
     known,
+    error: accountError,
     draft,
     draftId,
     setDraft,
@@ -55,6 +66,8 @@ export function RentalRequest({
     if (submitted) quotesAnswered(submitted.quoteIds);
   }, [submitted, quotesAnswered]);
   const { delivery, address } = draft;
+  // Shown as it will be sent, which can be shorter next to long notes.
+  const advice = fittingSizeAdvice(sizes, draft.notes, delivery, address);
   const [clock, setClock] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
@@ -85,8 +98,38 @@ export function RentalRequest({
     quoted?.fingerprint === fingerprint && !outdated ? quoted.quote : null;
   const expired = quote ? Date.parse(quote.expiresAt) <= clock : false;
   const quotePanel = useRef<HTMLDivElement>(null);
-  const expiredNotice = useRef<HTMLParagraphElement>(null);
-  useDisabledHandoff(quotePanel, expiredNotice);
+  const outdatedNotice = useRef<HTMLParagraphElement>(null);
+  const { profile } = session;
+  const noAddress = (value: string) =>
+    value.trim() ? "" : "Enter a delivery address for the store to review.";
+  const datesLock = (dates: RentalDates) => t(rentalDateError(dates) ?? "");
+  const [quoteForm, quoteBlocked, quoteButton] = useFormLock(
+    (form) =>
+      datesLock({
+        pickupDate: fieldValue(form, "pickupDate"),
+        returnDate: fieldValue(form, "returnDate"),
+      }) ||
+      (fieldValue(form, "delivery") === "shipping"
+        ? t(noAddress(fieldValue(form, "address")))
+        : ""),
+    datesLock(draft),
+  );
+  const expiredLock = expired
+    ? "Your quote expired. Check availability again."
+    : "";
+  const sendLock = !profile
+    ? known
+      ? "Sign in above to send this request. Your dates and notes stay here."
+      : accountError
+        ? "Reload your account above to send this request."
+        : "Loading account…"
+    : !profile.name.trim()
+      ? "Add your name to your contact details above."
+      : !profile.phone.trim()
+        ? "Add a contact number before submitting."
+        : !isContactPhone(profile.phone)
+          ? "Correct the phone number in your contact details above."
+          : (delivery === "shipping" && noAddress(address)) || expiredLock;
   const setNotes = (notes: string) => {
     setDraft((previous) => ({ ...previous, notes }));
     setSubmitted(null);
@@ -104,7 +147,8 @@ export function RentalRequest({
               <li key={product.slug}>
                 <strong>{product.name}</strong>
                 <span>
-                  {formatPrice(product.price)} ·{t("Listed rental price")}
+                  {formatPrice(product.price)} {rentalUnit(product.rentalDays)}{" "}
+                  · {t("Listed rental price")}
                 </span>
               </li>
             ))}
@@ -113,7 +157,7 @@ export function RentalRequest({
       )}
       <SessionPanel />
       {advice && (
-        <p className="p-[12px] [background:var(--secondary)] rounded-[9px] text-[12px]">
+        <p className="p-[12px] [background:var(--secondary)] rounded-[9px] text-[12px] whitespace-pre-line wrap-anywhere">
           {advice}
         </p>
       )}
@@ -121,20 +165,15 @@ export function RentalRequest({
         <T>{"Plan your rental"}</T>
       </h2>
       <p>
-        <T>
-          {
-            "Pickup and return at the store. The staff will review your request before confirming."
-          }
-        </T>
+        <T>{"The staff will review your request before confirming."}</T>
       </p>
       <form
+        ref={quoteForm}
         className="store-api-form"
         onSubmit={(event) => {
-          event.preventDefault();
+          if (quoteBlocked(event)) return;
           latestFingerprint.current = fingerprint;
           void run(async () => {
-            const dateError = rentalDateError(input);
-            if (dateError) throw new Error(dateError);
             const value = await api.call("availability.quote", input);
             if (latestFingerprint.current === fingerprint) {
               setQuoted({ quote: value, fingerprint, revisions }, true);
@@ -180,6 +219,7 @@ export function RentalRequest({
             <label>
               {t("Delivery address")}
               <textarea
+                name="address"
                 rows={2}
                 maxLength={200}
                 required
@@ -212,15 +252,21 @@ export function RentalRequest({
             placeholder={t("Anything you would like us to know?")}
           />
         </label>
-        <Button variant="outline" disabled={busy}>
+        <LockableButton {...quoteButton} variant="outline" disabled={busy}>
           <T>{busy ? "Please wait…" : "Check availability"}</T>
-        </Button>
+        </LockableButton>
       </form>
       {outdated && !submitted && (
-        <p role="status" className="store-api-panel">
+        <p
+          ref={outdatedNotice}
+          tabIndex={-1}
+          role="status"
+          className="store-api-panel"
+        >
           {t("A product in your quote changed. Check availability again.")}
         </p>
       )}
+      <RemovalHandoff area={quotePanel} target={outdatedNotice} />
       {quote && !submitted && (
         <div ref={quotePanel} className="store-api-panel">
           <h3>
@@ -252,29 +298,10 @@ export function RentalRequest({
               }
             </T>
           </p>
-          {expired && (
-            <p ref={expiredNotice} tabIndex={-1} role="alert">
-              {t("Your quote expired. Check availability again.")}
-            </p>
-          )}
-          {known && !session.profile && (
-            <p>
-              <T>
-                {
-                  "Sign in above to send this request. Your dates and notes stay here."
-                }
-              </T>
-            </p>
-          )}
-          <Button
-            disabled={
-              busy ||
-              !session.profile?.name ||
-              !session.profile?.phone ||
-              Boolean(submitted) ||
-              expired ||
-              (delivery === "shipping" && !address.trim())
-            }
+          <LockableButton
+            disabled={busy}
+            reason={t(sendLock)}
+            announce={sendLock === expiredLock}
             onClick={() =>
               void run(async () => {
                 if (Date.parse(quote.expiresAt) <= Date.now())
@@ -296,6 +323,14 @@ export function RentalRequest({
                 const outcome = await sendRequest(api, {
                   ...payload,
                   idempotencyKey: requestKey({ draftId, payload }),
+                }).catch((problem: unknown) => {
+                  // The server refused this quote for good: only a new check helps.
+                  if (
+                    problem instanceof ApiError &&
+                    problem.code === "QUOTE_EXPIRED"
+                  )
+                    setQuoted(null);
+                  throw problem;
                 });
                 setSubmitted({
                   ...outcome,
@@ -307,7 +342,7 @@ export function RentalRequest({
             }
           >
             <T>{"Send rental request"}</T>
-          </Button>
+          </LockableButton>
         </div>
       )}
     </>

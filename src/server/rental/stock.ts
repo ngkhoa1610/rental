@@ -22,8 +22,6 @@ export function dateRange(input: RentalDates, now: Date): DateRange {
   if (error) throw new ApiError("VALIDATION", error);
   const pickupDate = new Date(`${input.pickupDate}T00:00:00Z`);
   const returnDate = new Date(`${input.returnDate}T00:00:00Z`);
-  if (returnDate.getTime() - pickupDate.getTime() > 366 * DAY_MS)
-    throw new ApiError("VALIDATION", "Choose a range of at most 367 days.");
   return { pickupDate, returnDate };
 }
 /** A block that already started keeps its start date when staff extend or end it. */
@@ -68,7 +66,8 @@ export function peakOccupancy(
 }
 /**
  * What holds stock: confirmed and current rentals for their dates, manual blocks, and,
- * with no end date, overdue rentals and items being cleaned or checked.
+ * with no end date, overdue rentals and items being cleaned or checked. Items that left
+ * the shop before their pickup date are away from today on.
  */
 export async function allocationSources(
   tx: Prisma.TransactionClient,
@@ -83,8 +82,12 @@ export async function allocationSources(
         returnDate: { gte: range.pickupDate },
       }
     : {};
-  const started = range ? { pickupDate: { lte: range.returnDate } } : {};
   const now = today();
+  // From today at the latest, so a pickup date only matters for a range in the past.
+  const away =
+    range && range.returnDate < now
+      ? { pickupDate: { lte: range.returnDate } }
+      : {};
   const [lines, blocks] = await Promise.all([
     tx.orderLine.findMany({
       where: {
@@ -92,9 +95,14 @@ export async function allocationSources(
         order: {
           ...(excludeOrder ? { id: { not: excludeOrder } } : {}),
           OR: [
-            { status: { in: ["confirmed", "renting"] }, ...overlap },
-            { status: "renting", ...started, returnDate: { lt: now } },
-            { status: "cleaning", ...started },
+            { status: "confirmed", ...overlap },
+            {
+              status: "renting",
+              ...away,
+              ...(range ? { returnDate: { gte: range.pickupDate } } : {}),
+            },
+            { status: "renting", ...away, returnDate: { lt: now } },
+            { status: "cleaning", ...away },
           ],
         },
       },
@@ -114,7 +122,10 @@ export async function allocationSources(
     reservations: lines.map((l) => ({
       productId: l.productId,
       quantity: l.quantity,
-      pickupDate: l.order.pickupDate,
+      pickupDate:
+        l.order.status !== "confirmed" && l.order.pickupDate > now
+          ? now
+          : l.order.pickupDate,
       returnDate:
         l.order.status === "cleaning" ||
         (l.order.status === "renting" && l.order.returnDate < now)
@@ -135,6 +146,7 @@ export async function requireStock(
   lines: readonly { productId: string; quantity: number }[],
   range: DateRange,
   excludeOrder?: string,
+  earlyHandover = false,
 ) {
   const ids = lines.map((l) => l.productId);
   const [products, held] = await Promise.all([
@@ -153,7 +165,31 @@ export async function requireStock(
     if (available === undefined || available < line.quantity)
       throw new ApiError(
         "UNAVAILABLE",
-        "Items are no longer available for these dates. Please check again.",
+        earlyHandover
+          ? "These items are not free every day before the pickup date, so they cannot be handed over early. Check the other orders and blocked dates first."
+          : "Items are no longer available for these dates. Please check again.",
       );
   }
+}
+/**
+ * Items handed over before the pickup date are away from today on, so they must be free
+ * until the day before it. The booked dates were already checked at approval.
+ */
+export async function requireEarlyHandover(
+  tx: Prisma.TransactionClient,
+  order: DateRange & {
+    id: string;
+    lines: readonly { productId: string; quantity: number }[];
+  },
+) {
+  const pickupDate = today();
+  if (order.pickupDate <= pickupDate) return;
+  const returnDate = new Date(order.pickupDate.getTime() - DAY_MS);
+  await requireStock(
+    tx,
+    order.lines,
+    { pickupDate, returnDate },
+    order.id,
+    true,
+  );
 }

@@ -9,15 +9,16 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import type { ChosenSize } from "@/lib/store-details";
 import { useLanguage } from "./language-provider";
 import { RentalRequest } from "./rental-request";
 export function BookingDrawer({
   slugs,
-  advice = "",
+  sizes,
   label = "Send rental request",
 }: {
   slugs: readonly string[];
-  advice?: string;
+  sizes?: readonly ChosenSize[];
   label?: string;
 }) {
   const { t } = useLanguage();
@@ -39,7 +40,7 @@ export function BookingDrawer({
           </SheetDescription>
         </SheetHeader>
         <div className="store-booking-content">
-          <RentalRequest slugs={slugs} advice={advice} />
+          <RentalRequest slugs={slugs} sizes={sizes} />
         </div>
       </SheetContent>
     </Sheet>

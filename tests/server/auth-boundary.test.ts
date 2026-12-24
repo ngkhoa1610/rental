@@ -148,18 +148,17 @@ test("credential handler signs up customers and checks current staff membership 
         };
       }) {
         assert.equal(data.email, email);
-        passwordHash = data.passwordHash;
+        ({ passwordHash } = data);
         sessions.push(data.sessions.create);
         return { ...identity, staff: null, email };
       },
     },
-    session: {
-      async create({ data }: { data: SessionWrite }) {
-        sessions.push(data);
-      },
-    },
     async $transaction(run: (tx: unknown) => Promise<void>) {
       await run({
+        $queryRaw: async () => [{ id: identity.id }],
+        user: {
+          findUnique: async () => ({ ...identity, staff, passwordHash }),
+        },
         staffProfile: {
           async updateMany({
             where,
@@ -208,6 +207,10 @@ test("credential handler signs up customers and checks current staff membership 
     (await send("/api/auth/register", form, "customer", "https://other.test"))
       .status,
     403,
+  );
+  assert.equal(
+    (await send("/api/auth/register", { ...form, name: "A\0B" })).status,
+    400,
   );
   assert.equal(sessions.length, 0);
   const registration = await send("/api/auth/register", form);

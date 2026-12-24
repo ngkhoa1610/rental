@@ -1,6 +1,7 @@
 "use client";
-import type { ReactNode, Ref } from "react";
+import type { ReactNode, RefObject } from "react";
 import { RetryButton } from "./catalog-data";
+import { RemovalHandoff } from "./focus";
 import { T, useLanguage } from "./language-provider";
 import { useSelection } from "./selection-provider";
 
@@ -13,7 +14,7 @@ export function SavedRegion({
 }: {
   id: string;
   label: string;
-  ref: Ref<HTMLDivElement>;
+  ref: RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }) {
   const { t } = useLanguage();
@@ -41,6 +42,7 @@ export function SavedRegion({
           <T>{"Loading your saved looks…"}</T>
         </p>
       )}
+      <RemovalHandoff area={ref} target={ref} />
     </div>
   );
 }

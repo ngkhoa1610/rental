@@ -116,7 +116,7 @@
     & input[readonly] {
       background-color: var(--muted);
     }
-    & [aria-invalid="true"] {
+    & :is(input, select, textarea)[aria-invalid="true"] {
       border-color: #a8323f;
     }
     & input[type="checkbox"] {
@@ -1045,12 +1045,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     column-gap: 16px;
-  }
-  .admin-price {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: end;
-    gap: 12px;
   }
   .admin-form label.admin-upload {
     position: relative;

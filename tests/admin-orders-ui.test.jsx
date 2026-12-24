@@ -105,15 +105,18 @@ test("a step needs a note, keeps it between steps and returns focus to its butto
   const note = screen.getByLabelText("Ghi chú nhân viên");
   await focused(note);
   await user.type(note, "   ");
-  await user.click(screen.getByRole("button", { name: "Xác nhận duyệt đơn" }));
+  const confirm = screen.getByRole("button", { name: "Xác nhận duyệt đơn" });
+  assert.equal(confirm.getAttribute("aria-disabled"), "true");
   assert.equal(
-    screen.getByRole("alert").textContent,
+    document.getElementById(confirm.getAttribute("aria-describedby"))
+      .textContent,
     "Nhập ghi chú trước khi xác nhận.",
   );
-  assert.equal(note.getAttribute("aria-invalid"), "true");
-  await focused(note);
+  await user.click(confirm);
+  await focused(confirm);
 
   await user.type(note, "Đang viết");
+  assert.equal(confirm.getAttribute("aria-disabled"), null);
   await user.click(screen.getByRole("button", { name: "Từ chối" }));
   assert.equal(
     screen.getByLabelText("Ghi chú nhân viên").value,

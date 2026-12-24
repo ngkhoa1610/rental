@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Lock, LogOut, Menu, X } from "lucide-react";
+import { KeyRound, Lock, LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { adminNavigation, can } from "@/lib/access";
+import { adminAccount, adminNavigation, can } from "@/lib/access";
 import { Button } from "@/components/ui/button";
 import { useApiAction } from "@/components/api-actions";
 import { useLanguage } from "@/components/store/language-provider";
@@ -11,10 +11,18 @@ import type { Session } from "@/lib/api/contracts";
 import { adminIcons } from "./admin-icons";
 import { useAdmin } from "./admin-provider";
 import { AdminSignIn } from "./admin-sign-in";
+/** Pages for staff who cannot sign in, with their titles. They check no session. */
+const signedOutPages = [
+  { href: "/admin/forgot-password", title: "Quên mật khẩu" },
+  { href: "/admin/reset-password", title: "Đặt mật khẩu mới" },
+];
 /** Where the server's redirect came from; only a known admin page is accepted. */
 function returnPath() {
   const from = new URLSearchParams(window.location.search).get("from");
-  return adminNavigation.find(({ href }) => href === from)?.href ?? "/admin";
+  return (
+    [...adminNavigation, adminAccount].find(({ href }) => href === from)
+      ?.href ?? "/admin"
+  );
 }
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -32,11 +40,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const { busy, error, run } = useApiAction();
   const item = adminNavigation.find((item) => item.href === path);
   const signingIn = path === "/admin/login";
+  const ownAccount = path === adminAccount.href;
+  const signedOutTitle = signedOutPages.find(
+    ({ href }) => href === path,
+  )?.title;
   const signedIn = Boolean(session.profile);
   const access = owner && [owner.id, ...owner.permissions].join(" ");
   const checkedFor = useRef<string | null>(undefined);
   const title = useRef<HTMLHeadingElement>(null);
   const awaitingSignIn = useRef(false);
+  const wasSignedIn = useRef(false);
+  const signInPanel = useRef<HTMLElement>(null);
   /** The session known on arrival at the sign-in page; a later one is confirmed. */
   const arrivedWith = useRef<Session | null>(null);
   const sentBack = useRef(false);
@@ -73,13 +87,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [refreshSession, router, session, signingIn]);
   useEffect(() => {
     if (!ready) return;
+    if (!signedIn && wasSignedIn.current && !owner) {
+      // Staff signed out here, and the button they used is gone.
+      if (document.activeElement === document.body)
+        signInPanel.current?.querySelector("input")?.focus();
+    }
+    wasSignedIn.current = signedIn;
     if (!signedIn || signingIn) awaitingSignIn.current = true;
     else if (awaitingSignIn.current) {
       awaitingSignIn.current = false;
       // The sign-in form is gone; keyboard users continue from the page's title.
       if (document.activeElement === document.body) title.current?.focus();
     }
-  }, [ready, signedIn, signingIn]);
+  }, [owner, ready, signedIn, signingIn]);
 
   return (
     <div className="admin-workspace">
@@ -147,6 +167,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </nav>
               <div className="admin-user">
                 <strong>{session.profile.name}</strong>
+                <Link
+                  className="admin-link"
+                  href={adminAccount.href}
+                  aria-current={ownAccount ? "page" : undefined}
+                  onNavigate={(event) => {
+                    if (confirmLeave()) setMenuOpen(false);
+                    else event.preventDefault();
+                  }}
+                >
+                  <KeyRound aria-hidden="true" /> {t(adminAccount.label)}
+                </Link>
                 <Button
                   variant="outline"
                   disabled={busy}
@@ -164,11 +195,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <main id="admin-main" className="admin-main" tabIndex={-1}>
         <div className="admin-heading">
           <h1 ref={title} tabIndex={-1}>
-            {t(
-              path === "/admin/login"
-                ? "Admin sign in"
-                : (item?.label ?? "Administration"),
-            )}
+            {signedOutTitle ??
+              t(
+                signingIn
+                  ? "Admin sign in"
+                  : ownAccount
+                    ? adminAccount.label
+                    : (item?.label ?? "Administration"),
+              )}
           </h1>
         </div>
         {(error || sessionError) && (
@@ -179,26 +213,32 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         )}
-        {!ready && (
+        {!ready && !signedOutTitle && (
           <p className="admin-loading" role="status">
             {t("Loading account…")}
           </p>
         )}
-        {ready && !signedIn && (signingIn || owner || !sessionError) && (
-          <section
-            className="admin-panel admin-login"
-            aria-label={t("Admin sign in")}
-          >
-            <p>
-              {owner && !signingIn
-                ? "Phiên đăng nhập đã hết hạn. Đăng nhập lại bằng cùng tài khoản để tiếp tục phần đang làm."
-                : t("A separate staff session is required.")}
-            </p>
-            {/* Their work was interrupted: continue in the form, not at the top of the page. */}
-            <AdminSignIn autoFocus={Boolean(owner)} />
-          </section>
-        )}
-        {signingIn ? (
+        {ready &&
+          !signedIn &&
+          !signedOutTitle &&
+          (signingIn || owner || !sessionError) && (
+            <section
+              ref={signInPanel}
+              className="admin-panel admin-login"
+              aria-label={t("Admin sign in")}
+            >
+              <p>
+                {owner && !signingIn
+                  ? "Phiên đăng nhập đã hết hạn. Đăng nhập lại bằng cùng tài khoản để tiếp tục phần đang làm."
+                  : t("A separate staff session is required.")}
+              </p>
+              {/* Their work was interrupted: continue in the form, not at the top of the page. */}
+              <AdminSignIn autoFocus={Boolean(owner)} />
+            </section>
+          )}
+        {signedOutTitle ? (
+          children
+        ) : signingIn ? (
           signedIn && (
             <Link className="admin-link" href="/admin">
               {t("Open overview")}
@@ -213,7 +253,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             hidden={!signedIn}
             inert={!signedIn}
           >
-            {!owner || can(owner, item?.permission) ? (
+            {!owner || ownAccount || can(owner, item?.permission) ? (
               children
             ) : (
               <AdminDenied />

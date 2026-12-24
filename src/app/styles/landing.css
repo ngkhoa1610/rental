@@ -637,6 +637,8 @@
 /* Editorial dark-scrim caption over fashion photography */
 @utility store-hero-card {
   @apply absolute inset-x-0 bottom-0 z-2 flex flex-col gap-3 px-(--store-landing-text-inset) pb-7 pt-28;
+  /* The default focus ring is too dark for this background. */
+  --ring: #ffe9ae;
   color: #fffaf0;
   background: linear-gradient(
     to top,
@@ -663,33 +665,15 @@
   @apply flex items-baseline justify-between gap-3;
 }
 
-@utility store-hero-price-wrap {
-  @apply inline-flex items-baseline gap-1 shrink-0 tabular-nums;
-}
-
-@utility store-hero-price {
-  @apply text-[clamp(1rem,1.25vw,1.18rem)] font-[650] tracking-[0.02em];
-  color: #ffe9ae;
-}
-
-@utility store-hero-price-unit {
-  @apply text-[0.74rem] font-normal;
-  color: rgba(255, 250, 240, 0.72);
-}
-
 @utility store-hero-look-name {
   font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
   @apply m-0 text-[clamp(1.25rem,1.75vw,1.6rem)] font-normal leading-[1.15] tracking-[0.02em] truncate;
   color: #fffaf0;
 }
 
-@utility store-hero-look-desc {
-  @apply m-0 max-w-[46ch] text-[0.84rem] leading-[1.6] line-clamp-2;
+@utility store-hero-look-note {
+  @apply m-0 shrink-0 text-[0.8rem];
   color: rgba(255, 250, 240, 0.82);
-}
-
-@utility store-hero-meta-row {
-  @apply mt-1;
 }
 
 @utility store-hero-look-tags {
@@ -706,6 +690,20 @@
 
 @utility store-hero-progress {
   @apply grid grid-flow-col auto-cols-fr gap-2.5 w-full pt-2;
+}
+
+/* Without motion the pictures never change on their own. */
+@utility store-hero-pause {
+  @apply inline-flex items-center gap-2 self-start min-h-11 px-1 border-0 bg-transparent text-[0.8rem] cursor-pointer;
+  color: #fffaf0;
+
+  & svg {
+    @apply size-4;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    @apply hidden;
+  }
 }
 
 @utility store-hero-progress-segment {
@@ -731,6 +729,11 @@
     animation-name: store-hero-progress-run;
     animation-timing-function: linear;
     animation-fill-mode: forwards;
+  }
+
+  [data-paused="true"] > &[data-state="active"] .store-hero-progress-fill {
+    animation: none;
+    transform: scaleX(1);
   }
 
   @media (prefers-reduced-motion: reduce) {

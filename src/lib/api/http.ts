@@ -25,6 +25,7 @@ export const apiRoutes: Partial<
   "orders.create": { method: "POST", path: "/me/orders" },
   "orders.list": { method: "GET", path: "/me/orders" },
   "orders.get": { method: "GET", path: "/me/orders/detail" },
+  "orders.cancel": { method: "POST", path: "/me/orders/cancel" },
   "admin.products.list": { method: "GET", path: "/admin/products" },
   "admin.products.save": { method: "POST", path: "/admin/products/save" },
   "admin.availability.list": { method: "GET", path: "/admin/availability" },

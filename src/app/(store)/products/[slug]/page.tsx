@@ -1,9 +1,14 @@
 // src/app/(store)/products/[slug]/page.tsx
-import { storeProduct, storeProducts } from "@/server/rental/storefront";
+import {
+  storeProduct,
+  storeProductDetails,
+  storeProducts,
+} from "@/server/rental/storefront";
 import { T } from "@/components/store/language-provider";
 import type { Metadata } from "next";
 import { ProductBooking } from "@/components/store/product-booking";
 import { ContactOptions } from "@/components/store/contact-options";
+import { ProductDetailGroups } from "@/components/store/product-details";
 import { ProductGallery } from "@/components/store/product-gallery";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import Link from "next/link";
@@ -14,9 +19,14 @@ import {
 } from "@/components/store/selection-actions";
 import { ProductCard } from "@/components/store/product-card";
 import { RichText } from "@/components/store/rich-text";
-import { formatPrice } from "@/lib/catalog";
+import { formatPrice, rentalUnit } from "@/lib/catalog";
 import { translate } from "@/lib/language";
 import { plainRichText } from "@/lib/rich-text";
+import {
+  productPath,
+  publicMetadata,
+  shortDescription,
+} from "@/lib/site-metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -25,13 +35,17 @@ export async function generateMetadata({
 }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const product = await storeProduct((await params).slug);
   return product
-    ? {
+    ? publicMetadata({
+        path: productPath(product.slug),
         title: `${product.name} — Elmee`,
-        description: plainRichText(translate(product.description)).slice(
-          0,
-          160,
+        description: shortDescription(
+          plainRichText(translate(product.description)),
         ),
-      }
+        image: {
+          url: product.image,
+          alt: translate(product.imageAlt).trim() || product.name,
+        },
+      })
     : { title: "Không tìm thấy sản phẩm — Elmee" };
 }
 
@@ -65,6 +79,7 @@ export default async function ProductPage({
   const product = await storeProduct((await params).slug);
   if (!product) notFound();
   const isAccessory = product.category === "Accessories";
+  const details = await storeProductDetails(product.slug);
   const relatedProducts = pickRelated(product, await storeProducts());
 
   return (
@@ -104,10 +119,7 @@ export default async function ProductPage({
             </div>
             <p className="col-span-full flex items-baseline gap-2 [margin:0.75rem_0_0] text-[1.5rem] font-semibold tabular-nums [&_span]:text-[0.9rem] [&_span]:font-normal [&_span]:text-(color:--pdp-muted)">
               {formatPrice(product.price)}
-              <span>
-                / {product.rentalDays}
-                <T>{" days"}</T>
-              </span>
+              <span>{rentalUnit(product.rentalDays)}</span>
             </p>
           </header>
 
@@ -153,45 +165,7 @@ export default async function ProductPage({
         className="grid gap-(--pdp-gap) mt-(--pdp-section) pt-(--pdp-gap) [border-top:1px_solid_var(--pdp-line)] min-[960px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[960px]:[align-items:start]"
         aria-label="Chi tiết sản phẩm"
       >
-        <div className="store-pdp-accordions">
-          {!isAccessory && (
-            <details className="store-pdp-acc" open>
-              <summary>
-                <T>{"Fit & measurement guide"}</T>
-              </summary>
-              <div>
-                <p>
-                  <T>
-                    {
-                      "Compare the garment measurements with a piece you already like wearing. For your body measurements, use a soft tape around the fullest part of your bust, your natural waist and the fullest part of your hips."
-                    }
-                  </T>
-                </p>
-                <p className="text-(color:--pdp-muted)">
-                  <T>
-                    {
-                      "Measurements and size options have not been supplied. Ask the store for a size recommendation."
-                    }
-                  </T>
-                </p>
-              </div>
-            </details>
-          )}
-          <details className="store-pdp-acc" open={isAccessory}>
-            <summary>
-              <T>{"Material & care"}</T>
-            </summary>
-            <div>
-              <p>
-                <T>
-                  {
-                    "Fabric composition and care instructions have not been supplied. Check the garment label and confirmed rental instructions before cleaning or altering a piece."
-                  }
-                </T>
-              </p>
-            </div>
-          </details>
-        </div>
+        <ProductDetailGroups category={product.category} details={details} />
 
         <aside
           className="grid gap-3.5 p-6 rounded-(--pdp-radius) bg-(--pdp-tint) [&_h2]:m-0 [&_h2]:text-[1.25rem] [&_h2]:leading-[1.2] [&_p]:m-0 [&_p]:leading-[1.6] [&_p]:text-(color:--pdp-muted)"
@@ -250,10 +224,7 @@ export default async function ProductPage({
       <div className="store-pdp-bar">
         <p className="store-pdp-bar-price">
           {formatPrice(product.price)}
-          <span>
-            / {product.rentalDays}
-            <T>{" days"}</T>
-          </span>
+          <span>{rentalUnit(product.rentalDays)}</span>
         </p>
         <a
           className="home-cta [@media(max-width:959px)]:flex-none [@media(max-width:959px)]:whitespace-nowrap focus-visible:[outline:2px_solid_currentColor] focus-visible:outline-offset-[3px]"

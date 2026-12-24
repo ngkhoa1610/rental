@@ -65,6 +65,12 @@ const exemptions = [
       "Server message, scanned in src/server; the UI replaces unknown text",
   },
   {
+    file: "src/lib/api/password.ts",
+    text: "result?.error?.message",
+    reason:
+      "Server message, scanned in src/server; the UI replaces unknown text",
+  },
+  {
     file: "src/lib/api/http.ts",
     text: "API base must be a same-origin path.",
     reason: "Developer setup error; the base path is fixed in source",
@@ -553,6 +559,8 @@ const keptPhrases = [
   // Vietnamese written without accents.
   "Trang",
   "Xem",
+  // Unit.
+  "cm",
 ];
 
 const oldNames = /rental\s+store|bản trải nghiệm/i;
@@ -784,7 +792,7 @@ test("every customer page has its own Vietnamese tab title", () => {
   const withoutTitle = pages.filter((file) => {
     const code = readFileSync(new URL(file, root), "utf8");
     const metadata = code.match(
-      /export (const metadata\b[^]*?\n?\};|async function generateMetadata\b[^]*?\n\}\n)/,
+      /export (const metadata\b[^]*?\n?\}\)?;|async function generateMetadata\b[^]*?\n\}\n)/,
     )?.[0];
     return !/title:\s*["`][^"`]*(— Elmee|Elmee — )/.test(metadata ?? "");
   });

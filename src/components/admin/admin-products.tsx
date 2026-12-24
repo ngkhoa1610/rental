@@ -14,16 +14,28 @@ import {
   type ManagedProduct,
   type ProductPhoto,
 } from "@/lib/api/contracts";
-import { categories, formatPrice, occasions } from "@/lib/catalog";
+import { categories, formatPrice, occasions, rentalUnit } from "@/lib/catalog";
+import { emptyProductDetails } from "@/lib/product-details";
 import { maxDescriptionLength } from "@/lib/rich-text";
 import { isProductPhotoUrl, uploadProductImage } from "@/lib/api/upload-image";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin, useUnsavedChanges } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
+import {
+  fieldValue,
+  LockableButton,
+  LockReason,
+  useFormLock,
+} from "@/components/ui/lockable-button";
 import { FashionImage } from "@/components/ui/fashion-image";
 import { AdminData } from "./admin-data";
 import { AdminRichText } from "./admin-rich-text";
+import {
+  checkDetails,
+  detailInputName,
+  ProductDetailFields,
+} from "./admin-product-details";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const emptyProduct: ManagedProduct = {
@@ -42,6 +54,9 @@ const emptyProduct: ManagedProduct = {
   version: 0,
 };
 
+/** The path of a product page, as the server accepts it. */
+const pathShape = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 const visibilityLabels = { draft: "Đang ẩn", published: "Đang hiển thị" };
 
 /** "Đầm hoa số 1" becomes "dam-hoa-so-1". */
@@ -57,8 +72,9 @@ const pathFrom = (name: string) =>
 
 /** What a customer pays for one item, in the same steps as the server's quote. */
 function priceExample(price: number, days: number) {
-  if (!(price > 0) || !Number.isInteger(days) || days < 1) return "";
-  if (days === 1) return `Mỗi ngày thuê một món: ${formatPrice(price)}.`;
+  if (!(price > 0)) return "Nhập giá để xem khách trả bao nhiêu.";
+  if (days === 1)
+    return `Khách thuê một món: 1 ngày (nhận và trả cùng ngày) ${formatPrice(price)}, 2 ngày (trả hôm sau) ${formatPrice(price * 2)}.`;
   return `Thuê một món từ 1 đến ${days} ngày: ${formatPrice(price)}. Từ ${days + 1} đến ${days * 2} ngày: ${formatPrice(price * 2)}.`;
 }
 
@@ -105,6 +121,8 @@ function ProductWorkspace({
     return (
       <ProductEditor
         product={editing}
+        // An empty shop cannot tell; saving without these boxes works either way.
+        detailsReady={!products.length || products.some((p) => p.details)}
         onCancel={() => setEditing(null)}
         onSaved={() => {
           setEditing(null);
@@ -114,6 +132,7 @@ function ProductWorkspace({
     );
   }
 
+  const multiDay = products.filter(({ rentalDays }) => rentalDays > 1).length;
   const query = search.trim().toLocaleLowerCase("vi");
   const filtered = products.filter(
     (product) =>
@@ -184,6 +203,13 @@ function ProductWorkspace({
           </select>
         </label>
       </div>
+      {multiDay > 0 && (
+        <p className="admin-warning" role="note">
+          {multiDay} sản phẩm còn giá cho nhiều ngày. Ở cột Giá thuê, tìm dòng
+          ghi số ngày (ví dụ “/ 3 ngày”), bấm Chỉnh sửa rồi đổi sang giá một
+          ngày.
+        </p>
+      )}
       <p className="admin-count" aria-live="polite">
         {filtered.length} / {products.length} sản phẩm
       </p>
@@ -229,7 +255,8 @@ function ProductWorkspace({
                   </th>
                   <td data-label="Danh mục">{t(product.category)}</td>
                   <td data-label="Giá thuê" className="admin-number">
-                    {formatPrice(product.price)} / {product.rentalDays} ngày
+                    {formatPrice(product.price)}{" "}
+                    {rentalUnit(product.rentalDays)}
                   </td>
                   <td data-label="Số lượng" className="admin-number">
                     {product.quantity}
@@ -282,10 +309,12 @@ function ProductWorkspace({
 
 function ProductEditor({
   product,
+  detailsReady,
   onCancel,
   onSaved,
 }: {
   product: ManagedProduct;
+  detailsReady: boolean;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -301,7 +330,9 @@ function ProductEditor({
   const [pathTyped, setPathTyped] = useState(false);
   const [description, setDescription] = useState(product.description);
   const [price, setPrice] = useState(existing ? String(product.price) : "");
-  const [days, setDays] = useState(String(product.rentalDays));
+  const priceInput = useRef<HTMLInputElement>(null);
+  /** Only becomes 1, and then the price is typed again: it covers other days. */
+  const [rentalDays, setRentalDays] = useState(product.rentalDays);
   const [coverImage, setCoverImage] = useState(product.image);
   const [imageAlt, setImageAlt] = useState(product.imageAlt);
   const [savedPhotos] = useState(() => product.additionalPhotos ?? []);
@@ -309,12 +340,53 @@ function ProductEditor({
   const confirmLeave = useUnsavedChanges(
     typed || coverImage !== product.image || additionalPhotos !== savedPhotos,
   );
+  const [category, setCategory] = useState<string>(product.category);
+  const savedDetails = product.details ?? emptyProductDetails;
+  const [details, setDetails] = useState(savedDetails);
+  const [invalidDetails, setInvalidDetails] = useState<
+    ReturnType<typeof checkDetails>["invalid"]
+  >([]);
   const [localPreview, setLocalPreview] = useState("");
   const uploaded = useRef<{ file: File; slug: string; url: string } | null>(
     null,
   );
   const currentSlug = () =>
     existing ? product.slug : (slugInput.current?.value.trim() ?? "");
+
+  const [form, blocked, saveButton] = useFormLock((form) => {
+    const value = (name: string) => fieldValue(form, name).trim();
+    const whole = (name: string, min: number, max: number) => {
+      const number = Number(value(name));
+      return (
+        value(name) !== "" &&
+        Number.isInteger(number) &&
+        number >= min &&
+        number <= max
+      );
+    };
+    const undescribed = additionalPhotos.findIndex(({ alt }) => !alt.trim());
+    if (!value("name")) return "Nhập tên sản phẩm.";
+    if (!description) return "Nhập mô tả sản phẩm.";
+    if (description.length > maxDescriptionLength)
+      return "Mô tả đã vượt giới hạn ký tự. Hãy rút gọn.";
+    if (!value("category")) return "Chọn danh mục.";
+    if (!value("collection")) return "Nhập bộ sưu tập.";
+    if (!coverImage && !fieldValue(form, "image"))
+      return "Chọn ảnh đại diện cho sản phẩm.";
+    if (!value("imageAlt")) return "Nhập mô tả ảnh đại diện.";
+    if (undescribed >= 0) return `Nhập mô tả ảnh phụ ${undescribed + 1}.`;
+    if (!whole("price", 1, 2147483647))
+      return "Nhập giá thuê là số nguyên từ 1 đồng.";
+    if (!whole("quantity", 0, 100)) return "Nhập số món shop có, từ 0 đến 100.";
+    if (!value("slug")) return "Nhập đường dẫn.";
+    return existing || pathShape.test(value("slug"))
+      ? ""
+      : "Đường dẫn chỉ gồm chữ thường không dấu, số và dấu gạch ngang.";
+  });
+  const photoLock =
+    existing || pathShape.test(path.trim())
+      ? ""
+      : "Nhập tên và đường dẫn sản phẩm trước khi thêm ảnh phụ.";
 
   useEffect(() => {
     heading.current?.focus();
@@ -367,13 +439,13 @@ function ProductEditor({
         className="admin-form admin-product-form"
         aria-busy={busy}
         onChange={() => setTyped(true)}
+        ref={form}
         onSubmit={(event) => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
+          if (blocked(event)) return;
+          const form = event.currentTarget;
+          const data = new FormData(form);
           const file = (
-            event.currentTarget.elements.namedItem(
-              "image",
-            ) as HTMLInputElement | null
+            form.elements.namedItem("image") as HTMLInputElement | null
           )?.files?.[0];
           const formValue = (name: string) =>
             String(data.get(name) ?? "").trim();
@@ -382,13 +454,17 @@ function ProductEditor({
             const collection = formValue("collection");
             const alt = formValue("imageAlt");
 
-            if (!name || !description || !collection || !alt)
-              throw new Error(
-                "Nhập tên, mô tả, bộ sưu tập và mô tả ảnh trước khi lưu.",
+            const checked = checkDetails(category, savedDetails, details);
+            setInvalidDetails(checked.invalid);
+            if (checked.invalid.length) {
+              const input = form.elements.namedItem(
+                detailInputName(checked.invalid[0]),
               );
-
-            if (description.length > maxDescriptionLength)
-              throw new Error("Mô tả đã vượt giới hạn ký tự. Rút gọn rồi lưu.");
+              if (input instanceof HTMLElement) input.focus();
+              throw new Error(
+                "Có ô số đo hoặc chất liệu chưa đúng. Sửa ô được đánh dấu rồi lưu lại.",
+              );
+            }
 
             const slug = existing ? product.slug : formValue("slug");
             const retainedUrls = additionalPhotos.map(({ url }) => url);
@@ -419,8 +495,6 @@ function ProductEditor({
                 throw new Error("Đường dẫn vừa thay đổi. Vui lòng lưu lại.");
               image = uploaded.current.url;
             }
-            if (!image) throw new Error("Chọn ảnh đại diện cho sản phẩm.");
-
             const value: ManagedProduct = {
               slug,
               name,
@@ -433,7 +507,7 @@ function ProductEditor({
                 alt: alt.trim(),
               })),
               price: Number(data.get("price")),
-              rentalDays: Number(data.get("rentalDays")),
+              rentalDays,
               quantity: Number(data.get("quantity")),
               category: formValue("category") as ManagedProduct["category"],
               visibility: formValue(
@@ -443,6 +517,7 @@ function ProductEditor({
                 "occasions",
               ) as ManagedProduct["occasions"],
               version: product.version,
+              ...(checked.details && { details: checked.details }),
             };
             await api.call("admin.products.save", {
               product: value,
@@ -478,7 +553,7 @@ function ProductEditor({
             </label>
             <AdminRichText
               label="Mô tả sản phẩm"
-              hint="Chất liệu, kiểu dáng, phụ kiện đi kèm. Dòng trống dư được bỏ khi lưu."
+              hint="Kiểu dáng, điểm nổi bật, phụ kiện đi kèm. Dòng trống dư được bỏ khi lưu."
               value={description}
               onChange={(value) => {
                 setTyped(true);
@@ -490,6 +565,7 @@ function ProductEditor({
                 Danh mục
                 <select
                   name="category"
+                  onChange={(event) => setCategory(event.target.value)}
                   defaultValue={
                     categories.includes(product.category)
                       ? product.category
@@ -536,6 +612,19 @@ function ProductEditor({
               </div>
             </div>
           </fieldset>
+          <ProductDetailFields
+            category={category}
+            ready={detailsReady}
+            value={details}
+            invalid={invalidDetails}
+            onChange={(next) => {
+              setDetails(next);
+              // A box that was just changed is not wrong until the next check.
+              setInvalidDetails((names) =>
+                names.filter((name) => next[name] === details[name]),
+              );
+            }}
+          />
           <fieldset className="admin-surface" disabled={busy}>
             <legend>Ảnh</legend>
             <small id="admin-product-photo-hint">
@@ -680,74 +769,94 @@ function ProductEditor({
               </small>
             )}
             {additionalPhotos.length < maxProductPhotos - 1 && (
-              <label className="admin-upload">
-                <Plus aria-hidden="true" />
-                Thêm ảnh phụ
-                <input
-                  className="sr-only"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  aria-describedby="admin-product-photo-hint"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    const slug = currentSlug();
-                    if (file)
-                      void run(async () => {
-                        const url = await uploadProductImage(
-                          file,
-                          session.csrfToken,
-                          slug,
-                        );
-                        if (currentSlug() !== slug)
-                          throw new Error(
-                            "Đường dẫn vừa thay đổi. Vui lòng tải ảnh lại.",
+              <>
+                <label
+                  className="admin-upload"
+                  data-locked={photoLock !== "" || undefined}
+                >
+                  <Plus aria-hidden="true" />
+                  Thêm ảnh phụ
+                  <input
+                    className="sr-only"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-disabled={photoLock !== "" || undefined}
+                    aria-describedby={`${photoLock && "admin-product-photo-lock "}admin-product-photo-hint`}
+                    onClick={(event) => {
+                      if (photoLock) event.preventDefault();
+                    }}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (photoLock) return;
+                      const slug = currentSlug();
+                      if (file)
+                        void run(async () => {
+                          const url = await uploadProductImage(
+                            file,
+                            session.csrfToken,
+                            slug,
                           );
-                        addPhoto({ url, alt: "" });
-                      });
-                  }}
-                />
-              </label>
+                          if (currentSlug() !== slug)
+                            throw new Error(
+                              "Đường dẫn vừa thay đổi. Vui lòng tải ảnh lại.",
+                            );
+                          addPhoto({ url, alt: "" });
+                        });
+                    }}
+                  />
+                </label>
+                <LockReason id="admin-product-photo-lock">
+                  {photoLock}
+                </LockReason>
+              </>
             )}
           </fieldset>
         </div>
         <div className="admin-stacked">
           <fieldset className="admin-surface">
             <legend>Giá thuê và số lượng</legend>
-            <div className="admin-price">
-              <label>
-                Giá thuê (đồng)
-                <input
-                  name="price"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={2147483647}
-                  value={price}
-                  onChange={(event) => setPrice(event.target.value)}
-                  required
-                  aria-describedby="admin-product-price-example"
-                />
-              </label>
-              <label>
-                Cho mấy ngày
-                <input
-                  name="rentalDays"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={366}
-                  value={days}
-                  onChange={(event) => setDays(event.target.value)}
-                  required
-                  aria-describedby="admin-product-price-example"
-                />
-              </label>
-            </div>
+            <label>
+              {rentalDays === 1
+                ? "Giá thuê một ngày (đồng)"
+                : `Giá thuê cho ${rentalDays} ngày (đồng)`}
+              <input
+                ref={priceInput}
+                name="price"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={2147483647}
+                value={price}
+                onChange={(event) => setPrice(event.target.value)}
+                required
+                aria-describedby="admin-product-price-example"
+              />
+            </label>
             <small id="admin-product-price-example">
-              {priceExample(Number(price), Number(days)) ||
-                "Nhập giá và số ngày để xem khách trả bao nhiêu."}
+              {priceExample(Number(price), rentalDays)}
             </small>
+            {rentalDays > 1 && (
+              <>
+                <p>
+                  Giá này đang cho {rentalDays} ngày. Shop nay tính giá theo một
+                  ngày. Khi đổi, bạn nhập lại giá mới.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setTyped(true);
+                    setRentalDays(1);
+                    setPrice("");
+                    priceInput.current?.focus();
+                  }}
+                >
+                  Đổi sang giá một ngày
+                </Button>
+              </>
+            )}
             <label>
               Shop có mấy món
               <input
@@ -797,9 +906,9 @@ function ProductEditor({
         </div>
         <div className="admin-form-actions">
           {error && <p role="alert">{t(error)}</p>}
-          <Button type="submit" disabled={busy}>
+          <LockableButton {...saveButton} disabled={busy}>
             {busy ? "Đang lưu…" : "Lưu sản phẩm"}
-          </Button>
+          </LockableButton>
         </div>
       </form>
     </section>

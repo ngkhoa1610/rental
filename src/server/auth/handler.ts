@@ -1,17 +1,22 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { after } from "next/server";
 import { z } from "zod";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { ApiScope } from "@/lib/access";
 import { ApiError } from "@/lib/api/contracts";
 import { getDatabase } from "@/server/db/client";
+import { activeEmailConfiguration } from "@/server/email/mailer";
+import type { FailureContext } from "@/server/http/failure-log";
 import { traced } from "@/server/http/handler";
 import {
   hashSessionToken,
   rateLimit,
   readJson,
   serverOrigin,
+  sessionContext,
   tokenCookie,
+  verifyCsrf,
   verifyOrigin,
 } from "@/server/http/security";
 import {
@@ -21,6 +26,14 @@ import {
   newPassword,
   verifyPassword,
 } from "./password";
+import { plain } from "@/server/rental/input";
+import {
+  changePassword,
+  lockUser,
+  resetPassword,
+  sendPasswordNotice,
+  sendResetLink,
+} from "./password-service";
 import { authBoundary, principalFromUser } from "./policy";
 
 const loginInput = z.strictObject({
@@ -28,15 +41,109 @@ const loginInput = z.strictObject({
   password: loginPassword,
 });
 const registerInput = z.strictObject({
-  name: z.string().trim().min(1).max(100),
+  name: z.string().trim().min(1).max(100).refine(plain),
   email: credentialEmail,
   password: newPassword,
 });
+const changeInput = z.strictObject({
+  currentPassword: loginPassword,
+  newPassword,
+});
+const forgotInput = z.strictObject({ email: credentialEmail });
+const resetInput = z.strictObject({
+  token: z.string().max(200),
+  password: newPassword,
+});
+const passwordActions = [
+  "change-password",
+  "forgot-password",
+  "reset-password",
+] as const;
+type PasswordAction = (typeof passwordActions)[number];
+/** Runs work once the reply has been sent. */
+type AfterReply = (work: () => Promise<void>) => void;
+
+async function handlePassword(
+  action: PasswordAction,
+  scope: ApiScope,
+  request: Request,
+  db: PrismaClient,
+  trace: FailureContext & { requestId: string },
+  afterReply: AfterReply,
+): Promise<Response> {
+  const reply = () =>
+    Response.json(
+      { ok: true },
+      {
+        headers: {
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      },
+    );
+  const invalidPassword = () =>
+    new ApiError("VALIDATION", "Use a new password from 15 to 128 characters.");
+  if (action === "change-password") {
+    trace.stage = "sessionContext";
+    const context = await sessionContext(db, request, scope);
+    const { principal, sessionId } = context;
+    // Before the CSRF check, whose sign-in message is about a rental draft.
+    if (!principal)
+      throw new ApiError("UNAUTHENTICATED", "Please sign in again.");
+    verifyCsrf(request, context);
+    trace.stage = "rateLimit";
+    await rateLimit(db, request, context, "auth.change");
+    trace.stage = "input";
+    const { data: input } = changeInput.safeParse(await readJson(request));
+    if (!input) throw invalidPassword();
+    trace.stage = "service";
+    const email = await changePassword(db, { principal, sessionId }, input);
+    afterReply(() => sendPasswordNotice(email, scope));
+    return reply();
+  }
+
+  const visitor = {
+    principal: null,
+    scope,
+    now: new Date(),
+    requestId: trace.requestId,
+  };
+  if (action === "reset-password") {
+    trace.stage = "rateLimit";
+    await rateLimit(db, request, visitor, "auth.reset");
+    trace.stage = "input";
+    const { data: input } = resetInput.safeParse(await readJson(request));
+    if (!input) throw invalidPassword();
+    trace.stage = "service";
+    const email = await resetPassword(db, scope, input);
+    afterReply(() => sendPasswordNotice(email, scope));
+    return reply();
+  }
+
+  // Before anything that depends on the address, so that it says nothing about it.
+  const configuration = activeEmailConfiguration();
+  if (!configuration)
+    throw new ApiError(
+      "POLICY_REQUIRED",
+      "Password emails cannot be sent right now. Please try again later.",
+    );
+  trace.stage = "rateLimit";
+  await rateLimit(db, request, visitor, "auth.forgot");
+  trace.stage = "input";
+  const { data: input } = forgotInput.safeParse(await readJson(request));
+  if (!input) throw new ApiError("VALIDATION", "Enter a valid email address.");
+  // Looking for the account after the reply keeps the reply equally fast for all.
+  afterReply(() =>
+    sendResetLink(db, scope, input.email, serverOrigin(), configuration),
+  );
+  return reply();
+}
 
 export function handleAuth(
   scope: ApiScope,
   request: Request,
   database?: PrismaClient,
+  afterReply: AfterReply = after,
 ): Promise<Response> {
   return traced(
     { operation: `auth.${scope}`, stage: "configuration" },
@@ -46,7 +153,10 @@ export function handleAuth(
       const basePath = authBoundary(scope, secure).basePath;
       const registering =
         scope === "customer" && pathname === `${basePath}/register`;
-      if (!registering && pathname !== `${basePath}/login`)
+      const passwordAction = passwordActions.find(
+        (action) => pathname === `${basePath}/${action}`,
+      );
+      if (!registering && !passwordAction && pathname !== `${basePath}/login`)
         throw new ApiError("NOT_FOUND", "Endpoint not found.");
       if (request.method !== "POST")
         return new Response(null, {
@@ -66,6 +176,15 @@ export function handleAuth(
       verifyOrigin(request);
 
       const db = database ?? getDatabase();
+      if (passwordAction)
+        return handlePassword(
+          passwordAction,
+          scope,
+          request,
+          db,
+          trace,
+          afterReply,
+        );
       const now = new Date();
       const context = {
         principal: null,
@@ -124,12 +243,22 @@ export function handleAuth(
         const valid = await verifyPassword(password, user?.passwordHash);
         if (!valid || !user || !principalFromUser(user, scope))
           throw new ApiError("UNAUTHENTICATED", "Invalid email or password.");
-        if (scope === "admin" && user.staff) {
-          const staffVersion = user.staff.version;
-          await db.$transaction(async (tx) => {
+        await db.$transaction(async (tx) => {
+          // The password may have changed since it was checked.
+          const current = await lockUser(tx, user.id);
+          if (
+            current?.passwordHash !== user.passwordHash ||
+            !principalFromUser(current, scope)
+          )
+            throw new ApiError("UNAUTHENTICATED", "Invalid email or password.");
+          if (scope === "admin" && user.staff) {
             // Write-lock the same row used by revocation before issuing a session.
             const staff = await tx.staffProfile.updateMany({
-              where: { userId: user.id, active: true, version: staffVersion },
+              where: {
+                userId: user.id,
+                active: true,
+                version: user.staff.version,
+              },
               data: { active: true },
             });
             if (!staff.count)
@@ -137,11 +266,9 @@ export function handleAuth(
                 "UNAUTHENTICATED",
                 "Invalid email or password.",
               );
-            await tx.session.create({ data: { ...session, userId: user.id } });
-          });
-        } else {
-          await db.session.create({ data: { ...session, userId: user.id } });
-        }
+          }
+          await tx.session.create({ data: { ...session, userId: user.id } });
+        });
       }
       return Response.json(
         { ok: true },

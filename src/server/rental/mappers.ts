@@ -260,15 +260,24 @@ export function mapCatalogProduct(record: ProductRecord) {
   };
 }
 
+function catalogEntry(record: ProductRecord) {
+  try {
+    return mapCatalogProduct(record);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return null;
+  }
+}
+
 /** One product with incomplete data is left out instead of failing the whole catalog. */
 export function mapCatalog(records: readonly ProductRecord[]) {
   return records.flatMap((record) => {
-    try {
-      return [mapCatalogProduct(record)];
-    } catch (error) {
-      if (!(error instanceof ApiError)) throw error;
-      logSkippedProduct(record.slug);
-      return [];
-    }
+    const product = catalogEntry(record);
+    if (!product) logSkippedProduct(record.slug);
+    return product ?? [];
   });
 }
+
+/** Customers can only check, quote and request what the catalog shows them. */
+export const isListed = (record: ProductRecord) =>
+  record.visibility === "published" && catalogEntry(record) !== null;

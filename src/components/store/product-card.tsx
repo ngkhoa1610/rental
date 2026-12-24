@@ -6,7 +6,7 @@ import { T, useLanguage } from "@/components/store/language-provider";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { FashionImage } from "@/components/ui/fashion-image";
 import { WishlistButton } from "@/components/store/selection-actions";
-import { formatPrice, type Product } from "@/lib/catalog";
+import { formatPrice, rentalUnit, type Product } from "@/lib/catalog";
 
 export function ProductCard({
   product,
@@ -95,10 +95,7 @@ export function ProductCardLayout({
           </h2>
           <p className="store-price">
             <strong>{formatPrice(product.price)}</strong>
-            <span>
-              / {product.rentalDays}
-              <T>{" days"}</T>
-            </span>
+            <span>{rentalUnit(product.rentalDays)}</span>
           </p>
         </div>
       </article>

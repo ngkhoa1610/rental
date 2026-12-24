@@ -17,22 +17,6 @@ button:not(:disabled),
 summary {
   @apply cursor-pointer;
 }
-/* Looks like `:disabled`, but keeps focus. Clicks must not fall through to the
-   page behind, so hover is switched off here instead of by `pointer-events`. */
-.store-lockable[aria-disabled="true"] {
-  opacity: 0.55;
-  cursor: default;
-  translate: none;
-  &[data-variant="default"]:hover {
-    background: var(--cta);
-  }
-  &[data-variant="outline"]:hover {
-    background: var(--background);
-  }
-  &[data-variant="ghost"]:hover {
-    background: transparent;
-  }
-}
 :focus-visible {
   outline: 2px solid var(--ring);
   @apply outline-offset-4;

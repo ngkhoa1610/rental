@@ -8,10 +8,15 @@ import {
   orderStatusLabels,
   orderTransitions,
 } from "@/lib/order-workflow";
-import { rentalToday } from "@/lib/rental-dates";
+import { dateLabel, rentalToday } from "@/lib/rental-dates";
 import { useRequestKey, type useApiAction } from "@/components/api-actions";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
+import {
+  fieldValue,
+  LockableButton,
+  useFormLock,
+} from "@/components/ui/lockable-button";
 import { formatTimestamp } from "./admin-order-parts";
 import { useAdmin } from "./admin-provider";
 
@@ -149,32 +154,36 @@ export function AdminOrderActions({
   const [notice, setNotice] = useState("");
   const [chosen, setChosen] = useState("");
   const [note, setNote] = useState("");
-  const [missingNote, setMissingNote] = useState(false);
-  const form = useRef<HTMLFormElement>(null);
-  const noteInput = useRef<HTMLTextAreaElement>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
-  const available = orderSteps(order, rentalToday());
+  const today = rentalToday();
+  const available = orderSteps(order, today);
   const step = available.find(({ key }) => key === chosen);
+  // Read again when pressed: the page may have been open since yesterday.
+  const lateFor = (status?: OrderStatus) =>
+    status === "confirmed" && order.pickupDate < rentalToday()
+      ? `Ngày nhận ${dateLabel(order.pickupDate)} đã qua nên không duyệt được. Hãy từ chối hoặc hủy đơn.`
+      : "";
+  const [form, blocked, confirmButton] = useFormLock(
+    (form) =>
+      lateFor(step?.status) ||
+      (step?.noShow || fieldValue(form, "note").trim()
+        ? ""
+        : "Nhập ghi chú trước khi xác nhận."),
+  );
 
   useEffect(() => {
     // Saving disables the pressed button, which drops focus; give it back to the form.
     if (error && !busy && document.activeElement === document.body)
       form.current?.querySelector<HTMLElement>("textarea, button")?.focus();
-  }, [busy, error]);
+  }, [busy, error, form]);
 
   const choose = (key: string) => {
     setChosen(key);
     setNotice("");
-    setMissingNote(false);
     clearError();
   };
   const confirm = () => {
     if (!step) return;
-    if (!step.noShow && !note.trim()) {
-      setMissingNote(true);
-      noteInput.current?.focus();
-      return;
-    }
     const payload = {
       orderId: order.id,
       version: order.version,
@@ -198,10 +207,10 @@ export function AdminOrderActions({
     <>
       {available.length > 0 && (
         <div className="admin-steps" role="group" aria-label="Bước tiếp theo">
-          {available.map(({ key, label, ends }, index) => (
-            <Button
+          {available.map(({ key, status, label, ends }, index) => (
+            <LockableButton
               key={key}
-              type="button"
+              reason={lateFor(status)}
               variant={index === 0 ? "default" : "outline"}
               data-ends={ends}
               aria-expanded={step?.key === key}
@@ -214,7 +223,7 @@ export function AdminOrderActions({
               onClick={() => choose(key)}
             >
               {label}
-            </Button>
+            </LockableButton>
           ))}
         </div>
       )}
@@ -229,8 +238,7 @@ export function AdminOrderActions({
           data-ends={step.ends}
           noValidate
           onSubmit={(event) => {
-            event.preventDefault();
-            confirm();
+            if (!blocked(event)) confirm();
           }}
         >
           <h3>
@@ -238,32 +246,27 @@ export function AdminOrderActions({
             {step.label}
           </h3>
           <p>{step.result}</p>
+          {step.status === "renting" && today < order.pickupDate && (
+            <p className="admin-warning" role="note">
+              Chưa tới ngày nhận {dateLabel(order.pickupDate)}. Giao bây giờ thì
+              đồ được giữ từ hôm nay. Chỉ đưa đồ cho khách sau khi web báo đã
+              giao.
+            </p>
+          )}
           {!step.noShow && (
             <div className="admin-field">
               <label htmlFor={`${id}-note`}>Ghi chú nhân viên</label>
               <textarea
                 id={`${id}-note`}
-                ref={noteInput}
                 name="note"
                 autoFocus={!step.ends}
                 required
                 maxLength={1000}
                 disabled={busy}
                 value={note}
-                aria-invalid={missingNote}
-                aria-describedby={
-                  missingNote ? `${id}-error ${id}-hint` : `${id}-hint`
-                }
-                onChange={(event) => {
-                  setNote(event.target.value);
-                  setMissingNote(false);
-                }}
+                aria-describedby={`${id}-hint`}
+                onChange={(event) => setNote(event.target.value)}
               />
-              {missingNote && (
-                <p id={`${id}-error`} role="alert">
-                  Nhập ghi chú trước khi xác nhận.
-                </p>
-              )}
               <small id={`${id}-hint`}>
                 {step.privateNote
                   ? "Chỉ nhân viên xem được ghi chú này."
@@ -285,9 +288,13 @@ export function AdminOrderActions({
             >
               {step.ends ? "Giữ đơn" : "Quay lại"}
             </Button>
-            <Button data-ends={step.ends} disabled={busy}>
+            <LockableButton
+              {...confirmButton}
+              data-ends={step.ends}
+              disabled={busy}
+            >
               {busy ? "Đang lưu…" : step.confirm}
-            </Button>
+            </LockableButton>
           </div>
         </form>
       )}

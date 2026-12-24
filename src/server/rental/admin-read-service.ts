@@ -19,6 +19,7 @@ import {
 } from "./mappers";
 import { contentRelations } from "./admin-service";
 import { adminOrderRelations, orderRelations } from "./prisma-repository";
+import { readProductDetails } from "./product-details";
 import type { RentalServices } from "./services";
 import {
   allocationSources,
@@ -173,13 +174,18 @@ export function adminReadServices(
   db: PrismaClient,
 ): Pick<RentalServices, AdminReadOperation> {
   return {
-    "admin.products.list": async () =>
-      (
-        await db.product.findMany({
-          include: { images: true },
-          orderBy: { createdAt: "asc" },
-        })
-      ).map(mapManagedProduct),
+    "admin.products.list": async () => {
+      const products = await db.product.findMany({
+        include: { images: true },
+        orderBy: { createdAt: "asc" },
+      });
+      // After the versions: a save in between then conflicts instead of being undone.
+      const details = await readProductDetails(db);
+      return products.map((product) => ({
+        ...mapManagedProduct(product),
+        ...(details && { details: details(product.id) }),
+      }));
+    },
     "admin.availability.list": async () =>
       (
         await db.inventoryBlock.findMany({

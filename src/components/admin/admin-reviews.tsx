@@ -6,7 +6,11 @@ import type { CustomerReview } from "@/lib/api/contracts";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
-import { Button } from "@/components/ui/button";
+import {
+  fieldValue,
+  LockableButton,
+  useFormLock,
+} from "@/components/ui/lockable-button";
 import { AdminData } from "./admin-data";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 import { AdminPager, pageParam, useAdminUrl } from "./admin-list";
@@ -92,6 +96,13 @@ function ReviewEditor({
   const { api } = useAdmin();
   const { busy, error, run } = useApiAction();
   const key = useRequestKey();
+  const [form, blocked, saveButton] = useFormLock((form) =>
+    !fieldValue(form, "decision")
+      ? "Chọn quyết định."
+      : !fieldValue(form, "note").trim()
+        ? "Nhập lý do."
+        : "",
+  );
   return (
     <section className="admin-surface">
       <h2>
@@ -121,10 +132,11 @@ function ReviewEditor({
         {moderationLabels[review.moderation]}
       </p>
       <form
+        ref={form}
         className="admin-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const data = new FormData(e.currentTarget);
+        onSubmit={(event) => {
+          if (blocked(event)) return;
+          const data = new FormData(event.currentTarget);
           const input = {
             id: review.id,
             version: review.version,
@@ -161,7 +173,9 @@ function ReviewEditor({
             defaultValue={review.moderationNote}
           />
         </label>
-        <Button disabled={busy}>Lưu quyết định</Button>
+        <LockableButton {...saveButton} disabled={busy}>
+          Lưu quyết định
+        </LockableButton>
         {error && <p role="alert">{t(error)}</p>}
       </form>
     </section>

@@ -59,7 +59,10 @@ function harness({ profile, getQuote, submit }) {
 function form(runtime, slugs = ["muse-dress"]) {
   return (
     <ApiProvider runtime={runtime}>
-      <RentalRequest slugs={slugs} advice="Size advice: S" />
+      <RentalRequest
+        slugs={slugs}
+        sizes={[{ name: "Muse Dress", size: "S" }]}
+      />
     </ApiProvider>
   );
 }
@@ -76,6 +79,14 @@ const quoteButton = () =>
   screen.getByRole("button", { name: t("Check availability") });
 const submitButton = () =>
   screen.getByRole("button", { name: t("Send rental request") });
+function assertLocked(button, reason) {
+  assert.equal(button.getAttribute("aria-disabled"), "true");
+  assert.match(
+    document.getElementById(button.getAttribute("aria-describedby"))
+      .textContent,
+    reason,
+  );
+}
 
 test("rental request preserves dates on quote failure and invalidates a quote when selection changes", async () => {
   let attempts = 0;
@@ -94,7 +105,7 @@ test("rental request preserves dates on quote failure and invalidates a quote wh
   assert.equal(screen.getByLabelText(t("Return date")).value, dates.returnDate);
   await user.click(quoteButton());
   await screen.findByRole("heading", { name: t("Rental quote") });
-  assert.ok(submitButton().disabled);
+  assertLocked(submitButton(), /^Đăng nhập ở trên/);
   view.rerender(form(runtime, ["luna-set"]));
   assert.equal(
     screen.queryByRole("button", { name: t("Send rental request") }),
@@ -145,7 +156,7 @@ test("rental request submits advisory size and delivery as notes, once, and show
   fireEvent.click(
     screen.getByLabelText(t("Request delivery for store review")),
   );
-  assert.ok(submitButton().disabled);
+  assertLocked(submitButton(), /^Nhập địa chỉ/);
   fireEvent.change(
     screen.getByRole("textbox", { name: new RegExp(t("Delivery address")) }),
     {
@@ -157,7 +168,10 @@ test("rental request submits advisory size and delivery as notes, once, and show
   assert.equal(submissions.length, 1);
   assert.equal(submissions[0].quoteId, quote.id);
   assert.ok(submissions[0].idempotencyKey);
-  assert.match(submissions[0].notes, /Size advice: S/);
+  assert.match(
+    submissions[0].notes,
+    /Muse Dress · Size thường mặc \(cần shop tư vấn\): S/,
+  );
   assert.match(submissions[0].notes, /12 Street/);
   assert.match(submissions[0].notes, /<script>keep this<\/script>/);
   assert.equal(document.querySelector("script"), null);

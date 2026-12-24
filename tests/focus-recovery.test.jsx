@@ -1,7 +1,9 @@
 import "./dom-setup.mjs";
 import React from "react";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
+import postcss from "postcss";
 import {
   act,
   cleanup,
@@ -419,8 +421,33 @@ test("focus goes to the error when the quote expired while sending", async (cont
   context.mock.method(Date, "now", () => now + 120_000);
   await screen.findByText(/Báo giá.*hết hạn/, {}, { timeout: 3000 });
   await settle("orders.create", unavailable());
-  assert.ok(sendButton().disabled);
+  assert.ok(locked(sendButton()));
+  assert.match(
+    document.getElementById(sendButton().getAttribute("aria-describedby"))
+      .textContent,
+    /Báo giá.*hết hạn/,
+  );
   assertFocused(requestError());
+});
+
+test("a quote the server refuses goes away, and focus goes to the reason", async () => {
+  const { settle } = await openRequest("page");
+  await press(checkButton());
+  await settle("availability.quote", quote);
+  await press(sendButton());
+  await settle(
+    "orders.create",
+    new ApiError(
+      "QUOTE_EXPIRED",
+      "A product in your quote changed. Check availability again.",
+      {},
+      409,
+    ),
+  );
+  assert.ok(!screen.queryByText("Test policy"));
+  assert.match(requestError().textContent, /thay đổi/);
+  assertFocused(requestError());
+  assert.ok(!locked(checkButton()));
 });
 
 for (const result of [unavailable(), order])
@@ -929,7 +956,7 @@ test("BL-27 AC5: a sent review leads to the review status of that order", async 
 });
 
 for (const onButton of [true, false])
-  test(`BL-27 AC5: a quote that expires ${onButton ? "under the send button moves focus to that message" : "leaves focus elsewhere alone"}`, async (context) => {
+  test(`BL-27 AC5: a quote that expires ${onButton ? "under the send button is announced and leaves focus there" : "leaves focus elsewhere alone"}`, async (context) => {
     const { settle } = await openRequest("page");
     const expiresAt = new Date(Date.now() + 60_000).toISOString();
     await press(checkButton());
@@ -942,7 +969,9 @@ for (const onButton of [true, false])
       {},
       { timeout: 3000 },
     );
-    assertFocused(onButton ? message : field("Ngày trả"));
+    assert.equal(message.getAttribute("role"), "alert");
+    assert.equal(sendButton().getAttribute("aria-describedby"), message.id);
+    assertFocused(onButton ? sendButton() : field("Ngày trả"));
   });
 
 /** A page with both floating notices on it, and focus still on the last button. */
@@ -1128,4 +1157,263 @@ test("BL-27 AC7: removing an item while a request runs keeps focus in the bag", 
   assertFocused(bag);
   await shop.settle("availability.quote", unavailable());
   assertFocused(bag);
+});
+
+// BL-55: the list reloads when the customer comes back, and takes away the control in use.
+/** Two items in the bag and a quote for both; `focusOn` picks the control. */
+async function openQuotedBag() {
+  localStorage.setItem(selectionStorageKey, stored);
+  const shop = store({ profile: customer });
+  let list = [dress, set, top];
+  shop.answers["catalog.list"] = async () => list;
+  render(shop.app(main(<RentalBag />)));
+  await finish(() => {});
+  fillDates();
+  await press(checkButton());
+  await shop.settle("availability.quote", {
+    ...quote,
+    lines: [line, { ...line, productSlug: set.slug, name: set.name }],
+  });
+  return {
+    ...shop,
+    bag: document.getElementById("rental-bag"),
+    comeBack: async (next) => {
+      list = next;
+      await shop.reload();
+      await finish(() => {});
+    },
+  };
+}
+const outdatedQuote = () =>
+  screen.getByText(
+    "Sản phẩm trong báo giá vừa thay đổi. Vui lòng kiểm tra lịch thuê lại.",
+  );
+const dearer = { ...dress, price: dress.price + 1 };
+
+for (const [change, next] of [
+  ["changed", [dearer, set, top]],
+  ["hidden", [set, top]],
+])
+  test(`BL-14 AC10: a ${change} product under the send button leads to the notice`, async () => {
+    const { comeBack } = await openQuotedBag();
+    act(() => sendButton().focus());
+    await comeBack(next);
+    assert.ok(!screen.queryByRole("button", { name: "Gửi yêu cầu thuê" }));
+    assertFocused(outdatedQuote());
+  });
+
+test("BL-14 AC10: a hidden item under focus leads to the bag, also for the last one", async () => {
+  const { bag, comeBack } = await openQuotedBag();
+  act(() => button(`Xóa ${dress.name} khỏi giỏ thuê`).focus());
+  await comeBack([set, top]);
+  assertFocused(bag);
+  act(() => button(`Xóa ${set.name} khỏi giỏ thuê`).focus());
+  await comeBack([top]);
+  assert.match(bag.textContent, /Giỏ thuê đang trống/);
+  assertFocused(bag);
+});
+
+for (const [name, control] of [
+  ["the notes", () => field(/Ghi chú|Lời nhắn/)],
+  ["the send button", () => sendButton()],
+])
+  test(`BL-14 AC10: a bag that empties while focus is on ${name} leads to the bag`, async () => {
+    const { bag, comeBack } = await openQuotedBag();
+    act(() => control().focus());
+    await comeBack([top]);
+    assert.match(bag.textContent, /Giỏ thuê đang trống/);
+    assertFocused(bag);
+  });
+
+test("BL-14 AC10: a hidden favourite under focus leads to the saved looks", async () => {
+  localStorage.setItem(
+    selectionStorageKey,
+    JSON.stringify({ version: 1, wishlist: [top.slug, set.slug], bag: [] }),
+  );
+  const shop = store({ path: "/wishlist" });
+  let list = [dress, set, top];
+  shop.answers["catalog.list"] = async () => list;
+  render(shop.app(main(<SavedLooks />)));
+  await finish(() => {});
+  for (const [item, next] of [
+    [top, [dress, set]],
+    [set, [dress]],
+  ]) {
+    act(() => button(`Bỏ ${item.name} khỏi yêu thích`).focus());
+    list = next;
+    await shop.reload();
+    await finish(() => {});
+    assertFocused(document.getElementById("saved-looks"));
+  }
+});
+
+test("BL-14 AC10: focus and typing elsewhere stay when the list changes", async () => {
+  const { comeBack } = await openQuotedBag();
+  const notes = field(/Ghi chú|Lời nhắn/);
+  fireEvent.change(notes, { target: { value: "Đang gõ" } });
+  act(() => notes.focus());
+  await comeBack([dearer, set, top]);
+  assert.ok(outdatedQuote());
+  assertFocused(notes);
+  await comeBack([dearer, top]);
+  assertFocused(notes);
+  assert.equal(notes.value, "Đang gõ");
+  const kept = button(`Xóa ${dress.name} khỏi giỏ thuê`);
+  act(() => kept.focus());
+  await comeBack([dearer]);
+  assertFocused(kept);
+});
+
+test("BL-69: the review consent box is small and sits beside its sentence", () => {
+  const shop = store({ profile: customer });
+  render(shop.app(<ReviewForm order={order} onUpdated={() => {}} />));
+  const box = document.querySelector("[name=consent]");
+  const label = box.closest("label");
+  assert.equal(label.control, box);
+  // jsdom applies no Tailwind, so read which form rules reach these elements.
+  const applied = (element) => {
+    let found = "";
+    postcss
+      .parse(
+        readFileSync(
+          new URL("../src/app/styles/store.css", import.meta.url),
+          "utf8",
+        ),
+      )
+      .walkAtRules("utility", (utility) => {
+        if (utility.params !== "store-api-form") return;
+        utility.each((rule) => {
+          if (rule.type !== "rule" || rule.selector.includes(":focus")) return;
+          if (element.matches(rule.selector.replaceAll("&", ".store-api-form")))
+            found += rule.nodes
+              .map((node) => ` ${node.params ?? node}`)
+              .join("");
+        });
+      });
+    return found;
+  };
+  const last = (text, pattern) => text.match(pattern).at(-1).trim();
+  assert.equal(last(applied(box), / w-\S+/g), "w-[18px]");
+  assert.equal(last(applied(box), / min-h-\S+/g), "min-h-[18px]");
+  assert.equal(last(applied(label), / (?:grid|flex)(?= )/g), "flex");
+  assert.match(applied(label), / min-h-\[44px\]/);
+});
+
+/** The orders page with one pending request and the confirmation open. */
+async function askToCancel() {
+  const shop = store({ profile: customer, path: "/account/orders" });
+  shop.answers["orders.list"] = async () => [order];
+  render(shop.app(<RentalOrders />));
+  await finish(() => {});
+  await press(button("Hủy yêu cầu"));
+  assertFocused(screen.getByText("Hủy yêu cầu này?"));
+  return shop;
+}
+
+test("BL-67 AC4: cancelling asks first, and keeping the request returns focus", async () => {
+  const shop = await askToCancel();
+  assert.match(text(), /Muốn thuê lại, bạn cần gửi yêu cầu mới/);
+  assert.ok(!screen.queryByRole("button", { name: "Hủy yêu cầu" }));
+  await press(button("Giữ yêu cầu"));
+  assertFocused(button("Hủy yêu cầu"));
+  assert.match(
+    text(),
+    /Muốn đổi ngày, hãy hủy yêu cầu này rồi gửi yêu cầu mới/,
+  );
+  assert.equal(shop.of("orders.cancel").length, 0);
+  // BL-67 AC7
+  assert.doesNotMatch(text(), /cọc/);
+});
+
+test("BL-67 AC5: a cancelled request shows its result, also after a lost answer", async () => {
+  const shop = await askToCancel();
+  await press(button("Xác nhận hủy"));
+  assert.ok(button("Xác nhận hủy").disabled && button("Giữ yêu cầu").disabled);
+  await shop.settle("orders.cancel", unavailable());
+  assert.ok(screen.getByRole("alert"));
+  assertFocused(button("Xác nhận hủy"));
+  await press(button("Xác nhận hủy"));
+  const [first, second] = shop.of("orders.cancel");
+  assert.deepEqual(second.input, first.input);
+  assert.deepEqual(
+    [first.input.orderId, first.input.version],
+    [order.id, order.version],
+  );
+  await shop.settle("orders.cancel", {
+    ...order,
+    status: "cancelled",
+    version: 2,
+    history: [
+      {
+        actorId: customer.id,
+        at: order.createdAt,
+        action: "Cancelled",
+        note: "Cancelled by the customer.",
+      },
+    ],
+  });
+  assertFocused(screen.getByText("Bạn đã hủy yêu cầu này."));
+  assert.equal(
+    document.querySelector(".store-api-badge").textContent,
+    "Đã hủy",
+  );
+  assert.match(text(), /Khách tự hủy yêu cầu\./);
+  assert.match(
+    screen.getByLabelText("Kết quả thao tác").textContent,
+    /Đã hủy yêu cầu thuê/,
+  );
+  assert.ok(
+    !screen.queryByRole("button", { name: /Hủy yêu cầu|Xác nhận hủy/ }),
+  );
+  assert.equal(shop.of("orders.cancel").length, 2);
+});
+
+test("BL-67 AC5: when the store decided first, the page shows the new status", async () => {
+  const shop = await askToCancel();
+  shop.answers["orders.list"] = async () => [
+    { ...order, status: "confirmed", version: 2 },
+  ];
+  await press(button("Xác nhận hủy"));
+  await shop.settle(
+    "orders.cancel",
+    new ApiError(
+      "CONFLICT",
+      "This record changed. Refresh it before trying again.",
+      {},
+      409,
+    ),
+  );
+  assertFocused(screen.getByText(/Yêu cầu này vừa thay đổi/));
+  assert.equal(
+    document.querySelector(".store-api-badge").textContent,
+    "Đã xác nhận",
+  );
+  assert.match(text(), /Muốn hủy hoặc đổi ngày, hãy nhắn shop/);
+  assert.ok(
+    !screen.queryByRole("button", { name: /Hủy yêu cầu|Xác nhận hủy/ }),
+  );
+  assert.ok(!screen.queryByLabelText("Kết quả thao tác"));
+});
+
+test("BL-67 AC4: only a pending request offers to cancel", async () => {
+  const shop = store({ profile: customer, path: "/account/orders" });
+  const decided = [
+    "confirmed",
+    "renting",
+    "returned",
+    "completed",
+    "rejected",
+    "cancelled",
+  ];
+  shop.answers["orders.list"] = async () =>
+    decided.map((status) => ({ ...order, id: status, status }));
+  render(shop.app(<RentalOrders />));
+  await finish(() => {});
+  assert.equal(screen.getAllByRole("article").length, decided.length);
+  assert.ok(!screen.queryByRole("button", { name: "Hủy yêu cầu" }));
+  const advice = screen.getAllByText(/hãy nhắn shop/);
+  assert.equal(advice.length, 1);
+  assert.ok(
+    screen.getByRole("article", { name: /confirmed/ }).contains(advice[0]),
+  );
 });

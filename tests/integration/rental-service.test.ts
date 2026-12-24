@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { test, before, after, type TestContext } from "node:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../src/generated/prisma/client";
@@ -16,7 +17,7 @@ import {
 } from "../../src/server/http/media";
 import { productPhotoStorage } from "../../src/server/storage/product-photos";
 import sharp from "sharp";
-import net from "node:net";
+import { mailServer } from "./mail-server";
 import { sendDueNotifications } from "../../src/server/notifications/outbox";
 import { rentalToday } from "../../src/lib/rental-dates";
 import { orderStatusLabels } from "../../src/lib/order-workflow";
@@ -28,9 +29,16 @@ import { operationPermission } from "../../src/server/rental/unit-of-work";
 import {
   ApiError,
   orderQueueKeys,
+  type ManagedProduct,
   type OperationName,
   type RentalOrder,
 } from "../../src/lib/api/contracts";
+import {
+  emptyProductDetails,
+  type ProductDetails,
+} from "../../src/lib/product-details";
+import { adminReadServices } from "../../src/server/rental/admin-read-service";
+import { publishedProductDetails } from "../../src/server/rental/product-details";
 import type { ServiceContext } from "../../src/server/rental/services";
 const url = process.env.RENTAL_TEST_DATABASE_URL;
 if (!url)
@@ -309,6 +317,102 @@ test("owned quote creates a pending order snapshot; replay and foreign access ar
     rejects("NOT_FOUND"),
   );
 });
+test("a one-day price is quoted per day, and later price changes leave the order alone", async () => {
+  const quoteLabel = (days: number) =>
+    `Thuê ${days} ngày, tính cả ngày nhận và ngày trả, theo giá niêm yết. Chưa gồm tiền cọc và phí giao hàng.`;
+  await db.product.create({
+    data: {
+      id: "daily",
+      slug: "daily",
+      name: "daily",
+      description: "Fixture only",
+      category: "Dresses",
+      collection: "Tests",
+      price: 100000,
+      rentalDays: 1,
+      quantity: 2,
+      visibility: "published",
+      images: {
+        create: {
+          url: "/images/sakura-muse-dress.png",
+          alt: "Fixture",
+          position: 0,
+        },
+      },
+    },
+  });
+  const pricing = (version: string) => ({
+    mode: "per-block" as const,
+    version,
+    quoteTtlMs: 300000,
+  });
+  const api = createServiceApi(db, customer, pricing("secret-version-1"));
+  const quote = (productSlug: string, returnDate: string, quantity = 1) =>
+    api.call("availability.quote", {
+      pickupDate: "2030-12-25",
+      returnDate,
+      items: [{ productSlug, quantity }],
+    });
+  for (const [date, days, one, two] of [
+    ["2030-12-25", 1, 100000, 200000],
+    ["2030-12-26", 2, 200000, 400000],
+    ["2030-12-27", 3, 300000, 600000],
+  ] as const) {
+    const single = await quote("daily", date);
+    assert.equal(single.total, one);
+    assert.equal(single.policyLabel, quoteLabel(days));
+    assert.doesNotMatch(JSON.stringify(single), /secret-version|block|gói/i);
+    assert.equal((await quote("daily", date, 2)).total, two);
+  }
+  // A price for three days still covers three days, then counts again.
+  for (const [date, days, total] of [
+    ["2030-12-27", 3, 100000],
+    ["2030-12-28", 4, 200000],
+  ] as const) {
+    const block = await quote("p", date);
+    assert.deepEqual(
+      [block.total, block.policyLabel],
+      [total, quoteLabel(days)],
+    );
+  }
+
+  const sent = await quote("daily", "2030-12-27", 2);
+  assert.equal(
+    (await db.rentalQuote.findUniqueOrThrow({ where: { id: sent.id } }))
+      .policyVersion,
+    "secret-version-1",
+  );
+  const order = await api.call("orders.create", {
+    idempotencyKey: key(),
+    quoteId: sent.id,
+    notes: "",
+  });
+  const unsent = await quote("daily", "2030-12-25");
+  await db.product.update({
+    where: { id: "daily" },
+    data: { price: 999000, rentalDays: 5 },
+  });
+  const later = createServiceApi(db, customer, pricing("secret-version-2"));
+  const stored = await later.call("orders.get", { orderId: order.id });
+  assert.equal(stored.lines[0].amount, 600000);
+  assert.equal(
+    (await db.rentalOrder.findUniqueOrThrow({ where: { id: order.id } })).total,
+    600000,
+  );
+  await assert.rejects(
+    later.call("orders.create", {
+      idempotencyKey: key(),
+      quoteId: unsent.id,
+      notes: "",
+    }),
+    /pricing policy changed/,
+  );
+  // Later tests check every published product.
+  await db.product.update({
+    where: { id: "daily" },
+    data: { visibility: "draft" },
+  });
+});
 test("simultaneous duplicate submission returns one order", async () => {
   const api = createServiceApi(db, customer);
   const q = await api.call("availability.quote", {
@@ -395,7 +499,7 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     collection: "Bộ Tết",
     occasions: ["Party" as const],
     price: 350000,
-    rentalDays: 3,
+    rentalDays: 1,
     quantity: 2,
     visibility: "draft" as const,
     image: photo("muse"),
@@ -416,7 +520,8 @@ test("a new product keeps every field, edits replace them, and a used slug says 
   await a.call("admin.products.save", request);
   // A retry after a lost answer is the same product, not a used slug.
   await a.call("admin.products.save", request);
-  assert.deepEqual(await stored(), { ...created, version: 1 });
+  const details = emptyProductDetails;
+  assert.deepEqual(await stored(), { ...created, version: 1, details });
 
   const edited = {
     ...created,
@@ -425,7 +530,6 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     collection: "Bộ mới",
     occasions: [],
     price: 420000,
-    rentalDays: 2,
     quantity: 5,
     image: photo("soleil"),
     imageAlt: "Ảnh ba",
@@ -433,7 +537,7 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     version: 1,
   };
   await save(edited);
-  assert.deepEqual(await stored(), { ...edited, version: 2 });
+  assert.deepEqual(await stored(), { ...edited, version: 2, details });
 
   await assert.rejects(save(created), /Đường dẫn này đã dùng/);
   await assert.rejects(save(edited), rejects("CONFLICT"));
@@ -442,7 +546,7 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     save({ ...edited, version: 2, description: `${edited.description}.` }),
     rejects("VALIDATION"),
   );
-  assert.deepEqual(await stored(), { ...edited, version: 2 });
+  assert.deepEqual(await stored(), { ...edited, version: 2, details });
 });
 test("staff revoke enforces server permissions", async () => {
   const a = createServiceApi(db, admin);
@@ -866,6 +970,7 @@ test("Cloudinary product photos attach only to the matching product and follow p
     ...managed,
     slug,
     image: photo,
+    rentalDays: 1,
     visibility: "draft" as const,
     version: 0,
   };
@@ -1103,9 +1208,17 @@ test("availability check matches a one-item quote for every published product", 
     price: 100000,
     rentalDays: 3,
   };
+  const images = {
+    create: {
+      url: "/images/sakura-muse-dress.png",
+      alt: "Fixture",
+      position: 0,
+    },
+  };
   await db.product.create({
     data: {
       ...shared,
+      images,
       slug: checkSlug("draft"),
       name: "draft",
       quantity: 5,
@@ -1118,6 +1231,7 @@ test("availability check matches a one-item quote for every published product", 
     await db.product.create({
       data: {
         ...shared,
+        images,
         slug: productSlug,
         name,
         quantity,
@@ -1652,10 +1766,34 @@ test("only current commitments limit lowering quantity", async () => {
 test("one incomplete product hides only itself and staff can repair it", async (t) => {
   t.mock.method(console, "error", () => {});
   await stocked("broken");
+  const { id: earlierQuote } = await quote("broken", 3);
+  assert.equal(await checked("broken", 3), 1);
   await db.product.update({
     where: { id: "broken" },
     data: { category: "Bags", images: { deleteMany: {} } },
   });
+  // Calls that skip the page: hidden from the catalog means hidden everywhere.
+  const written = () =>
+    Promise.all([db.rentalOrder.count(), db.rentalQuote.count()]);
+  const before = await written();
+  assert.equal(await checked("broken", 3), undefined);
+  await assert.rejects(quote("broken", 3), rejects("NOT_FOUND"));
+  await assert.rejects(
+    live(customer).call("availability.calendar", {
+      productSlug: "broken",
+      month: iso(3).slice(0, 7),
+    }),
+    rejects("NOT_FOUND"),
+  );
+  await assert.rejects(
+    live(customer).call("orders.create", {
+      idempotencyKey: key(),
+      quoteId: earlierQuote,
+      notes: "",
+    }),
+    rejects("UNAVAILABLE"),
+  );
+  assert.deepEqual(await written(), before);
   const listed = await live(customer).call("catalog.list", {});
   assert.ok(listed.length > 0);
   assert.equal(
@@ -1887,6 +2025,18 @@ test("admin pages check the staff session and permission on the server", async (
     );
   }
   assert.equal(await access("/admin/unknown", reader.cookie), "denied");
+  // Their own account page needs a staff session and no permission.
+  const beginner = await staffMember("no-permission", []);
+  assert.equal(await access("/admin", beginner.cookie), "denied");
+  assert.equal(await access("/admin/account", beginner.cookie), "allowed");
+  assert.equal(await access("/admin/account"), "signed-out");
+  assert.equal(
+    await access(
+      "/admin/account",
+      `${tokenCookie("admin")}=${customerSessionToken}`,
+    ),
+    "signed-out",
+  );
   const broken = {
     session: {
       findFirst: () => Promise.reject(new Error("PRIVATE host")),
@@ -2517,84 +2667,10 @@ for (const quantity of [500, 4])
     }
   });
 
-/** A local SMTP server: keeps what it receives, or refuses every message. */
 async function mailbox(t: TestContext) {
-  const messages: { to: string[]; text: string }[] = [];
-  const state = { refuse: "" };
-  const server = net.createServer((socket) => {
-    let buffer = "";
-    let body: string[] | null = null;
-    let to: string[] = [];
-    socket.on("error", () => {});
-    socket.write("220 test\r\n");
-    socket.on("data", (chunk) => {
-      buffer += chunk.toString("utf8");
-      for (let end; (end = buffer.indexOf("\r\n")) >= 0; ) {
-        const line = buffer.slice(0, end);
-        buffer = buffer.slice(end + 2);
-        if (body) {
-          if (line !== ".") body.push(line);
-          else {
-            messages.push({ to, text: decoded(body.join("\n")) });
-            body = null;
-            to = [];
-            socket.write("250 ok\r\n");
-          }
-        } else if (
-          /^RCPT TO/i.test(line) &&
-          state.refuse &&
-          line.includes(state.refuse)
-        )
-          socket.write("550 PRIVATE no such user\r\n");
-        else if (/^RCPT TO/i.test(line)) {
-          to.push(/<(.*?)>/.exec(line)?.[1] ?? "");
-          socket.write("250 ok\r\n");
-        } else if (/^DATA/i.test(line)) {
-          body = [];
-          socket.write("354 go\r\n");
-        } else if (/^QUIT/i.test(line)) socket.end("221 bye\r\n");
-        else socket.write("250 ok\r\n");
-      }
-    });
-  });
-  await new Promise<void>((resolve) =>
-    server.listen(0, "127.0.0.1", () => resolve()),
-  );
-  const settings = {
-    EMAIL_SMTP_HOST: "127.0.0.1",
-    EMAIL_SMTP_PORT: String((server.address() as net.AddressInfo).port),
-    EMAIL_FROM: "Elmee <shop@test.invalid>",
-    NOTIFICATION_STAFF_EMAILS: "a@test.invalid, b@test.invalid",
-  };
-  Object.assign(process.env, settings);
   await db.orderNotification.deleteMany();
-  t.after(async () => {
-    for (const name of Object.keys(settings)) delete process.env[name];
-    process.env.EMAIL_SMTP_HOST = "";
-    await new Promise((resolve) => server.close(resolve));
-  });
-  return { messages, state };
+  return mailServer(t);
 }
-const decoded = (mail: string) =>
-  mail
-    .split(/\n--.*\n/)
-    .map((part) => {
-      const [head, ...rest] = part.split("\n\n");
-      const content = rest.join("\n\n");
-      if (/base64/i.test(head))
-        return Buffer.from(content, "base64").toString("utf8");
-      return /quoted-printable/i.test(head)
-        ? Buffer.from(
-            content
-              .replace(/=\n/g, "")
-              .replace(/=([0-9A-F]{2})/g, (_, hex) =>
-                String.fromCharCode(parseInt(hex, 16)),
-              ),
-            "latin1",
-          ).toString("utf8")
-        : content;
-    })
-    .join("\n");
 const queued = () =>
   db.orderNotification.findMany({ orderBy: [{ createdAt: "asc" }] });
 
@@ -3096,4 +3172,671 @@ test("40 pairs of an old and a new send make one order each", async () => {
       }),
     );
   assert.ok(winners.old && winners.new, JSON.stringify(winners));
+});
+
+/** The stored product as staff would save it again. */
+async function managed(slug: string) {
+  const found = (await live(admin).call("admin.products.list", undefined)).find(
+    (product) => product.slug === slug,
+  );
+  assert.ok(found);
+  return found;
+}
+const saveProduct = (
+  product: Awaited<ReturnType<typeof managed>>,
+  details?: ProductDetails,
+) =>
+  live(admin).call("admin.products.save", {
+    idempotencyKey: key(),
+    product: { ...product, details },
+  });
+
+test("product details save with the product, once, and are kept or emptied on request", async () => {
+  await stocked("details");
+  const first = await managed("details");
+  assert.deepEqual(first.details, emptyProductDetails);
+  const details = {
+    ...emptyProductDetails,
+    bust: " 82 – 86 ",
+    length: "120.5",
+    material: "Lụa <b>tơ tằm</b>",
+  };
+  const saved = { ...details, bust: "82-86", length: "120,5" };
+  const request = { idempotencyKey: key(), product: { ...first, details } };
+  const answers = [
+    await live(admin).call("admin.products.save", request),
+    await live(admin).call("admin.products.save", request),
+  ];
+  assert.deepEqual(answers[1], answers[0]);
+  const second = await managed("details");
+  assert.equal(second.version, first.version + 1);
+  assert.deepEqual(second.details, saved);
+  assert.deepEqual(await publishedProductDetails(db, "details"), saved);
+  assert.equal(
+    await db.auditEvent.count({
+      where: { entity: "product", entityId: "details" },
+    }),
+    1,
+  );
+
+  // An older open page does not know the boxes: they stay.
+  await saveProduct(second);
+  assert.deepEqual((await managed("details")).details, saved);
+  await assert.rejects(
+    saveProduct(second, emptyProductDetails),
+    rejects("CONFLICT"),
+  );
+  assert.deepEqual((await managed("details")).details, saved);
+
+  // Customers read them only while the product is public.
+  await saveProduct({ ...(await managed("details")), visibility: "draft" });
+  assert.deepEqual(
+    await publishedProductDetails(db, "details"),
+    emptyProductDetails,
+  );
+  await saveProduct(await managed("details"), emptyProductDetails);
+  assert.deepEqual((await managed("details")).details, emptyProductDetails);
+
+  // The public catalog answer has no new field.
+  const listed = await live(customer).call("catalog.list", {});
+  assert.equal(JSON.stringify(listed).includes('"details"'), false);
+});
+
+test("details saved while the list is being read are not undone by the older page", async () => {
+  await stocked("details-race");
+  const fresh = { ...emptyProductDetails, bust: "82" };
+  let raced = false;
+  /** Another person saves right after the first of the two reads. */
+  const afterFirstRead = async <T>(read: Promise<T>) => {
+    const rows = await read;
+    if (!raced) {
+      raced = true;
+      await saveProduct(await managed("details-race"), fresh);
+    }
+    return rows;
+  };
+  const between = db.$extends({
+    query: {
+      product: { findMany: ({ args, query }) => afterFirstRead(query(args)) },
+      productDetail: {
+        findMany: ({ args, query }) => afterFirstRead(query(args)),
+      },
+    },
+  });
+  const listed = await adminReadServices(between as unknown as PrismaClient)[
+    "admin.products.list"
+  ](undefined, admin);
+  const older = listed.find(({ slug }) => slug === "details-race");
+  assert.ok(raced && older);
+  await assert.rejects(
+    saveProduct(older, { ...emptyProductDetails, waist: "64" }),
+    rejects("CONFLICT"),
+  );
+  assert.deepEqual((await managed("details-race")).details, fresh);
+});
+
+test("the server refuses wrong measurements and long texts, and saves nothing", async () => {
+  await stocked("details-wrong");
+  const product = await managed("details-wrong");
+  for (const wrong of [
+    { bust: "abc" },
+    { waist: "-82" },
+    { hips: "86-82" },
+    { length: "301" },
+    { sizeLabel: "M".repeat(31) },
+    { material: "a".repeat(201) },
+    { care: "a".repeat(501) },
+    { care: "a\0b" },
+    { price: "1" },
+  ])
+    await assert.rejects(
+      saveProduct(product, { ...emptyProductDetails, ...wrong }),
+      rejects("VALIDATION"),
+      JSON.stringify(wrong),
+    );
+  assert.deepEqual(await managed("details-wrong"), product);
+  const longest = {
+    ...emptyProductDetails,
+    bust: "299,5-299,9",
+    sizeLabel: "đ".repeat(30),
+    material: "đ".repeat(200),
+    care: "đ".repeat(500),
+  };
+  assert.deepEqual((await saveProduct(product, longest)).details, longest);
+});
+
+test("everything works before the product details migration, and right after it", async () => {
+  await stocked("details-early", 9);
+  await db.$executeRawUnsafe('DROP TABLE "ProductDetail"');
+  try {
+    const before = await managed("details-early");
+    assert.equal("details" in before, false);
+    await live(customer).call("catalog.get", { slug: "details-early" });
+    assert.ok((await live(customer).call("catalog.list", {})).length);
+    assert.equal((await book(customer, "details-early")).status, "pending");
+    assert.deepEqual(
+      await publishedProductDetails(db, "details-early"),
+      emptyProductDetails,
+    );
+    const saved = await saveProduct({ ...before, name: "Tên mới" });
+    assert.equal("details" in saved, false);
+    assert.equal(saved.name, "Tên mới");
+
+    await assert.rejects(
+      saveProduct(
+        { ...saved, name: "Nửa chừng" },
+        { ...emptyProductDetails, bust: "82" },
+      ),
+      (error) => error instanceof ApiError && error.status === 503,
+    );
+    assert.deepEqual(await managed("details-early"), saved);
+  } finally {
+    const [statement, foreignKey] = (
+      await readFile(
+        "prisma/migrations/20261224000000_product_details/migration.sql",
+        "utf8",
+      )
+    ).split("-- AddForeignKey");
+    await db.$executeRawUnsafe(statement);
+    await db.$executeRawUnsafe(foreignKey);
+  }
+  // Same process and same connections: no restart needed.
+  const after = await managed("details-early");
+  assert.deepEqual(after.details, emptyProductDetails);
+  const details = { ...emptyProductDetails, bust: "82" };
+  assert.deepEqual((await saveProduct(after, details)).details, details);
+});
+
+/** Everything a refused order step must leave alone. */
+const orderState = async (id: string) =>
+  JSON.stringify([
+    await db.rentalOrder.findUnique({ where: { id } }),
+    await db.auditEvent.findMany({ where: { orderId: id } }),
+    await db.orderNotification.findMany({ where: { orderId: id } }),
+  ]);
+
+test("BL-67 AC1, AC3, AC6: a customer cancels a pending request once", async (t) => {
+  const { messages } = await mailbox(t);
+  await stocked("cancel", 2);
+  const person = await visitor("cancel");
+  const { data: order } = await person.order(
+    (await person.quote("cancel")).data.id,
+  );
+  const body = { orderId: order.id, version: order.version };
+  const requestKey = key();
+  // The same request twice at once, and again after a lost answer.
+  const replies = [
+    ...(await Promise.all([
+      person.send("me/orders/cancel", body, requestKey),
+      person.send("me/orders/cancel", body, requestKey),
+    ])),
+    await person.send("me/orders/cancel", body, requestKey),
+  ];
+  assert.deepEqual(statuses(replies), [200, 200, 200]);
+  for (const { data } of replies) assert.deepEqual(data, replies[0].data);
+  const { data: cancelled } = replies[0];
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(cancelled.version, order.version + 1);
+  const written = await db.auditEvent.findMany({
+    where: { orderId: order.id, action: "Cancelled" },
+  });
+  assert.deepEqual(
+    written.map(({ scope, actorId, note }) => [scope, actorId, note]),
+    [["customer", person.id, "Cancelled by the customer."]],
+  );
+  const seen = await live(admin).call("admin.orders.get", {
+    orderId: order.id,
+  });
+  assert.equal(seen.status, "cancelled");
+  assert.deepEqual(
+    seen.history.map(({ action, actor }) => [action, actor?.scope]),
+    [
+      ["Request submitted", "customer"],
+      ["Cancelled", "customer"],
+    ],
+  );
+  // No email about it, and the waiting ones are no longer true.
+  await sendDueNotifications(db);
+  assert.deepEqual(
+    (await queued()).map(({ event, lastError }) => [event, lastError]).sort(),
+    [
+      ["customer.order_received", "OUTDATED"],
+      ["staff.order_requested", "OUTDATED"],
+    ],
+  );
+  assert.equal(messages.length, 0);
+
+  const before = await orderState(order.id);
+  for (const version of [order.version, cancelled.version]) {
+    const again = await person.send("me/orders/cancel", { ...body, version });
+    assert.equal(again.status, 409);
+    assert.equal(again.error.code, "CONFLICT");
+  }
+  // Staff who still have the old page open are told too.
+  const approval = await approve(await visitor("owner", "admin"), order);
+  assert.equal(approval.status, 409);
+  assert.equal(await orderState(order.id), before);
+});
+
+test("BL-67 AC2: only the owner of a pending request can cancel it", async () => {
+  await stocked("keep", 20);
+  const [person, stranger] = await visitors("keep", 2);
+  const { data: order } = await person.order(
+    (await person.quote("keep")).data.id,
+  );
+  const body = { orderId: order.id, version: order.version };
+  const before = await orderState(order.id);
+  const foreign = await stranger.send("me/orders/cancel", body);
+  const missing = await stranger.send("me/orders/cancel", {
+    ...body,
+    orderId: "missing",
+  });
+  assert.equal(foreign.status, 404);
+  assert.deepEqual(foreign, missing);
+  for (const wrong of [
+    { ...body, status: "completed" },
+    { ...body, customerId: person.id },
+    { ...body, version: 0 },
+    { ...body, orderId: "a\0b" },
+    { orderId: order.id },
+  ])
+    assert.equal((await person.send("me/orders/cancel", wrong)).status, 400);
+  assert.equal(
+    (await person.send("me/orders/cancel", { ...body, version: 9 })).status,
+    409,
+  );
+  const origin = process.env.APP_ORIGIN ?? "";
+  const unsigned = await handleRentalRequest(
+    new Request(`${origin}/api/v1/me/orders/cancel`, {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    ["me", "orders", "cancel"],
+    db,
+  );
+  assert.equal(unsigned.status, 401);
+  await assert.rejects(
+    live(admin).call("orders.cancel", { ...body, idempotencyKey: key() }),
+    rejects("FORBIDDEN"),
+  );
+  assert.equal(await orderState(order.id), before);
+
+  for (const status of [
+    "confirmed",
+    "renting",
+    "returned",
+    "cleaning",
+    "completed",
+    "rejected",
+    "cancelled",
+  ] as const) {
+    const later = await placed("keep", 5, 6, status);
+    const saved = await orderState(later.id);
+    await assert.rejects(
+      live(customer).call("orders.cancel", {
+        idempotencyKey: key(),
+        orderId: later.id,
+        version: 1,
+      }),
+      (error) =>
+        rejects("CONFLICT")(error) && /Message the store/.test(String(error)),
+      status,
+    );
+    assert.equal(await orderState(later.id), saved);
+  }
+});
+
+test("BL-67 AC3: an approval and a cancellation at once: exactly one wins", async () => {
+  // Earlier tests may have used up this minute's requests.
+  await db.rateLimitBucket.deleteMany();
+  await stocked("decide", 500);
+  const staff = await visitor("owner", "admin");
+  const person = await visitor("decide");
+  for (let round = 0; round < 10; round++) {
+    const { data: order } = await person.order(
+      (await person.quote("decide")).data.id,
+    );
+    const cancelling = () =>
+      person.send("me/orders/cancel", {
+        orderId: order.id,
+        version: order.version,
+      });
+    // Take turns in being first.
+    const [approval, cancellation] =
+      round % 2
+        ? await Promise.all([approve(staff, order), cancelling()])
+        : (await Promise.all([cancelling(), approve(staff, order)])).reverse();
+    assert.deepEqual(statuses([approval, cancellation]).sort(), [200, 409]);
+    const lost = [approval, cancellation].find(({ status }) => status === 409);
+    assert.equal(
+      lost?.error.message,
+      "This record changed. Refresh it before trying again.",
+    );
+    const stored = await db.rentalOrder.findUniqueOrThrow({
+      where: { id: order.id },
+      include: { audits: true },
+    });
+    assert.equal(
+      stored.status,
+      approval.status === 200 ? "confirmed" : "cancelled",
+    );
+    assert.equal(stored.version, order.version + 1);
+    assert.equal(stored.audits.length, 2);
+  }
+});
+
+const earlyMessage = /not free every day before the pickup date/;
+/** Units left on each of these days, seen by a customer. */
+const left = (slug: string, ...days: number[]) =>
+  Promise.all(days.map((offset) => checked(slug, offset)));
+
+for (const quantity of [1, 2])
+  test(`BL-70: early handover holds ${quantity === 1 ? "the only item" : "one of two items"} from today`, async () => {
+    const slug = `early-${quantity}`;
+    await stocked(slug, quantity);
+    const order = await placed(slug, 5, 6, "confirmed");
+    const all = quantity;
+    const rest = quantity - 1;
+    assert.deepEqual(await left(slug, 0, 4, 5, 6, 7), [
+      all,
+      all,
+      rest,
+      rest,
+      all,
+    ]);
+    // A request that is only waiting holds nothing.
+    await placed(slug, 1, 2, "pending");
+    const handed = await move(order, 1, "renting");
+    assert.deepEqual(
+      [handed.status, handed.pickupDate, handed.returnDate],
+      ["renting", iso(5), iso(6)],
+    );
+    assert.equal(
+      (await db.rentalOrder.findUniqueOrThrow({ where: { id: order.id } }))
+        .total,
+      order.total,
+    );
+    assert.deepEqual(await left(slug, 0, 4, 5, 6, 7), [
+      rest,
+      rest,
+      rest,
+      rest,
+      all,
+    ]);
+    const month = { productSlug: slug, month: iso(0).slice(0, 7) };
+    const onDay = <T extends { date: string }>(days: T[]) =>
+      days.find(({ date }) => date === iso(0));
+    assert.equal(
+      onDay((await live(customer).call("availability.calendar", month)).days)
+        ?.available,
+      rest,
+    );
+    assert.equal(
+      onDay((await live(admin).call("admin.availability.stock", month)).days)
+        ?.reserved,
+      1,
+    );
+    if (!rest) {
+      await assert.rejects(quote(slug, 0), rejects("UNAVAILABLE"));
+      const waiting = await placed(slug, 1, 2, "pending");
+      await assert.rejects(
+        move(waiting, 1, "confirmed"),
+        rejects("UNAVAILABLE"),
+      );
+    } else assert.equal((await quote(slug, 0)).lines[0].available, rest);
+
+    // Back and being cleaned before the pickup date: still away, with no end date.
+    await move(order, 2, "cleaning");
+    assert.deepEqual(await left(slug, 0, 4, 7, 60), Array(4).fill(rest));
+    await move(order, 3, "completed");
+    assert.deepEqual(await left(slug, 0, 5, 60), Array(3).fill(all));
+  });
+
+test("BL-70: items returned early are free at once", async () => {
+  await stocked("early-back");
+  const order = await placed("early-back", 5, 6, "confirmed");
+  await move(order, 1, "renting");
+  assert.deepEqual(await left("early-back", 0, 5), [0, 0]);
+  await move(order, 2, "returned");
+  assert.deepEqual(await left("early-back", 0, 5), [1, 1]);
+});
+
+const hold = (slug: string, from: number, to: number) =>
+  db.inventoryBlock.create({
+    data: {
+      productId: slug,
+      pickupDate: day(from),
+      returnDate: day(to),
+      quantity: 1,
+      reason: "Fixture",
+      createdById: "owner",
+    },
+  });
+for (const [name, occupy] of [
+  ["a confirmed order", (slug) => placed(slug, 1, 1, "confirmed")],
+  ["blocked dates", (slug) => hold(slug, 4, 9)],
+  ["an overdue rental", (slug) => placed(slug, -5, -2, "renting")],
+  ["cleaning", (slug) => placed(slug, -5, -2, "cleaning")],
+  ["another early handover", (slug) => placed(slug, 9, 9, "renting")],
+] as [string, (slug: string) => Promise<unknown>][])
+  test(`BL-70 AC2: ${name} before the pickup date stops an early handover`, async () => {
+    for (const quantity of [1, 2]) {
+      const slug = `early-${name.replaceAll(" ", "-")}-${quantity}`;
+      await stocked(slug, quantity);
+      const order = await placed(slug, 5, 6, "confirmed");
+      await occupy(slug);
+      if (quantity === 2) {
+        const second = await placed(slug, 5, 6, "confirmed");
+        // One of the two is still free.
+        await move(second, 1, "renting");
+      }
+      const before = await orderState(order.id);
+      await assert.rejects(
+        move(order, 1, "renting"),
+        (error) =>
+          rejects("UNAVAILABLE")(error) && earlyMessage.test(String(error)),
+      );
+      assert.equal(await orderState(order.id), before);
+    }
+  });
+
+test("BL-70 AC3: a handover on the day or later is not checked again", async () => {
+  for (const from of [0, -1]) {
+    const slug = `on-time${from}`;
+    await stocked(slug);
+    const order = await placed(slug, from, 3, "confirmed");
+    await placed(slug, -5, -2, "renting");
+    assert.equal((await move(order, 1, "renting")).status, "renting");
+  }
+});
+
+test("BL-70 AC4: early handovers at the same time as other work never overbook", async () => {
+  await db.rateLimitBucket.deleteMany();
+  const staff = await visitor("owner", "admin");
+  const handOver = (order: { id: string }) =>
+    staff.send("admin/orders/transitions", {
+      orderId: order.id,
+      version: 1,
+      status: "renting",
+      note: "Fixture handover",
+    });
+  for (let round = 0; round < 6; round++) {
+    const slug = (name: string) => `clash-${name}-${round}`;
+    /** Alternates who starts first; the replies stay in the given order. */
+    const both = async (
+      first: () => Promise<Reply>,
+      second: () => Promise<Reply>,
+    ) => {
+      if (round % 2) return Promise.all([first(), second()]);
+      const [b, a] = await Promise.all([second(), first()]);
+      return [a, b];
+    };
+    const oneWins = (replies: Reply[], messages: RegExp) => {
+      assert.deepEqual(statuses(replies).sort(), [200, 409]);
+      const lost = replies.find(({ status }) => status === 409);
+      assert.match(lost?.error.message, messages);
+    };
+
+    // Two staff press the same button.
+    await stocked(slug("same"));
+    const same = await placed(slug("same"), 5, 6, "confirmed");
+    oneWins(
+      await both(
+        () => handOver(same),
+        () => handOver(same),
+      ),
+      /This record changed/,
+    );
+
+    // Two orders want the one item early.
+    await stocked(slug("two"));
+    const near = await placed(slug("two"), 5, 6, "confirmed");
+    const far = await placed(slug("two"), 8, 9, "confirmed");
+    oneWins(
+      await both(
+        () => handOver(near),
+        () => handOver(far),
+      ),
+      earlyMessage,
+    );
+
+    // Another order for the days before is approved.
+    await stocked(slug("approve"));
+    const early = await placed(slug("approve"), 5, 6, "confirmed");
+    const waiting = await placed(slug("approve"), 1, 2, "pending");
+    oneWins(
+      await both(
+        () => handOver(early),
+        () => approve(staff, waiting),
+      ),
+      /not free every day|no longer available/,
+    );
+
+    // The days before are blocked.
+    await stocked(slug("block"));
+    const blocked = await placed(slug("block"), 5, 6, "confirmed");
+    const replies = await both(
+      () => handOver(blocked),
+      () =>
+        staff.send("admin/availability/save", {
+          block: {
+            id: "",
+            version: 0,
+            productSlug: slug("block"),
+            pickupDate: iso(1),
+            returnDate: iso(2),
+            quantity: 1,
+            reason: "Fixture",
+          },
+        }),
+    );
+    assert.deepEqual(statuses(replies).sort(), [200, 409]);
+    assert.equal(
+      await db.inventoryBlock.count({ where: { productId: slug("block") } }),
+      replies[0].status === 200 ? 0 : 1,
+    );
+  }
+});
+
+test("BL-71 AC2: a price or name that changed after the quote needs a new check", async () => {
+  await stocked("repriced", 5);
+  const person = await visitor("repriced");
+  const { data: earlier } = await person.order(
+    (await person.quote("repriced")).data.id,
+  );
+  const { data: quoted } = await person.quote("repriced");
+  const before = await orderState(earlier.id);
+  for (const changed of [
+    { price: 90000 },
+    { price: 110000 },
+    { rentalDays: 1 },
+    { name: "Tên khác" },
+  ]) {
+    await db.product.update({ where: { id: "repriced" }, data: changed });
+    const refused = await person.order(quoted.id);
+    assert.equal(refused.status, 409);
+    assert.equal(refused.error.code, "QUOTE_EXPIRED");
+    assert.equal(
+      refused.error.message,
+      "A product in your quote changed. Check availability again.",
+    );
+    await db.product.update({
+      where: { id: "repriced" },
+      data: { price: 100000, rentalDays: 3, name: "repriced" },
+    });
+  }
+  assert.equal(
+    await db.rentalOrder.count({ where: { customerId: person.id } }),
+    1,
+  );
+  assert.equal(await orderState(earlier.id), before);
+  assert.equal((await person.order(quoted.id)).status, 200);
+});
+
+test("BL-71 AC3: a multi-day price is only kept, never introduced", async () => {
+  const a = live(admin);
+  const save = (product: object) =>
+    a.call("admin.products.save", {
+      idempotencyKey: key(),
+      product: product as ManagedProduct,
+    });
+  await stocked("three-days");
+  const legacy = await managed("three-days");
+  assert.equal(legacy.rentalDays, 3);
+  await assert.rejects(
+    save({ ...legacy, slug: "new-days", version: 0 }),
+    rejects("VALIDATION"),
+  );
+  assert.equal(await db.product.count({ where: { slug: "new-days" } }), 0);
+  await assert.rejects(
+    save({ ...legacy, rentalDays: 2 }),
+    rejects("VALIDATION"),
+  );
+  const kept = await save({ ...legacy, price: 90000 });
+  assert.equal(kept.rentalDays, 3);
+  const daily = await save({ ...kept, rentalDays: 1 });
+  await assert.rejects(
+    save({ ...daily, rentalDays: 3 }),
+    rejects("VALIDATION"),
+  );
+  assert.equal((await managed("three-days")).rentalDays, 1);
+});
+
+test("BL-71 AC4-6: a tampered request form saves nothing", async () => {
+  await stocked("tampered", 5);
+  const person = await visitor("tampered");
+  const { data: quoted } = await person.quote("tampered");
+  const delivery = "Đề nghị giao hàng (shop xác nhận phí/khu vực):";
+  for (const [notes, code] of [
+    ["a\0b", "VALIDATION"],
+    [delivery, "VALIDATION"],
+    [`${delivery}   \nGọi trước`, "VALIDATION"],
+  ]) {
+    const reply = await person.order(quoted.id, notes);
+    assert.equal(reply.status, 400, notes);
+    assert.equal(reply.error.code, code);
+  }
+  // Saved before the rule: no digits to call.
+  await db.user.update({
+    where: { id: person.id },
+    data: { phone: "--------" },
+  });
+  assert.equal((await person.order(quoted.id)).status, 400);
+  await assert.rejects(
+    live(customer).call("profile.update", { name: "c", phone: "--------" }),
+    rejects("VALIDATION"),
+  );
+  assert.equal(
+    await db.rentalOrder.count({ where: { customerId: person.id } }),
+    0,
+  );
+  await db.user.update({
+    where: { id: person.id },
+    data: { phone: "+84 90-000-0000" },
+  });
+  const notes = `${delivery} 1 Đường A`;
+  const sent = await person.order(quoted.id, notes);
+  assert.equal(sent.status, 200);
+  assert.equal(sent.data.notes, notes);
 });
