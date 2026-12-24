@@ -67,7 +67,7 @@ function OrderList({
   const { t } = useLanguage();
   const [params, setParams] = useAdminUrl();
   const [cleared, setCleared] = useState(0);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const count = useRef<HTMLParagraphElement>(null);
   const query = (params.get("query") ?? "").slice(0, 100);
   const status = (Object.keys(orderStatusLabels) as OrderStatus[]).find(
     (value) => value === params.get("status"),
@@ -85,7 +85,7 @@ function OrderList({
 
   return (
     <section className="admin-surface" aria-labelledby="admin-order-list">
-      <h2 id="admin-order-list" className="sr-only" tabIndex={-1} ref={heading}>
+      <h2 id="admin-order-list" className="sr-only">
         Danh sách đơn
       </h2>
       <div className="admin-filters admin-order-filters">
@@ -178,7 +178,12 @@ function OrderList({
         {(orders, reload) => (
           <>
             <div className="admin-toolbar">
-              <p className="admin-count" aria-live="polite">
+              <p
+                className="admin-count"
+                ref={count}
+                tabIndex={-1}
+                aria-live="polite"
+              >
                 {orders.total} đơn
               </p>
               {filtered && (
@@ -195,7 +200,7 @@ function OrderList({
                       from: "",
                       to: "",
                     });
-                    heading.current?.focus();
+                    count.current?.focus();
                   }}
                 >
                   <X aria-hidden="true" /> Xóa bộ lọc
@@ -203,7 +208,7 @@ function OrderList({
               )}
               <AdminRefresh onClick={() => reload()} />
             </div>
-            <ReturnFocus takeLastOpened={takeLastOpened} heading={heading} />
+            <ReturnFocus takeLastOpened={takeLastOpened} count={count} />
             {orders.items.length ? (
               <AdminOrdersTable orders={orders.items} onSelect={onOpen} />
             ) : (
@@ -218,7 +223,7 @@ function OrderList({
               data={orders}
               onPage={(page) => {
                 setParams({ page: String(page) }, "push");
-                heading.current?.focus();
+                count.current?.focus();
               }}
             />
           </>
@@ -231,10 +236,10 @@ function OrderList({
 /** After an order is closed, keyboard users continue from its row or from the list. */
 function ReturnFocus({
   takeLastOpened,
-  heading,
+  count,
 }: {
   takeLastOpened: () => string | undefined;
-  heading: React.RefObject<HTMLHeadingElement | null>;
+  count: React.RefObject<HTMLElement | null>;
 }) {
   useEffect(() => {
     const id = takeLastOpened();
@@ -242,8 +247,8 @@ function ReturnFocus({
     const row = Array.from(
       document.querySelectorAll<HTMLElement>("[data-order]"),
     ).find((element) => element.dataset.order === id);
-    (row ?? heading.current)?.focus();
-  }, [heading, takeLastOpened]);
+    (row ?? count.current)?.focus();
+  }, [count, takeLastOpened]);
   return null;
 }
 

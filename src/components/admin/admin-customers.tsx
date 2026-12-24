@@ -1,8 +1,9 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import Link from "next/link";
+import { ArrowLeft, ChevronRight, Phone } from "lucide-react";
+import type { Profile } from "@/lib/api/contracts";
 import { Button } from "@/components/ui/button";
-import { can } from "@/lib/access";
 import { AdminData } from "./admin-data";
 import {
   AdminFilterInput,
@@ -11,13 +12,57 @@ import {
   useAdminUrl,
 } from "./admin-list";
 import { OrderBadge, formatOrderDate } from "./admin-order-parts";
-import { useAdmin } from "./admin-provider";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
+const customerName = (profile: Profile) => profile.name || "Khách chưa có tên";
+
+/** The list and one opened customer share a page; the URL says which is showing. */
 export function AdminCustomers() {
-  const { session } = useAdmin();
   const [params, setParams] = useAdminUrl();
-  const [selected, setSelected] = useState<string | null>(null);
+  const customerId = params.get("customer") || undefined;
+  /** The customer to return focus to, and whether Back leads to the list. */
+  const last = useRef<string>(undefined);
+  const openedHere = useRef(false);
+
+  useEffect(() => {
+    if (customerId) last.current = customerId;
+    else openedHere.current = false;
+  }, [customerId]);
+
+  if (customerId)
+    return (
+      <CustomerPage
+        key={customerId}
+        customerId={customerId}
+        onClose={() => {
+          if (openedHere.current) window.history.back();
+          else setParams({ customer: undefined, history: undefined });
+        }}
+      />
+    );
+  return (
+    <CustomerList
+      takeLastOpened={() => {
+        const id = last.current;
+        last.current = undefined;
+        return id;
+      }}
+      onOpen={(id) => {
+        openedHere.current = true;
+        setParams({ customer: id, history: undefined }, "push");
+      }}
+    />
+  );
+}
+
+function CustomerList({
+  takeLastOpened,
+  onOpen,
+}: {
+  takeLastOpened: () => string | undefined;
+  onOpen: (id: string) => void;
+}) {
+  const [params, setParams] = useAdminUrl();
   const list = useRef<HTMLParagraphElement>(null);
   const query = (params.get("query") ?? "").slice(0, 100);
   return (
@@ -48,36 +93,29 @@ export function AdminCustomers() {
               </p>
               <AdminRefresh onClick={() => reload()} />
             </div>
+            <ReturnFocus takeLastOpened={takeLastOpened} list={list} />
             {!customers.items.length && (
-              <AdminEmpty>Không tìm thấy khách hàng.</AdminEmpty>
+              <AdminEmpty>
+                {query ? "Không tìm thấy khách hàng." : "Chưa có khách hàng."}
+              </AdminEmpty>
             )}
             <ul>
               {customers.items.map((profile) => (
                 <li key={profile.id} className="admin-record pb-[14px]">
-                  <div className="admin-toolbar">
-                    <div className="admin-stack">
-                      <h2>{profile.name || "Khách chưa có tên"}</h2>
-                      <span>{profile.phone || "Chưa có số điện thoại"}</span>
-                    </div>
-                    {can(session.profile, "orders:manage") && (
-                      <Button
+                  <div className="admin-stack">
+                    <h2>
+                      <button
+                        className="admin-row-link"
                         type="button"
-                        variant="outline"
-                        aria-expanded={selected === profile.id}
-                        onClick={() =>
-                          setSelected(
-                            selected === profile.id ? null : profile.id,
-                          )
-                        }
+                        data-customer={profile.id}
+                        onClick={() => onOpen(profile.id)}
                       >
-                        Lịch sử thuê
-                      </Button>
-                    )}
+                        {customerName(profile)}{" "}
+                        <ChevronRight aria-hidden="true" />
+                      </button>
+                    </h2>
+                    <span>{profile.phone || "Chưa có số điện thoại"}</span>
                   </div>
-                  {can(session.profile, "orders:manage") &&
-                    selected === profile.id && (
-                      <RentalHistory customerId={profile.id} />
-                    )}
                 </li>
               ))}
             </ul>
@@ -96,16 +134,117 @@ export function AdminCustomers() {
   );
 }
 
+/** Focus goes on to `target`, unless the person already moved it elsewhere. */
+function useArrivalFocus(target: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    // What is around the target: the page itself, or the panel that was waiting.
+    if (document.activeElement?.contains(target.current))
+      target.current?.focus();
+  }, [target]);
+}
+
+/** After a customer is closed, keyboard users continue from their row or from the list. */
+function ReturnFocus({
+  takeLastOpened,
+  list,
+}: {
+  takeLastOpened: () => string | undefined;
+  list: RefObject<HTMLElement | null>;
+}) {
+  useEffect(() => {
+    const id = takeLastOpened();
+    if (!id) return;
+    const row = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-customer]"),
+    ).find((element) => element.dataset.customer === id);
+    (row ?? list.current)?.focus();
+  }, [list, takeLastOpened]);
+  return null;
+}
+
+function CustomerPage({
+  customerId,
+  onClose,
+}: {
+  customerId: string;
+  onClose: () => void;
+}) {
+  const page = useRef<HTMLElement>(null);
+  useArrivalFocus(page);
+  return (
+    <section
+      className="admin-stacked"
+      aria-label="Trang khách hàng"
+      tabIndex={-1}
+      ref={page}
+    >
+      <Button className="admin-back" variant="ghost" onClick={onClose}>
+        <ArrowLeft aria-hidden="true" /> Về danh sách khách
+      </Button>
+      <AdminData operation="admin.customers.get" input={{ customerId }}>
+        {(profile) => <CustomerContent profile={profile} />}
+      </AdminData>
+    </section>
+  );
+}
+
+function CustomerContent({ profile }: { profile: Profile }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useArrivalFocus(heading);
+  return (
+    <>
+      <section className="admin-surface">
+        <h2 tabIndex={-1} ref={heading}>
+          {customerName(profile)}
+        </h2>
+        <dl className="admin-facts">
+          <div>
+            <dt>Số điện thoại</dt>
+            <dd>
+              {profile.phone ? (
+                <a
+                  className="admin-link"
+                  href={"tel:" + profile.phone.replace(/[^+\d]/g, "")}
+                >
+                  <Phone aria-hidden="true" /> {profile.phone}
+                </a>
+              ) : (
+                "Chưa có số điện thoại"
+              )}
+            </dd>
+          </div>
+        </dl>
+      </section>
+      <section
+        className="admin-surface"
+        aria-labelledby="admin-customer-history"
+      >
+        <h2 id="admin-customer-history">Lịch sử thuê</h2>
+        <RentalHistory customerId={profile.id} />
+      </section>
+    </>
+  );
+}
+
 function RentalHistory({ customerId }: { customerId: string }) {
-  const [page, setPage] = useState(1);
+  const [params, setParams] = useAdminUrl();
   const list = useRef<HTMLParagraphElement>(null);
+  const page = pageParam({ get: () => params.get("history") });
   return (
     <AdminData operation="admin.orders.list" input={{ customerId, page }}>
-      {(orders) => (
+      {(orders, reload) => (
         <>
-          <p ref={list} tabIndex={-1} aria-live="polite">
-            {orders.total ? `${orders.total} đơn` : "Chưa có đơn thuê."}
-          </p>
+          <div className="admin-toolbar">
+            <p
+              className="admin-count"
+              ref={list}
+              tabIndex={-1}
+              aria-live="polite"
+            >
+              {orders.total ? `${orders.total} đơn` : "Chưa có đơn thuê."}
+            </p>
+            <AdminRefresh onClick={() => reload()} />
+          </div>
           <ul className="admin-rows">
             {orders.items.map((order) => (
               <li key={order.id} className="admin-toolbar">
@@ -129,7 +268,8 @@ function RentalHistory({ customerId }: { customerId: string }) {
             label="Phân trang lịch sử thuê"
             data={orders}
             onPage={(next) => {
-              setPage(next);
+              // Not a step for Back, which leads from this customer to the list.
+              setParams({ history: String(next) });
               list.current?.focus();
             }}
           />

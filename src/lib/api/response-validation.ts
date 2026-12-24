@@ -1,7 +1,12 @@
 import { monthDates } from "../rental-calendar";
 import { permissions } from "../access";
 import { productDetailFields } from "../product-details";
-import { ApiError, orderQueueKeys, type OperationName } from "./contracts";
+import {
+  activityKinds,
+  ApiError,
+  orderQueueKeys,
+  type OperationName,
+} from "./contracts";
 
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): value is RecordValue =>
@@ -72,10 +77,7 @@ const page = (value: unknown, check: (item: unknown) => boolean) =>
   Number(value.page) >= 1 &&
   money(value.pageSize) &&
   Number(value.pageSize) >= 1;
-const orderSummary = (value: unknown) =>
-  record(value) &&
-  fields(value, ["id"]) &&
-  dates(value) &&
+const orderStatus = (value: unknown) =>
   [
     "pending",
     "confirmed",
@@ -85,7 +87,12 @@ const orderSummary = (value: unknown) =>
     "completed",
     "rejected",
     "cancelled",
-  ].includes(String(value.status)) &&
+  ].includes(String(value));
+const orderSummary = (value: unknown) =>
+  record(value) &&
+  fields(value, ["id"]) &&
+  dates(value) &&
+  orderStatus(value.status) &&
   record(value.contact) &&
   fields(value.contact, ["name", "phone"]) &&
   (value.stockConflict === undefined || list(value.stockConflict, text));
@@ -157,12 +164,21 @@ const stockProduct = (value: unknown) =>
   fields(value, ["slug", "name"]) &&
   money(value.quantity) &&
   (value.visibility === "draft" || value.visibility === "published");
+const stockOrder = (value: unknown) =>
+  record(value) &&
+  fields(value, ["id", "contactName", "heldFrom"]) &&
+  dates(value) &&
+  orderStatus(value.status) &&
+  money(value.quantity) &&
+  (value.heldTo === null || text(value.heldTo));
 function stockSnapshot(value: unknown): boolean {
   if (
     !record(value) ||
     !Array.isArray(value.products) ||
     !value.products.every(stockProduct) ||
-    !Array.isArray(value.days)
+    !Array.isArray(value.days) ||
+    !list(value.blocks, block) ||
+    (value.orders !== undefined && !list(value.orders, stockOrder))
   )
     return false;
   if (value.productSlug === null)
@@ -210,10 +226,22 @@ const review = (value: unknown) =>
   typeof value.consentToPublish === "boolean" &&
   list(value.mediaIds, text) &&
   ["pending", "approved", "rejected"].includes(String(value.moderation));
+const adminReview = (value: unknown) =>
+  record(value) &&
+  review(value) &&
+  list(value.items, text) &&
+  (value.customerName === undefined || text(value.customerName));
+const activity = (value: unknown) =>
+  record(value) &&
+  fields(value, ["id", "at", "action", "subject", "note", "actorName"]) &&
+  Number.isFinite(Date.parse(String(value.at))) &&
+  activityKinds.some((kind) => kind === value.kind);
 const member = (value: unknown) =>
   record(value) &&
   profile(value) &&
+  (value.role === "admin" || value.role === "staff") &&
   typeof value.active === "boolean" &&
+  typeof value.needsPassword === "boolean" &&
   money(value.version);
 
 /** Validate external data before the typed boundary; React escapes all displayed text. */
@@ -229,9 +257,6 @@ export function assertApiOutput(
     case "admin.products.save":
       valid = managedProduct(value);
       break;
-    case "admin.availability.list":
-      valid = list(value, block);
-      break;
     case "admin.availability.stock":
       valid = stockSnapshot(value);
       break;
@@ -244,6 +269,12 @@ export function assertApiOutput(
     case "admin.customers.list":
       valid = page(value, profile);
       break;
+    case "admin.customers.get":
+      valid = profile(value);
+      break;
+    case "admin.activity.list":
+      valid = page(value, activity);
+      break;
     case "admin.content.list":
       valid = list(value, editorial);
       break;
@@ -251,7 +282,7 @@ export function assertApiOutput(
       valid = editorial(value);
       break;
     case "admin.reviews.list":
-      valid = page(value, review);
+      valid = page(value, adminReview);
       break;
     case "reviews.create":
     case "admin.reviews.moderate":
@@ -294,10 +325,20 @@ export function assertApiOutput(
         );
       break;
     case "admin.staff.list":
-      valid = list(value, member);
+      valid =
+        record(value) &&
+        list(value.members, member) &&
+        typeof value.canInvite === "boolean";
       break;
     case "admin.staff.update":
       valid = member(value);
+      break;
+    case "admin.staff.invite":
+    case "admin.staff.resend":
+      valid =
+        record(value) &&
+        member(value.member) &&
+        typeof value.sent === "boolean";
       break;
     case "session.get":
       valid =

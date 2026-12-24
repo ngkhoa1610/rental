@@ -4,6 +4,6 @@ export const metadata: Metadata = {
 };
 import { AdminCustomers } from "@/components/admin/admin-customers";
 import { adminPage } from "@/server/auth/admin-page";
-export default function Page() {
-  return adminPage("/admin/customers", <AdminCustomers />);
+export default function Page({ searchParams }: PageProps<"/admin/customers">) {
+  return adminPage("/admin/customers", <AdminCustomers />, searchParams);
 }

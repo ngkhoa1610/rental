@@ -1,94 +1,65 @@
-/** Server operator only. Staff credentials are provisioned separately from customer registration. */
+/** Server operator only. Creates the Admin or a Staff account; customers register themselves. */
 import "dotenv/config";
 import { parseArgs } from "node:util";
-import { permissions } from "../src/lib/access";
-import { Prisma } from "../src/generated/prisma/client";
+import type { StaffRole } from "../src/lib/api/contracts";
 import { getDatabase } from "../src/server/db/client";
-import { serializable } from "../src/server/db/transaction";
-import { permissionNames } from "../src/server/auth/policy";
 import { credentialEmail, hashPassword } from "../src/server/auth/password";
+import { provisionStaff } from "../src/server/auth/staff-accounts";
 import { askNewPassword, OperatorError } from "./ask-password";
 
-async function main() {
-  const { values } = parseArgs({
-    options: {
-      email: { type: "string" },
-      name: { type: "string" },
-      role: { type: "string" },
-      permissions: { type: "string" },
-    },
-  });
-  const parsedEmail = credentialEmail.safeParse(values.email);
-  const name = values.name?.trim();
-  const role = values.role;
-  if (
-    !parsedEmail.success ||
-    !name ||
-    name.length > 100 ||
-    (role !== "owner" && role !== "staff")
-  )
-    throw new OperatorError(
-      "Required: --email EMAIL --name NAME --role owner|staff.",
-    );
-  const email = parsedEmail.data;
-  const names = (
-    Object.keys(permissionNames) as (keyof typeof permissionNames)[]
-  ).filter((name) => permissions.includes(permissionNames[name]));
-  const chosen = (values.permissions ?? "")
-    .split(",")
-    .map((permission) => permission.trim())
-    .filter(Boolean);
-  if (
-    chosen.some(
-      (p) =>
-        !permissions.some((permission) => permission === p) ||
-        p === "staff:manage",
+const roles = new Map<string | undefined, StaffRole>([
+  ["admin", "admin"],
+  ["owner", "admin"], // What the Admin used to be called.
+  ["staff", "staff"],
+]);
+
+/** The arguments may contain a password typed by mistake: never repeat them. */
+function readAccount() {
+  try {
+    const { values } = parseArgs({
+      options: {
+        email: { type: "string" },
+        name: { type: "string" },
+        role: { type: "string" },
+        "replace-admin": { type: "boolean" },
+      },
+    });
+    const email = credentialEmail.parse(values.email);
+    const name = values.name?.trim();
+    const role = roles.get(values.role);
+    const replaceAdmin = values["replace-admin"];
+    if (
+      name &&
+      name.length <= 100 &&
+      role &&
+      !(replaceAdmin && role !== "admin")
     )
-  )
-    throw new OperatorError(
-      "Use task permissions only; staff:manage is reserved for owner.",
-    );
-  const password = await askNewPassword();
-  const passwordHash = await hashPassword(password);
+      return { email, name, role, replaceAdmin };
+  } catch {
+    // One message for every mistake.
+  }
+  throw new OperatorError(
+    "Usage: npm run staff:provision -- --email EMAIL --name NAME --role admin|staff [--replace-admin]. --replace-admin needs --role admin. The password is asked for.",
+  );
+}
+
+async function main() {
+  const account = readAccount();
+  const passwordHash = await hashPassword(await askNewPassword());
   const db = getDatabase();
   try {
-    await serializable(db, async (tx) => {
-      await tx.$executeRaw(
-        Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended('rental-staff-provision',0))`,
+    const result = await provisionStaff(db, { ...account, passwordHash });
+    if (result === "email-taken")
+      throw new OperatorError("A user already uses this email.");
+    if (result === "admin-exists")
+      throw new OperatorError(
+        "This shop already has an Admin, and there is only one. To lock that account and create this Admin instead, run the command again with --replace-admin.",
       );
-      if (await tx.user.findUnique({ where: { email }, select: { id: true } }))
-        throw new OperatorError("A user already uses this email.");
-      if (
-        role === "owner" &&
-        (await tx.staffProfile.count({ where: { isOwner: true } }))
-      )
-        throw new OperatorError("Owner already exists.");
-      const { id: userId } = await tx.user.create({
-        data: { email, name, passwordHash },
-        select: { id: true },
-      });
-      await tx.staffProfile.create({
-        data: {
-          userId,
-          isOwner: role === "owner",
-          permissions:
-            role === "owner"
-              ? names
-              : names.filter((n) => chosen.includes(permissionNames[n])),
-        },
-      });
-      await tx.auditEvent.create({
-        data: {
-          actorId: userId,
-          scope: "admin",
-          entity: "staff",
-          entityId: userId,
-          action: "Staff provisioned by operator",
-          note: "Initial role: " + role,
-        },
-      });
-    });
-    console.log("Staff provisioned. Sign in separately at /admin/login.");
+    console.log(
+      account.replaceAdmin
+        ? "Admin created. Any earlier Admin account is now locked. Sign in at /admin/login."
+        : "Staff provisioned. Sign in separately at /admin/login.",
+    );
   } finally {
     await db.$disconnect();
   }

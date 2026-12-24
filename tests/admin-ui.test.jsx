@@ -105,10 +105,14 @@ function runtime(profile, handlers) {
   };
 }
 
-test("admin searches customer records and opens order history on demand", async () => {
+test("admin searches customer records and opens one customer with their orders", async () => {
   const service = runtime(owner, {
     "admin.customers.list": ({ query }) =>
       pageOf(!query || query === "0900-000-000" ? [customer] : []),
+    "admin.customers.get": ({ customerId }) => {
+      assert.equal(customerId, customer.id);
+      return customer;
+    },
     "admin.orders.list": ({ customerId }) => {
       assert.equal(customerId, customer.id);
       return pageOf([summaryOf(pending)]);
@@ -128,7 +132,7 @@ test("admin searches customer records and opens order history on demand", async 
   await screen.findByText("Không tìm thấy khách hàng.");
   await user.clear(lookup);
   await user.type(lookup, "0900-000-000");
-  await user.click(await screen.findByRole("button", { name: "Lịch sử thuê" }));
+  await user.click(await screen.findByRole("button", { name: "Customer" }));
   assert.equal(
     (await screen.findByRole("link", { name: "sample-order-1" })).getAttribute(
       "href",
@@ -143,6 +147,8 @@ test("admin filters reviews and updates staff through existing protected actions
     name: "Staff member",
     phone: "",
     permissions: ["orders:manage"],
+    role: "staff",
+    needsPassword: false,
     active: true,
     version: 1,
   };
@@ -156,6 +162,7 @@ test("admin filters reviews and updates staff through existing protected actions
     moderation: "pending",
     moderationNote: "",
     version: 1,
+    items: ["Muse Dress"],
   };
   let moderation, staffUpdate;
   const service = runtime(owner, {
@@ -175,10 +182,13 @@ test("admin filters reviews and updates staff through existing protected actions
           (item) => !input.moderation || item.moderation === input.moderation,
         ),
       ),
-    "admin.staff.list": () => [
-      { ...owner, active: true, version: 1 },
-      staffUpdate ? { ...member, active: false, version: 2 } : member,
-    ],
+    "admin.staff.list": () => ({
+      members: [
+        { ...member, ...owner, role: "admin" },
+        staffUpdate ? { ...member, active: false, version: 2 } : member,
+      ],
+      canInvite: true,
+    }),
     "admin.reviews.moderate": (input) => {
       moderation = input;
     },
@@ -225,18 +235,16 @@ test("admin filters reviews and updates staff through existing protected actions
   );
   await screen.findByText(/^Khách đồng ý công khai.*Đã duyệt$/);
   const ownerSection = screen
-    .getByText("Tài khoản này quản lý nhân viên nên không đổi quyền ở đây.")
+    .getByText("Shop chỉ có một Admin. Tài khoản này không khóa được ở đây.")
     .closest("section");
-  assert.equal(
-    within(ownerSection).queryByRole("button", { name: "Lưu quyền" }),
-    null,
-  );
+  assert.equal(within(ownerSection).queryByRole("button"), null);
   const staff = screen
     .getByRole("heading", { name: "Staff member" })
     .closest("section");
-  await user.click(within(staff).getByLabelText("Cho phép đăng nhập"));
-  await user.click(within(staff).getByRole("button", { name: "Lưu quyền" }));
-  await screen.findByText("Đã lưu quyền.");
+  await user.click(
+    within(staff).getByRole("button", { name: "Khóa tài khoản" }),
+  );
+  await screen.findByText("Đã khóa tài khoản.");
   await user.selectOptions(
     await screen.findByLabelText("Trạng thái tài khoản"),
     "inactive",

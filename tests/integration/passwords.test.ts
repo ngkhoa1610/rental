@@ -9,6 +9,8 @@ import {
   lockUser,
   setStaffPassword,
 } from "../../src/server/auth/password-service";
+import { provisionStaff } from "../../src/server/auth/staff-accounts";
+import type { StaffInvitation } from "../../src/lib/api/contracts";
 import { handleRentalRequest } from "../../src/server/http/handler";
 import { tokenCookie } from "../../src/server/http/security";
 import { mailServer } from "./mail-server";
@@ -172,6 +174,28 @@ async function browser(scope: Scope, email: string, password: string) {
   };
   const csrf = (await session()).csrfToken ?? "";
   return {
+    /** A write of the staff area, sent the way its pages send it. */
+    write: (
+      path: string,
+      body: unknown,
+      headers: Record<string, string> = {},
+    ) =>
+      handleRentalRequest(
+        new Request(`${origin}/api/v1/admin/${path}`, {
+          method: path === "staff" ? "PATCH" : "POST",
+          headers: {
+            cookie,
+            origin,
+            "content-type": "application/json",
+            "x-csrf-token": csrf,
+            "idempotency-key": crypto.randomUUID(),
+            ...headers,
+          },
+          body: JSON.stringify(body),
+        }),
+        ["admin", ...path.split("/")],
+        db,
+      ),
     signedIn: async () => Boolean((await session()).profile),
     change: (
       body: Record<string, unknown>,
@@ -275,7 +299,10 @@ for (const scope of scopes) {
       messages.map(({ to }) => to),
       [[user.email]],
     );
-    assert.match(messages[0].text, /vừa được đổi/);
+    assert.match(
+      messages[0].text,
+      scope === "admin" ? /vừa được đặt hoặc đổi/ : /vừa được đổi/,
+    );
     assert.doesNotMatch(messages[0].text, /https?:|#[0-9a-f]{64}/);
   });
 
@@ -759,4 +786,312 @@ test("BL-63 AC10: the operator's command changes staff passwords only", async ()
     canSignIn: false,
   });
   assert.ok(!(await canSignIn("admin", staff.email, last)));
+});
+
+/* BL-80 and BL-82: staff accounts */
+
+/** An Admin who is signed in, and nobody else with that role. */
+async function adminBrowser(name: string) {
+  const user = await account("admin", name);
+  await db.staffProfile.updateMany({ data: { isOwner: false } });
+  await db.staffProfile.update({
+    where: { userId: user.id },
+    data: { isOwner: true },
+  });
+  return { ...user, ...(await browser("admin", user.email, user.password)) };
+}
+const invited = async (response: Response) => {
+  assert.equal(response.status, 200, await response.clone().text());
+  return (await response.json()).data as StaffInvitation;
+};
+const setPassword = async (token: string, password = freshPassword()) =>
+  (await post("admin", "reset-password", { token, password })).status;
+
+test("BL-80 AC1-AC2: an invited person chooses a password once and signs in as Staff", async (t) => {
+  const { messages } = await mailServer(t);
+  const output = [
+    t.mock.method(console, "error", () => undefined),
+    t.mock.method(console, "log", () => undefined),
+  ];
+  const admin = await adminBrowser("invite-admin");
+  const email = "Invited@passwords.invalid";
+  const sameKey = { "idempotency-key": "invite-once" };
+  const body = { name: " Lan ", email };
+  const response = await admin.write("staff/invite", body, sameKey);
+  const reply = await response.clone().text();
+  const { member, sent } = await invited(response);
+  assert.equal(sent, true);
+  assert.deepEqual(
+    [member.name, member.role, member.active, member.needsPassword],
+    ["Lan", "staff", true, true],
+  );
+  const user = await db.user.findUniqueOrThrow({
+    where: { id: member.id },
+    include: { staff: true },
+  });
+  assert.equal(user.email, email.toLowerCase());
+  assert.equal(user.passwordHash, null);
+  assert.equal(user.staff?.isOwner, false);
+  const code = linkFor(messages, "admin", email.toLowerCase());
+  assert.match(messages[0].text, /24 giờ/);
+  assert.match(messages[0].text, /một lần/);
+  const link = await db.verificationToken.findFirstOrThrow();
+  const life = link.expires.getTime() - Date.now();
+  assert.ok(life > 23.9 * 3_600_000 && life <= 24 * 3_600_000);
+
+  // The same request again: one account, one email, the same answer.
+  assert.deepEqual(
+    await invited(await admin.write("staff/invite", body, sameKey)),
+    { member, sent: true },
+  );
+  assert.equal(messages.length, 1);
+
+  // The code is in the email and nowhere else; the address in no record of the work.
+  const records = JSON.stringify([
+    await db.auditEvent.findMany({ where: { actorId: admin.id } }),
+    await db.idempotencyRecord.findMany({ where: { actorId: admin.id } }),
+    output.flatMap(({ mock }) => mock.calls.map((call) => call.arguments)),
+  ]);
+  for (const secret of [code, link.token])
+    assert.ok(!(records + reply).includes(secret));
+  assert.ok(!(records + reply).toLowerCase().includes(email.toLowerCase()));
+  assert.ok(!reply.includes("reset-password"));
+
+  assert.ok(!(await canSignIn("admin", email, "")));
+  const password = freshPassword();
+  assert.equal(await setPassword(code, password), 200);
+  await afterReplies();
+  assert.match(messages[1].text, /vừa được đặt hoặc đổi/);
+  assert.equal(await setPassword(code), 404);
+  const here = await browser("admin", email, password);
+  assert.equal(
+    (await here.write("staff/invite", { name: "x", email: "x@test.invalid" }))
+      .status,
+    403,
+  );
+});
+
+test("BL-80 AC1, AC3, AC7: who may invite, whom, and only with email", async (t) => {
+  const admin = await adminBrowser("rules-admin");
+  const staff = await account("admin", "rules-staff");
+  const customer = await account("customer", "rules-customer");
+  const staffHere = await browser("admin", staff.email, staff.password);
+  const person = { name: "Mai", email: "mai@passwords.invalid" };
+  const count = () => db.user.count({ where: { email: person.email } });
+
+  // Email is off here: refused before anything is saved, without naming a setting.
+  const off = await errorOf(await admin.write("staff/invite", person));
+  assert.equal(off.status, 409);
+  assert.doesNotMatch(JSON.stringify(off), /SMTP|EMAIL_/);
+  assert.equal(await count(), 0);
+
+  await mailServer(t);
+  for (const [response, status] of [
+    [await staffHere.write("staff/invite", person), 403],
+    [await staffHere.write("staff/resend", { id: staff.id }), 403],
+    [
+      await admin.write("staff/invite", person, { origin: "https://o.test" }),
+      403,
+    ],
+    [await admin.write("staff/invite", person, { "x-csrf-token": zeros }), 403],
+    [await admin.write("staff/invite", person, { cookie: "" }), 401],
+    [await admin.write("staff/invite", { ...person, role: "admin" }), 400],
+    [await admin.write("staff/invite", { ...person, email: "mai" }), 400],
+    [await admin.write("staff/invite", { ...person, name: " " }), 400],
+  ] as const)
+    assert.equal(response.status, status);
+  assert.equal(await count(), 0);
+  for (const email of [
+    customer.email,
+    staff.email.toUpperCase(),
+    admin.email,
+  ]) {
+    const refused = await errorOf(
+      await admin.write("staff/invite", { ...person, email }),
+    );
+    assert.equal(refused.status, 409);
+    assert.match(refused.error.message, /^Email này đã có tài khoản/);
+  }
+  assert.equal(
+    await db.staffProfile.count({ where: { userId: customer.id } }),
+    0,
+  );
+  // Two at once for one address make one account.
+  const both = await Promise.all(
+    [1, 2].map(() => admin.write("staff/invite", person)),
+  );
+  assert.deepEqual(both.map(({ status }) => status).sort(), [200, 409]);
+
+  await withinOneMinute();
+  await db.rateLimitBucket.deleteMany();
+  const statuses: number[] = [];
+  for (let n = 0; n < 11; n++)
+    statuses.push((await admin.write("staff/resend", { id: "none" })).status);
+  assert.deepEqual(statuses, [...Array(10).fill(404), 429]);
+});
+
+test("BL-80 AC3-AC4: a failed email is reported, and a new link replaces the old", async (t) => {
+  const { messages, state } = await mailServer(t);
+  const logged = t.mock.method(console, "error", () => undefined);
+  const admin = await adminBrowser("resend-admin");
+  const email = "resend@passwords.invalid";
+  state.refuse = email;
+  const failed = await invited(
+    await admin.write("staff/invite", { name: "Chi", email }),
+  );
+  assert.equal(failed.sent, false);
+  assert.ok(failed.member.needsPassword);
+  assert.equal(
+    await db.verificationToken.count({
+      where: { identifier: { endsWith: failed.member.id } },
+    }),
+    0,
+  );
+  assert.ok(logged.mock.callCount() > 0);
+  assert.ok(!JSON.stringify(logged.mock.calls).includes(email));
+
+  state.refuse = "";
+  const { id } = failed.member;
+  const resend = () => admin.write("staff/resend", { id });
+  assert.equal((await invited(await resend())).sent, true);
+  const old = linkFor(messages, "admin", email);
+  assert.equal((await invited(await resend())).sent, true);
+  const code = linkFor(messages, "admin", email);
+  assert.notEqual(code, old);
+  assert.equal(await setPassword(old), 404);
+  assert.equal(await setPassword(code), 200);
+  // Now there is a password, so only its owner may ask for another link.
+  assert.equal((await resend()).status, 409);
+  assert.equal(
+    (await admin.write("staff/resend", { id: admin.id })).status,
+    409,
+  );
+  const customer = await account("customer", "resend-customer");
+  assert.equal(
+    (await admin.write("staff/resend", { id: customer.id })).status,
+    404,
+  );
+});
+
+test("BL-80 AC5: a lock ends every link, and unlocking brings none back", async (t) => {
+  const { messages } = await mailServer(t);
+  const admin = await adminBrowser("revoke-admin");
+  const email = "revoked@passwords.invalid";
+  const { member } = await invited(
+    await admin.write("staff/invite", { name: "Vy", email }),
+  );
+  const { id } = member;
+  const lock = async (version: number, active: boolean) =>
+    assert.equal(
+      (await admin.write("staff", { id, version, active })).status,
+      200,
+    );
+  const code = linkFor(messages, "admin", email);
+  await lock(1, false);
+  assert.equal(await setPassword(code), 404);
+  assert.equal((await admin.write("staff/resend", { id })).status, 409);
+  await lock(2, true);
+  assert.equal(await setPassword(code), 404);
+  await invited(await admin.write("staff/resend", { id }));
+  assert.equal(await setPassword(linkFor(messages, "admin", email)), 200);
+  assert.equal(
+    (await admin.write("staff", { id: admin.id, version: 1, active: false }))
+      .status,
+    403,
+  );
+});
+
+test("BL-80 AC6: someone invited may also use the forgotten password page", async (t) => {
+  const { messages } = await mailServer(t);
+  const admin = await adminBrowser("forgot-admin");
+  const email = "forgot-invited@passwords.invalid";
+  await invited(await admin.write("staff/invite", { name: "An", email }));
+  const invitation = linkFor(messages, "admin", email);
+  await post("customer", "forgot-password", { email });
+  await afterReplies();
+  assert.equal(messages.length, 1);
+  await post("admin", "forgot-password", { email });
+  await afterReplies();
+  const code = linkFor(messages, "admin", email);
+  assert.notEqual(code, invitation);
+  const password = freshPassword();
+  assert.equal(await setPassword(code, password), 200);
+  assert.ok(await canSignIn("admin", email, password));
+  assert.equal(await setPassword(invitation), 404);
+});
+
+test("BL-82 AC5: one Admin; replacing locks the old one in the same step", async (t) => {
+  const { messages } = await mailServer(t);
+  const old = await adminBrowser("old-admin");
+  await post("admin", "forgot-password", { email: old.email });
+  await afterReplies();
+  const link = linkFor(messages, "admin", old.email);
+  const password = freshPassword();
+  const next = {
+    email: "new-admin@passwords.invalid",
+    name: "Admin mới",
+    role: "admin" as const,
+    passwordHash: await hashPassword(password),
+  };
+  const admins = async () =>
+    (await db.staffProfile.findMany({ where: { isOwner: true } })).map(
+      ({ userId }) => userId,
+    );
+  assert.equal(await provisionStaff(db, next), "admin-exists");
+  // An address in use changes nothing, not even with the flag.
+  assert.equal(
+    await provisionStaff(db, {
+      ...next,
+      email: old.email,
+      replaceAdmin: true,
+    }),
+    "email-taken",
+  );
+  assert.deepEqual(await admins(), [old.id]);
+  assert.ok(await old.signedIn());
+
+  assert.equal(
+    await provisionStaff(db, { ...next, replaceAdmin: true }),
+    "created",
+  );
+  const { id } = await db.user.findUniqueOrThrow({
+    where: { email: next.email },
+  });
+  assert.deepEqual(await admins(), [id]);
+  assert.ok(!(await old.signedIn()));
+  assert.ok(!(await canSignIn("admin", old.email, old.password)));
+  assert.equal(await setPassword(link), 404);
+  assert.equal(
+    await db.auditEvent.count({
+      where: { entityId: old.id, action: "Staff locked by operator" },
+    }),
+    1,
+  );
+  // Unlocked by the new Admin, the old one is Staff.
+  const here = await browser("admin", next.email, password);
+  const profile = await db.staffProfile.findUniqueOrThrow({
+    where: { userId: old.id },
+  });
+  assert.equal(
+    (
+      await here.write("staff", {
+        id: old.id,
+        version: profile.version,
+        active: true,
+      })
+    ).status,
+    200,
+  );
+  const back = await browser("admin", old.email, old.password);
+  assert.equal((await back.write("staff/resend", { id: old.id })).status, 403);
+
+  assert.equal(
+    await provisionStaff(db, {
+      ...next,
+      email: "plain-staff@passwords.invalid",
+      role: "staff",
+    }),
+    "created",
+  );
+  assert.deepEqual(await admins(), [id]);
 });

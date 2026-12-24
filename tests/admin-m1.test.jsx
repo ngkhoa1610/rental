@@ -345,7 +345,6 @@ test("a block that already started can be extended without moving its start date
   };
   const month = rentalToday().slice(0, 7);
   const runtime = adminRuntime(staffProfile(["availability:manage"]), {
-    "admin.availability.list": () => [saved ?? block],
     "admin.availability.stock": () => ({
       month,
       productSlug: "muse-dress",
@@ -358,6 +357,7 @@ test("a block that already started can be extended without moving its start date
         },
       ],
       days: [{ date: `${month}-28`, reserved: 0, blocked: 1, available: 0 }],
+      blocks: [saved ?? block],
     }),
     "admin.availability.save": (input) => (saved = input.block),
   });

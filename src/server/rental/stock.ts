@@ -6,7 +6,7 @@ import type { DateRange, StockAllocation } from "./models";
 
 const DAY_MS = 86_400_000;
 /** Stands for "until staff say otherwise": nobody knows when the item is free again. */
-const OPEN_END = new Date("9999-12-31T00:00:00Z");
+export const OPEN_END = new Date("9999-12-31T00:00:00Z");
 const today = () => new Date(`${rentalToday()}T00:00:00Z`);
 
 /** Commitments that ended before today no longer limit stock or quantity. */
@@ -120,6 +120,7 @@ export async function allocationSources(
   ]);
   return {
     reservations: lines.map((l) => ({
+      orderId: l.orderId,
       productId: l.productId,
       quantity: l.quantity,
       pickupDate:

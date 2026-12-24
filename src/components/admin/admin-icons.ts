@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   ClipboardList,
+  History,
   LayoutDashboard,
   MessageSquareText,
   Shirt,
@@ -18,4 +19,5 @@ export const adminIcons: Partial<Record<string, LucideIcon>> = {
   "/admin/customers": Users,
   "/admin/reviews": MessageSquareText,
   "/admin/team": ShieldCheck,
+  "/admin/activity": History,
 };

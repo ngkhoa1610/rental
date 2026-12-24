@@ -19,6 +19,7 @@ import {
   type Session,
 } from "@/lib/api/contracts";
 import { ActionNotice } from "@/components/action-notice";
+import { NoticeFocus } from "@/components/ui/notice-focus";
 import { useLanguage } from "@/components/store/language-provider";
 import { actionSuccess } from "@/lib/action-feedback";
 import { createHttpApi } from "@/lib/api/http";
@@ -189,14 +190,16 @@ export function AdminProvider({
       }}
     >
       {children}
-      <ActionNotice
-        message={notice.message}
-        sequence={notice.sequence}
-        scope="admin"
-        onDismiss={() =>
-          setNotice((previous) => ({ ...previous, message: "" }))
-        }
-      />
+      <NoticeFocus contentId="admin-main" mouseToTyping>
+        <ActionNotice
+          message={notice.message}
+          sequence={notice.sequence}
+          scope="admin"
+          onDismiss={() =>
+            setNotice((previous) => ({ ...previous, message: "" }))
+          }
+        />
+      </NoticeFocus>
     </AdminContext>
   );
 }

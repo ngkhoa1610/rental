@@ -16,7 +16,7 @@ Tài liệu này mô tả hành vi **đang chạy** của web cho thuê Elmee. C
 
 ## 1. Tổng quan trong một trang
 
-**Ai dùng?** Khách xem đồ, tra lịch và gửi yêu cầu thuê. Nhân viên duyệt đơn và quản lý sản phẩm, lịch kho, khách, đánh giá. Chủ shop làm được mọi việc của nhân viên và phân quyền cho họ.
+**Ai dùng?** Khách xem đồ, tra lịch và gửi yêu cầu thuê. Nhân viên duyệt đơn và quản lý sản phẩm, lịch kho, khách, đánh giá. Người của shop có đúng hai vai trò: **Admin**, mỗi shop một người, làm được mọi việc; **Staff** (nhân viên), làm mọi việc trừ quản lý nhân viên và xem Nhật ký.
 
 **Hành trình thuê**
 
@@ -148,47 +148,76 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 
 ## 3. Trang quản trị
 
-Nhân viên vào bằng `/admin/login`. Mỗi trang cần một quyền. Thiếu quyền thì trang chỉ báo không có quyền.
+Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ báo không có quyền, và API cũng từ chối.
 
-| Trang                 | Quyền cần có          | Làm được gì                                                   |
-| --------------------- | --------------------- | ------------------------------------------------------------- |
-| `/admin`              | Bất kỳ quyền nào      | Dashboard việc cần làm; số liệu đơn cần `orders:manage`       |
-| `/admin/orders`       | `orders:manage`       | Tìm, lọc, xem và chuyển bước đơn                              |
-| `/admin/products`     | `catalog:manage`      | Thêm, sửa, ẩn hoặc hiện sản phẩm, ảnh, giá, số lượng          |
-| `/admin/availability` | `availability:manage` | Xem số món còn từng ngày; tạm ngưng hoặc mở lại               |
-| `/admin/customers`    | `customers:read`      | Tra khách theo tên, số điện thoại; lịch sử thuê cần quyền đơn |
-| `/admin/reviews`      | `reviews:moderate`    | Duyệt hoặc từ chối đánh giá                                   |
-| `/admin/team`         | `staff:manage`        | Khóa hoặc mở tài khoản, đổi quyền nhân viên                   |
-| `/admin/account`      | Mọi nhân viên         | Đổi mật khẩu của mình                                         |
+| Trang                 | Ai vào được | Làm được gì                                                            |
+| --------------------- | ----------- | ---------------------------------------------------------------------- |
+| `/admin`              | Cả hai      | Dashboard: việc cần làm, lịch 7 ngày, đồ đang ngoài shop               |
+| `/admin/orders`       | Cả hai      | Tìm, lọc, xem và chuyển bước đơn                                       |
+| `/admin/products`     | Cả hai      | Thêm, sửa, ẩn hoặc hiện sản phẩm, ảnh, giá, số lượng                   |
+| `/admin/availability` | Cả hai      | Xem số món còn từng ngày và ai đang giữ; tạm ngưng hoặc mở lại         |
+| `/admin/customers`    | Cả hai      | Tra khách theo tên, số điện thoại; mở trang từng khách và lịch sử thuê |
+| `/admin/reviews`      | Cả hai      | Duyệt hoặc từ chối đánh giá                                            |
+| `/admin/team`         | Chỉ Admin   | Mời nhân viên, khóa hoặc mở tài khoản                                  |
+| `/admin/activity`     | Chỉ Admin   | Xem ai đã đổi sản phẩm, lịch tạm ngưng, đánh giá, tài khoản nhân viên  |
+| `/admin/account`      | Cả hai      | Đổi mật khẩu của mình                                                  |
 
 **Tổng quan** là dashboard, chỉ dùng số liệu có trong app và không có doanh thu, vì thanh toán nằm ngoài app:
 
 - _Việc cần xử lý:_ sáu loại việc, việc trễ đứng trước: trả quá hạn, quá ngày lấy, chờ duyệt, giao hôm nay, nhận trả hôm nay, đang giặt/kiểm đồ. Mỗi loại ghi tổng số; bấm vào loại nào thì bên cạnh hiện tối đa 4 đơn của loại đó và lối mở cả danh sách. Mới vào thì chọn sẵn loại trễ nhất còn việc.
 - _Lịch giao và nhận trả 7 ngày tới:_ số đơn giao và nhận trả từng ngày, tính cả hôm nay. Chỉ gồm đơn đã xác nhận và đang thuê, không gồm đơn chờ duyệt và đơn trễ. Dòng hôm nay luôn khớp hai loại việc "Giao hôm nay" và "Nhận trả hôm nay".
-- _Đồ và feedback:_ số món đang cho thuê, số món đang giặt/kiểm, số đánh giá chờ duyệt (cần quyền duyệt), và 5 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính.
+- _Đồ và feedback:_ số món đang cho thuê, số món đang giặt/kiểm, số đánh giá chờ duyệt, và 5 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính.
 
-Nhân viên không có quyền đơn chỉ thấy lối vào các trang mình được dùng.
-
-**Giao diện.** Menu nền mận sậm để phân biệt với trang khách. Mỗi trang là một tờ trắng; các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không lồng card trong card. Màu chỉ dành cho việc trễ, lỗi và nút chính. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
+**Giao diện.** Menu nền mận sậm để phân biệt với trang khách. Mỗi trang là một tờ trắng; các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không lồng card trong card. Màu chỉ dành cho việc trễ, lỗi và nút chính. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
 
 **Danh sách** đơn và khách có 20 dòng mỗi trang. Tìm đơn theo mã, tên hoặc số điện thoại, không cần dấu. Bộ lọc, số trang và đơn đang mở nằm trong địa chỉ trang, nên nút Back và tải lại mở đúng chỗ.
 
-**Lịch kho** hiện mỗi ngày: khách đặt, tạm ngưng, còn lại. Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Không thể ngưng nhiều hơn số còn trống. Lịch đã bắt đầu thì giữ được ngày bắt đầu cũ khi sửa. Thao tác chỉ làm nhả đồ luôn lưu được.
+**Lịch kho** hiện một tháng của một sản phẩm, xếp theo tuần, bắt đầu từ thứ Hai. Mỗi ngày ghi số món còn lại. Chọn một ngày thì bên dưới hiện khách đặt, tạm ngưng, còn lại, và từng đơn, từng lịch tạm ngưng đang giữ đồ hôm đó.
 
-**Nhân viên.** Chỉ chủ shop đổi được quyền. Chủ shop không tự sửa tài khoản mình ở đây và không giao được quyền phân quyền cho người khác. Khóa một tài khoản thì phiên quản trị của người đó kết thúc. Tài khoản mới tạo bằng [lệnh](setup.md#4-tài-khoản), không tạo trên web.
+- Tổng số món của các đơn và lịch trong danh sách luôn khớp với số của ngày. Đồ quá hạn hoặc đang giặt/kiểm ghi "tới khi xong", không ghi ngày kết thúc.
+- Sản phẩm, tháng và ngày đang chọn nằm trong địa chỉ trang, nên mở đơn rồi bấm Back sẽ về đúng ngày.
+- Danh sách tạm ngưng chỉ gồm lịch có ngày nằm trong tháng đang xem.
+- Đơn đã trả, hoàn tất hoặc hủy không còn giữ đồ, nên xem lại ngày đã qua không thấy các đơn đó.
 
-**Khi đang làm dở.** Phiên hết hạn thì form được giấu đi và trở lại khi đúng người đó đăng nhập lại. Hai người cùng sửa một mục thì người lưu sau nhận báo lỗi, không ghi đè. Form sản phẩm chưa lưu sẽ hỏi trước khi rời trang.
+Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Không thể ngưng nhiều hơn số còn trống. Lịch đã bắt đầu thì giữ được ngày bắt đầu cũ khi sửa. Thao tác chỉ làm nhả đồ luôn lưu được.
+
+**Trang từng khách** mở từ danh sách và có địa chỉ riêng: tên, số điện thoại và các đơn đã gửi, 20 đơn mỗi trang, mới nhất trước. Trang không hiện email. Bấm Back về đúng trang và từ khóa đang tìm.
+
+**Nhật ký** ghi ai đã lưu sản phẩm, đặt hoặc bỏ lịch tạm ngưng, duyệt đánh giá, mời, khóa hoặc mở nhân viên, và lúc nào. Mới nhất đứng trước, 20 dòng mỗi trang, lọc được theo loại việc.
+
+- Chỉ Admin xem được. Không ai sửa hay xóa được nhật ký.
+- Mỗi dòng nói rõ đã đổi gì: giá, số món, ẩn hay hiện (cũ → mới), khóa hay mở tài khoản, tạm ngưng món nào, bao nhiêu, ngày nào. Đổi mô tả, ảnh, số đo thì chỉ ghi "đổi nội dung khác".
+- Việc làm trước khi có tính năng này vẫn hiện, nhưng không có chi tiết cũ → mới.
+- Lịch sử từng đơn xem ở trang đơn. Việc đổi mật khẩu và tải ảnh không nằm trong nhật ký này.
+
+**Nhân viên.** Trang ghi vai trò, trạng thái của từng người. Admin mời, khóa và mở lại Staff; không ai khóa được Admin ở đây. Khóa một tài khoản thì phiên quản trị của người đó kết thúc và mọi liên kết mật khẩu hết dùng.
+
+- **Mời.** Admin nhập tên và email. Người được mời nhận thư có liên kết đặt mật khẩu, dùng một lần trong 24 giờ, rồi đăng nhập với vai trò Staff. Web không hiện liên kết cho Admin. Email đã có tài khoản, kể cả tài khoản khách, bị từ chối.
+- **Chưa đặt mật khẩu.** Danh sách ghi rõ người nào chưa đặt, kèm nút "Gửi lại thư mời". Gửi lại thì liên kết cũ hết dùng. Gửi thư lỗi thì web báo tài khoản đã tạo nhưng thư chưa đi.
+- **Chưa bật email** thì nút mời và nút gửi lại bị khóa kèm lý do. Khi đó tạo tài khoản bằng [lệnh](setup.md#tài-khoản-thật).
+- Thay Admin hoặc lấy lại quyền Admin chỉ làm được bằng lệnh. Người cũ bị khóa; Admin mới có thể mở lại, khi đó người cũ là Staff.
+
+**Khi đang làm dở.** Phiên hết hạn thì form được giấu đi và trở lại khi đúng người đó đăng nhập lại. Hai người cùng sửa một mục thì người lưu sau nhận báo lỗi, không ghi đè. Form sản phẩm chưa lưu sẽ hỏi trước khi rời trang. Đóng thông báo kết quả thì tiêu điểm bàn phím về chỗ đang làm, không rơi về đầu trang.
+
+**Mở liên kết khi chưa đăng nhập.** Nhân viên bấm liên kết trong thư báo đơn mà chưa đăng nhập thì đăng nhập xong sẽ vào đúng đơn đó. Trang quản trị khác cũng giữ bộ lọc trong địa chỉ. Địa chỉ không phải trang quản trị đã biết thì về Tổng quan.
 
 **Từ ngữ.** Giao diện nói bằng lời của shop: "Tạm ngưng cho thuê", "Đang ẩn", "Giá thuê một ngày". Không dùng "block", "slug", "khóa lịch".
 
 **UAT, ở 390 và 1440 px:**
 
 1. Ở Tổng quan, bấm từng loại việc: số ghi ở đó bằng số đơn của danh sách mở từ nó, dòng "Hôm nay" của lịch 7 ngày khớp. Mở một đơn rồi bấm Back: đúng trang và bộ lọc cũ.
-2. Đăng nhập nhân viên chỉ có quyền khách hàng: mở `/admin/orders` thấy báo không có quyền, không thấy lịch sử thuê.
+2. Đăng nhập Staff: thấy đủ trang trừ Nhân viên và Nhật ký. Mở thẳng `/admin/team`: báo không có quyền.
 3. Tạm ngưng một món rồi cho thuê lại: số còn lại ở lịch đổi đúng, trang khách cũng đổi.
 4. Mở một mục ở hai tab, lưu lần lượt: tab sau báo lỗi và giữ nội dung.
 5. Tài khoản khách không vào được trang quản trị nào.
-6. Đi qua mọi trang: không có khung lồng khung, không tràn ngang; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm trên nền sậm.
+6. Lịch kho của món số lượng 2 có một đơn đã xác nhận và một lịch tạm ngưng trùng ngày: ngày đó còn 0, bên dưới có đúng hai mục. Mở đơn rồi bấm Back: đúng tháng, đúng ngày.
+7. Mở một khách có hơn 20 đơn, sang trang 2, tải lại: vẫn khách đó, trang 2.
+8. Staff đổi giá một món, Admin khóa một người: Admin thấy hai dòng trong Nhật ký với đúng người, giá cũ, giá mới và việc khóa. Staff không thấy mục Nhật ký và không mở được trang.
+9. Đăng xuất, bấm liên kết đơn trong thư, đăng nhập: vào đúng đơn.
+10. Khóa một nhân viên, đóng thông báo bằng Enter: tiêu điểm không về đầu trang.
+11. Mời một người, mở thư, đặt mật khẩu, đăng nhập: vào được với vai trò Staff. Mở lại liên kết: bị từ chối.
+12. Mời một người rồi khóa ngay: liên kết không dùng được, mở lại tài khoản cũng vậy. Bấm "Gửi lại thư mời": liên kết mới dùng được.
+13. Đi qua mọi trang: không có khung lồng khung, không tràn ngang; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm trên nền sậm.
 
 ## 4. Đơn thuê
 
@@ -270,7 +299,7 @@ Số 100.000đ chỉ là ví dụ, không phải giá của shop.
 
 ## 6. Tài khoản và mật khẩu
 
-- Khách tự đăng ký bằng tên, email, mật khẩu. Tài khoản nhân viên do người vận hành cấp.
+- Khách tự đăng ký bằng tên, email, mật khẩu. Tài khoản Staff do Admin mời ở `/admin/team`, hoặc do người vận hành tạo bằng lệnh như tài khoản Admin.
 - Phiên khách kéo dài 7 ngày, phiên quản trị 8 giờ. Hai khu có đăng nhập riêng; đăng nhập khu này không mở khu kia.
 - Mật khẩu mới dài từ 15 đến 128 ký tự.
 
@@ -278,10 +307,11 @@ Số 100.000đ chỉ là ví dụ, không phải giá của shop.
 
 **Quên mật khẩu.** Nhập email ở trang quên mật khẩu của đúng khu. Web luôn trả lời như nhau, không cho biết email có tài khoản hay không. Liên kết dùng một lần trong 30 phút; mỗi tài khoản có tối đa 3 liên kết còn hạn. Mở liên kết chưa làm mất nó, chỉ lưu mật khẩu mới dùng nó. Đặt xong thì tài khoản bị đăng xuất ở mọi nơi và phải đăng nhập lại.
 
+- Nhân viên được mời mà chưa đặt mật khẩu cũng dùng được trang này: liên kết 30 phút đó đặt mật khẩu đầu tiên. Thư mời hết hạn thì không cần chờ Admin.
 - Tính năng cần [bật email](setup.md#bật-email). Chưa bật thì trang nói chưa gửi được thư. Người vận hành vẫn đặt lại được cho nhân viên bằng [lệnh](setup.md#4-tài-khoản); khách thì chưa có cách khác.
 - Email đăng ký chưa được xác minh. Khách gõ nhầm email thì người giữ hộp thư đó có thể đặt lại mật khẩu.
 
-**Chống thử mật khẩu.** Mỗi cặp địa chỉ mạng và email được thử 5 lần một phút, mỗi địa chỉ mạng 20 lần một phút. Người lạ ở mạng khác không khóa được tài khoản của chủ shop. Điều này chỉ đúng khi [`TRUST_PROXY_IP`](setup.md#5-biến-môi-trường) đặt đúng.
+**Chống thử mật khẩu.** Mỗi cặp địa chỉ mạng và email được thử 5 lần một phút, mỗi địa chỉ mạng 20 lần một phút. Người lạ ở mạng khác không khóa được tài khoản của Admin. Điều này chỉ đúng khi [`TRUST_PROXY_IP`](setup.md#5-biến-môi-trường) đặt đúng.
 
 **UAT:**
 
@@ -322,7 +352,7 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 - Số đo tính bằng cm, đo trên món đồ, không phải trên người. Nhập một số như `82` hoặc một khoảng như `82-86`. Ô trống thì khách không thấy; trống cả nhóm thì trang nói shop chưa cung cấp.
 - Mô tả chỉ nhận định dạng đơn giản. HTML và liên kết dán vào chỉ hiện thành chữ.
 - Sản phẩm thiếu dữ liệu bắt buộc bị ẩn khỏi trang khách và có nhãn "Cần bổ sung thông tin" trong quản trị.
-- Tải ảnh sản phẩm cần [kho ảnh](setup.md#kho-ảnh-sản-phẩm). Ảnh của sản phẩm đang ẩn chỉ nhân viên có quyền sản phẩm xem được. Bỏ ảnh khỏi sản phẩm không xóa file trong kho ảnh.
+- Tải ảnh sản phẩm cần [kho ảnh](setup.md#kho-ảnh-sản-phẩm). Ảnh của sản phẩm đang ẩn chỉ người của shop đã đăng nhập khu quản trị xem được. Bỏ ảnh khỏi sản phẩm không xóa file trong kho ảnh.
 
 **UAT:** thêm một sản phẩm đủ thông tin và ba ảnh, đổi thứ tự, lưu, mở lại: đúng như đã nhập. Hiện sản phẩm: khách thấy số đo và mô tả đúng định dạng. Ẩn: khách không mở được trang và ảnh.
 
@@ -335,7 +365,9 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 
 Đánh giá chỉ công khai khi khách đồng ý **và** nhân viên duyệt. Khách không đồng ý thì không duyệt được. Quyết định nào cũng cần lý do và có thể đổi lại.
 
-**UAT:** gửi hai đánh giá, một có và một không đồng ý công khai. Chỉ đánh giá thứ nhất duyệt được và hiện ở `/feedback`. Từ chối nó: trang không còn hiện.
+Khi duyệt, người của shop thấy tên khách, các món trong đơn và liên kết mở đơn. `/feedback` không đổi: không có tên khách.
+
+**UAT:** gửi hai đánh giá, một có và một không đồng ý công khai. Chỉ đánh giá thứ nhất duyệt được và hiện ở `/feedback`. Từ chối nó: trang không còn hiện. Trang duyệt có tên khách và tên món.
 
 ## 10. Google và chia sẻ liên kết
 

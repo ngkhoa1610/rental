@@ -199,7 +199,7 @@ test("progress only counts steps found in the history", () => {
   ]);
 });
 
-test("overview puts late work first and hides orders from staff without that permission", async () => {
+test("overview puts late work first", async () => {
   const late = { ...order, id: "late-1", returnDate: "2030-01-07" };
   const queue = (key, ...orders) => ({ key, total: orders.length, orders });
   const queues = [
@@ -217,8 +217,15 @@ test("overview puts late work first and hides orders from staff without that per
     items: { renting: 3, cleaning: 1 },
     topProducts: [{ slug: "dam-hoa", name: "Đầm hoa", quantity: 4 }],
   };
+  let reviews = 2;
   const runtime = adminRuntime(manager, {
     "admin.orders.summary": () => summary,
+    "admin.reviews.list": () => ({
+      items: [],
+      total: reviews,
+      page: 1,
+      pageSize: 20,
+    }),
   });
   const user = userEvent.setup();
   render(
@@ -261,11 +268,11 @@ test("overview puts late work first and hides orders from staff without that per
   );
   assert.ok(within(week).getByRole("rowheader", { name: "Hôm nay 10/01" }));
   assert.ok(screen.getByText("Đầm hoa"));
-  // This account may not moderate, so the dashboard asks for no reviews.
-  assert.equal(screen.queryByText(/Đánh giá chờ duyệt/), null);
-  assert.ok(
-    !runtime.state.calls.some(([name]) => name.startsWith("admin.reviews")),
-  );
+  const waiting = () =>
+    screen.getByText("Đánh giá chờ duyệt").closest("div").textContent;
+  assert.equal(waiting(), "Đánh giá chờ duyệt 2");
+  assert.equal(window.location.search, "?queue=pickup");
+  reviews = 5;
 
   summary = {
     ...summary,
@@ -274,6 +281,7 @@ test("overview puts late work first and hides orders from staff without that per
   };
   await user.click(screen.getByRole("button", { name: "Làm mới" }));
   await screen.findByText("Chưa có món nào được thuê trong 30 ngày qua.");
+  await waitFor(() => assert.equal(waiting(), "Đánh giá chờ duyệt 5"));
   cleanup();
 
   render(
@@ -282,24 +290,6 @@ test("overview puts late work first and hides orders from staff without that per
     </AdminApp>,
   );
   await screen.findByText("Hôm nay không có đơn nào cần xử lý.");
-  cleanup();
-
-  const other = adminRuntime(staffProfile(["catalog:manage"]), {});
-  render(
-    <AdminApp runtime={other}>
-      <AdminOverview />
-    </AdminApp>,
-  );
-  const links = within(
-    await screen.findByRole("navigation", { name: "Khu vực quản lý" }),
-  ).getAllByRole("link");
-  assert.deepEqual(
-    links.map((link) => link.getAttribute("href")),
-    ["/admin/products"],
-  );
-  assert.ok(
-    !other.state.calls.some(([name]) => name.startsWith("admin.orders")),
-  );
 });
 
 test("the menu button says if the menu is open, and Escape closes it", async () => {
@@ -377,7 +367,17 @@ test("the sign-in page sends staff on once, only when the server confirms them",
     return visits;
   };
   assert.deepEqual(await open("/admin/products"), ["/admin/products"]);
-  for (const unknown of ["/admin/khong-co", "//example.com", "/products"])
+  for (const known of [
+    "/admin/orders?order=order-1",
+    "/admin/availability?product=muse-dress&month=2026-12&day=2026-12-24",
+  ])
+    assert.deepEqual(await open(known), [known]);
+  for (const unknown of [
+    "/admin/khong-co",
+    "//example.com",
+    "https://example.com/admin/orders?order=order-1",
+    "/products",
+  ])
     assert.deepEqual(await open(unknown), ["/admin"]);
   assert.deepEqual(
     await open("/admin/products", (state) => (state.profile = null)),

@@ -4,22 +4,22 @@ Nguồn trạng thái chung của năm agent. Business Analyst sở hữu file n
 
 Trạng thái: `ready` (làm được ngay), `needs-owner` (chờ thông tin từ chủ shop), `in-progress`, `awaiting-approval` (đã gửi summary), `done`.
 
-Lần đối chiếu source gần nhất: 23/12/2026, commit `38344c7`.
+Lần đối chiếu source gần nhất: 25/12/2026, commit `621c52c` (PR 24). Riêng phần quản trị được đọc lại toàn bộ; các tiêu chí dưới đây chỉ ghi bằng chứng đã có, không chạy lại trình duyệt ở lượt này.
 
 ## 1. Tiêu chí "app hoàn thiện"
 
 App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng một commit của `main`.
 
-| #   | Tiêu chí                                                                                                                                                                                       | Hiện tại                                                     |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| C1  | `npm run check` thoát mã 0; CI chạy cùng các cổng format, lint, test, test server, build, smoke và xanh                                                                                        | Cổng đã vào `main` (BL-01), tính theo CI của commit đang xét |
-| C2  | Khách đi hết luồng duyệt → tra lịch → đăng ký → gửi yêu cầu → thấy mã đơn "chờ duyệt" ở 390 và 1440 px, bằng chuột và bằng bàn phím                                                            | Đạt trên trình duyệt với `af4a14f` và `4f9edb8` (BL-04)      |
-| C3  | Staff duyệt, giao, nhận trả, hoàn tất đơn; quản lý sản phẩm, album, khóa lịch, khách, feedback, quyền                                                                                          | Đạt trên trình duyệt với `af4a14f` và `4f9edb8` (BL-04)      |
-| C4  | Đơn chờ và đơn đã trả không giữ tồn; đơn confirmed/renting giữ theo ngày, đơn thuê quá hạn và đơn cleaning giữ tới khi staff xử lý; phiên khách không vào được Admin; có test tự động trong CI | Test chạy trong CI ở job `integration` (BL-03)               |
-| C5  | Mọi liên kết nội bộ mở được trang có nội dung, không có 404                                                                                                                                    | Chưa: BL-06                                                  |
-| C6  | Mọi chữ khách thấy là tiếng Việt, gồm lỗi API và tiêu đề tab; không còn câu "bản trải nghiệm"                                                                                                  | Đã vào `main` (BL-05)                                        |
-| C7  | Liên hệ, giá, chính sách và font đã được chủ shop duyệt; báo giá chạy với cấu hình đã duyệt                                                                                                    | Cách tính giá đã chốt (BL-60). Còn BL-07, BL-09, BL-66       |
-| C8  | Bản triển khai HTTPS với DB thật qua được C2 và C3                                                                                                                                             | Chưa: BL-11                                                  |
+| #   | Tiêu chí                                                                                                                                                                                       | Hiện tại                                                                                                                     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| C1  | `npm run check` thoát mã 0; CI chạy cùng các cổng format, lint, test, test server, build, smoke và xanh                                                                                        | Đạt trên `621c52c`: `verify`, `integration` xanh                                                                             |
+| C2  | Khách đi hết luồng duyệt → tra lịch → đăng ký → gửi yêu cầu → thấy mã đơn "chờ duyệt" ở 390 và 1440 px, bằng chuột và bằng bàn phím                                                            | Đạt với `af4a14f`, `4f9edb8` (BL-04). Các đợt sau kiểm theo phần đã đổi; chạy trọn lại trước khi mở bán                      |
+| C3  | Staff duyệt, giao, nhận trả, hoàn tất đơn; quản lý sản phẩm, album, khóa lịch, khách, feedback, quyền                                                                                          | Như C2. Đang bổ sung lịch kho, trang khách, đánh giá, nhật ký (BL-35 đến BL-39), vai trò và lời mời nhân viên (BL-80, BL-82) |
+| C4  | Đơn chờ và đơn đã trả không giữ tồn; đơn confirmed/renting giữ theo ngày, đơn thuê quá hạn và đơn cleaning giữ tới khi staff xử lý; phiên khách không vào được Admin; có test tự động trong CI | Đạt trên `621c52c`, job `integration` (BL-03)                                                                                |
+| C5  | Mọi liên kết nội bộ mở được trang có nội dung, không có 404                                                                                                                                    | Chưa: BL-06                                                                                                                  |
+| C6  | Mọi chữ khách thấy là tiếng Việt, gồm lỗi API và tiêu đề tab; không còn câu "bản trải nghiệm"                                                                                                  | Đã vào `main` (BL-05)                                                                                                        |
+| C7  | Liên hệ, giá, chính sách và font đã được chủ shop duyệt; báo giá chạy với cấu hình đã duyệt                                                                                                    | Cách tính giá đã chốt (BL-60). Còn BL-07, BL-09, BL-66                                                                       |
+| C8  | Bản triển khai HTTPS với DB thật qua được C2 và C3                                                                                                                                             | Chưa: BL-11                                                                                                                  |
 
 ## 2. Hạng mục theo thứ tự ưu tiên
 
@@ -59,12 +59,20 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-52 | Phản hồi đăng xuất đến muộn, tìm đơn bằng khoảng trắng | Đã tái hiện trên `30da4fe`: form đăng nhập gửi được khi đăng xuất chưa có kết quả; 204 về muộn mang `Set-Cookie` xóa đúng tên cookie của phiên mới (`src/server/http/handler.ts`, nhánh `session.logout`); 401 về muộn lúc tải phiên lỗi thì hiện "Đã đăng xuất". Không lộ dữ liệu. Tìm bằng ba khoảng trắng hoặc mã có khoảng trắng hai đầu thì ẩn hết đơn (`rental-orders.tsx`). Phần trong một tab làm trong BL-51; phần cookie ở server tách sang BL-54 | `done` (PR 20, trong BL-51) |
 | BL-53 | Nhớ lần gửi chưa rõ kết quả sau khi tải lại trang | BL-51 chỉ nhớ trong bộ nhớ của trang (`src/lib/customer-account.ts`). Mất phản hồi, tải lại trang rồi gửi vẫn thành hai đơn. Đã tái hiện trên trình duyệt với `c6937df`, cả khi đóng trang và ở tab thứ hai. Gồm cả câu "chờ duyệt" sai khi gửi lại y nguyên mà shop đã duyệt. Chi tiết ở mục BL-53 | `done` (PR 21) |
 | BL-54 | Đăng xuất và đăng nhập ở hai tab | `src/server/http/handler.ts`, nhánh `session.logout`, luôn gửi `Set-Cookie` xóa cookie theo tên chung. Đăng xuất chậm ở tab một, đăng nhập ở tab hai thì phiên mới có thể mất cookie; phải đăng nhập lại, không lộ dữ liệu. Server không biết trình duyệt đã có cookie mới chưa, nên phải đổi cách đặt tên hoặc cách xóa cookie. Đây là thay đổi xác thực, `AGENTS.md` yêu cầu duyệt phạm vi riêng | `needs-owner` |
-| BL-55 | Tiêu điểm khi nội dung tự đổi, và khi đóng thông báo ở Admin | Phần khu khách đã tái hiện trên `38344c7`, làm trong BL-14 (AC10). Phần Admin chưa tái hiện và thuộc luồng Admin, luồng khu khách không làm: Admin dùng chung `action-notice.tsx` nên nút đóng thông báo biến mất cùng tiêu điểm (`admin-provider.tsx:192`) | `ready` (chỉ còn phần Admin) |
-| BL-56 | Mã HTTP đúng ở trang sản phẩm | Trên bản build của `38344c7`: `/products/khong-co` và sản phẩm nháp trả 200 kèm noindex; mất DB thì `/products/<slug>` trả 200, không có tiêu đề lẫn noindex. Nguyên nhân: `(store)/loading.tsx` bắt đầu gửi trang trước khi biết kết quả. Bản thử chuyển file này vào `feedback/`: trả đúng 404 và 500, nhưng bấm mở sản phẩm không còn hiện "Đang tải…" trong lúc chờ và tiêu đề 404 thành tiêu đề gốc. Cần cách báo đang tải thay thế nên không gộp vào BL-14 | `awaiting-approval` |
-| BL-57 | HTML của danh mục không có sản phẩm | Trên bản build của `38344c7`, HTML `/products` không có liên kết `/products/<slug>` nào; danh sách chỉ có sau khi trình duyệt gọi `/api/v1/products` (`catalog-data.tsx`). Công cụ tìm kiếm không chạy JavaScript chỉ thấy sản phẩm qua sơ đồ site | `awaiting-approval` |
+| BL-55 | Tiêu điểm khi nội dung tự đổi, và khi đóng thông báo ở Admin | Phần khu khách xong trong BL-14. Phần Admin đã tái hiện trên `621c52c` bằng chuột và Enter: đóng thông báo thì tiêu điểm về `body`. `admin-provider.tsx:192` hiện `ActionNotice` không bọc gì, còn khu khách bọc `NoticeFocus` (`api-provider.tsx:358`) | `in-progress` (phần Admin, đợt quản trị) |
+| BL-56 | Mã HTTP đúng ở trang sản phẩm | Trên bản build của `38344c7`: `/products/khong-co` và sản phẩm nháp trả 200 kèm noindex; mất DB thì `/products/<slug>` trả 200, không có tiêu đề lẫn noindex. Nguyên nhân: `(store)/loading.tsx` bắt đầu gửi trang trước khi biết kết quả. Bản thử chuyển file này vào `feedback/`: trả đúng 404 và 500, nhưng bấm mở sản phẩm không còn hiện "Đang tải…" trong lúc chờ và tiêu đề 404 thành tiêu đề gốc. Cần cách báo đang tải thay thế nên không gộp vào BL-14 | `done` (PR 24) |
+| BL-57 | HTML của danh mục không có sản phẩm | Trên bản build của `38344c7`, HTML `/products` không có liên kết `/products/<slug>` nào; danh sách chỉ có sau khi trình duyệt gọi `/api/v1/products` (`catalog-data.tsx`). Công cụ tìm kiếm không chạy JavaScript chỉ thấy sản phẩm qua sơ đồ site | `done` (PR 24) |
 | BL-30 | Admin xây lại, giai đoạn 2: khung quản trị mới | Trên `037a50c`: `admin-read-service.ts` (`admin.orders.list`, `admin.customers.list`, `admin.reviews.list`) trả toàn bộ dòng, Tổng quan tải hết đơn chỉ để đếm; `admin-shell.tsx` chỉ kiểm phiên và quyền ở trình duyệt; `app/layout.tsx` bọc cả `/admin` bằng provider của khu khách; `policy.ts` vẫn trả quyền cũ `payments:write` nên `response-validation.ts` từ chối phản hồi; `tests/translations.test.mjs:85` miễn trừ Admin | `done` (PR 11) |
 | BL-31 | Admin xây lại, giai đoạn 3: đơn, tổng quan, giao diện | Trên `33e9fad`: `admin-orders.tsx:578` đổi trạng thái bằng ô chọn rồi mới lưu; `admin-orders.tsx:237-250` không hiện người xử lý dù `AuditEvent.actorId` có sẵn; `admin-overview.tsx` cho sáu hàng việc cùng độ nổi, hàng trống vẫn chiếm một khung; `admin-shell.tsx` dùng menu chữ xuống dòng trên điện thoại | `done` (PR 13) |
-| BL-32 | Mã nội bộ nhân viên trong phản hồi đơn cho khách | `mappers.ts:161` đưa `actorId` vào mọi mục lịch sử, `mapCustomerOrder` và `orders.create` (`order-service.ts:165`) trả nguyên trường này cho khách; `response-validation.ts:121` bắt buộc có. Đây là mã, không phải tên hay liên hệ, và giao diện khách không hiện. Cần đổi contract khu khách nên không làm trong BL-31 | `awaiting-approval` |
+| BL-32 | Mã nội bộ nhân viên trong phản hồi đơn cho khách | `mappers.ts:161` đưa `actorId` vào mọi mục lịch sử, `mapCustomerOrder` và `orders.create` (`order-service.ts:165`) trả nguyên trường này cho khách; `response-validation.ts:121` bắt buộc có. Đây là mã, không phải tên hay liên hệ, và giao diện khách không hiện. Cần đổi contract khu khách nên không làm trong BL-31 | `done` (PR 24) |
+| BL-35 | Lịch kho theo tuần, ai đang giữ đồ | Trên `621c52c`: `admin-availability.tsx:241` xếp các ngày thành lưới tự dàn, không theo tuần; `stock.ts:109-111` không lấy mã đơn nên trang chỉ có tổng số; `admin-read-service.ts:189-194` trả mọi lịch tạm ngưng từ trước tới nay rồi trình duyệt mới lọc. Kéo dài lịch đang chạy đã làm được (`stock.ts:28`, `admin-service.ts:200-211`, test `rental-service.test.ts:1720`), không làm lại | `in-progress` |
+| BL-36 | Trang riêng của từng khách | Lịch sử thuê đã phân trang ở server nhưng mở ngay trong danh sách bằng trạng thái tạm (`admin-customers.tsx:20,99-139`): không có địa chỉ, tải lại hoặc Back là mất. Chưa có thao tác đọc một khách theo mã | `in-progress` |
+| BL-37 | Tên khách và món thuê ở trang duyệt đánh giá | `admin-reviews.tsx:109` chỉ hiện mã đơn và số sao; `mapReview` (`mappers.ts:226-238`) không có tên khách hay món | `in-progress` |
+| BL-38 | Nhật ký hoạt động cho chủ shop | `AuditEvent` có ghi nhưng chỉ lịch sử đơn được đọc. Ghi chú lại quá nghèo: sản phẩm chỉ có tên (`admin-service.ts:167-174`), quyền chỉ ghi "Permissions updated" (`:411-418`), lịch tạm ngưng chỉ có lý do (`:252-259`), duyệt đánh giá không ghi duyệt hay từ chối (`:371-378`) | `in-progress` |
+| BL-39 | Liên kết trong thư mở đúng đơn sau khi đăng nhập | Thư báo đơn dẫn tới `/admin/orders?order=…` (`order-emails.ts:79`) nhưng `admin-page.tsx:15` chỉ giữ đường dẫn, `admin-shell.tsx:20-26` cũng vậy. Phiên quản trị chỉ dài 8 giờ, nên nhân viên thường rơi vào danh sách đơn | `in-progress` |
+| BL-80 | Admin mời nhân viên ngay trên web | Tài khoản chỉ tạo được bằng lệnh (`scripts/provision-staff.ts`); `admin.staff.*` chỉ có xem và khóa. Chủ shop đồng ý thay đổi cách tạo tài khoản ngày 25/12/2026 ("Có, làm trên web"). Làm cùng BL-82 | `in-progress` |
+| BL-82 | Chỉ còn hai vai trò: Admin và Staff | Chủ shop 25/12/2026: bỏ Owner, gọi là Admin; gộp các quyền lẻ của Staff thành một; chỉ một Admin. Hiện `StaffProfile.permissions` quyết định từng quyền (`policy.ts`), `/admin/team` cho chọn quyền lẻ, lệnh có `--permissions`, có bốn tài khoản nhân viên mẫu | `in-progress` |
+| BL-81 | Gỡ mã server không có đường gọi | `orders.change`, `admin.orders.resolve`, `admin.payments.*`, `admin.content.*` có contract và xử lý nhưng không có trong `apiRoutes` (`http.ts:13-56`). Không người dùng nào gọi được. Gỡ an toàn nhưng không đổi gì cho shop và sửa cùng file với BL-35 đến BL-38, nên làm ở đợt riêng ngay sau | `ready` |
 | BL-40 | Thông báo, bước 1: email báo đơn cho khách và shop | Chủ shop yêu cầu 23/12/2026. Trên `c4692f6` không có mã gửi email, SMS hay thông báo; shop phải tự mở Admin mới biết có đơn mới | `done` (PR 15) |
 | BL-41 | Thông báo, bước 2: lịch thử lại và nhắc ngày nhận, ngày trả | Bước 1 chỉ thử lại khi có thao tác ghi kế tiếp. Nhắc lịch cần một bộ hẹn giờ, phụ thuộc nơi chạy | `needs-owner` |
 | BL-33 | Câu chữ và bố cục form Admin | Chủ shop phản hồi ngày 23/12/2026 trên bản vừa merge: "Các word chưa chuẩn còn khó hiểu, mỗi block là gì? Và layout form hơi tệ". Form sản phẩm dùng "block", "slug", nút chọn tệp mặc định; Lịch kho dùng "khóa lịch". Tiêu chí: `docs/feature.md`, mục "Câu chữ và form Admin" | `done` (PR 17) |
@@ -85,11 +93,11 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-72 | Khóa nút khi chưa dùng được, kèm lý do | Chủ shop yêu cầu 24/12/2026. Trên `df80d10` nhiều nút vẫn bật rồi mới báo lỗi, nút gửi đơn bị khóa mà không nói thiếu gì. Bảng ở mục BL-72 | `done` (PR 23) |
 | BL-73 | Bỏ "số lượng" ở bước 1 trang chủ | Chủ shop chốt 24/12/2026. `home-rental-policy.tsx:24` và `vi.json:15` bảo khách chọn số lượng, form luôn gửi một món mỗi mẫu | `done` (PR 23) |
 
-Ngày 22/12/2026 chủ shop yêu cầu không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại, rồi nói "Bắt đầu" cho giai đoạn 1 (BL-20). Ngày 23/12/2026 chủ shop nói "làm đợt 2 đi nhé", nên giới hạn này được gỡ cho toàn bộ phạm vi giai đoạn 2 (BL-30), gồm bỏ miễn trừ `isFrozenAdmin` trong `tests/translations.test.mjs`. Cùng ngày, chủ shop duyệt merge giai đoạn 2 và cho làm giai đoạn 3 kèm thiết kế lại giao diện các trang quản trị (BL-31). Các giai đoạn sau chỉ làm khi chủ shop cho bắt đầu: 4 (sản phẩm, lịch kho), 5 (khách, feedback, nhân viên, tài khoản, mật khẩu), 6 (vận hành).
+Ngày 22/12/2026 chủ shop yêu cầu không sửa mã khu Admin (`src/components/admin`, `src/app/admin`) cho tới khi có phạm vi xây lại, rồi nói "Bắt đầu" cho giai đoạn 1 (BL-20). Ngày 23/12/2026 chủ shop nói "làm đợt 2 đi nhé", nên giới hạn này được gỡ cho toàn bộ phạm vi giai đoạn 2 (BL-30), gồm bỏ miễn trừ `isFrozenAdmin` trong `tests/translations.test.mjs`. Cùng ngày, chủ shop duyệt merge giai đoạn 2 và cho làm giai đoạn 3 kèm thiết kế lại giao diện các trang quản trị (BL-31). Ngày 25/12/2026 chủ shop nói "còn bây giờ tập trung xong các tính năng trước", nên phần còn lại của giai đoạn 4 (lịch kho), 5 (khách, feedback) và 6 (nhật ký) được bắt đầu, xem mục "Đợt quản trị". Cùng ngày chủ shop đồng ý tạo tài khoản nhân viên trên web (BL-80) và chốt chỉ còn hai vai trò, một Admin (BL-82).
 
-Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15), PR 8 (BL-03), PR 9 (BL-20). PR 10 (BL-05), PR 11 (BL-30, gồm BL-13 và BL-18) và PR 12 (BL-16), PR 13 (BL-31), PR 14 (BL-22), PR 15 (BL-40), PR 16 (BL-24, gồm BL-23, BL-25, BL-26), PR 17 (BL-33, BL-34), PR 18 (BL-28, gồm BL-29, BL-50), PR 19 (script tạo tài khoản mẫu, làm ở luồng khác), PR 20 (BL-51, BL-52), PR 21 (BL-53) và PR 22 (BL-27, BL-21) vào `main` ngày 23/12/2026. PR 23 (BL-14, BL-60 đến BL-65, BL-67 đến BL-73) vào `main` ngày 24/12/2026. Chủ shop đã áp dụng migration của BL-20 vào DB lúc 18:01 UTC ngày 22/12/2026 (01:01 ngày 23/12 giờ Việt Nam).
+Đã vào `main` ngày 22/12/2026, không làm lại: PR 1 (dọn Codex, cấu hình plugin), PR 2 (lỗ hổng dependency, `.env.example`), PR 3 (workflow năm agent, BL-01), PR 4 (BL-10), PR 5 (trang hướng dẫn thuê và Góc feedback), PR 6 (BL-02), PR 7 (BL-15), PR 8 (BL-03), PR 9 (BL-20). PR 10 (BL-05), PR 11 (BL-30, gồm BL-13 và BL-18) và PR 12 (BL-16), PR 13 (BL-31), PR 14 (BL-22), PR 15 (BL-40), PR 16 (BL-24, gồm BL-23, BL-25, BL-26), PR 17 (BL-33, BL-34), PR 18 (BL-28, gồm BL-29, BL-50), PR 19 (script tạo tài khoản mẫu, làm ở luồng khác), PR 20 (BL-51, BL-52), PR 21 (BL-53) và PR 22 (BL-27, BL-21) vào `main` ngày 23/12/2026. PR 23 (BL-14, BL-60 đến BL-65, BL-67 đến BL-73) và PR 24 (BL-56, BL-57, BL-32) vào `main` ngày 24/12/2026. Chủ shop đã áp dụng migration của BL-20 vào DB lúc 18:01 UTC ngày 22/12/2026 (01:01 ngày 23/12 giờ Việt Nam).
 
-Mã BL-19 được bỏ trống có chủ ý để tránh trùng mã giữa hai luồng làm song song. Vì lý do đó, luồng Admin dùng mã từ BL-30 trở lên. Luồng khu khách dùng BL-50 đến BL-59 cho hạng mục mới. BL-60 đến BL-69 dành cho các việc rút ra từ lượt rà soát trước khi mở bán ngày 24/12/2026. BL-70 đến BL-79 dành cho góp ý của chủ shop trên bản `df80d10`. Chủ shop cho phép sửa file Admin trong các hạng mục BL-60 đến BL-65. Lượt này không đụng ưu đãi 20% và font Funky Bird.
+Mã BL-19 được bỏ trống có chủ ý để tránh trùng mã giữa hai luồng làm song song. Vì lý do đó, luồng Admin dùng mã từ BL-30 trở lên. Luồng khu khách dùng BL-50 đến BL-59 cho hạng mục mới. BL-60 đến BL-69 dành cho các việc rút ra từ lượt rà soát trước khi mở bán ngày 24/12/2026. BL-70 đến BL-79 dành cho góp ý của chủ shop trên bản `df80d10`. Chủ shop cho phép sửa file Admin trong các hạng mục BL-60 đến BL-65. Lượt này không đụng ưu đãi 20% và font Funky Bird. BL-35 đến BL-39 và BL-80 trở đi dành cho phần quản trị còn lại, bắt đầu ngày 25/12/2026.
 
 Bảng hạng mục có `prettier-ignore` để sửa một hàng chỉ đổi một dòng. Mỗi hàng viết liền, một dấu cách mỗi bên, không căn cột.
 
@@ -1038,6 +1046,170 @@ Test phải đổi, không được xóa mà không thay:
 - **Phần 2.** `api-interactions.test.jsx:100,151` (gửi khi thiếu hồ sơ, thiếu địa chỉ) và `focus-recovery.test.jsx:424` (báo giá hết hạn) chuyển sang `aria-disabled` và kiểm lý do. Các form được điền thiếu rồi bấm trong test phải điền đủ hoặc kiểm nút khóa. Giữ nguyên chỗ kiểm lúc đang gửi hoặc đang tải (`error-messages.test.jsx:403`) và lịch từng ngày (`fashion-booking.test.jsx`). `admin-orders-ui.test.jsx:111` đang chờ lỗi ghi chú sau khi bấm, đổi thành nút khóa kèm lý do.
 
 Hai phần xong thì gộp lại rồi QA chạy mọi UAT và gọi thẳng API cho từng dòng còn hở.
+
+### Đợt quản trị: BL-35 đến BL-39 và BL-55
+
+Sáu mục đi chung một bản bàn giao với [BL-82](#bl-82-hai-vai-trò) và [BL-80](#bl-80-mời-nhân-viên) để chủ shop duyệt một lần. Các tiêu chí dưới đây viết trước BL-82: "chủ shop" với nghĩa vai trò nay là Admin, và ca "thiếu một quyền lẻ" không còn trên giao diện vì Staff có đủ quyền; server vẫn giữ các điều kiện đó. Quy tắc và UAT: `docs/feature.md`, mục "3. Trang quản trị" và "9. Feedback".
+
+Không được phá: cách tính tồn trong `stock.ts` (đơn chờ và đã trả không giữ, quá hạn và giặt/kiểm giữ không có ngày kết thúc); quyền đọc từ database ở mỗi yêu cầu; nhật ký chỉ thêm; khách không nhận được trường mới nào của quản trị. Không migration, không đổi cookie, phiên hay cách đăng nhập.
+
+Hình dạng contract đã chốt để hai người làm song song. `Page` và `InventoryBlock` như hiện có.
+
+```ts
+export interface StockOrder extends RentalDates {
+  id: string;
+  contactName: string;
+  status: OrderStatus;
+  quantity: number;
+  /** Days that count in the calendar. No end while overdue or being cleaned. */
+  heldFrom: string;
+  heldTo: string | null;
+}
+export interface AdminStockSnapshot {
+  products: AdminStockProduct[];
+  productSlug: string | null;
+  days: AdminStockDay[];
+  /** Absent when the caller may not manage orders. */
+  orders?: StockOrder[];
+  blocks: InventoryBlock[];
+}
+export interface AdminReview extends CustomerReview {
+  items: string[];
+  /** Absent when the caller may neither view customers nor manage orders. */
+  customerName?: string;
+}
+export const activityKinds = [
+  "product",
+  "availability",
+  "review",
+  "staff",
+] as const;
+export type ActivityKind = (typeof activityKinds)[number];
+export interface ActivityEntry {
+  id: string;
+  at: string;
+  kind: ActivityKind;
+  /** The stored action; the page translates it. */
+  action: string;
+  /** Product name, staff name or order id. Empty when no longer known. */
+  subject: string;
+  note: string;
+  /** Empty when the account has no name or an operator's command did it. */
+  actorName: string;
+}
+// "admin.customers.get": { customerId: string } -> Profile
+// "admin.reviews.list": like today -> Page<AdminReview>
+// "admin.activity.list": { page?: number; kind?: ActivityKind } -> Page<ActivityEntry>
+// "admin.availability.list" is removed: the stock snapshot carries the blocks.
+```
+
+#### BL-35: Lịch kho
+
+`/admin/availability` → `admin.availability.stock` → `admin-read-service.ts`, `stock.ts` → `OrderLine`, `RentalOrder`, `InventoryBlock`.
+
+- **AC1. Theo tuần.** Bảy cột từ thứ Hai, ngày 1 nằm đúng thứ. Mỗi ô có ngày và số còn lại, hôm nay và ngày hết đồ có dấu hiệu ngoài màu. Đọc được ở 320, 390 và 1440 px, không cuộn ngang.
+- **AC2. Chi tiết ngày.** Bấm hoặc Enter ở một ô: bên dưới hiện ba số của ngày và từng mục đang giữ. Tên đọc của ô có ngày đầy đủ và số còn lại. Mở trang thì chọn sẵn hôm nay, tháng khác thì ngày 1.
+- **AC3. Khớp số.** Với mọi ngày trong tháng, tổng `quantity` của `orders` giữ ngày đó bằng `reserved`, của `blocks` bằng `blocked`. Cả hai lấy từ cùng lần đọc `allocationSources`, không viết lại quy tắc giữ đồ. Thử: đã xác nhận, giao sớm, quá hạn, giặt/kiểm.
+- **AC4. Quyền.** Thiếu `orders:manage` thì phản hồi API không có trường `orders`; trang chỉ ghi số món khách đặt. Có quyền thì mỗi đơn có mã, tên, trạng thái, ngày thuê, số món và liên kết `/admin/orders?order=<mã>`.
+- **AC5. Địa chỉ.** `product`, `month`, `day` nằm trong URL. Giá trị sai được bỏ qua, không báo lỗi trắng trang. Back từ đơn về đúng ngày.
+- **AC6. Tạm ngưng theo tháng.** Danh sách "Đang tạm ngưng trong tháng" lấy từ `blocks` của tháng và sản phẩm đang xem. Trang không còn tải lịch của tháng hay món khác. Bỏ `admin.availability.list` ở mọi lớp.
+- **AC7. Như cũ.** Thêm, sửa, kéo dài lịch đang chạy, cho thuê lại, câu lý do khóa nút và báo xung đột không đổi. Lưu xong thì lịch và danh sách cùng mới.
+
+Giới hạn: ngày đã qua chỉ tính đơn còn đang giữ đồ, như số hiện nay. Tab Lịch kho mở từ trước bản này phải tải lại.
+
+#### BL-36: Trang từng khách
+
+`/admin/customers?customer=<mã>&history=<trang>`, cùng kiểu với `/admin/orders?order=<mã>` → `admin.customers.get` (mới, `customers:read`) và `admin.orders.list` có `customerId` (`orders:manage`) → `User`, `RentalOrder`.
+
+- **AC1. Địa chỉ.** Mở khách từ danh sách đổi URL. Tải lại, mở ở tab khác: đúng khách, đúng trang lịch sử. Back về đúng `query`, `page` và tiêu điểm ở khách vừa mở.
+- **AC2. Nội dung.** Tên, số điện thoại gọi được, tổng số đơn, 20 đơn mỗi trang mới nhất trước, mỗi đơn có mã mở được, ngày và trạng thái. Không có email.
+- **AC3. Quyền.** Chỉ có `customers:read`: thấy tên, số điện thoại và câu nói cần quyền đơn; không gọi `admin.orders.list`. Chỉ có `orders:manage`: không vào được trang khách.
+- **AC4. Phạm vi.** `admin.customers.get` dùng cùng điều kiện với danh sách. Mã không có, hoặc là nhân viên chưa từng thuê, trả `NOT_FOUND`: trang báo "Không tìm thấy khách hàng." và có nút về danh sách.
+
+#### BL-37: Đánh giá có tên khách và món
+
+`/admin/reviews` → `admin.reviews.list` → `CustomerReview`, `RentalOrder`, `OrderLine`.
+
+- **AC1.** Mỗi đánh giá hiện tên các món theo đơn đã chụp lại. Ai có `reviews:moderate` cũng thấy.
+- **AC2.** Tên khách là tên trên đơn. API chỉ trả `customerName` khi người gọi có thêm `customers:read` hoặc `orders:manage`. Mã đơn là liên kết chỉ khi có `orders:manage`.
+- **AC3.** Phản hồi của `reviews.create`, `admin.reviews.moderate` và trang `/feedback` không có hai trường mới. Lưu quyết định, giữ phần đang gõ ở đánh giá khác và phân trang như cũ.
+
+#### BL-38: Nhật ký hoạt động
+
+`/admin/activity` (mới, tên "Nhật ký") → `admin.activity.list` → `AuditEvent`, `User`, `Product`, `InventoryBlock`, `CustomerReview`. Mục menu và `operationPermission` khai `staff:manage`; service kiểm thêm `isOwner`, như `admin.staff.update`.
+
+- **AC1. Chỉ chủ shop.** Nhân viên có mọi quyền khác: không thấy mục menu, mở trang bị từ chối, API trả 403. Người có `staff:manage` mà không phải chủ shop: API trả 403 với câu "Chỉ chủ shop xem được nhật ký." (thêm vào `vi.json`).
+- **AC2. Danh sách.** Sự kiện `scope` quản trị của `product`, `inventory-block`, `review`, `staff`; mới nhất trước, cùng giờ thì theo mã; 20 dòng mỗi trang; lọc theo loại; `page` và `kind` trong URL. Giờ Việt Nam. Không có sự kiện của khách, đơn, mật khẩu hay ảnh.
+- **AC3. Ghi rõ hơn từ nay.** Lưu sản phẩm ghi cũ → mới của tên, giá kèm đơn vị, số món, ẩn/hiện, và "đổi nội dung khác" cho phần còn lại; tạo mới ghi "Thêm mới" cùng giá và số món. Tạm ngưng ghi tên món, số món, ngày, lý do; sửa thì có cũ → mới. Quyền ghi quyền thêm, quyền bớt, khóa hay mở. Đánh giá ghi hành động duyệt hoặc từ chối riêng, ghi chú vẫn là lý do. Ghi trong cùng giao dịch.
+- **AC4. Độ dài.** Ghi chú tối đa 1.000 ký tự: phần thay đổi trước, lý do cắt sau. Lý do dài 1.000 ký tự vẫn lưu được lịch tạm ngưng.
+- **AC5. Dữ liệu cũ.** Dòng cũ vẫn hiện bằng tiếng Việt. Hành động lạ ghi "Thao tác khác". Lịch tạm ngưng đã xóa trước bản này thì không rõ món nào, và trang nói vậy. Tài khoản tạo bằng lệnh ghi "Người vận hành", không ghi tên nhân viên đó là người làm.
+- **AC6.** Bảng chỉ thêm, không migration, không thao tác sửa hay xóa. Địa chỉ kho ảnh và email không xuất hiện.
+
+#### BL-39: Trở lại đúng trang sau khi đăng nhập
+
+Đường đi: trang quản trị → `adminPage` → `/admin/login?from=` → `returnPath` trong `admin-shell.tsx`. Chỉ đổi nơi quay về; phiên, cookie và kiểm quyền giữ nguyên.
+
+- **AC1.** Chưa đăng nhập mở `/admin/orders?order=<mã>`, đăng nhập: vào đúng đơn. Tương tự với bộ lọc của các trang quản trị khác.
+- **AC2. An toàn.** Chỉ nhận khi đường dẫn trùng đúng một trang trong `adminNavigation` hoặc `/admin/account`. `https://…`, `//…`, `/admin/../…`, `\\…`, `/account` và chuỗi quá 1.000 ký tự đều về `/admin`. Trang đích vẫn kiểm quyền như thường.
+
+#### BL-55: Tiêu điểm khi đóng thông báo ở Admin
+
+- **AC1.** Đóng bằng Enter, Space hoặc chuột: tiêu điểm về phần tử trước đó nếu còn dùng được, không thì `admin-main`. Không bao giờ là `body`.
+- **AC2.** Người dùng đã sang chỗ khác thì không kéo về. Khu khách giữ nguyên, vẫn về `store-main`.
+- **AC3.** Admin không import file trong `components/store` (`tests/admin-frame.test.jsx` kiểm). Phần dùng chung chuyển sang `components/ui`, `focus.tsx` xuất lại.
+
+#### Chia việc
+
+| Phần              | File                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. API và server  | `contracts.ts`, `api/http.ts`, `response-validation.ts`, `input.ts`, `unit-of-work.ts`, `stock.ts`, `admin-read-service.ts`, `admin-service.ts`, `mappers.ts`, `models.ts`; `tests/api-contract.test.jsx`, `tests/server/*`, `tests/integration/rental-service.test.ts`; `docs/structure.md`                                                                          |
+| 2. Trang quản trị | `access.ts`, `admin-page.tsx`, `src/app/admin/*/page.tsx` (thêm `activity`), `admin-availability.tsx`, `admin-customers.tsx`, `admin-reviews.tsx`, `admin-activity.tsx` (mới), `admin-icons.ts`, `admin-provider.tsx`, `admin-shell.tsx`, `action-notice.tsx`, `store/focus.tsx`, `components/ui/*` (phần tiêu điểm), `admin.css`, `vi.json`; các test `.jsx` còn lại |
+
+Hai phần không chung file. Phần 1 đưa contract trên vào trước, trong một commit riêng, để phần 2 lấy về rồi biên dịch được. Phần 1 cần câu mới cho người dùng thì báo phần 2 thêm vào `vi.json`.
+
+Test phải đổi, không xóa mà không thay:
+
+- **Phần 1.** `adminInputs` trong `rental-service.test.ts` bỏ `admin.availability.list`, thêm hai thao tác mới. Thêm ca: khớp số AC3 của BL-35; ba kiểu quyền của BL-35 và BL-37; `staff:manage` không phải chủ shop ở BL-38; ghi chú 1.000 ký tự.
+- **Phần 2.** `admin-m1.test.jsx:328` và `locked-buttons.test.jsx:531` đang giả lập `admin.availability.list`; chuyển lịch vào `blocks` của `admin.availability.stock`, giữ nguyên ý kiểm. `admin-frame.test.jsx:482` và `admin-orders-ui.test.jsx:321` kiểm `from`, thêm ca có tham số và ca địa chỉ lạ.
+
+Gộp xong thì chạy mọi cổng, integration và UAT ở 390, 1440 px bằng chuột và bàn phím.
+
+### BL-82: hai vai trò
+
+Quy tắc và UAT: `docs/feature.md`, mục 1 và 3. Đường đi: `StaffProfile.isOwner` → `src/server/auth/policy.ts` → phiên, danh sách nhân viên, trang và API. Bảng vai trò → quyền ở `src/lib/access.ts`.
+
+Bất biến: không migration, không bỏ cột; mỗi thao tác `admin.*` vẫn kiểm một quyền ở server; tài khoản đã khóa không có quyền gì; không ai có quyền từ dữ liệu gửi lên.
+
+- **AC1. Hai vai trò.** Admin làm mọi việc. Staff có đủ đơn thuê, sản phẩm, lịch kho, khách, đánh giá; không vào được Nhân viên và Nhật ký, kể cả gọi thẳng API.
+- **AC2. Một nơi quyết định.** Quyền tính từ vai trò, không đọc cột `permissions`. Cột vẫn được ghi đủ quyền của vai trò để quay lại mã cũ được. Nhân viên cũ có quyền hẹp thành Staff đầy đủ ngay: chủ ý.
+- **AC3. Khóa và mở.** `admin.staff.update` chỉ nhận `active`; gửi thêm `permissions` bị từ chối. Không ai khóa được Admin ở đây.
+- **AC4. Trang Nhân viên.** Hiện vai trò, trạng thái, nút khóa hoặc mở. Không còn ô chọn quyền. Mục menu tên "Nhân viên". "Chủ shop" với nghĩa vai trò đổi thành "Admin" ở mọi câu nhân viên đọc, gồm ghi chú cũ trong Nhật ký.
+- **AC5. Lệnh tạo tài khoản.** `--role admin|staff` (`owner` vẫn hiểu là `admin`), bỏ `--permissions`. Đã có Admin thì từ chối và nêu `--replace-admin`. Có cờ này: khóa Admin cũ, bỏ vai trò Admin, xóa phiên và liên kết mật khẩu, ghi nhật ký, tạo Admin mới, tất cả trong một giao dịch.
+- **AC6. Tài khoản mẫu.** Ba tài khoản `admin@`, `staff@`, `customer@example.com`. Bốn địa chỉ mẫu cũ bị khóa nếu đang có, bản xem trước nói rõ. Có Admin không phải mẫu thì bỏ qua Admin mẫu. Không đụng tài khoản khác.
+- **AC7. Test.** Mọi thao tác `admin.*` đã khai được thử với Admin, Staff, Staff đã khóa và khách.
+
+### BL-80: mời nhân viên
+
+Quy tắc và UAT: `docs/feature.md`, mục 3 và 6. `/admin/team` → `admin.staff.invite`, `admin.staff.resend` → `admin-service.ts`, `password-service.ts` → `User`, `StaffProfile`, `VerificationToken`. Không migration, không mật khẩu tạm.
+
+- **AC1. Mời.** Chỉ Admin. Nhập tên và email; tài khoản luôn là Staff. Tài khoản chưa có mật khẩu nên chưa đăng nhập được, danh sách ghi "Chưa đặt mật khẩu". API chỉ trả đúng/sai, không trả mã băm.
+- **AC2. Thư.** Liên kết `/admin/reset-password#…` dùng một lần trong 24 giờ, thư ghi rõ thời hạn. Thư gửi sau khi lưu xong. Web không hiện liên kết.
+- **AC3. Email.** Email đã có tài khoản, kể cả khách, bị từ chối. Chưa [bật email](../../docs/setup.md#bật-email) thì nút khóa kèm lý do và server cũng từ chối. Gửi lỗi thì Admin được báo đúng như vậy và gửi lại được.
+- **AC4. Gửi lại.** Chỉ cho nhân viên đang hoạt động và chưa từng đặt mật khẩu. Liên kết cũ hết dùng khi có liên kết mới.
+- **AC5. Thu hồi.** Khóa tài khoản thì mọi liên kết hết dùng, mở lại cũng không sống lại.
+- **AC6. "Quên mật khẩu"** dùng được cho người được mời: nhận liên kết 30 phút như mọi nhân viên và đặt mật khẩu đầu tiên bằng liên kết đó.
+- **AC7.** Quyền, CSRF, nguồn gửi, chống gửi trùng, hạn mức và nhật ký như thao tác nhân viên khác. Liên kết và mã không nằm trong nhật ký, log, bản ghi chống trùng hay phản hồi. `staff:provision` vẫn dùng được.
+
+Giới hạn: phụ thuộc email của shop (BL-63). Không gồm xác minh hai bước, đổi email hay xóa tài khoản.
+
+### BL-81: tiêu chí nghiệm thu
+
+Đợt riêng, sau đợt quản trị, vì sửa cùng file. Không đổi gì người dùng thấy.
+
+- **AC1.** Gỡ sáu thao tác `orders.change`, `admin.orders.resolve`, `admin.payments.list`, `admin.payments.record`, `admin.content.list`, `admin.content.save` khỏi contract, kiểm dữ liệu vào và ra, quyền, service, mapper và phần đọc `payments` trong `orderRelations`.
+- **AC2. Giữ dữ liệu.** Không migration. Các bảng `OrderChange`, `PaymentEntry`, `EditorialContent`, `ContentProduct`, enum và trigger còn nguyên; `sql-models.test.ts` giữ nguyên. Hai quyền cũ vẫn đọc được mà không cấp gì.
+- **AC3. Giữ quy tắc.** Đơn cũ còn yêu cầu thay đổi đang chờ vẫn bị chặn chuyển bước như hiện nay (`order-service.ts:317`). Trên web chưa có cách gỡ đơn như vậy; gỡ mã không làm khác đi. Trước khi mở bán, người vận hành đếm `OrderChange` đang chờ trong database thật; có thì mở mục riêng.
+- **AC4.** Gọi các đường dẫn cũ vẫn 404. Mọi cổng và integration đạt; chỉ bỏ ca test của mã đã gỡ. Sửa đoạn "vẫn còn, nhưng không có đường gọi" trong `docs/structure.md`.
 
 ## Tên mục cũ trong tài liệu
 

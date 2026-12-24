@@ -1,4 +1,4 @@
-import type { Permission, Profile } from "./api/contracts";
+import type { Permission, Profile, StaffRole } from "./api/contracts";
 
 export type ApiScope = "customer" | "admin";
 export const permissions: readonly Permission[] = [
@@ -9,48 +9,102 @@ export const permissions: readonly Permission[] = [
   "reviews:moderate",
   "staff:manage",
 ];
-export const permissionLabels: Partial<Record<Permission, string>> = {
-  "orders:manage": "Manage orders",
-  "catalog:manage": "Manage products",
-  "availability:manage": "Manage availability",
-  "customers:read": "View customers",
-  "reviews:moderate": "Moderate reviews",
-  "staff:manage": "Manage staff",
+/** What each staff role may do. The only place that says so, for the pages and the API. */
+export const rolePermissions: Readonly<
+  Record<StaffRole, readonly Permission[]>
+> = {
+  admin: permissions,
+  staff: permissions.filter((name) => name !== "staff:manage"),
 };
-export const adminNavigation: readonly {
+export const roleLabels: Readonly<Record<StaffRole, string>> = {
+  admin: "Admin",
+  staff: "Nhân viên",
+};
+export interface AdminPageEntry {
   href: string;
   label: string;
   permission?: Permission;
-}[] = [
-  { href: "/admin", label: "Overview" },
+  /** What the page keeps in its address. Nothing else survives signing in. */
+  params?: readonly string[];
+}
+export const adminNavigation: readonly AdminPageEntry[] = [
+  { href: "/admin", label: "Overview", params: ["queue"] },
   {
     href: "/admin/orders",
     label: "Rental orders",
     permission: "orders:manage",
+    params: [
+      "order",
+      "query",
+      "queue",
+      "status",
+      "dateKind",
+      "from",
+      "to",
+      "page",
+    ],
   },
   { href: "/admin/products", label: "Products", permission: "catalog:manage" },
   {
     href: "/admin/availability",
     label: "Stock calendar",
     permission: "availability:manage",
+    params: ["product", "month", "day"],
   },
   {
     href: "/admin/customers",
     label: "Customers",
     permission: "customers:read",
+    params: ["customer", "history", "query", "page"],
   },
-  { href: "/admin/reviews", label: "Reviews", permission: "reviews:moderate" },
   {
-    href: "/admin/team",
-    label: "Team & permissions",
+    href: "/admin/reviews",
+    label: "Reviews",
+    permission: "reviews:moderate",
+    params: ["status", "page"],
+  },
+  { href: "/admin/team", label: "Nhân viên", permission: "staff:manage" },
+  {
+    href: "/admin/activity",
+    label: "Activity log",
     permission: "staff:manage",
+    params: ["kind", "page"],
   },
 ];
-/** Every signed-in staff member may open this, whatever their permissions. */
-export const adminAccount = {
+/** Every signed-in staff member may open this, whatever their role. */
+export const adminAccount: AdminPageEntry = {
   href: "/admin/account",
   label: "Đổi mật khẩu",
 };
+const maxAdminAddress = 1000;
+/**
+ * The address of a known admin page with only the parameters it knows, or undefined.
+ * Signing in leads there, so nothing from outside may pick another place.
+ */
+export function adminAddress(href: string, given: URLSearchParams) {
+  const page = [...adminNavigation, adminAccount].find(
+    (item) => item.href === href,
+  );
+  if (!page) return undefined;
+  const kept = new URLSearchParams();
+  for (const name of page.params ?? []) {
+    const value = given.get(name);
+    if (value) kept.set(name, value);
+  }
+  const address = kept.size ? `${page.href}?${kept}` : page.href;
+  return address.length > maxAdminAddress ? page.href : address;
+}
+/** Where signing in leads: `from` when it is a known admin page, else the overview. */
+export function adminReturnAddress(from: string | null) {
+  if (!from || from.length > maxAdminAddress) return "/admin";
+  const query = from.indexOf("?");
+  return (
+    adminAddress(
+      query < 0 ? from : from.slice(0, query),
+      new URLSearchParams(query < 0 ? "" : from.slice(query)),
+    ) ?? "/admin"
+  );
+}
 export const can = (profile: Profile | null, permission?: Permission) =>
   Boolean(
     profile &&

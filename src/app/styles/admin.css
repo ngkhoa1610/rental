@@ -321,6 +321,10 @@
 
     @media (max-width: 900px) {
       padding: 18px 0 0;
+
+      & > :is(.admin-loading, .admin-notice, .admin-link) {
+        margin-inline: 16px;
+      }
     }
   }
   .admin-heading {
@@ -389,7 +393,7 @@
     min-width: 0;
   }
   .admin-surface ~ .admin-surface,
-  .admin-surface + :is(.admin-split, .admin-grid),
+  .admin-surface + :is(.admin-split, .admin-grid, .admin-filters),
   .admin-split + .admin-surface {
     padding-top: var(--admin-gap);
     border-top: 1px solid var(--admin-line);
@@ -530,18 +534,35 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--admin-gap);
 
+    @media (min-width: 700px) {
+      & > .admin-surface:has(> .admin-action-group) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+
+        & > .admin-toolbar > :first-child {
+          margin-right: 0;
+        }
+        & > .admin-toolbar {
+          justify-content: flex-start;
+        }
+        & > [role="alert"] {
+          grid-column: 1 / -1;
+        }
+      }
+    }
     @media (min-width: 900px) {
-      & > .admin-surface:has(> .admin-form) {
+      & > .admin-surface:has(> :is(.admin-form, .admin-more)) {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        column-gap: 40px;
+        gap: 0 40px; /* The form spans many rows; gaps between them would add up. */
         grid-auto-rows: min-content;
 
-        & > .admin-form {
+        & > :is(.admin-form, .admin-more) {
           grid-column: 2;
           grid-row: 1 / span 12;
         }
-        & > :not(.admin-form) {
+        & > :not(.admin-form, .admin-more) {
           grid-column: 1;
+          margin-bottom: 12px;
         }
       }
     }
@@ -689,17 +710,6 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-  }
-  .admin-workspace .admin-permissions {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
-    gap: 0 12px;
-    padding: 0;
-    border: 0;
-
-    & legend {
-      margin-bottom: 2px;
-      padding: 0;
-    }
   }
 
   /* Tables: on a phone each row is a name with its facts in pairs under it */
@@ -994,6 +1004,11 @@
       font-weight: 650;
     }
   }
+  .admin-figures .admin-loading {
+    padding: 0;
+    font-size: 13px;
+    font-weight: 400;
+  }
   .admin-week {
     width: 100%;
     border-collapse: collapse;
@@ -1108,6 +1123,27 @@
       }
     }
   }
+  .admin-rows > .admin-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 6px 0;
+
+    & > :nth-child(2) {
+      color: var(--muted-foreground);
+      font-variant-numeric: tabular-nums;
+    }
+    @media (min-width: 700px) {
+      grid-template-columns: minmax(0, 1fr) 190px 150px;
+    }
+    @media (max-width: 699px) {
+      & > :nth-child(2) {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        margin-top: -10px;
+        padding-bottom: 6px;
+      }
+    }
+  }
   .admin-queue-date {
     justify-items: end;
     font-variant-numeric: tabular-nums;
@@ -1123,33 +1159,6 @@
     & svg {
       width: 14px;
       height: 14px;
-    }
-  }
-  .admin-shortcuts {
-    display: grid;
-
-    & a {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: 56px;
-      border-top: 1px solid var(--admin-line);
-      font-weight: 550;
-
-      &:first-child {
-        border-top: 0;
-      }
-      &:hover {
-        color: var(--admin-accent-ink);
-      }
-      & span {
-        flex: 1;
-      }
-      & svg {
-        width: 20px;
-        height: 20px;
-        color: var(--primary);
-      }
     }
   }
 
@@ -1273,6 +1282,7 @@
   .admin-facts {
     display: grid;
     gap: 10px;
+    max-width: 520px;
 
     & > div {
       display: flex;
@@ -1533,40 +1543,179 @@
       border-top: 0;
     }
   }
-  /* A month as one ruled grid; only a day with nothing left is coloured. */
-  .admin-days {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 124px), 1fr));
-    overflow: hidden;
-    border-top: 1px solid var(--admin-line);
-  }
-  .admin-stock-day {
-    min-width: 0;
-    padding: 9px 11px;
-    border-bottom: 1px solid var(--admin-line);
-    box-shadow: 1px 0 0 var(--admin-line);
+  /* A month as one ruled calendar; only a day with nothing left is coloured. */
+  .admin-stock-month {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
 
-    &[data-empty] {
-      background: #fbe7eb;
-    }
-    & time {
-      font-weight: 600;
-    }
-    & dl {
-      margin-top: 2px;
+    & th {
+      padding: 4px 0;
       color: var(--muted-foreground);
       font-size: 12.5px;
-      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      text-align: center;
     }
-    & dl strong {
-      color: var(--foreground);
-      font-size: 14px;
+    & td {
+      padding: 0;
+      border: 1px solid var(--admin-line);
     }
-    & dl div {
+    & button {
       display: flex;
+      flex-direction: column;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 4px;
+      width: 100%;
+      min-height: 64px;
+      padding: 7px 9px;
+      cursor: pointer;
+      transition: background-color 150ms;
+
+      &:hover {
+        background: var(--admin-quiet);
+      }
+      &:focus-visible {
+        outline-offset: -4px !important; /* Inside: the next cell would cover it. */
+      }
+      &[data-past] {
+        color: var(--muted-foreground);
+      }
+      &[data-empty] {
+        background: #fbe7eb;
+
+        & strong {
+          color: #8a2631;
+        }
+      }
+      &[aria-pressed="true"] {
+        box-shadow: inset 0 0 0 2px var(--primary);
+      }
     }
+    & button > span {
+      line-height: 24px;
+    }
+    /* Today is a filled circle, whatever is left. */
+    & [aria-current] > span {
+      min-width: 24px;
+      text-align: center;
+    }
+    & [aria-current] > span,
+    & + .admin-stock-legend i {
+      border-radius: 99px;
+      background: var(--admin-accent-ink);
+      color: #fff;
+      font-weight: 650;
+    }
+
+    @media (max-width: 700px) {
+      & button {
+        align-items: center;
+        min-height: 54px;
+        padding: 5px 0;
+      }
+      & strong > span {
+        display: none;
+      }
+    }
+  }
+  .admin-stock-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+
+    & i {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      vertical-align: -1px;
+    }
+  }
+  .admin-day-detail {
+    display: grid;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--admin-line);
+  }
+  .admin-day-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 36px;
+    margin-top: 8px;
+
+    & dt {
+      color: var(--muted-foreground);
+      font-size: 13px;
+    }
+    & dd {
+      margin: 0;
+      font-size: 19px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 650;
+    }
+  }
+  .admin-day-holds {
+    display: grid;
+
+    &:empty {
+      display: none;
+    }
+    & > li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 14px;
+      padding: 10px 0;
+      border-top: 1px solid var(--admin-line);
+    }
+  }
+  .admin-review-facts {
+    & > div {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+    }
+    & .admin-link {
+      min-height: 0;
+    }
+  }
+  .admin-activity {
+    display: grid;
+
+    & > li {
+      display: grid;
+      gap: 4px 20px;
+      padding: 12px 0;
+
+      &:not(:first-child) {
+        border-top: 1px solid var(--admin-line);
+      }
+
+      @media (min-width: 700px) {
+        grid-template-columns: 180px minmax(0, 1fr);
+      }
+    }
+  }
+  .admin-activity-time {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 0 10px;
+    min-width: 0;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+
+    @media (min-width: 700px) {
+      display: grid;
+    }
+  }
+  .admin-filter-short {
+    max-width: 280px;
   }
   .admin-review-photo {
     width: 100%;

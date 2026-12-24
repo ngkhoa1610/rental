@@ -1,8 +1,9 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useRef } from "react";
 import { Star } from "lucide-react";
-import type { CustomerReview } from "@/lib/api/contracts";
+import type { AdminReview, CustomerReview } from "@/lib/api/contracts";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
@@ -89,7 +90,7 @@ function ReviewEditor({
   review,
   reload,
 }: {
-  review: CustomerReview;
+  review: AdminReview;
   reload: (notice?: string) => void;
 }) {
   const { t } = useLanguage();
@@ -103,15 +104,83 @@ function ReviewEditor({
         ? "Nhập lý do."
         : "",
   );
+  const decision = (
+    <form
+      ref={form}
+      className="admin-form"
+      onSubmit={(event) => {
+        if (blocked(event)) return;
+        const data = new FormData(event.currentTarget);
+        const input = {
+          id: review.id,
+          version: review.version,
+          decision: String(data.get("decision")) as "approved" | "rejected",
+          note: String(data.get("note")),
+        };
+        void run(async () => {
+          await api.call("admin.reviews.moderate", {
+            ...input,
+            idempotencyKey: key(input),
+          });
+          reload("Đã lưu quyết định.");
+        });
+      }}
+    >
+      <label>
+        Quyết định
+        <select name="decision" required defaultValue="">
+          <option value="" disabled>
+            Chọn quyết định
+          </option>
+          <option value="rejected">Từ chối</option>
+          <option value="approved" disabled={!review.consentToPublish}>
+            Duyệt
+          </option>
+        </select>
+      </label>
+      <label>
+        Lý do
+        <textarea
+          name="note"
+          required
+          maxLength={500}
+          defaultValue={review.moderationNote}
+        />
+      </label>
+      <LockableButton {...saveButton} locked={busy}>
+        Lưu quyết định
+      </LockableButton>
+      {error && <p role="alert">{t(error)}</p>}
+    </form>
+  );
   return (
     <section className="admin-surface">
       <h2>
-        {review.orderId} · {review.rating}/5{" "}
+        {review.customerName || "Đánh giá"} · {review.rating}/5{" "}
         <Star
           aria-hidden="true"
           className="inline size-4 fill-current text-primary"
         />
       </h2>
+      <dl className="admin-facts admin-review-facts">
+        {review.items.length > 0 && (
+          <div>
+            <dt>Món đã thuê</dt>
+            <dd>{review.items.join(", ")}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Đơn</dt>
+          <dd>
+            <Link
+              className="admin-link"
+              href={`/admin/orders?order=${encodeURIComponent(review.orderId)}`}
+            >
+              {review.orderId}
+            </Link>
+          </dd>
+        </div>
+      </dl>
       <p className="admin-order-note">{review.story}</p>
       {review.mediaIds.map((id) => (
         <Image
@@ -131,53 +200,14 @@ function ReviewEditor({
         {" · "}
         {moderationLabels[review.moderation]}
       </p>
-      <form
-        ref={form}
-        className="admin-form"
-        onSubmit={(event) => {
-          if (blocked(event)) return;
-          const data = new FormData(event.currentTarget);
-          const input = {
-            id: review.id,
-            version: review.version,
-            decision: String(data.get("decision")) as "approved" | "rejected",
-            note: String(data.get("note")),
-          };
-          void run(async () => {
-            await api.call("admin.reviews.moderate", {
-              ...input,
-              idempotencyKey: key(input),
-            });
-            reload("Đã lưu quyết định.");
-          });
-        }}
-      >
-        <label>
-          Quyết định
-          <select name="decision" required defaultValue="">
-            <option value="" disabled>
-              Chọn quyết định
-            </option>
-            <option value="rejected">Từ chối</option>
-            <option value="approved" disabled={!review.consentToPublish}>
-              Duyệt
-            </option>
-          </select>
-        </label>
-        <label>
-          Lý do
-          <textarea
-            name="note"
-            required
-            maxLength={500}
-            defaultValue={review.moderationNote}
-          />
-        </label>
-        <LockableButton {...saveButton} disabled={busy}>
-          Lưu quyết định
-        </LockableButton>
-        {error && <p role="alert">{t(error)}</p>}
-      </form>
+      {review.moderation === "pending" ? (
+        decision
+      ) : (
+        <details className="admin-more">
+          <summary>Đổi quyết định</summary>
+          {decision}
+        </details>
+      )}
     </section>
   );
 }

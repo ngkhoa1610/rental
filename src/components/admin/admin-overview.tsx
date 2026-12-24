@@ -13,17 +13,14 @@ import {
   TriangleAlert,
   WashingMachine,
 } from "lucide-react";
-import { adminNavigation, can } from "@/lib/access";
 import type {
   OrderQueueKey,
   OrderQueueSummary,
   OrderSummary,
 } from "@/lib/api/contracts";
-import { useLanguage } from "@/components/store/language-provider";
 import { AdminData } from "./admin-data";
-import { adminIcons } from "./admin-icons";
+import { useAdminUrl } from "./admin-list";
 import { formatOrderDate, orderQueues } from "./admin-order-parts";
-import { useAdmin } from "./admin-provider";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const queueIcons = {
@@ -46,32 +43,12 @@ const queueOrder: OrderQueueKey[] = [
 const isLate = (key: OrderQueueKey) => key === "overdue" || key === "missed";
 
 export function AdminOverview() {
-  const { session } = useAdmin();
-  const { t } = useLanguage();
-  if (can(session.profile, "orders:manage"))
-    return (
-      <AdminData operation="admin.orders.summary" input={undefined}>
-        {(summary, reload) => (
-          <Dashboard summary={summary} onRefresh={() => reload()} />
-        )}
-      </AdminData>
-    );
   return (
-    <nav className="admin-shortcuts" aria-label="Khu vực quản lý">
-      {adminNavigation
-        .slice(1)
-        .filter((item) => can(session.profile, item.permission))
-        .map((item) => {
-          const Icon = adminIcons[item.href];
-          return (
-            <Link key={item.href} href={item.href}>
-              {Icon && <Icon aria-hidden="true" />}
-              <span>{t(item.label)}</span>
-              <ChevronRight aria-hidden="true" />
-            </Link>
-          );
-        })}
-    </nav>
+    <AdminData operation="admin.orders.summary" input={undefined}>
+      {(summary, reload) => (
+        <Dashboard summary={summary} onRefresh={() => reload()} />
+      )}
+    </AdminData>
   );
 }
 
@@ -82,10 +59,17 @@ function Dashboard({
   summary: OrderQueueSummary;
   onRefresh: () => void;
 }) {
-  const { session } = useAdmin();
+  /** Counts refreshes: the reviews have a request of their own. */
+  const [turn, setTurn] = useState(0);
   return (
     <>
-      <WorkQueues summary={summary} onRefresh={onRefresh} />
+      <WorkQueues
+        summary={summary}
+        onRefresh={() => {
+          setTurn(turn + 1);
+          onRefresh();
+        }}
+      />
       <div className="admin-split admin-split-even">
         <WeekAhead days={summary.week} today={summary.today} />
         <section
@@ -102,7 +86,22 @@ function Dashboard({
               <dt>Món đang giặt/kiểm</dt>
               <dd>{summary.items.cleaning}</dd>
             </div>
-            {can(session.profile, "reviews:moderate") && <WaitingReviews />}
+            <div>
+              <dt>
+                <Link href="/admin/reviews?status=pending">
+                  Đánh giá chờ duyệt <ChevronRight aria-hidden="true" />
+                </Link>
+              </dt>
+              <dd>
+                <AdminData
+                  key={turn}
+                  operation="admin.reviews.list"
+                  input={{ page: 1, moderation: "pending" }}
+                >
+                  {({ total }) => total}
+                </AdminData>
+              </dd>
+            </div>
           </dl>
           <TopProducts products={summary.topProducts} />
         </section>
@@ -120,7 +119,8 @@ function WorkQueues({
   onRefresh: () => void;
 }) {
   const { today } = summary;
-  const [chosen, setChosen] = useState<OrderQueueKey>();
+  // In the address, so Back from an order or a list shows the same queue again.
+  const [params, setParams] = useAdminUrl();
   const queues = queueOrder.flatMap((key) => {
     const queue = orderQueues.find((item) => item.key === key);
     const { total = 0, orders = [] } =
@@ -128,7 +128,7 @@ function WorkQueues({
     return queue ? [{ ...queue, total, orders }] : [];
   });
   const shown =
-    queues.find(({ key }) => key === chosen) ??
+    queues.find(({ key }) => key === params.get("queue")) ??
     queues.find(({ total }) => total > 0);
   return (
     <section className="admin-surface" aria-labelledby="admin-work-title">
@@ -153,7 +153,7 @@ function WorkQueues({
                 aria-pressed={key === shown?.key}
                 data-late={(isLate(key) && total > 0) || undefined}
                 data-empty={total === 0 || undefined}
-                onClick={() => setChosen(key)}
+                onClick={() => setParams({ queue: key })}
               >
                 <Icon aria-hidden="true" />
                 <span>{label}</span> <strong>{total}</strong>
@@ -324,26 +324,6 @@ function Amount({
         style={{ "--share": value / most } as React.CSSProperties}
       />
     </span>
-  );
-}
-
-function WaitingReviews() {
-  return (
-    <AdminData
-      operation="admin.reviews.list"
-      input={{ page: 1, moderation: "pending" }}
-    >
-      {({ total }) => (
-        <>
-          <dt>
-            <Link href="/admin/reviews?status=pending">
-              Đánh giá chờ duyệt <ChevronRight aria-hidden="true" />
-            </Link>
-          </dt>
-          <dd>{total}</dd>
-        </>
-      )}
-    </AdminData>
   );
 }
 

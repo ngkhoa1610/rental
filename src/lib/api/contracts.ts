@@ -11,6 +11,8 @@ export type Permission =
   | "content:manage"
   | "reviews:moderate"
   | "staff:manage";
+/** One Admin per shop; everybody else is Staff. */
+export type StaffRole = "admin" | "staff";
 export interface Profile {
   id: string;
   name: string;
@@ -206,7 +208,6 @@ export interface ApiOperations {
     Mutation & { product: ManagedProduct },
     ManagedProduct
   >;
-  "admin.availability.list": Operation<void, InventoryBlock[]>;
   "admin.availability.stock": Operation<
     { month: string; productSlug?: string },
     AdminStockSnapshot
@@ -223,6 +224,7 @@ export interface ApiOperations {
     { page?: number; query?: string },
     Page<Profile>
   >;
+  "admin.customers.get": Operation<{ customerId: string }, Profile>;
   "admin.content.list": Operation<void, EditorialContent[]>;
   "admin.content.save": Operation<
     Mutation & { content: EditorialContent },
@@ -230,7 +232,7 @@ export interface ApiOperations {
   >;
   "admin.reviews.list": Operation<
     { page?: number; moderation?: CustomerReview["moderation"] },
-    Page<CustomerReview>
+    Page<AdminReview>
   >;
   "admin.reviews.moderate": Operation<
     Mutation & {
@@ -241,15 +243,25 @@ export interface ApiOperations {
     },
     CustomerReview
   >;
-  "admin.staff.list": Operation<void, StaffMember[]>;
+  "admin.staff.list": Operation<void, StaffTeam>;
   "admin.staff.update": Operation<
     Mutation & {
       id: string;
       version: number;
       active: boolean;
-      permissions: Permission[];
     },
     StaffMember
+  >;
+  /** Creates a Staff account without a password and emails a link to choose one. */
+  "admin.staff.invite": Operation<
+    Mutation & { name: string; email: string },
+    StaffInvitation
+  >;
+  /** A new link for someone who never chose a password. Earlier links stop working. */
+  "admin.staff.resend": Operation<Mutation & { id: string }, StaffInvitation>;
+  "admin.activity.list": Operation<
+    { page?: number; kind?: ActivityKind },
+    Page<ActivityEntry>
   >;
   "admin.payments.list": Operation<void, RentalOrder[]>;
   "admin.orders.list": Operation<OrderFilters, Page<OrderSummary>>;
@@ -348,6 +360,12 @@ export interface CustomerReview {
   mediaIds: string[];
   moderation: "pending" | "approved" | "rejected";
 }
+/** What staff see when they moderate; customers and the public never get these fields. */
+export interface AdminReview extends CustomerReview {
+  items: string[];
+  /** Absent when the caller may neither view customers nor manage orders. */
+  customerName?: string;
+}
 
 export interface InventoryBlock extends RentalDates {
   id: string;
@@ -366,12 +384,56 @@ export interface AdminStockDay {
   blocked: number;
   available: number;
 }
+export interface StockOrder extends RentalDates {
+  id: string;
+  contactName: string;
+  status: OrderStatus;
+  quantity: number;
+  /** Days that count in the calendar. No end while overdue or being cleaned. */
+  heldFrom: string;
+  heldTo: string | null;
+}
 export interface AdminStockSnapshot {
   products: AdminStockProduct[];
   productSlug: string | null;
   days: AdminStockDay[];
+  /** Absent when the caller may not manage orders. */
+  orders?: StockOrder[];
+  blocks: InventoryBlock[];
+}
+export const activityKinds = [
+  "product",
+  "availability",
+  "review",
+  "staff",
+] as const;
+export type ActivityKind = (typeof activityKinds)[number];
+export interface ActivityEntry {
+  id: string;
+  at: string;
+  kind: ActivityKind;
+  /** The stored action; the page translates it. */
+  action: string;
+  /** Product name, staff name or order id. Empty when no longer known. */
+  subject: string;
+  note: string;
+  /** Empty when the account has no name or an operator's command did it. */
+  actorName: string;
 }
 export interface StaffMember extends Profile {
+  role: StaffRole;
   active: boolean;
+  /** Nobody can sign in to this account yet. */
+  needsPassword: boolean;
   version: number;
+}
+export interface StaffTeam {
+  members: StaffMember[];
+  /** False while the shop cannot send email, so nobody can be invited. */
+  canInvite: boolean;
+}
+export interface StaffInvitation {
+  member: StaffMember;
+  /** False when the email did not go out. The account exists all the same. */
+  sent: boolean;
 }

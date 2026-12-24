@@ -12,6 +12,8 @@ import {
 import { logFailure } from "@/server/http/failure-log";
 import { hashPassword, verifyPassword } from "./password";
 import {
+  inviteHours,
+  invitationEmail,
   passwordChangedEmail,
   resetLinkEmail,
   resetMinutes,
@@ -22,6 +24,11 @@ const maxLinks = 3;
 const scopes: readonly ApiScope[] = ["customer", "admin"];
 const linkOwner = (scope: ApiScope, userId: string) =>
   `password-reset:${scope}:${userId}`;
+const linksOf = (userId: string) => ({
+  identifier: { in: scopes.map((area) => linkOwner(area, userId)) },
+});
+/** Hex, because some mail apps drop a "-" or "_" at the end of a link. */
+export const newLinkToken = () => randomBytes(32).toString("hex");
 const digest = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 
@@ -38,6 +45,13 @@ export async function lockUser(tx: Prisma.TransactionClient, userId: string) {
     where: { id: userId },
     include: { staff: true },
   });
+}
+/** Call with the account locked. Links of both areas stop working. */
+export async function endPasswordLinks(
+  tx: Prisma.TransactionClient,
+  userId: string,
+) {
+  await tx.verificationToken.deleteMany({ where: linksOf(userId) });
 }
 type Account = NonNullable<Awaited<ReturnType<typeof lockUser>>>;
 
@@ -59,11 +73,7 @@ async function setPassword(
   await tx.session.deleteMany({
     where: { userId, ...(keepSessionId && { id: { not: keepSessionId } }) },
   });
-  await tx.verificationToken.deleteMany({
-    where: {
-      identifier: { in: scopes.map((area) => linkOwner(area, userId)) },
-    },
-  });
+  await endPasswordLinks(tx, userId);
   await tx.auditEvent.create({
     data: {
       actorId: userId,
@@ -159,16 +169,12 @@ export async function sendResetLink(
       select: { id: true },
     });
     if (!found) return;
-    // Hex, because some mail apps drop a "-" or "_" at the end of a link.
-    const token = randomBytes(32).toString("hex");
+    const token = newLinkToken();
     const created = await db.$transaction(async (tx) => {
       const user = await lockUser(tx, found.id);
       if (!user || user.email !== email || !mayReset(user, scope)) return false;
       const live = await tx.verificationToken.count({
-        where: {
-          identifier: { in: scopes.map((area) => linkOwner(area, user.id)) },
-          expires: { gt: new Date() },
-        },
+        where: { ...linksOf(user.id), expires: { gt: new Date() } },
       });
       if (live >= maxLinks) return false;
       await tx.verificationToken.create({
@@ -199,6 +205,72 @@ export async function sendResetLink(
     logFailure(error, { operation: "email", stage: "password-reset" });
   }
 }
+
+/** Staff who can sign in as soon as they have chosen their first password. */
+export const mayBeInvited = (user: Account) =>
+  mayReset(user, "admin") && user.passwordHash === null;
+
+/**
+ * An invitation is a password link that lives longer. Call with the account locked, or
+ * in the transaction that creates it. Only the newest link works.
+ */
+export async function createInviteLink(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  token: string,
+) {
+  await endPasswordLinks(tx, userId);
+  await tx.verificationToken.create({
+    data: {
+      identifier: linkOwner("admin", userId),
+      token: digest(token),
+      expires: new Date(Date.now() + inviteHours * 3_600_000),
+    },
+  });
+}
+
+/** Shorter than the page waits, so the Admin always gets an answer. */
+const inviteTimeout = 7_000;
+
+/**
+ * After the account is saved. Says whether the email went out; if not, its link is
+ * removed, so an email that arrives late after all has a link that does not work.
+ */
+export async function sendInvitation(
+  db: PrismaClient,
+  userId: string,
+  token: string,
+  origin: string,
+  configuration: EmailConfiguration,
+): Promise<boolean> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { email: true },
+  });
+  let timer: NodeJS.Timeout | undefined;
+  const sent =
+    Boolean(user?.email) &&
+    (await Promise.race([
+      deliver(
+        configuration,
+        user!.email!,
+        invitationEmail(`${origin}/admin/reset-password#${token}`),
+        "staff-invitation",
+      ),
+      new Promise<false>((resolve) => {
+        timer = setTimeout(() => resolve(false), inviteTimeout);
+      }),
+    ]));
+  clearTimeout(timer);
+  if (!sent)
+    await db.verificationToken.deleteMany({ where: { token: digest(token) } });
+  return sent;
+}
+
+export const hasLiveLink = async (db: PrismaClient, userId: string) =>
+  (await db.verificationToken.count({
+    where: { ...linksOf(userId), expires: { gt: new Date() } },
+  })) > 0;
 
 /** Returns the address to notify. Every link that cannot be used gives one error. */
 export async function resetPassword(
