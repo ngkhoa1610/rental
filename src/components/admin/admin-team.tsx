@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { StaffInvitation, StaffMember } from "@/lib/api/contracts";
+import type { StaffInvitation, StaffTeamMember } from "@/lib/api/contracts";
 import { roleLabels } from "@/lib/access";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin } from "./admin-provider";
@@ -148,7 +148,7 @@ function Member({
   canInvite,
   reload,
 }: {
-  member: StaffMember;
+  member: StaffTeamMember;
   canInvite: boolean;
   reload: Reload;
 }) {
@@ -159,7 +159,7 @@ function Member({
   const resendKey = useRequestKey();
   /** Counts answers: pressing again after one asks for another email. */
   const [turn, setTurn] = useState(0);
-  const { active, id, name, needsPassword, role, version } = member;
+  const { active, email, id, name, needsPassword, role, version } = member;
   return (
     <section className="admin-surface" aria-label={name}>
       <div className="admin-toolbar">
@@ -179,6 +179,7 @@ function Member({
           )}
         </span>
       </div>
+      {email && <p className="wrap-anywhere">{email}</p>}
       {role === "admin" ? (
         <p>Shop chỉ có một Admin. Tài khoản này không khóa được ở đây.</p>
       ) : (

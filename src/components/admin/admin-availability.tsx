@@ -36,7 +36,7 @@ export function AdminAvailability() {
   // Anyone can edit the address: what the API would refuse counts as not set.
   const asked = params.get("month") ?? "";
   const month = monthDates(asked).length ? asked : today.slice(0, 7);
-  const slug = params.get("product") ?? "";
+  const named = params.get("product") ?? "";
   const askedDay = params.get("day") ?? "";
   const day = monthDates(month).includes(askedDay)
     ? askedDay
@@ -49,9 +49,14 @@ export function AdminAvailability() {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{
     answered?: string;
+    /** The last calendar that loaded. It outlives a failed load. */
     stock?: AdminStockSnapshot;
+    /** What the API shows when the address names no product. */
+    first?: string | null;
     error?: string;
   }>({});
+  // Naming the product already on screen is no other question, so nothing reloads.
+  const slug = named === state.first ? "" : named;
   const [notice, setNotice] = useState("");
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -78,7 +83,12 @@ export function AdminAvailability() {
         { signal: abort.signal },
       )
       .then((stock) => {
-        if (!abort.signal.aborted) setState({ answered: request, stock });
+        if (abort.signal.aborted) return;
+        setState((previous) => ({
+          answered: request,
+          stock,
+          first: slug ? previous.first : stock.productSlug,
+        }));
       })
       .catch((error: unknown) => {
         if (abort.signal.aborted) return;
@@ -147,12 +157,13 @@ export function AdminAvailability() {
           {t(notice)}
         </p>
       )}
-      {edit && selected && stock && (
+      {/* From the last calendar that loaded: a failed load must not lose the text. */}
+      {edit && state.stock && (
         <BlockEditor
           key={edit === "new" ? "new" : edit.id}
           block={edit === "new" ? null : edit}
-          products={stock.products}
-          defaultSlug={selected.slug}
+          products={state.stock.products}
+          defaultSlug={state.stock.productSlug ?? ""}
           defaultDate={day}
           onCancel={close}
           onSaved={() => refresh("Đã lưu lịch tạm ngưng.")}
@@ -196,12 +207,12 @@ export function AdminAvailability() {
           <label>
             Sản phẩm
             <select
-              value={slug || state.stock?.productSlug || ""}
+              value={named || state.stock?.productSlug || ""}
               disabled={busy || !!edit || !products?.length}
               onChange={(event) => show({ product: event.target.value })}
             >
               {!products?.length && (
-                <option value={slug}>
+                <option value={named}>
                   {pending
                     ? "Đang tải…"
                     : stockError
@@ -269,7 +280,9 @@ export function AdminAvailability() {
               onClick={() => {
                 // This button goes away while the calendar loads again.
                 title.current?.focus();
-                refresh();
+                // An open form stays open, with what was typed into it.
+                setNotice("");
+                setRevision((value) => value + 1);
               }}
             >
               Thử lại
@@ -283,7 +296,9 @@ export function AdminAvailability() {
             <StockMonth
               days={stock.days}
               selected={day}
-              onSelect={(date) => setParams({ month, day: date })}
+              onSelect={(date) =>
+                setParams({ product: selected.slug, month, day: date })
+              }
             />
             {shownDay && <StockDay day={shownDay} stock={stock} />}
           </>

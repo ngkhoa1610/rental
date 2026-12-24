@@ -184,7 +184,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 - Việc làm trước khi có tính năng này vẫn hiện, nhưng không có chi tiết cũ → mới.
 - Lịch sử từng đơn xem ở trang đơn. Việc đổi mật khẩu và tải ảnh không nằm trong nhật ký này.
 
-**Nhân viên.** Trang ghi vai trò, trạng thái của từng người. Admin mời, khóa và mở lại Staff; không ai khóa được Admin ở đây. Khóa một tài khoản thì phiên quản trị của người đó kết thúc và mọi liên kết mật khẩu hết dùng.
+**Nhân viên.** Trang ghi email, vai trò, trạng thái của từng người, để Admin nhận ra địa chỉ mời bị gõ nhầm. Admin mời, khóa và mở lại Staff; không ai khóa được Admin ở đây. Khóa một tài khoản thì phiên quản trị của người đó kết thúc và mọi liên kết mật khẩu hết dùng.
 
 - **Mời.** Admin nhập tên và email. Người được mời nhận thư có liên kết đặt mật khẩu, dùng một lần trong 24 giờ, rồi đăng nhập với vai trò Staff. Web không hiện liên kết cho Admin. Email đã có tài khoản, kể cả tài khoản khách, bị từ chối.
 - **Chưa đặt mật khẩu.** Danh sách ghi rõ người nào chưa đặt, kèm nút "Gửi lại thư mời". Gửi lại thì liên kết cũ hết dùng. Gửi thư lỗi thì web báo tài khoản đã tạo nhưng thư chưa đi.

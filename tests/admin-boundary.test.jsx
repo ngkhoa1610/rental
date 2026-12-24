@@ -86,7 +86,7 @@ test("HTTP scopes use independent session routes and block opposite-area calls b
   };
   const team = (value, more) =>
     assertApiOutput("admin.staff.list", {
-      members: [{ ...member, ...value }],
+      members: [{ ...member, email: "x@shop.test", ...value }],
       canInvite: false,
       ...more,
     });
@@ -96,6 +96,7 @@ test("HTTP scopes use independent session routes and block opposite-area calls b
     () => team({ permissions: ["root"] }),
     () => team({ role: "owner" }),
     () => team({ needsPassword: undefined }),
+    () => team({ email: undefined }),
     () => team({}, { canInvite: "smtp.example.com" }),
     () => assertApiOutput("admin.staff.resend", { member }),
   ])
