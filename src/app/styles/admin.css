@@ -936,7 +936,7 @@
     gap: 6px;
     color: var(--muted-foreground);
 
-    /* The calendar below names today; the button stays beside the switch. */
+    /* No room beside the switch; the calendar names today. */
     @media (max-width: 480px) {
       & > time {
         display: none;
@@ -1164,7 +1164,7 @@
       width: max(4px, calc(var(--share) * 100%));
       height: 12px;
       border-radius: 4px;
-      background: #d9ccd2;
+      background: #b5a2ab;
     }
     & dl > div:first-child {
       & strong {
@@ -1200,13 +1200,16 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
 
-    & li {
+    & a {
       display: grid;
       align-content: start;
       gap: 2px;
       font-size: 13px;
       line-height: 1.45;
       overflow-wrap: anywhere;
+    }
+    & a:hover span:last-child {
+      text-decoration: underline;
     }
     & .admin-thumb {
       width: 100%;

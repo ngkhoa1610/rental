@@ -69,8 +69,8 @@ const urgentQueues: Record<
   },
   missed: {
     icon: UserX,
-    meaning: "Khách chưa đến lấy dù đã tới ngày",
-    urgency: (order, today) => `Trễ ${daysLate(order, today)} ngày`,
+    meaning: "Khách chưa đến lấy dù đã qua ngày hẹn",
+    urgency: (order, today) => `Quá hẹn ${daysLate(order, today)} ngày`,
   },
   pending: {
     icon: Hourglass,
@@ -187,7 +187,11 @@ function Work({ summary, turn }: { summary: OrderQueueSummary; turn: number }) {
         </div>
         <section className="admin-surface" aria-labelledby="admin-queue-title">
           <h2 id="admin-queue-title">
-            {shown?.meaning ?? "Không có việc nào cần lo ngay"}
+            {shown
+              ? shown.total > 0
+                ? shown.meaning
+                : shown.label
+              : "Không có việc nào cần lo ngay"}
           </h2>
           {shown?.orders.length ? (
             <>
@@ -354,7 +358,7 @@ function WeekAhead({
         </tbody>
       </table>
       <small id="admin-week-hint">
-        Số đơn mỗi ngày, chưa gồm đơn chờ duyệt và đơn trễ.
+        Chưa gồm đơn chờ duyệt và đơn trễ. Bấm số của hôm nay để mở đơn.
       </small>
     </section>
   );
@@ -408,7 +412,7 @@ function Business({
             ...product,
             detail: lastPickup
               ? `Lần cuối ${formatOrderDate(lastPickup)}`
-              : "Chưa ai thuê",
+              : "Chưa lần nào",
           }))}
         />
       </div>
@@ -449,7 +453,9 @@ function Trend({
             <dt>{name}</dt>
             <dd>
               <strong>{show(value)}</strong>
-              <span aria-hidden="true" style={sized(value / most)} />
+              {value > 0 && (
+                <span aria-hidden="true" style={sized(value / most)} />
+              )}
             </dd>
           </div>
         ))}
@@ -458,6 +464,7 @@ function Trend({
   );
 }
 
+/** Each photo opens the item's calendar: who has it, and which days are free. */
 function Gallery({
   title,
   note,
@@ -479,8 +486,12 @@ function Gallery({
         <ol className="admin-gallery">
           {items.map(({ slug, name, image, detail }) => (
             <li key={slug}>
-              <ProductThumb src={image} />
-              <strong>{detail}</strong> <span>{name}</span>
+              <Link
+                href={"/admin/availability?product=" + encodeURIComponent(slug)}
+              >
+                <ProductThumb src={image} />
+                <strong>{detail}</strong> <span>{name}</span>
+              </Link>
             </li>
           ))}
         </ol>

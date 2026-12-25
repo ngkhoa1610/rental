@@ -351,7 +351,7 @@ test("overview: what cannot wait, then the week, then how the shop does", async 
   await choose("Quá ngày lấy 0");
   assert.equal(pressed(), "Quá ngày lấy 0");
   assert.equal(window.location.search, "?queue=missed");
-  assert.ok(screen.getByText("Không có đơn nào ở mục này."));
+  assert.ok(orders("Quá ngày lấy").getByText("Không có đơn nào ở mục này."));
 
   const also = () =>
     within(screen.getByRole("list", { name: "Việc khác" }))
@@ -401,9 +401,13 @@ test("overview: what cannot wait, then the week, then how the shop does", async 
     }),
   );
   assert.deepEqual(texts(idle.getAllByRole("listitem")), [
-    "Chưa ai thuê Khăn",
+    "Chưa lần nào Khăn",
     "Lần cuối 05/10/2029 Nón",
   ]);
+  assert.equal(
+    idle.getAllByRole("link")[0].getAttribute("href"),
+    "/admin/availability?product=a",
+  );
 
   reviews = 5;
   summary = {
