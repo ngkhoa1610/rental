@@ -3,7 +3,7 @@ import { T, useLanguage } from "@/components/store/language-provider";
 
 import { AuthSignIn } from "./auth-sign-in";
 import { usePathname } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   fieldValue,
@@ -57,6 +57,7 @@ export function SessionPanel() {
     api,
     session,
     known,
+    sessionEnded,
     error: accountError,
     refreshSession,
     notify,
@@ -101,10 +102,21 @@ export function SessionPanel() {
       clearError();
     }
   }
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // The orders, with whatever was being typed there, gave way to this form.
+    if (
+      besideOrders &&
+      sessionEnded &&
+      document.activeElement === document.body
+    )
+      panel.current?.querySelector<HTMLElement>("[name=email]")?.focus();
+  }, [besideOrders, sessionEnded]);
   if (besideOrders && !known) return null;
   return (
     <section
       id={id}
+      ref={panel}
       tabIndex={-1}
       className="store-api-panel"
       aria-label={t("Account session")}
@@ -124,13 +136,20 @@ export function SessionPanel() {
                     <T>{"Continue with your account"}</T>
                   </h2>
                 )}
-                <p>
-                  <T>
-                    {besideOrders
-                      ? "Sign in to view your requests."
-                      : "Your contact details will be used for your rental request."}
-                  </T>
-                </p>
+                {sessionEnded ? (
+                  <p role="alert">
+                    Phiên đăng nhập đã hết hạn. Đăng nhập lại bằng cùng tài
+                    khoản để tiếp tục phần đang làm.
+                  </p>
+                ) : (
+                  <p>
+                    <T>
+                      {besideOrders
+                        ? "Sign in to view your requests."
+                        : "Your contact details will be used for your rental request."}
+                    </T>
+                  </p>
+                )}
               </header>
             )}
             landing={landing}

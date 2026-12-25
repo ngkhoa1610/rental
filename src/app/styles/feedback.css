@@ -263,16 +263,14 @@
 }
 
 @utility store-story-stage {
+  /* The site's ring is as dark as this panel. */
+  --ring: #fffaf0;
   @apply pointer-events-auto relative touch-pan-y rounded-[1rem] bg-[#3a0d0d] text-[#fffaf0] select-none;
   width: min(calc(100vw - 1.5rem), calc(var(--stage-height) * 0.5625));
   height: var(--stage-height);
 
   @media (max-height: 480px) {
     width: min(calc(100vw - 9rem), calc(var(--stage-height) * 1.5));
-  }
-
-  & :focus-visible {
-    outline-color: #fffaf0;
   }
 }
 

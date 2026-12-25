@@ -147,8 +147,8 @@ export function AvailabilityCalendar({
       className="store-calendar"
       aria-labelledby={`${id}-heading`}
     >
-      <div className="flex items-center justify-between gap-[12px] [&_h3]:text-[15px] [&_h3]:font-[650] [&_button]:min-w-[40px] [&_button]:min-h-[40px]">
-        <h3 id={`${id}-heading`}>{t("Availability calendar")}</h3>
+      <div className="flex items-center justify-between gap-[12px] [&_h2]:text-[15px] [&_h2]:font-[650] [&_button]:min-w-[40px] [&_button]:min-h-[40px]">
+        <h2 id={`${id}-heading`}>{t("Availability calendar")}</h2>
         <Button
           type="button"
           size="icon"

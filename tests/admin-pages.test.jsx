@@ -510,22 +510,63 @@ test("BL-38 AC2-AC5: the log reads as Vietnamese sentences, old rows too", async
         note: "Vai trò ban đầu: nhân viên",
         actorName: "",
       }),
+      entry("nameless", { subject: "", note: "" }),
       entry("strange", { action: "Something else", actorName: "" }),
+      entry("paused", {
+        kind: "availability",
+        action: "Unavailable dates saved",
+        note: "Món: Đầm hoa · Số món: 1 · Lý do: Giặt",
+      }),
+      entry("locked", {
+        kind: "staff",
+        action: "Staff access updated",
+        subject: "Lan",
+        note: "Khóa tài khoản",
+        actorName: "Hoa",
+      }),
     ]),
   );
-  await screen.findByText("5 việc");
-  const rows = screen.getAllByRole("listitem");
-  assert.match(rows[0].textContent, /Lan.*Lưu sản phẩm.*100\.000đ → 120\.000đ/);
+  await screen.findByText("8 việc");
   // Vietnam is seven hours ahead: already the next day.
-  assert.match(rows[0].textContent, /01:30.*2\/1\/30|2\/1\/30.*01:30/);
-  assert.equal(rows[1].textContent.split("Đầm hoa").length, 2);
-  assert.match(rows[2].textContent, /Cho thuê lại.*Không rõ món nào.*Giặt/);
-  assert.match(
-    rows[3].textContent,
-    /Người vận hành.*Tạo tài khoản.*Vai trò ban đầu: nhân viên/,
+  screen.getByRole("heading", { name: "02/01/2030" });
+  const rows = screen
+    .getAllByRole("listitem")
+    .map(({ textContent }) => textContent);
+  assert.equal(
+    rows[0],
+    "01:30Lan đã lưu sản phẩm Đầm hoaGiá: 100.000đ → 120.000đ một ngày",
   );
-  assert.match(rows[4].textContent, /chưa có tên.*Thao tác khác/);
+  assert.equal(rows[1], "01:30Lan đã lưu sản phẩm Đầm hoa");
+  assert.match(rows[2], /cho thuê lại một món không rõ tên.*Giặt/);
+  assert.match(
+    rows[3],
+    /Người vận hành .* đã tạo tài khoản cho Lan.*Vai trò ban đầu: nhân viên/,
+  );
+  assert.equal(rows[4], "01:30Lan đã lưu một sản phẩm không rõ tên");
+  assert.match(
+    rows[5],
+    /chưa có tên đã làm thao tác khác với sản phẩm Đầm hoa/,
+  );
+  assert.equal(
+    rows[6],
+    "01:30Lan đã lưu lịch tạm ngưng của Đầm hoaSố món: 1 · Lý do: Giặt",
+  );
+  assert.equal(rows[7], "01:30Hoa đã khóa tài khoản của Lan");
   assert.ok(!/Product|Staff|Initial|Something/.test(document.body.textContent));
+});
+
+test("BL-93: the log says what it is for and groups the days", async () => {
+  const at = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString();
+  activity(() =>
+    pageOf([entry("a", { at: at(0) }), entry("b", { at: at(24) })]),
+  );
+  await screen.findByText(/ai đã làm gì và lúc nào/);
+  assert.equal(
+    screen.getByRole("link", { name: "đơn thuê" }).getAttribute("href"),
+    "/admin/orders",
+  );
+  await screen.findByRole("heading", { name: /^Hôm nay, / });
+  screen.getByRole("heading", { name: /^Hôm qua, / });
 });
 
 test("BL-38 AC2: kind and page live in the address", async () => {
@@ -742,14 +783,15 @@ function team({ members = [], canInvite = true, ...handlers }) {
     "/admin/team",
   );
 }
-const card = (name) => within(screen.getByRole("region", { name }));
+const rowOf = (name) => ({ name: new RegExp(`^${name} `) });
+const card = (name) => within(screen.getByRole("row", rowOf(name)));
 
 test("BL-82 AC4: the team shows roles and locks Staff, never the Admin", async () => {
   const { user, inputs } = team({
     members: [member, { ...member, id: "off", name: "Mai", active: false }],
     "admin.staff.update": () => ({ ...member, active: false, version: 2 }),
   });
-  await screen.findByRole("region", { name: "Hoa" });
+  await screen.findByRole("row", rowOf("Hoa"));
   card("Hoa").getByText("Admin");
   assert.equal(card("Hoa").queryByRole("button"), null);
   card("Lan").getByText("Nhân viên");
@@ -839,6 +881,45 @@ test("BL-80 AC1-AC3: an invitation says truthfully if the email went out", async
   ]);
 });
 
+test("a new action on the team page clears the last success, so an error stands alone", async () => {
+  const waiting = { ...member, needsPassword: true };
+  const refuse = () => {
+    throw new ApiError("CONFLICT", "Record not found.");
+  };
+  let answer = () => ({ member: waiting, sent: true });
+  const { user } = team({
+    members: [waiting],
+    "admin.staff.invite": () => answer(),
+    "admin.staff.resend": () => answer(),
+    "admin.staff.update": () => answer(),
+  });
+  const press = (name) => user.click(card("Lan").getByRole("button", { name }));
+  const actions = [
+    async () => {
+      for (const [label, value] of [
+        ["Tên nhân viên", "Mai"],
+        ["Email", "mai@shop.test"],
+      ])
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      await user.click(screen.getByRole("button", { name: "Gửi thư mời" }));
+    },
+    () => press("Gửi lại thư mời"),
+    () => press("Khóa tài khoản"),
+  ];
+  await screen.findByRole("row", rowOf("Lan"));
+  for (const [index, act] of actions.entries()) {
+    answer = () => ({ member: waiting, sent: true });
+    await press("Gửi lại thư mời");
+    await screen.findByText(/^Đã gửi thư mời cho Lan/);
+    answer = refuse;
+    await act();
+    await waitFor(() =>
+      assert.ok(screen.queryAllByRole("alert").length, `action ${index}`),
+    );
+    assert.equal(screen.queryByText(/^Đã gửi thư mời/), null);
+  }
+});
+
 test("BL-80 AC4: only active Staff without a password get the email again", async () => {
   const waiting = { ...member, needsPassword: true };
   const { user, inputs } = team({
@@ -849,7 +930,7 @@ test("BL-80 AC4: only active Staff without a password get the email again", asyn
     ],
     "admin.staff.resend": () => ({ member: waiting, sent: true }),
   });
-  await screen.findByRole("region", { name: "Lan" });
+  await screen.findByRole("row", rowOf("Lan"));
   card("Lan").getByText("Chưa đặt mật khẩu");
   for (const name of ["Mai", "Chi", "Hoa"])
     assert.equal(

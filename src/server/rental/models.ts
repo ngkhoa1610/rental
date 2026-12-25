@@ -10,7 +10,6 @@ export type QuoteRecord = Prisma.RentalQuoteGetPayload<{
 export type OrderRecord = Prisma.RentalOrderGetPayload<{
   include: {
     lines: true;
-    payments: true;
     changes: true;
     audits: true;
     reviews: { include: { media: true } };
@@ -22,9 +21,6 @@ export type AdminOrderRecord = Omit<OrderRecord, "audits"> & {
     actor: { name: string | null };
   })[];
 };
-export type EditorialRecord = Prisma.EditorialContentGetPayload<{
-  include: { products: { include: { product: true } } };
-}>;
 export type ReviewRecord = Prisma.CustomerReviewGetPayload<{
   include: { media: true };
 }>;

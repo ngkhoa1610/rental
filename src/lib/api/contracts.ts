@@ -40,14 +40,6 @@ export type OrderStatus =
   | "completed"
   | "rejected"
   | "cancelled";
-export type PaymentStatus = "unpaid" | "partial" | "paid";
-export interface PaymentSummary {
-  due: number;
-  collected: number;
-  refunded: number;
-  remaining: number;
-  status: PaymentStatus;
-}
 export interface AvailabilityMonth {
   productSlug: string;
   month: string;
@@ -67,12 +59,6 @@ export interface Quote extends RentalDates {
   currency: "VND";
   policyLabel: string;
 }
-export interface OrderChange extends RentalDates {
-  id: string;
-  kind: "dates" | "cancel";
-  reason: string;
-  status: "pending" | "accepted" | "rejected";
-}
 export interface AuditEntry {
   /** Admin only. Customers get an empty text, and later no field at all. */
   actorId?: string;
@@ -81,14 +67,6 @@ export interface AuditEntry {
   note: string;
   /** Admin only: who did it. The name is empty when the account has none. */
   actor?: { scope: "customer" | "admin"; name: string };
-}
-export interface PaymentEntry {
-  id: string;
-  kind: "collection" | "refund";
-  amount: number;
-  occurredAt: string;
-  note: string;
-  actorId: string;
 }
 export interface RentalOrder extends RentalDates {
   id: string;
@@ -99,10 +77,6 @@ export interface RentalOrder extends RentalDates {
   status: OrderStatus;
   version: number;
   createdAt: string;
-  /** Legacy fields omitted from current order responses. */
-  payment?: PaymentSummary;
-  payments?: PaymentEntry[];
-  changes?: OrderChange[];
   /** Admin list only: items in this order that will not be back or free in time. */
   stockConflict?: string[];
   history: AuditEntry[];
@@ -238,14 +212,6 @@ export interface ApiOperations {
   "orders.get": Operation<{ orderId: string }, RentalOrder>;
   /** By the customer, and only while the store has not decided yet. */
   "orders.cancel": Operation<OrderMutation, RentalOrder>;
-  "orders.change": Operation<
-    OrderMutation & {
-      kind: "dates" | "cancel";
-      dates?: RentalDates;
-      reason: string;
-    },
-    RentalOrder
-  >;
   "admin.products.list": Operation<void, ManagedProduct[]>;
   "admin.products.save": Operation<
     Mutation & { product: ManagedProduct },
@@ -268,11 +234,6 @@ export interface ApiOperations {
     Page<Profile>
   >;
   "admin.customers.get": Operation<{ customerId: string }, Profile>;
-  "admin.content.list": Operation<void, EditorialContent[]>;
-  "admin.content.save": Operation<
-    Mutation & { content: EditorialContent },
-    EditorialContent
-  >;
   "admin.reviews.list": Operation<
     { page?: number; moderation?: CustomerReview["moderation"] },
     Page<AdminReview>
@@ -306,29 +267,11 @@ export interface ApiOperations {
     { page?: number; kind?: ActivityKind },
     Page<ActivityEntry>
   >;
-  "admin.payments.list": Operation<void, RentalOrder[]>;
   "admin.orders.list": Operation<OrderFilters, Page<OrderSummary>>;
   "admin.orders.get": Operation<{ orderId: string }, RentalOrder>;
   "admin.orders.summary": Operation<void, OrderQueueSummary>;
   "admin.orders.transition": Operation<
     OrderMutation & { status: OrderStatus; note: string; noShow?: true },
-    RentalOrder
-  >;
-  "admin.orders.resolve": Operation<
-    OrderMutation & {
-      changeId: string;
-      decision: "accepted" | "rejected";
-      note: string;
-    },
-    RentalOrder
-  >;
-  "admin.payments.record": Operation<
-    OrderMutation & {
-      kind: "collection" | "refund";
-      amount: number;
-      occurredAt: string;
-      note: string;
-    },
     RentalOrder
   >;
 }
@@ -382,15 +325,6 @@ export interface ManagedProduct extends Product {
   visibility: "draft" | "published";
   /** Admin list only: stored data is incomplete and the store hides the product. */
   needsRepair?: true;
-}
-export interface EditorialContent {
-  version: number;
-  id: string;
-  kind: "collection" | "lookbook";
-  title: string;
-  body: string;
-  productSlugs: string[];
-  visibility: "draft" | "published";
 }
 export interface CustomerReview {
   version: number;

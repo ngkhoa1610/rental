@@ -114,6 +114,20 @@ function CalendarHarness() {
   );
 }
 
+test("BL-91: the calendar heading follows the product name without skipping a level", async () => {
+  const runtime = calendarRuntime((month) => calendarResponse(month));
+  render(
+    <ApiProvider runtime={runtime}>
+      <h1>Muse Dress</h1>
+      <CalendarHarness />
+    </ApiProvider>,
+  );
+  await screen.findByRole("heading", {
+    level: 2,
+    name: t("Availability calendar"),
+  });
+});
+
 test("calendar disables sold-out dates and rejects a range crossing them while permitting same-day", async () => {
   const runtime = calendarRuntime((month) =>
     calendarResponse(month, ["2030-02-02"]),

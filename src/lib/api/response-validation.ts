@@ -63,12 +63,6 @@ const availabilityCheck = (value: unknown) =>
   ) &&
   new Set(value.items.map((item) => item.productSlug)).size ===
     value.items.length;
-const payment = (value: unknown) =>
-  record(value) &&
-  ["due", "collected", "refunded", "remaining"].every((key) =>
-    money(value[key]),
-  ) &&
-  ["unpaid", "partial", "paid"].includes(String(value.status));
 const page = (value: unknown, check: (item: unknown) => boolean) =>
   record(value) &&
   list(value.items, check) &&
@@ -130,27 +124,7 @@ const order = (value: unknown) =>
   fields(value, ["customerId", "notes", "createdAt"]) &&
   money(value.version) &&
   list(value.lines, line) &&
-  (value.payment === undefined || payment(value.payment)) &&
   (value.review === undefined || review(value.review)) &&
-  (value.payments === undefined ||
-    list(
-      value.payments,
-      (entry) =>
-        record(entry) &&
-        fields(entry, ["id", "occurredAt", "note", "actorId"]) &&
-        ["collection", "refund"].includes(String(entry.kind)) &&
-        money(entry.amount),
-    )) &&
-  (value.changes === undefined ||
-    list(
-      value.changes,
-      (entry) =>
-        record(entry) &&
-        fields(entry, ["id", "reason"]) &&
-        dates(entry) &&
-        ["dates", "cancel"].includes(String(entry.kind)) &&
-        ["pending", "accepted", "rejected"].includes(String(entry.status)),
-    )) &&
   list(
     value.history,
     (entry) =>
@@ -236,13 +210,6 @@ function stockSnapshot(value: unknown): boolean {
     )
   );
 }
-const editorial = (value: unknown) =>
-  record(value) &&
-  fields(value, ["id", "title", "body"]) &&
-  ["collection", "lookbook"].includes(String(value.kind)) &&
-  ["draft", "published"].includes(String(value.visibility)) &&
-  list(value.productSlugs, text) &&
-  money(value.version);
 const review = (value: unknown) =>
   record(value) &&
   fields(value, ["id", "orderId", "story", "moderationNote"]) &&
@@ -302,12 +269,6 @@ export function assertApiOutput(
       break;
     case "admin.activity.list":
       valid = page(value, activity);
-      break;
-    case "admin.content.list":
-      valid = list(value, editorial);
-      break;
-    case "admin.content.save":
-      valid = editorial(value);
       break;
     case "admin.reviews.list":
       valid = page(value, adminReview);
@@ -404,7 +365,6 @@ export function assertApiOutput(
       valid = quote(value);
       break;
     case "orders.list":
-    case "admin.payments.list":
       valid = list(value, order);
       break;
     default:

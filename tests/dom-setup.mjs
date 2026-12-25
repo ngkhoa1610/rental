@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -50,3 +51,26 @@ globalThis.DOMParser = window.DOMParser;
 window.Range.prototype.getClientRects = () => [];
 window.Range.prototype.getBoundingClientRect = () => new window.DOMRect();
 // DOM tests deliberately do not claim layout, intersection or browser coverage.
+
+const disabling = new MutationObserver(() => {
+  const active = document.activeElement;
+  if (!active?.matches(":disabled")) return;
+  // jsdom ignores blur() on a disabled control, but forgets a removed one.
+  const probe = document.body.appendChild(document.createElement("input"));
+  probe.focus();
+  probe.remove();
+  assert.ok(document.activeElement === document.body);
+});
+/**
+ * Browsers drop focus from a disabled control; jsdom keeps it. This copies the
+ * browser. The real behaviour also needs a browser check.
+ */
+export const dropFocus = {
+  start: () =>
+    disabling.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["disabled"],
+    }),
+  stop: () => disabling.disconnect(),
+};

@@ -2193,3 +2193,132 @@ test("BL-69: the bag sends the sizes chosen on product pages, for its own produc
   assert.ok(shown().includes(advice(dress, "S")));
   assert.ok(!text().includes(advice(set, "M")));
 });
+
+/* BL-91 AC3 */
+
+/** The orders page, with a typed and unsent review of a finished rental. */
+async function typedReview({ photo = false } = {}) {
+  const tab = await open(
+    <>
+      <SessionPanel />
+      <RentalOrders />
+    </>,
+    { path: "/account/orders" },
+  );
+  const finished = (customer) => ({
+    ...orderOf(customer, "ORDER-A1"),
+    status: "completed",
+  });
+  tab.replies["orders.list"] = () => tab.profile && [finished(tab.profile)];
+  await click("Làm mới");
+  tab.finished = finished;
+  document.querySelector("textarea").closest("details").open = true;
+  act(() =>
+    fireEvent.change(screen.getByLabelText("Điểm đánh giá"), {
+      target: { value: "4" },
+    }),
+  );
+  act(() => fireEvent.click(document.querySelector("[name=consent]")));
+  type(document.querySelector("[name=story]"), "Váy đẹp, shop dễ thương");
+  if (photo)
+    await settle(() =>
+      fireEvent.change(document.querySelector("[type=file]"), {
+        target: {
+          files: [new File(["x"], "da-lat.png", { type: "image/png" })],
+        },
+      }),
+    );
+  return tab;
+}
+const sendReview = () =>
+  settle(() => {
+    act(() => button("Gửi đánh giá").focus());
+    fireEvent.click(button("Gửi đánh giá"));
+  });
+function assertSessionEnded() {
+  assert.match(signInForm().textContent, /Phiên đăng nhập đã hết hạn/);
+  same(screen.getByLabelText("Email"));
+  assert.doesNotMatch(page(), /Váy đẹp|da-lat/);
+}
+
+for (const photo of [false, true])
+  test(`BL-91: a review ${photo ? "with a photo " : ""}survives an ended session, for the same customer`, async () => {
+    const tab = await typedReview({ photo });
+    const uploads = [];
+    const upload = (status) => async (path, init) => {
+      uploads.push([path, init.headers["X-Order-Id"]]);
+      return status === 401
+        ? Response.json(
+            { error: { code: "UNAUTHENTICATED", message: "PRIVATE" } },
+            { status },
+          )
+        : Response.json({ data: { id: "media-1" } }, { status });
+    };
+    tab.profile = null;
+    tab.replies["reviews.create"] = expired;
+    globalThis.fetch = upload(401);
+    await sendReview();
+    assertSessionEnded();
+    assert.equal(uploads.length, photo ? 1 : 0);
+    // The photo was refused, so the review itself was not sent either.
+    assert.equal(tab.of("reviews.create").length, photo ? 0 : 1);
+
+    await signIn(tab, an);
+    const story = document.querySelector("[name=story]");
+    assert.equal(story.value, "Váy đẹp, shop dễ thương");
+    assert.ok(story.closest("details").open);
+    assert.equal(screen.getByLabelText("Điểm đánh giá").value, "4");
+    assert.ok(document.querySelector("[name=consent]").checked);
+    assert.equal(/da-lat\.png/.test(text()), photo);
+    assert.doesNotMatch(text(), /Phiên đăng nhập đã hết hạn/);
+
+    globalThis.fetch = upload(201);
+    tab.replies["reviews.create"] = () => ({
+      id: "review-1",
+      orderId: "ORDER-A1",
+      rating: 4,
+      story: "Váy đẹp, shop dễ thương",
+      moderation: "pending",
+    });
+    await sendReview();
+    const { input } = tab.of("reviews.create").at(-1);
+    assert.equal(input.rating, 4);
+    assert.equal(input.consentToPublish, true);
+    assert.deepEqual(input.mediaIds, photo ? ["media-1"] : []);
+    assert.match(text(), /Đánh giá của bạn/);
+  });
+
+test("BL-91: photos that were kept can be taken off the review", async () => {
+  const tab = await typedReview({ photo: true });
+  tab.profile = null;
+  await tab.focus();
+  assertSessionEnded();
+  await signIn(tab, an);
+  await click("Bỏ ảnh");
+  assert.doesNotMatch(text(), /da-lat/);
+  same(document.querySelector("[type=file]"));
+  tab.replies["reviews.create"] = unavailable;
+  await sendReview();
+  assert.deepEqual(tab.of("reviews.create").at(-1).input.mediaIds, []);
+});
+
+for (const leaves of ["expires", "signs out"])
+  test(`BL-91: the next customer never sees a review of the one whose session ${leaves}`, async () => {
+    const tab = await typedReview({ photo: true });
+    if (leaves === "expires") {
+      tab.profile = null;
+      await tab.focus();
+      assertSessionEnded();
+    } else {
+      await click("Đăng xuất");
+      assert.doesNotMatch(text(), /Phiên đăng nhập đã hết hạn/);
+    }
+    // Even an order with the same id shows nothing.
+    await signIn(tab, binh);
+    assert.equal(document.querySelector("[name=story]").value, "");
+    assert.doesNotMatch(page(), /Váy đẹp|da-lat/);
+    tab.profile = null;
+    await tab.focus();
+    await signIn(tab, an);
+    assert.doesNotMatch(page(), /Váy đẹp|da-lat/);
+  });

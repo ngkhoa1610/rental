@@ -22,8 +22,6 @@ export const operationPermission: Partial<Record<OperationName, Permission>> = {
   "admin.availability.remove": "availability:manage",
   "admin.customers.list": "customers:read",
   "admin.customers.get": "customers:read",
-  "admin.content.list": "content:manage",
-  "admin.content.save": "content:manage",
   "admin.reviews.list": "reviews:moderate",
   "admin.reviews.moderate": "reviews:moderate",
   "admin.staff.list": "staff:manage",
@@ -35,9 +33,6 @@ export const operationPermission: Partial<Record<OperationName, Permission>> = {
   "admin.orders.get": "orders:manage",
   "admin.orders.summary": "orders:manage",
   "admin.orders.transition": "orders:manage",
-  "admin.orders.resolve": "orders:manage",
-  "admin.payments.list": "payments:write",
-  "admin.payments.record": "payments:write",
 };
 const publicOperations = new Set<OperationName>([
   "catalog.list",

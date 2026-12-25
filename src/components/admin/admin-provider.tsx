@@ -19,7 +19,8 @@ import {
   type Session,
 } from "@/lib/api/contracts";
 import { ActionNotice } from "@/components/action-notice";
-import { NoticeFocus } from "@/components/ui/notice-focus";
+import { useApiAction } from "@/components/api-actions";
+import { isUsable, NoticeFocus } from "@/components/ui/notice-focus";
 import { useLanguage } from "@/components/store/language-provider";
 import { actionSuccess } from "@/lib/action-feedback";
 import { createHttpApi } from "@/lib/api/http";
@@ -39,6 +40,8 @@ const signedOut: Session = { profile: null, csrfToken: null };
 
 interface AdminContextValue {
   api: RentalApi;
+  /** Sends a photo with the same session handling as `api`. */
+  upload: <T>(send: () => Promise<T>) => Promise<T>;
   session: Session;
   /**
    * Whose work is on screen. It outlives an expired session, so the same account can
@@ -123,16 +126,11 @@ export function AdminProvider({
     };
   }, [refreshSession]);
 
-  const [api] = useState<RentalApi>(() => ({
-    async call<K extends OperationName>(
-      operation: K,
-      input: Input<K>,
-      options?: { signal?: AbortSignal },
-    ): Promise<Output<K>> {
-      const message = actionSuccess[operation];
+  const [{ api, upload }] = useState(() => {
+    const request = async <T,>(send: () => Promise<T>, message?: string) => {
       if (message) notify("");
       try {
-        const value = await runtime.api.call(operation, input, options);
+        const value = await send();
         if (message) notify(message);
         setSessionError(""); // The service answers again.
         return value;
@@ -151,8 +149,23 @@ export function AdminProvider({
           await refreshSession();
         throw error;
       }
-    },
-  }));
+    };
+    const api: RentalApi = {
+      call: <K extends OperationName>(
+        operation: K,
+        input: Input<K>,
+        options?: { signal?: AbortSignal },
+      ): Promise<Output<K>> =>
+        request(
+          () => runtime.api.call(operation, input, options),
+          actionSuccess[operation],
+        ),
+    };
+    return {
+      api,
+      upload: <T,>(send: () => Promise<T>) => request(send),
+    };
+  });
   const signOut = useCallback(async () => {
     try {
       await api.call("session.logout", undefined);
@@ -178,6 +191,7 @@ export function AdminProvider({
     <AdminContext
       value={{
         api,
+        upload,
         session,
         owner,
         ready,
@@ -208,6 +222,33 @@ export function useAdmin() {
   const value = useContext(AdminContext);
   if (!value) throw new Error("useAdmin requires AdminProvider.");
   return value;
+}
+
+/**
+ * The shared action for a form whose control is disabled while busy. Browsers then drop
+ * its focus, so it goes back there once the control can be used again.
+ */
+export function useAdminAction() {
+  const { run: start, ...action } = useApiAction();
+  const { busy } = action;
+  const used = useRef<Element>(null);
+  useEffect(() => {
+    if (busy || !used.current) return;
+    const control = used.current;
+    used.current = null;
+    if (
+      document.activeElement === document.body &&
+      control instanceof HTMLElement &&
+      isUsable(control)
+    )
+      control.focus({ preventScroll: true });
+  }, [busy]);
+  const run = (work: () => Promise<unknown>) =>
+    start(() => {
+      used.current = document.activeElement;
+      return work();
+    });
+  return { ...action, run };
 }
 
 /** Asks before unsaved work is lost: closing the tab here, admin links in the shell. */

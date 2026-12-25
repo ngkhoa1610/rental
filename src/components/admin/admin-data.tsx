@@ -34,6 +34,8 @@ export function AdminData<K extends ReadOperation>({
     reload: (notice?: string) => void,
     /** Shows a saved record at once, then checks quietly for what else it changed. */
     replace: (data: Output<K>) => void,
+    /** Call when a new action starts, so its error never stands beside an old success. */
+    clearNotice: () => void,
   ) => ReactNode;
 }) {
   const { api, session } = useAdmin();
@@ -117,7 +119,7 @@ export function AdminData<K extends ReadOperation>({
         </div>
       )}
       {state.data !== undefined
-        ? children(state.data, reload, replace)
+        ? children(state.data, reload, replace, () => setNotice(""))
         : loading && (
             <p className="admin-loading" role="status">
               {t("Loading…")}

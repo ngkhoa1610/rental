@@ -26,16 +26,13 @@ import { rentalToday } from "@/lib/rental-dates";
 import { monthDates } from "@/lib/rental-calendar";
 import {
   mapManagedProduct,
-  mapContent,
   mapAdminReview,
   mapBlock,
   mapStaff,
   mapAdminOrder,
-  mapOrder,
   rentalDate,
 } from "./mappers";
-import { contentRelations } from "./admin-service";
-import { adminOrderRelations, orderRelations } from "./prisma-repository";
+import { adminOrderRelations } from "./prisma-repository";
 import { readProductDetails } from "./product-details";
 import type { RentalServices } from "./services";
 import {
@@ -485,13 +482,6 @@ export function adminReadServices(
       if (!user) throw new ApiError("NOT_FOUND", "Không tìm thấy khách hàng.");
       return { ...user, permissions: [] };
     },
-    "admin.content.list": async () =>
-      (
-        await db.editorialContent.findMany({
-          include: contentRelations,
-          orderBy: { createdAt: "desc" },
-        })
-      ).map(mapContent),
     "admin.reviews.list": ({ page: requested, moderation }, context) =>
       db.$transaction(async (tx) => {
         const actor = await authorize(tx, "admin.reviews.list", context);
@@ -566,13 +556,6 @@ export function adminReadServices(
       })),
       canInvite: activeEmailConfiguration() !== null,
     }),
-    "admin.payments.list": async () =>
-      (
-        await db.rentalOrder.findMany({
-          include: orderRelations,
-          orderBy: { createdAt: "desc" },
-        })
-      ).map(mapOrder),
     "admin.orders.list": (input) =>
       db.$transaction(async (tx) => {
         const date = Prisma.raw(

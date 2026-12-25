@@ -25,7 +25,6 @@ import {
   mapAdminOrder,
   mapCustomerOrder,
   rentalDate,
-  summarizePayments,
 } from "./mappers";
 import { dateRange, requireEarlyHandover, requireStock } from "./stock";
 import { priceLines, type PricingConfiguration } from "./pricing";
@@ -45,12 +44,7 @@ export function orderServices(
   pricing: PricingConfiguration,
 ): Pick<
   RentalServices,
-  | "orders.create"
-  | "orders.cancel"
-  | "orders.change"
-  | "admin.orders.transition"
-  | "admin.orders.resolve"
-  | "admin.payments.record"
+  "orders.create" | "orders.cancel" | "admin.orders.transition"
 > {
   async function modify(
     input: OrderMutation,
@@ -269,40 +263,6 @@ export function orderServices(
           order.id,
         );
       }),
-    "orders.change": (input, ctx) =>
-      modify(input, "orders.change", ctx, async (tx, actor, order) => {
-        if (
-          !["pending", "confirmed"].includes(order.status) ||
-          order.changes.some((c) => c.status === "pending")
-        )
-          throw new ApiError(
-            "CONFLICT",
-            "This order already has a pending change or no longer accepts changes.",
-          );
-        const range =
-          input.kind === "dates" && input.dates
-            ? dateRange(input.dates, ctx.now)
-            : { pickupDate: order.pickupDate, returnDate: order.returnDate };
-        if (input.kind === "dates" && !input.dates)
-          throw new ApiError("VALIDATION", "Choose new dates.");
-        await tx.orderChange.create({
-          data: {
-            orderId: order.id,
-            kind: input.kind,
-            ...range,
-            reason: input.reason,
-          },
-        });
-        await audit(
-          tx,
-          actor,
-          "order",
-          order.id,
-          "Change requested",
-          input.reason,
-          order.id,
-        );
-      }),
     "admin.orders.transition": (input, ctx) =>
       modify(
         input,
@@ -364,122 +324,5 @@ export function orderServices(
           if (event) await queueNotifications(tx, order.id, [event]);
         },
       ),
-    "admin.orders.resolve": (input, ctx) =>
-      modify(input, "admin.orders.resolve", ctx, async (tx, actor, order) => {
-        const change = order.changes.find((c) => c.id === input.changeId);
-        if (
-          !change ||
-          change.status !== "pending" ||
-          !["pending", "confirmed"].includes(order.status)
-        )
-          throw new ApiError(
-            "CONFLICT",
-            "This change request is no longer actionable.",
-          );
-        if (input.decision === "accepted") {
-          if (change.kind === "dates") {
-            const range = dateRange(
-              {
-                pickupDate: rentalDate(change.pickupDate),
-                returnDate: rentalDate(change.returnDate),
-              },
-              ctx.now,
-            );
-            await requireStock(tx, order.lines, range, order.id);
-            // Reprice with current catalog only to detect an incompatible change; never silently charge more.
-            const catalog = await tx.product.findMany({
-              where: { id: { in: order.lines.map((l) => l.productId) } },
-            });
-            const amounts = priceLines(
-              order.lines.map((l) => {
-                const p = catalog.find((p) => p.id === l.productId);
-                if (!p) throw new ApiError("NOT_FOUND", "Product not found.");
-                return { ...p, quantity: l.quantity };
-              }),
-              range,
-              pricing,
-            );
-            if (amounts.some((amount, i) => amount !== order.lines[i].amount))
-              throw new ApiError(
-                "POLICY_REQUIRED",
-                "These dates require a new agreed quote. The current order has not been changed.",
-              );
-            await tx.rentalOrder.update({
-              where: { id: order.id },
-              data: range,
-            });
-          } else
-            await tx.rentalOrder.update({
-              where: { id: order.id },
-              data: { status: "cancelled" },
-            });
-        }
-        await tx.orderChange.update({
-          where: { id: change.id },
-          data: {
-            status: input.decision,
-            decisionNote: input.note,
-            resolvedBy: actor.userId,
-            resolvedAt: ctx.now,
-          },
-        });
-        await audit(
-          tx,
-          actor,
-          "order",
-          order.id,
-          `Change ${input.decision}`,
-          input.note,
-          order.id,
-        );
-      }),
-    "admin.payments.record": (input, ctx) =>
-      modify(input, "admin.payments.record", ctx, async (tx, actor, order) => {
-        const at = new Date(input.occurredAt);
-        if (!Number.isFinite(at.getTime()) || at > ctx.now)
-          throw new ApiError(
-            "VALIDATION",
-            "Enter a valid transaction time that is not in the future.",
-          );
-        const payment = summarizePayments(order.total, order.payments);
-        if (
-          input.kind === "refund" &&
-          input.amount > payment.collected - payment.refunded
-        )
-          throw new ApiError(
-            "VALIDATION",
-            "Refund cannot exceed net money collected.",
-          );
-        if (
-          input.kind === "collection" &&
-          (["cancelled", "rejected"].includes(order.status) ||
-            input.amount > payment.remaining)
-        )
-          throw new ApiError(
-            "VALIDATION",
-            "Collection cannot exceed the remaining amount or target a closed request.",
-          );
-        await tx.paymentEntry.create({
-          data: {
-            orderId: order.id,
-            actorId: actor.userId,
-            kind: input.kind,
-            amount: input.amount,
-            occurredAt: at,
-            note: input.note,
-          },
-        });
-        await audit(
-          tx,
-          actor,
-          "order",
-          order.id,
-          input.kind === "collection"
-            ? "Offline collection recorded"
-            : "Offline refund recorded",
-          input.note,
-          order.id,
-        );
-      }),
   };
 }

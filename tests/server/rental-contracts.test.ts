@@ -329,7 +329,6 @@ const samples: Partial<Record<OperationName, object>> = {
   },
   "orders.get": { orderId: "o" },
   "orders.cancel": change,
-  "orders.change": { ...change, kind: "dates", dates, reason: "r" },
   "admin.products.save": {
     idempotencyKey: "k",
     product: {
@@ -374,18 +373,6 @@ const samples: Partial<Record<OperationName, object>> = {
   "admin.customers.list": { query: "q" },
   "admin.customers.get": { customerId: "c" },
   "admin.activity.list": { kind: "product" },
-  "admin.content.save": {
-    idempotencyKey: "k",
-    content: {
-      id: "i",
-      version: 1,
-      kind: "lookbook",
-      title: "t",
-      body: "b",
-      productSlugs: ["s"],
-      visibility: "draft",
-    },
-  },
   "admin.reviews.list": { moderation: "pending" },
   "admin.reviews.moderate": {
     idempotencyKey: "k",
@@ -417,19 +404,6 @@ const samples: Partial<Record<OperationName, object>> = {
   },
   "admin.orders.get": { orderId: "o" },
   "admin.orders.transition": { ...change, status: "confirmed", note: "n" },
-  "admin.orders.resolve": {
-    ...change,
-    changeId: "c",
-    decision: "accepted",
-    note: "n",
-  },
-  "admin.payments.record": {
-    ...change,
-    kind: "refund",
-    amount: 1,
-    occurredAt: "2030-01-01T00:00:00Z",
-    note: "n",
-  },
 };
 /** The value once for every text in it, with a NUL character in that text. */
 function* withNul(value: unknown): Generator<unknown> {

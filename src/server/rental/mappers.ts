@@ -1,10 +1,8 @@
 import {
   ApiError,
   type ManagedProduct,
-  type PaymentSummary,
   type Quote,
   type RentalOrder,
-  type EditorialContent,
   type CustomerReview,
   type AdminReview,
   type InventoryBlock,
@@ -21,7 +19,6 @@ import type {
   QuoteRecord,
   OrderRecord,
   AdminOrderRecord,
-  EditorialRecord,
   ReviewRecord,
   AdminReviewRecord,
   BlockRecord,
@@ -120,36 +117,6 @@ export function mapQuote(record: QuoteRecord): Quote {
     lines: record.lines.map(mapLine),
   };
 }
-export function summarizePayments(
-  due: number,
-  entries: OrderRecord["payments"],
-): PaymentSummary {
-  const collected = entries
-    .filter((e) => e.kind === "collection")
-    .reduce((total, e) => total + e.amount, 0);
-  const refunded = entries
-    .filter((e) => e.kind === "refund")
-    .reduce((total, e) => total + e.amount, 0);
-  const net = collected - refunded;
-  if (
-    ![due, collected, refunded].every(
-      (n) => Number.isSafeInteger(n) && n >= 0,
-    ) ||
-    net < 0 ||
-    net > due
-  )
-    throw new ApiError(
-      "INVALID_RESPONSE",
-      "The payment ledger is inconsistent.",
-    );
-  return {
-    due,
-    collected,
-    refunded,
-    remaining: due - net,
-    status: net === 0 ? "unpaid" : net === due ? "paid" : "partial",
-  };
-}
 export function mapOrder(record: OrderRecord): RentalOrder {
   return {
     id: record.id,
@@ -213,19 +180,6 @@ export function mapCustomerOrder(record: OrderRecord): RentalOrder {
           : entry,
       ];
     }),
-  };
-}
-export function mapContent(record: EditorialRecord): EditorialContent {
-  return {
-    id: record.id,
-    kind: record.kind,
-    title: record.title,
-    body: record.body,
-    visibility: record.visibility,
-    version: record.version,
-    productSlugs: record.products
-      .toSorted((a, b) => a.position - b.position)
-      .map((link) => link.product.slug),
   };
 }
 export function mapReview(record: ReviewRecord): CustomerReview {

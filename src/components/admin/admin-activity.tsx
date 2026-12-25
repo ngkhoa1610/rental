@@ -1,13 +1,21 @@
 "use client";
 import { useRef } from "react";
+import Link from "next/link";
+import {
+  CalendarDays,
+  MessageSquareText,
+  Shirt,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 import {
   activityKinds,
   type ActivityEntry,
   type ActivityKind,
 } from "@/lib/api/contracts";
+import { dateLabel, rentalToday } from "@/lib/rental-dates";
 import { AdminData } from "./admin-data";
 import { AdminPager, pageParam, useAdminUrl } from "./admin-list";
-import { formatTimestamp } from "./admin-order-parts";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const kindLabels: Record<ActivityKind, string> = {
@@ -16,21 +24,32 @@ const kindLabels: Record<ActivityKind, string> = {
   review: "Đánh giá",
   staff: "Nhân viên",
 };
-/** Stored actions, which are English and stay as they are. Others are "Thao tác khác". */
-const actionLabels = new Map([
-  ["Product created", "Thêm sản phẩm"],
-  ["Product saved", "Lưu sản phẩm"],
-  ["Unavailable dates saved", "Lưu lịch tạm ngưng"],
-  ["Unavailable dates removed", "Cho thuê lại"],
-  ["Review moderated", "Lưu quyết định về đánh giá"],
-  ["Review approved", "Duyệt đánh giá"],
-  ["Review rejected", "Từ chối đánh giá"],
-  ["Staff access updated", "Đổi tài khoản nhân viên"],
-  ["Staff invited", "Mời nhân viên"],
-  ["Staff invitation renewed", "Gửi lại thư mời"],
-  ["Staff locked by operator", "Khóa tài khoản nhân viên"],
-  ["Staff provisioned by operator", "Tạo tài khoản nhân viên"],
-  ["Sample staff account seeded", "Tạo tài khoản mẫu"],
+const kindIcons: Record<ActivityKind, LucideIcon> = {
+  product: Shirt,
+  availability: CalendarDays,
+  review: MessageSquareText,
+  staff: ShieldCheck,
+};
+/** Stored actions, which are English and stay as they are, as "<who> đã … <what>". */
+const actionPhrases = new Map([
+  ["Product created", "thêm"],
+  ["Product saved", "lưu"],
+  ["Unavailable dates saved", "lưu lịch tạm ngưng của"],
+  ["Unavailable dates removed", "bỏ lịch tạm ngưng, cho thuê lại"],
+  ["Review moderated", "lưu quyết định về đánh giá của"],
+  ["Review approved", "duyệt đánh giá của"],
+  ["Review rejected", "từ chối đánh giá của"],
+  ["Staff access updated", "đổi tài khoản của"],
+  ["Staff invited", "mời"],
+  ["Staff invitation renewed", "gửi lại thư mời cho"],
+  ["Staff locked by operator", "khóa tài khoản của"],
+  ["Staff provisioned by operator", "tạo tài khoản cho"],
+  ["Sample staff account seeded", "tạo tài khoản mẫu cho"],
+]);
+/** Notes that say what was done to an account better than the action does. */
+const accountPhrases = new Map([
+  ["Khóa tài khoản", "khóa tài khoản của"],
+  ["Mở lại tài khoản", "mở lại tài khoản của"],
 ]);
 /** A command made these, not the staff member they are about. */
 const operatorActions = [
@@ -38,12 +57,44 @@ const operatorActions = [
   "Sample staff account seeded",
   "Staff locked by operator",
 ];
-const unknownSubjects: Record<ActivityKind, string> = {
-  product: "Không rõ sản phẩm nào",
-  availability: "Không rõ món nào, vì lịch này đã bỏ",
-  review: "Không rõ đơn nào",
-  staff: "Nhân viên chưa có tên",
+/** Goes before a known subject. */
+const subjectNouns: Record<ActivityKind, string> = {
+  product: "sản phẩm ",
+  availability: "",
+  review: "đơn ",
+  staff: "",
 };
+const unknownSubjects: Record<ActivityKind, string> = {
+  product: "một sản phẩm không rõ tên",
+  availability: "một món không rõ tên",
+  review: "một đơn không rõ mã",
+  staff: "một người chưa có tên",
+};
+const clock = new Intl.DateTimeFormat("vi-VN", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
+
+/** Entries under the Vietnamese day they happened on, in the order they came. */
+function byDay(entries: readonly ActivityEntry[]) {
+  const days = new Map<string, ActivityEntry[]>();
+  for (const entry of entries) {
+    const day = rentalToday(Date.parse(entry.at));
+    days.set(day, [...(days.get(day) ?? []), entry]);
+  }
+  return [...days];
+}
+function dayTitle(day: string) {
+  const now = Date.now();
+  const near =
+    day === rentalToday(now)
+      ? "Hôm nay, "
+      : day === rentalToday(now - 86_400_000)
+        ? "Hôm qua, "
+        : "";
+  return near + dateLabel(day);
+}
 
 export function AdminActivity() {
   const [params, setParams] = useAdminUrl();
@@ -51,6 +102,17 @@ export function AdminActivity() {
   const kind = activityKinds.find((value) => value === params.get("kind"));
   return (
     <section className="admin-surface" aria-label="Nhật ký">
+      <div className="admin-activity-intro">
+        <p>
+          Xem lại ai đã làm gì và lúc nào khi thấy giá, lịch kho hay tài khoản
+          khác với điều bạn nhớ.
+        </p>
+        <p>
+          Có ở đây: sửa sản phẩm, lịch tạm ngưng, duyệt đánh giá và tài khoản
+          nhân viên. Việc xử lý đơn nằm trong “Lịch sử xử lý” của từng{" "}
+          <Link href="/admin/orders">đơn thuê</Link>.
+        </p>
+      </div>
       <div className="admin-filters">
         <label className="admin-filter-short">
           Loại việc
@@ -88,11 +150,16 @@ export function AdminActivity() {
               <AdminRefresh onClick={() => reload()} />
             </div>
             {entries.items.length ? (
-              <ol className="admin-activity">
-                {entries.items.map((entry) => (
-                  <Entry key={entry.id} entry={entry} />
-                ))}
-              </ol>
+              byDay(entries.items).map(([day, items]) => (
+                <section className="admin-activity-day" key={day}>
+                  <h2>{dayTitle(day)}</h2>
+                  <ol className="admin-activity">
+                    {items.map((entry) => (
+                      <Entry key={entry.id} entry={entry} />
+                    ))}
+                  </ol>
+                </section>
+              ))
             ) : (
               <AdminEmpty>
                 {kind
@@ -117,24 +184,35 @@ export function AdminActivity() {
 
 function Entry({ entry }: { entry: ActivityEntry }) {
   const { action, actorName, kind, subject } = entry;
-  // Before the log had details, saving a product noted only its name.
-  const note = entry.note === subject ? "" : entry.note;
+  const Icon = kindIcons[kind];
+  const account = kind === "staff" ? accountPhrases.get(entry.note) : undefined;
+  // The sentence already names the subject and what happened to the account.
+  const note =
+    account || entry.note === subject
+      ? ""
+      : subject && entry.note.startsWith(`Món: ${subject} · `)
+        ? entry.note.slice(`Món: ${subject} · `.length)
+        : entry.note;
   return (
     <li>
-      <p className="admin-activity-time">
-        <time dateTime={entry.at}>{formatTimestamp(entry.at)}</time>
-        <span>
-          {operatorActions.includes(action)
-            ? "Người vận hành"
-            : actorName || "Nhân viên chưa có tên"}
-        </span>
-      </p>
+      <time dateTime={entry.at}>{clock.format(new Date(entry.at))}</time>
+      <Icon aria-hidden="true" />
       <div className="admin-stack">
-        <strong>{actionLabels.get(action) ?? "Thao tác khác"}</strong>
         <p>
-          {subject
-            ? (kind === "review" ? "Đơn " : "") + subject
-            : unknownSubjects[kind]}
+          <strong>
+            {operatorActions.includes(action)
+              ? "Người vận hành (chạy lệnh trên máy chủ)"
+              : actorName || "Nhân viên chưa có tên"}
+          </strong>{" "}
+          đã {account ?? actionPhrases.get(action) ?? "làm thao tác khác với"}{" "}
+          {subject ? (
+            <>
+              {subjectNouns[kind]}
+              <strong>{subject}</strong>
+            </>
+          ) : (
+            unknownSubjects[kind]
+          )}
         </p>
         {note && <p className="admin-order-note">{note}</p>}
       </div>

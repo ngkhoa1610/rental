@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useApiAction } from "@/components/api-actions";
 import { Button } from "@/components/ui/button";
 import { PasswordField } from "@/components/ui/password-field";
-import { useAdmin } from "./admin-provider";
+import { useAdmin, useAdminAction } from "./admin-provider";
 
 function signInError(status: number): string {
   if (status === 429) return "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.";
@@ -16,7 +15,7 @@ function signInError(status: number): string {
 /** Signs in without leaving the page, so work kept on screen can continue. */
 export function AdminSignIn({ autoFocus }: { autoFocus?: boolean }) {
   const { refreshSession, notify, confirmLeave } = useAdmin();
-  const { busy, error, run } = useApiAction();
+  const { busy, error, run } = useAdminAction();
   return (
     <form
       action="/api/admin/auth/login"

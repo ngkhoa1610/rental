@@ -706,7 +706,8 @@
   }
   & .store-filter-chip:disabled,
   & .store-filter-chip[data-empty="true"] {
-    opacity: 0.38;
+    /* As light as the smallest text may be: 4.5:1 on the page. */
+    opacity: 0.86;
     cursor: not-allowed;
     pointer-events: none;
   }

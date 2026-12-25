@@ -234,13 +234,13 @@ test("admin filters reviews and updates staff through existing protected actions
     "approved",
   );
   await screen.findByText(/^Khách đồng ý công khai.*Đã duyệt$/);
-  const ownerSection = screen
-    .getByText("Shop chỉ có một Admin. Tài khoản này không khóa được ở đây.")
-    .closest("section");
-  assert.equal(within(ownerSection).queryByRole("button"), null);
+  const ownerRow = screen
+    .getByText("Shop chỉ có một Admin nên không khóa được.")
+    .closest("tr");
+  assert.equal(within(ownerRow).queryByRole("button"), null);
   const staff = screen
-    .getByRole("heading", { name: "Staff member" })
-    .closest("section");
+    .getByRole("rowheader", { name: /^Staff member/ })
+    .closest("tr");
   await user.click(
     within(staff).getByRole("button", { name: "Khóa tài khoản" }),
   );
@@ -249,8 +249,8 @@ test("admin filters reviews and updates staff through existing protected actions
     await screen.findByLabelText("Trạng thái tài khoản"),
     "inactive",
   );
-  assert.ok(await screen.findByRole("heading", { name: "Staff member" }));
-  assert.equal(screen.queryByRole("heading", { name: "Owner" }), null);
+  assert.ok(await screen.findByRole("rowheader", { name: /^Staff member/ }));
+  assert.equal(screen.queryByRole("rowheader", { name: /^Owner/ }), null);
   assert.equal(moderation.decision, "approved");
   assert.equal(staffUpdate.active, false);
 });
