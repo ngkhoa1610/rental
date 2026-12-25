@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 import { Dialog } from "radix-ui";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 
 export type StorySlide =
   | {
@@ -33,7 +33,7 @@ function Slide({
 }) {
   if (slide.kind === "words")
     return (
-      <div className="store-board-words">
+      <div className="store-hand-review">
         <p>{slide.text}</p>
         <small>Đã thuê tại Elmee, chấm {slide.rating}/5</small>
       </div>
@@ -62,7 +62,7 @@ function Cluster({ story }: { story: Story }) {
   const [front, ...others] = story.slides;
   const words = front?.kind === "photo" ? undefined : front;
   const photos = story.slides.filter(({ kind }) => kind === "photo");
-  // The board shows a few; the story shows all of them.
+  // A cluster shows a few; the story shows all of them.
   const cards = (photos.length > 0 ? photos : others).slice(0, 3);
   return (
     <div className="store-hand" data-cards={cards.length}>
@@ -76,20 +76,13 @@ function Cluster({ story }: { story: Story }) {
           <Slide slide={words} sizes="(max-width: 1023px) 48vw, 340px" />
         </div>
       )}
-      {story.isSample && <b className="store-board-sample">Mẫu</b>}
+      {story.isSample && <b className="store-hand-sample">Mẫu</b>}
     </div>
   );
 }
 
-/** Everything pinned on the board, and the story viewer a cluster opens. */
-export function FeedbackStories({
-  stories,
-  children,
-}: {
-  stories: Story[];
-  /** A last note, pinned after the customers. */
-  children?: ReactNode;
-}) {
+/** Every customer's cluster, and the story viewer a cluster opens. */
+export function FeedbackStories({ stories }: { stories: Story[] }) {
   const [position, setPosition] = useState({ story: 0, slide: 0 });
   const [isOpen, setIsOpen] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -138,7 +131,7 @@ export function FeedbackStories({
 
   return (
     <>
-      <ul className="store-board-items" aria-label="Feedback trên bảng">
+      <ul className="store-clusters" aria-label="Feedback của khách">
         {stories.map((item, index) => (
           <li key={item.id}>
             <div className="store-cluster">
@@ -162,7 +155,6 @@ export function FeedbackStories({
             </div>
           </li>
         ))}
-        {children && <li>{children}</li>}
       </ul>
 
       <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>

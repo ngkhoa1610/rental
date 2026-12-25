@@ -73,34 +73,33 @@ export function FeedbackWall({
 
   return (
     <section className="store-feedback">
-      <div className="store-board">
+      <header>
         <h1>Góc feedback</h1>
-        <div className="store-board-panel">
-          {isSample && (
-            <p className="store-board-strip">
-              Bảng này đang ghim thử. Các ảnh có nhãn Mẫu là nội dung minh họa,
-              không phải lời của khách.
-            </p>
-          )}
-          {reviewsFailed && (
-            <p role="status" className="store-board-strip">
-              Chưa tải được cảm nhận gửi từ đơn thuê. Nàng thử tải lại trang sau
-              ít phút nhé.
-            </p>
-          )}
-          {stories.length === 0 && !reviewsFailed && (
-            <p role="status" className="store-board-strip">
-              Bảng còn trống. Tin nhắn và ảnh của nàng sẽ là những mẩu đầu tiên.
-            </p>
-          )}
-          <FeedbackStories stories={stories}>
-            <div className="store-board-note">
-              <p>Mặc xong rồi, nàng thấy sao?</p>
-              <Link href="/account/orders">Gửi cảm nhận từ đơn đã thuê</Link>
-            </div>
-          </FeedbackStories>
-        </div>
-      </div>
+        <p>
+          Mặc xong rồi, nàng thấy sao?{" "}
+          <Link href="/account/orders">Gửi cảm nhận từ đơn đã thuê</Link>
+        </p>
+      </header>
+
+      {isSample && (
+        <p className="store-feedback-notice">
+          Góc này đang bày thử. Các ảnh có nhãn Mẫu là nội dung minh họa, không
+          phải lời của khách.
+        </p>
+      )}
+      {reviewsFailed && (
+        <p role="status" className="store-feedback-notice">
+          Chưa tải được cảm nhận gửi từ đơn thuê. Nàng thử tải lại trang sau ít
+          phút nhé.
+        </p>
+      )}
+      {stories.length > 0 && <FeedbackStories stories={stories} />}
+      {stories.length === 0 && !reviewsFailed && (
+        <p role="status">
+          Chưa có feedback nào. Tin nhắn và ảnh của nàng sẽ là những mẩu đầu
+          tiên.
+        </p>
+      )}
     </section>
   );
 }

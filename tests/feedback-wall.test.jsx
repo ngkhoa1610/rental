@@ -16,8 +16,7 @@ import { groupByCustomer } from "../src/lib/feedback-wall.ts";
 afterEach(cleanup);
 
 const image = (name) => ({ src: `/${name}`, width: 640, height: 800 });
-// The shop's own note is the last item on the board.
-const pinned = () => screen.getAllByRole("listitem").slice(0, -1);
+const clusters = () => screen.queryAllByRole("listitem");
 const nothing = { customers: [], reviews: [] };
 const customer = {
   id: "khach-1",
@@ -60,14 +59,14 @@ test("files are grouped by customer folder, chats apart from photos", () => {
 
 test("an empty wall says so and shows no sample feedback", () => {
   render(<FeedbackWall {...nothing} />);
-  assert.match(screen.getByRole("status").textContent, /Bảng còn trống/);
+  assert.match(screen.getByRole("status").textContent, /Chưa có feedback nào/);
   assert.equal(screen.queryAllByRole("img").length, 0);
-  assert.equal(pinned().length, 0);
+  assert.equal(clusters().length, 0);
 });
 
 test("one cluster holds a customer's chat and every photo", () => {
   render(<FeedbackWall customers={[customer]} reviews={[review]} />);
-  const [first, second] = pinned();
+  const [first, second] = clusters();
   assert.equal(within(first).getAllByRole("img").length, 3);
   assert.ok(within(second).getByText("<b>Từ đơn thuê</b>"));
   assert.ok(within(second).getByText("Đã thuê tại Elmee, chấm 4/5"));
@@ -148,7 +147,7 @@ test("Escape and the close button leave the story", () => {
 
 test("reviews that cannot load do not hide the shop's feedback", () => {
   render(<FeedbackWall customers={[customer]} reviews={[]} reviewsFailed />);
-  assert.equal(pinned().length, 1);
+  assert.equal(clusters().length, 1);
   assert.match(screen.getByRole("status").textContent, /Chưa tải được/);
 });
 
@@ -160,6 +159,6 @@ test("samples are labelled and disappear once there is real feedback", () => {
   assert.equal(screen.queryAllByAltText(/của khách|Ảnh khách/).length, 0);
 
   rerender(<FeedbackWall {...nothing} reviews={[review]} samples={samples} />);
-  assert.equal(pinned().length, 1);
+  assert.equal(clusters().length, 1);
   assert.equal(screen.queryByText("Mẫu"), null);
 });

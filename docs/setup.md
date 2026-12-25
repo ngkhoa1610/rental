@@ -246,7 +246,7 @@ Muốn đóng lại, xóa `ALLOW_SEARCH_INDEXING` và triển khai lại. Google
 ### Thêm feedback của khách
 
 1. Chỉ đăng khi khách đồng ý. Che tên, ảnh đại diện, số điện thoại, địa chỉ.
-2. Trong `src/assets/feedback/khach/`, tạo một thư mục cho mỗi khách, ví dụ `khach-01`. Đừng đặt tên thật của khách. Mỗi thư mục là một cụm ảnh trên bảng, xếp theo tên thư mục.
+2. Trong `src/assets/feedback/khach/`, tạo một thư mục cho mỗi khách, ví dụ `khach-01`. Đừng đặt tên thật của khách. Mỗi thư mục là một cụm ảnh trên trang, xếp theo tên thư mục.
 3. Chép ảnh của khách đó vào. Ảnh chụp đoạn chat đặt tên bắt đầu bằng `chat`, ví dụ `chat.png`. Ảnh mặc đồ đặt tên khác, ví dụ `1.jpg`, `2.jpg`. Dùng `.jpg`, `.png` hoặc `.webp`. Nên cắt ảnh chat chỉ còn vài dòng khen.
 4. Xem lại ở `/feedback`, rồi triển khai lại.
 
