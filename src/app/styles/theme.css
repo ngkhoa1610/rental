@@ -21,7 +21,8 @@
     .store-contact-sheet,
     .store-image-sheet,
     .store-confirm-sheet
-  )
+  ),
+  .store-story
 ) {
   --background: var(--store-paper-background);
   --foreground: #39251e;

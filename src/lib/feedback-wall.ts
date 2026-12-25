@@ -1,23 +1,18 @@
 import type { StaticImageData } from "next/image";
 
-export type FeedbackMessage = { text: string; from?: string };
-export type FeedbackImage = {
-  name: string;
-  image: StaticImageData;
-  caption?: string;
+/** One customer: what they wrote, then the photos of them in the outfit. */
+export type CustomerFeedback = {
+  id: string;
+  chats: StaticImageData[];
+  photos: StaticImageData[];
 };
 
 /**
- * Tin nhắn chép lại bằng chữ. Tin đầu danh sách hiện trước.
- * Ví dụ: { text: "Nội dung khách nhắn", from: "Tên khách cho phép hiện" },
+ * Nội dung minh họa trong `src/assets/feedback/mau`, KHÔNG phải lời khách.
+ * Tự ẩn khi có feedback thật hoặc khi site mở với Google.
+ * Muốn gỡ ngay: đổi thành `false`.
  */
-export const feedbackMessages: FeedbackMessage[] = [];
-
-/**
- * Chú thích cho ảnh, theo tên file. Không bắt buộc.
- * Ví dụ: "01.jpg": "Váy lụa đỏ, tiệc cưới",
- */
-const captions: Record<string, string> = {};
+const showSamples = true;
 
 type ImageContext = {
   (key: string): { default: StaticImageData };
@@ -27,28 +22,39 @@ type ContextRequire = {
   context(folder: string, deep: boolean, filter: RegExp): ImageContext;
 };
 
-function readImages(files: ImageContext): FeedbackImage[] {
-  return files
+/** Each folder is a customer. A file whose name starts with "chat" is a chat. */
+export function groupByCustomer(files: ImageContext): CustomerFeedback[] {
+  const customers = new Map<string, CustomerFeedback>();
+  const keys = files
     .keys()
-    .sort((a, b) => a.localeCompare(b, "vi", { numeric: true }))
-    .map((key) => {
-      const name = key.replace("./", "");
-      return { name, image: files(key).default, caption: captions[name] };
-    });
+    .sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
+  for (const key of keys) {
+    const [id, name] = key.replace("./", "").split("/");
+    if (!id || !name) continue;
+    const customer = customers.get(id) ?? { id, chats: [], photos: [] };
+    customers.set(id, customer);
+    const isChat = /^chat/i.test(name);
+    customer[isChat ? "chats" : "photos"].push(files(key).default);
+  }
+  return [...customers.values()];
 }
 
-/** The bundler lists both folders at build time, so adding a file is enough. */
-export const feedbackPhotos = readImages(
-  (require as unknown as ContextRequire).context(
-    "../assets/feedback/anh",
-    false,
-    /\.(?:jpe?g|png|webp)$/i,
-  ),
-);
-export const feedbackChats = readImages(
-  (require as unknown as ContextRequire).context(
-    "../assets/feedback/tin-nhan",
-    false,
-    /\.(?:jpe?g|png|webp)$/i,
-  ),
-);
+/** The bundler lists the folders at build time, so adding files is enough. */
+export const customerFeedback = () =>
+  groupByCustomer(
+    (require as unknown as ContextRequire).context(
+      "../assets/feedback/khach",
+      true,
+      /\.(?:jpe?g|png|webp)$/i,
+    ),
+  );
+export const sampleFeedback = () =>
+  showSamples
+    ? groupByCustomer(
+        (require as unknown as ContextRequire).context(
+          "../assets/feedback/mau",
+          true,
+          /\.(?:jpe?g|png|webp)$/i,
+        ),
+      )
+    : [];
