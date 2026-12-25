@@ -162,6 +162,8 @@ const limits: Record<string, number> = {
   "auth.reset": 10,
   "media.upload": 12,
   "availability.quote": 20,
+  "admin.staff.invite": 10,
+  "admin.staff.resend": 10,
 };
 /** Guesses at one password count together, whichever area they are sent to. */
 const bothAreas = new Set(["auth.account", "auth.change"]);

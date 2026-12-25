@@ -4,6 +4,8 @@ export const metadata: Metadata = {
 };
 import { AdminAvailability } from "@/components/admin/admin-availability";
 import { adminPage } from "@/server/auth/admin-page";
-export default function Page() {
-  return adminPage("/admin/availability", <AdminAvailability />);
+export default function Page({
+  searchParams,
+}: PageProps<"/admin/availability">) {
+  return adminPage("/admin/availability", <AdminAvailability />, searchParams);
 }

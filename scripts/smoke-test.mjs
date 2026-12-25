@@ -157,9 +157,10 @@ try {
     ["/admin/customers", 'admin-brand">ELMEE'],
     ["/admin/reviews", 'admin-brand">ELMEE'],
     ["/admin/team", 'admin-brand">ELMEE'],
+    ["/admin/activity", 'admin-brand">ELMEE'],
     ["/admin/account", 'admin-brand">ELMEE'],
     ["/admin/forgot-password", "Quên mật khẩu — Quản trị Elmee"],
-    ["/admin/reset-password", "Đặt mật khẩu mới — Quản trị Elmee"],
+    ["/admin/reset-password", "Đặt mật khẩu — Quản trị Elmee"],
   ];
   for (const [path, content] of pages) {
     const { response, html } = await readPage(path);

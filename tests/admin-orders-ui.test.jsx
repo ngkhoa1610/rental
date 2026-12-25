@@ -199,7 +199,7 @@ test("progress only counts steps found in the history", () => {
   ]);
 });
 
-test("overview puts late work first and hides orders from staff without that permission", async () => {
+test("overview puts late work first", async () => {
   const late = { ...order, id: "late-1", returnDate: "2030-01-07" };
   const queue = (key, ...orders) => ({ key, total: orders.length, orders });
   const queues = [
@@ -239,24 +239,6 @@ test("overview puts late work first and hides orders from staff without that per
   };
   await user.click(screen.getByRole("button", { name: "Làm mới" }));
   await screen.findByText("Hôm nay không có đơn nào cần xử lý.");
-  cleanup();
-
-  const other = adminRuntime(staffProfile(["catalog:manage"]), {});
-  render(
-    <AdminApp runtime={other}>
-      <AdminOverview />
-    </AdminApp>,
-  );
-  const links = within(
-    await screen.findByRole("navigation", { name: "Khu vực quản lý" }),
-  ).getAllByRole("link");
-  assert.deepEqual(
-    links.map((link) => link.getAttribute("href")),
-    ["/admin/products"],
-  );
-  assert.ok(
-    !other.state.calls.some(([name]) => name.startsWith("admin.orders")),
-  );
 });
 
 test("the menu button says if the menu is open, and Escape closes it", async () => {
@@ -334,7 +316,17 @@ test("the sign-in page sends staff on once, only when the server confirms them",
     return visits;
   };
   assert.deepEqual(await open("/admin/products"), ["/admin/products"]);
-  for (const unknown of ["/admin/khong-co", "//example.com", "/products"])
+  for (const known of [
+    "/admin/orders?order=order-1",
+    "/admin/availability?product=muse-dress&month=2026-12&day=2026-12-24",
+  ])
+    assert.deepEqual(await open(known), [known]);
+  for (const unknown of [
+    "/admin/khong-co",
+    "//example.com",
+    "https://example.com/admin/orders?order=order-1",
+    "/products",
+  ])
     assert.deepEqual(await open(unknown), ["/admin"]);
   assert.deepEqual(
     await open("/admin/products", (state) => (state.profile = null)),

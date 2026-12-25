@@ -6,10 +6,13 @@ import {
   type RentalOrder,
   type EditorialContent,
   type CustomerReview,
+  type AdminReview,
+  type InventoryBlock,
   type StaffMember,
 } from "@/lib/api/contracts";
 import { categories, occasions } from "@/lib/catalog";
-import { currentPermissions } from "@/server/auth/policy";
+import { rolePermissions } from "@/lib/access";
+import { staffRole } from "@/server/auth/policy";
 import { productPhotoPathFromUrl } from "@/server/storage/product-photos";
 import { orderStatusLabels } from "@/lib/order-workflow";
 import { logSkippedProduct } from "@/server/http/failure-log";
@@ -20,6 +23,8 @@ import type {
   AdminOrderRecord,
   EditorialRecord,
   ReviewRecord,
+  AdminReviewRecord,
+  BlockRecord,
   StaffRecord,
 } from "./models";
 
@@ -236,14 +241,42 @@ export function mapReview(record: ReviewRecord): CustomerReview {
     mediaIds: record.media.map((media) => media.storageKey),
   };
 }
+/** Items as named when they were rented. The customer's name only for staff who may see it. */
+export function mapAdminReview(
+  record: AdminReviewRecord,
+  showCustomer: boolean,
+): AdminReview {
+  return {
+    ...mapReview(record),
+    items: record.order.lines.map(({ name }) => name),
+    ...(showCustomer ? { customerName: record.order.contactName } : {}),
+  };
+}
+export function mapBlock(
+  record: BlockRecord,
+  productSlug: string,
+): InventoryBlock {
+  return {
+    id: record.id,
+    productSlug,
+    pickupDate: rentalDate(record.pickupDate),
+    returnDate: rentalDate(record.returnDate),
+    quantity: record.quantity,
+    reason: record.reason,
+    version: record.version,
+  };
+}
 export function mapStaff(record: StaffRecord): StaffMember {
+  const role = staffRole(record);
   return {
     id: record.userId,
     name: record.user.name ?? "",
     phone: record.user.phone,
     active: record.active && record.user.active,
     version: record.version,
-    permissions: currentPermissions(record.permissions),
+    role,
+    permissions: [...rolePermissions[role]],
+    needsPassword: record.user.passwordHash === null,
   };
 }
 

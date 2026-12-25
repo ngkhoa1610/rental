@@ -5,73 +5,45 @@
 import "dotenv/config";
 import { randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
-import { Prisma } from "../src/generated/prisma/client";
-import type { StaffPermission } from "../src/generated/prisma/enums";
-import { permissions } from "../src/lib/access";
+import { roleLabels } from "../src/lib/access";
+import type { StaffRole } from "../src/lib/api/contracts";
 import { hashSamplePassword, loginPassword } from "../src/server/auth/password";
-import { currentPermissions, permissionNames } from "../src/server/auth/policy";
+import { storedRole } from "../src/server/auth/policy";
+import {
+  lockAdminChoice,
+  retireStaff,
+} from "../src/server/auth/staff-accounts";
 import { getDatabase } from "../src/server/db/client";
 import { serializable } from "../src/server/db/transaction";
 
 class SeedError extends Error {}
 
 interface SampleAccount {
-  role: string;
   email: string;
   name: string;
   /** Absent for a customer, who has no staff profile. */
-  staff?: { isOwner: boolean; permissions: StaffPermission[] };
+  role?: StaffRole;
 }
-
-const allPermissions = (
-  Object.keys(permissionNames) as StaffPermission[]
-).filter((name) => permissions.includes(permissionNames[name]));
 
 // example.com is reserved, so these addresses can never belong to a real person.
 const accounts: SampleAccount[] = [
-  {
-    role: "Chủ shop",
-    email: "owner@example.com",
-    name: "Owner",
-    staff: { isOwner: true, permissions: allPermissions },
-  },
-  {
-    role: "Nhân viên đơn thuê",
-    email: "orders@example.com",
-    name: "Order Staff",
-    staff: {
-      isOwner: false,
-      permissions: ["orders_manage", "availability_manage", "customers_read"],
-    },
-  },
-  {
-    role: "Nhân viên sản phẩm",
-    email: "products@example.com",
-    name: "Product Staff",
-    staff: {
-      isOwner: false,
-      permissions: ["catalog_manage", "availability_manage"],
-    },
-  },
-  {
-    role: "Nhân viên đánh giá",
-    email: "reviews@example.com",
-    name: "Review Staff",
-    staff: { isOwner: false, permissions: ["reviews_moderate"] },
-  },
-  {
-    role: "Khách hàng",
-    email: "customer@example.com",
-    name: "Customer",
-  },
+  { email: "admin@example.com", name: "Admin", role: "admin" },
+  { email: "staff@example.com", name: "Staff", role: "staff" },
+  { email: "customer@example.com", name: "Customer" },
+];
+/** Samples of older versions. Their addresses are public, so they are not left open. */
+const retired = [
+  "owner@example.com",
+  "orders@example.com",
+  "products@example.com",
+  "reviews@example.com",
 ];
 
-function describe({ role, email, staff }: SampleAccount) {
+function describe({ email, role }: SampleAccount) {
   return {
-    "Vai trò": role,
+    "Vai trò": role ? roleLabels[role] : "Khách hàng",
     Email: email,
-    "Đăng nhập": staff ? "/admin/login" : "/account",
-    Quyền: staff ? currentPermissions(staff.permissions).join(", ") : "",
+    "Đăng nhập": role ? "/admin/login" : "/account",
   };
 }
 
@@ -114,6 +86,9 @@ async function main() {
   if (!options.apply) {
     console.table(accounts.map(describe));
     console.log(
+      `Tài khoản mẫu cũ sẽ bị khóa nếu database còn có: ${retired.join(", ")}.`,
+    );
+    console.log(
       "Mới xem trước, chưa ghi gì. Đặt SEED_DATABASE_URL rồi thêm --apply để tạo.",
     );
     return;
@@ -131,21 +106,31 @@ async function main() {
 
   const db = getDatabase();
   try {
-    const saved = await serializable(db, async (tx) => {
-      // Same lock as provision-staff.ts, so two commands cannot both add an owner.
-      await tx.$executeRaw(
-        Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended('rental-staff-provision',0))`,
-      );
+    const { saved, locked } = await serializable(db, async (tx) => {
+      await lockAdminChoice(tx);
+      const old = await tx.staffProfile.findMany({
+        where: {
+          user: { email: { in: retired } },
+          OR: [{ active: true }, { isOwner: true }, { user: { active: true } }],
+        },
+        select: { userId: true, user: { select: { email: true } } },
+      });
+      for (const { userId } of old) {
+        await retireStaff(tx, userId, "Retired sample account");
+        // Its password is known, so it must not open the customer area either.
+        await tx.user.update({
+          where: { id: userId },
+          data: { active: false },
+        });
+      }
+      const samples = accounts.map(({ email }) => email);
+      const realAdmin = await tx.staffProfile.count({
+        where: { isOwner: true, user: { email: { notIn: samples } } },
+      });
       const done: SampleAccount[] = [];
       for (const [index, account] of accounts.entries()) {
-        const { email, name, staff } = account;
-        if (
-          staff?.isOwner &&
-          (await tx.staffProfile.count({
-            where: { isOwner: true, user: { email: { not: email } } },
-          }))
-        )
-          continue;
+        const { email, name, role } = account;
+        if (role === "admin" && realAdmin) continue;
         const login = { name, passwordHash: hashes[index], active: true };
         const { id: userId } = await tx.user.upsert({
           where: { email },
@@ -154,7 +139,8 @@ async function main() {
           select: { id: true },
         });
         await tx.session.deleteMany({ where: { userId } });
-        if (staff) {
+        if (role) {
+          const staff = storedRole(role);
           await tx.staffProfile.upsert({
             where: { userId },
             create: { userId, ...staff },
@@ -173,13 +159,13 @@ async function main() {
         }
         done.push(account);
       }
-      return done;
+      return { saved: done, locked: old.map(({ user }) => user.email) };
     });
     console.table(saved.map(describe));
     if (saved.length < accounts.length)
-      console.log(
-        "Bỏ qua tài khoản chủ shop mẫu vì database đã có chủ shop khác.",
-      );
+      console.log("Bỏ qua tài khoản Admin mẫu vì database đã có Admin khác.");
+    if (locked.length)
+      console.log(`Đã khóa tài khoản mẫu cũ: ${locked.join(", ")}.`);
     console.log(
       chosen
         ? "Mật khẩu chung: giá trị SEED_ACCOUNT_PASSWORD bạn đã đặt."

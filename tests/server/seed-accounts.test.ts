@@ -45,7 +45,10 @@ test("sample accounts refuse unsafe targets and overlong passwords", async () =>
   const remote = "postgresql://nobody@db.example.test/none";
   const disguised = `${local}?host=db.example.test`;
   await Promise.all([
-    run({}).then(({ stdout }) => assert.match(stdout, /owner@example\.com/)),
+    run({}).then(({ stdout }) => {
+      assert.match(stdout, /admin@example\.com/);
+      assert.match(stdout, /sẽ bị khóa.*owner@example\.com/);
+    }),
     assert.rejects(run({ DATABASE_URL: local }, "--apply"), {
       stderr: /Điền SEED_DATABASE_URL/,
     }),
@@ -72,18 +75,30 @@ test("sample accounts refuse unsafe targets and overlong passwords", async () =>
   ]);
 });
 
-test("sample accounts match their role, reset on repeat and keep a real owner", async () => {
+/** A database with every migration, which the script reaches over the network. */
+async function database() {
   const db = await PGlite.create();
   const server = new PGLiteSocketServer({ db, host: "127.0.0.1", port: 0 });
+  for (const dir of (await readdir("prisma/migrations"))
+    .filter((name) => /^\d/.test(name))
+    .sort())
+    await db.exec(
+      await readFile(`prisma/migrations/${dir}/migration.sql`, "utf8"),
+    );
+  await server.start();
+  return {
+    db,
+    url: `postgresql://${server.getServerConn()}/postgres?user=postgres`,
+    close: async () => {
+      await server.stop();
+      await db.close();
+    },
+  };
+}
+
+test("sample accounts match their role, reset on repeat and keep a real Admin", async () => {
+  const { db, url, close } = await database();
   try {
-    for (const dir of (await readdir("prisma/migrations"))
-      .filter((name) => /^\d/.test(name))
-      .sort())
-      await db.exec(
-        await readFile(`prisma/migrations/${dir}/migration.sql`, "utf8"),
-      );
-    await server.start();
-    const url = `postgresql://${server.getServerConn()}/postgres?user=postgres`;
     const rows = async () =>
       (
         await db.query<Row>(
@@ -102,19 +117,17 @@ test("sample accounts match their role, reset on repeat and keep a real owner", 
         permissions,
       ]),
       [
-        ["customer@example.com", null, null],
         [
-          "orders@example.com",
-          false,
-          "orders:manage,availability:manage,customers:read",
-        ],
-        [
-          "owner@example.com",
+          "admin@example.com",
           true,
           "orders:manage,catalog:manage,availability:manage,customers:read,reviews:moderate,staff:manage",
         ],
-        ["products@example.com", false, "catalog:manage,availability:manage"],
-        ["reviews@example.com", false, "reviews:moderate"],
+        ["customer@example.com", null, null],
+        [
+          "staff@example.com",
+          false,
+          "orders:manage,catalog:manage,availability:manage,customers:read,reviews:moderate",
+        ],
       ],
     );
     for (const { passwordHash } of created)
@@ -135,15 +148,15 @@ test("sample accounts match their role, reset on repeat and keep a real owner", 
       { SEED_DATABASE_URL: url, SEED_ACCOUNT_PASSWORD: chosen },
       "--apply",
     );
-    assert.match(second.stdout, /đã có chủ shop khác/);
+    assert.match(second.stdout, /đã có Admin khác/);
     assert.match(second.stdout, /giá trị SEED_ACCOUNT_PASSWORD/);
     const repeated = await rows();
-    assert.equal(repeated.length, 6);
+    assert.equal(repeated.length, 4);
     for (const row of repeated) {
       if (row.email === "real@example.test") {
         assert.equal(row.passwordHash, "kept");
         assert.equal(row.isOwner, true);
-      } else if (row.email === "owner@example.com") {
+      } else if (row.email === "admin@example.com") {
         assert.equal(row.active, false);
         assert.equal(row.isOwner, false);
       } else {
@@ -164,7 +177,52 @@ test("sample accounts match their role, reset on repeat and keep a real owner", 
       [created.find(({ isOwner }) => isOwner)?.id, "real"].sort(),
     );
   } finally {
-    await server.stop();
-    await db.close();
+    await close();
+  }
+});
+
+test("BL-82 AC6: samples of older versions are locked and make room for the new Admin", async () => {
+  const { db, url, close } = await database();
+  try {
+    await db.exec(`
+      INSERT INTO "User" (id, email, "passwordHash", "updatedAt")
+        SELECT name, name || '@example.com', 'kept', now()
+        FROM unnest(ARRAY['owner', 'orders', 'products', 'reviews', 'other']) AS name;
+      INSERT INTO "StaffProfile" ("userId", "isOwner", "updatedAt")
+        SELECT id, id = 'owner', now() FROM "User";
+      INSERT INTO "Session" (id, "sessionToken", "userId", expires, scope)
+        SELECT id, id, id, now() + interval '1 day', 'admin' FROM "User";
+    `);
+    const first = await run({ SEED_DATABASE_URL: url }, "--apply");
+    assert.match(first.stdout, /Đã khóa tài khoản mẫu cũ: .*owner@example/);
+    assert.doesNotMatch(first.stdout, /Bỏ qua/);
+    const { rows } = await db.query(
+      `SELECT u.email, s.active, s."isOwner" FROM "User" u
+       JOIN "StaffProfile" s ON s."userId" = u.id ORDER BY u.email`,
+    );
+    assert.deepEqual(rows, [
+      { email: "admin@example.com", active: true, isOwner: true },
+      { email: "orders@example.com", active: false, isOwner: false },
+      { email: "other@example.com", active: true, isOwner: false },
+      { email: "owner@example.com", active: false, isOwner: false },
+      { email: "products@example.com", active: false, isOwner: false },
+      { email: "reviews@example.com", active: false, isOwner: false },
+      { email: "staff@example.com", active: true, isOwner: false },
+    ]);
+    const closed = await db.query(
+      `SELECT id FROM "User" WHERE NOT active ORDER BY id`,
+    );
+    assert.deepEqual(
+      closed.rows,
+      ["orders", "owner", "products", "reviews"].map((id) => ({ id })),
+    );
+    assert.deepEqual((await db.query(`SELECT "userId" FROM "Session"`)).rows, [
+      { userId: "other" },
+    ]);
+    // Locked once, not again on every run.
+    const second = await run({ SEED_DATABASE_URL: url }, "--apply");
+    assert.doesNotMatch(second.stdout, /Đã khóa tài khoản mẫu cũ/);
+  } finally {
+    await close();
   }
 });

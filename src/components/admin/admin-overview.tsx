@@ -12,17 +12,13 @@ import {
   TriangleAlert,
   WashingMachine,
 } from "lucide-react";
-import { adminNavigation, can } from "@/lib/access";
 import type {
   OrderQueueKey,
   OrderQueueSummary,
   OrderSummary,
 } from "@/lib/api/contracts";
-import { useLanguage } from "@/components/store/language-provider";
 import { AdminData } from "./admin-data";
-import { adminIcons } from "./admin-icons";
 import { formatOrderDate, orderQueues } from "./admin-order-parts";
-import { useAdmin } from "./admin-provider";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const queueIcons = {
@@ -45,32 +41,12 @@ const queueOrder: OrderQueueKey[] = [
 const isLate = (key: OrderQueueKey) => key === "overdue" || key === "missed";
 
 export function AdminOverview() {
-  const { session } = useAdmin();
-  const { t } = useLanguage();
-  if (can(session.profile, "orders:manage"))
-    return (
-      <AdminData operation="admin.orders.summary" input={undefined}>
-        {(summary, reload) => (
-          <DailyOrders summary={summary} onRefresh={() => reload()} />
-        )}
-      </AdminData>
-    );
   return (
-    <nav className="admin-shortcuts" aria-label="Khu vực quản lý">
-      {adminNavigation
-        .slice(1)
-        .filter((item) => can(session.profile, item.permission))
-        .map((item) => {
-          const Icon = adminIcons[item.href];
-          return (
-            <Link key={item.href} href={item.href}>
-              {Icon && <Icon aria-hidden="true" />}
-              <span>{t(item.label)}</span>
-              <ChevronRight aria-hidden="true" />
-            </Link>
-          );
-        })}
-    </nav>
+    <AdminData operation="admin.orders.summary" input={undefined}>
+      {(summary, reload) => (
+        <DailyOrders summary={summary} onRefresh={() => reload()} />
+      )}
+    </AdminData>
   );
 }
 
