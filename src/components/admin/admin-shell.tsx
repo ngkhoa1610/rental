@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { KeyRound, Lock, LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { adminAccount, adminNavigation, can } from "@/lib/access";
+import {
+  adminAccount,
+  adminNavigation,
+  adminReturnAddress,
+  can,
+} from "@/lib/access";
 import { Button } from "@/components/ui/button";
 import { useApiAction } from "@/components/api-actions";
 import { useLanguage } from "@/components/store/language-provider";
@@ -14,16 +19,8 @@ import { AdminSignIn } from "./admin-sign-in";
 /** Pages for staff who cannot sign in, with their titles. They check no session. */
 const signedOutPages = [
   { href: "/admin/forgot-password", title: "Quên mật khẩu" },
-  { href: "/admin/reset-password", title: "Đặt mật khẩu mới" },
+  { href: "/admin/reset-password", title: "Đặt mật khẩu" },
 ];
-/** Where the server's redirect came from; only a known admin page is accepted. */
-function returnPath() {
-  const from = new URLSearchParams(window.location.search).get("from");
-  return (
-    [...adminNavigation, adminAccount].find(({ href }) => href === from)
-      ?.href ?? "/admin"
-  );
-}
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { t } = useLanguage();
@@ -82,7 +79,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       !sentBack.current
     ) {
       sentBack.current = true; // Once, so a refusal by the server cannot loop.
-      router.replace(returnPath());
+      router.replace(
+        adminReturnAddress(
+          new URLSearchParams(window.location.search).get("from"),
+        ),
+      );
     }
   }, [refreshSession, router, session, signingIn]);
   useEffect(() => {

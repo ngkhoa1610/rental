@@ -28,6 +28,14 @@ export type EditorialRecord = Prisma.EditorialContentGetPayload<{
 export type ReviewRecord = Prisma.CustomerReviewGetPayload<{
   include: { media: true };
 }>;
+/** For the moderation page: also what was rented, and the name on the order. */
+export type AdminReviewRecord = Prisma.CustomerReviewGetPayload<{
+  include: {
+    media: true;
+    order: { select: { contactName: true; lines: { select: { name: true } } } };
+  };
+}>;
+export type BlockRecord = Prisma.InventoryBlockGetPayload<object>;
 export type StaffRecord = Prisma.StaffProfileGetPayload<{
   include: { user: true };
 }>;

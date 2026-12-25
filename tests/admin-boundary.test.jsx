@@ -74,18 +74,31 @@ test("HTTP scopes use independent session routes and block opposite-area calls b
     () => assertApiOutput("admin.products.list", [{ name: "bad" }]),
     denied("INVALID_RESPONSE"),
   );
-  assert.throws(
-    () =>
-      assertApiOutput("admin.staff.list", [
-        {
-          id: "x",
-          name: "x",
-          phone: "",
-          permissions: ["root"],
-          active: true,
-          version: 1,
-        },
-      ]),
-    denied("INVALID_RESPONSE"),
-  );
+  const member = {
+    id: "x",
+    name: "x",
+    phone: "",
+    permissions: ["orders:manage"],
+    role: "staff",
+    active: true,
+    needsPassword: true,
+    version: 1,
+  };
+  const team = (value, more) =>
+    assertApiOutput("admin.staff.list", {
+      members: [{ ...member, email: "x@shop.test", ...value }],
+      canInvite: false,
+      ...more,
+    });
+  team();
+  assertApiOutput("admin.staff.invite", { member, sent: false });
+  for (const wrong of [
+    () => team({ permissions: ["root"] }),
+    () => team({ role: "owner" }),
+    () => team({ needsPassword: undefined }),
+    () => team({ email: undefined }),
+    () => team({}, { canInvite: "smtp.example.com" }),
+    () => assertApiOutput("admin.staff.resend", { member }),
+  ])
+    assert.throws(wrong, denied("INVALID_RESPONSE"));
 });

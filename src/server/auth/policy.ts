@@ -1,7 +1,7 @@
-import { permissions, type ApiScope } from "@/lib/access";
-import type { Permission } from "@/lib/api/contracts";
+import { rolePermissions, type ApiScope } from "@/lib/access";
+import type { Permission, StaffRole } from "@/lib/api/contracts";
 import type { StaffPermission } from "@/generated/prisma/enums";
-export const permissionNames: Record<StaffPermission, Permission> = {
+const permissionNames: Record<StaffPermission, Permission> = {
   orders_manage: "orders:manage",
   payments_write: "payments:write",
   catalog_manage: "catalog:manage",
@@ -11,11 +11,20 @@ export const permissionNames: Record<StaffPermission, Permission> = {
   reviews_moderate: "reviews:moderate",
   staff_manage: "staff:manage",
 };
-/** Stored permissions the app still uses; a retired one must not break the staff views. */
-export const currentPermissions = (stored: readonly StaffPermission[]) =>
-  stored
-    .map((name) => permissionNames[name])
-    .filter((name) => permissions.includes(name));
+/**
+ * The stored fact is `StaffProfile.isOwner`: true for the shop's one Admin, false for
+ * Staff. The column keeps its old name because renaming it needs a migration. What a
+ * role may do comes from `rolePermissions`; nothing reads `StaffProfile.permissions`.
+ */
+export const staffRole = (profile: { isOwner: boolean }): StaffRole =>
+  profile.isOwner ? "admin" : "staff";
+/** Written with every role, so that an older version of the app gives the same access. */
+export const storedRole = (role: StaffRole) => ({
+  isOwner: role === "admin",
+  permissions: (Object.keys(permissionNames) as StaffPermission[]).filter(
+    (name) => rolePermissions[role].includes(permissionNames[name]),
+  ),
+});
 export interface IdentityRecord {
   id: string;
   active: boolean;
@@ -24,7 +33,6 @@ export interface IdentityRecord {
   staff: {
     active: boolean;
     isOwner: boolean;
-    permissions: StaffPermission[];
     version: number;
   } | null;
 }
@@ -32,7 +40,6 @@ export interface Principal {
   userId: string;
   scope: ApiScope;
   permissions: readonly Permission[];
-  isOwner: boolean;
 }
 export function principalFromUser(
   user: IdentityRecord | null,
@@ -44,9 +51,8 @@ export function principalFromUser(
     scope,
     permissions:
       scope === "admin" && user.staff
-        ? user.staff.permissions.map((p) => permissionNames[p])
+        ? rolePermissions[staffRole(user.staff)]
         : [],
-    isOwner: scope === "admin" && Boolean(user.staff?.isOwner),
   };
 }
 export function authBoundary(scope: ApiScope, secure: boolean) {

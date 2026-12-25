@@ -78,12 +78,12 @@ Hai tài khoản này không đăng nhập được vào web thật. Muốn đ�
    npm run db:seed:accounts -- --apply
    ```
 
-   `db:default` áp dụng migration rồi kiểm tra database. Lệnh thứ hai thêm sáu sản phẩm mẫu, giá một ngày, đang hiển thị. Lệnh thứ ba tạo năm tài khoản và in mật khẩu ra màn hình **một lần**. Bỏ `-- --apply` thì hai lệnh nạp chỉ xem trước.
+   `db:default` áp dụng migration rồi kiểm tra database. Lệnh thứ hai thêm sáu sản phẩm mẫu, giá một ngày, đang hiển thị. Lệnh thứ ba tạo ba tài khoản và in mật khẩu ra màn hình **một lần**. Bỏ `-- --apply` thì hai lệnh nạp chỉ xem trước.
 
    Lệnh nạp sản phẩm **không** kiểm tra database có nằm trên máy hay không. Xem kỹ `SEED_DATABASE_URL` trước khi thêm `--apply`, vì sản phẩm mẫu hiện ngay cho khách. Chạy lại không ghi đè sản phẩm đã có.
 
 4. Chạy `npm run dev`. Mở <http://localhost:3000>, rồi <http://localhost:3000/api/health>: phải thấy `{"status":"ok"}`.
-5. Đăng nhập khách ở `/account`, điền số điện thoại, gửi một yêu cầu thuê. Ở cửa sổ khác, đăng nhập chủ shop tại `/admin/login` và duyệt đơn.
+5. Đăng nhập khách ở `/account`, điền số điện thoại, gửi một yêu cầu thuê. Ở cửa sổ khác, đăng nhập Admin tại `/admin/login` và duyệt đơn.
 
 Muốn chạy như bản thật trên máy: `npm run build` rồi `npm run start`. Đăng nhập ở chế độ này cần `APP_ORIGIN` là HTTPS, nên hằng ngày hãy dùng `npm run dev`.
 
@@ -93,37 +93,44 @@ Muốn chạy như bản thật trên máy: `npm run build` rồi `npm run start
 
 `npm run db:seed:accounts -- --apply` ghi vào `SEED_DATABASE_URL`:
 
-| Vai trò            | Email                  | Quyền                          |
-| ------------------ | ---------------------- | ------------------------------ |
-| Chủ shop           | `owner@example.com`    | Tất cả                         |
-| Nhân viên đơn thuê | `orders@example.com`   | Đơn thuê, lịch kho, khách hàng |
-| Nhân viên sản phẩm | `products@example.com` | Sản phẩm, lịch kho             |
-| Nhân viên đánh giá | `reviews@example.com`  | Đánh giá                       |
-| Khách              | `customer@example.com` | Khu khách                      |
+| Vai trò   | Email                  | Làm được gì                        |
+| --------- | ---------------------- | ---------------------------------- |
+| Admin     | `admin@example.com`    | Mọi việc trong khu quản trị        |
+| Nhân viên | `staff@example.com`    | Mọi việc, trừ Nhân viên và Nhật ký |
+| Khách     | `customer@example.com` | Khu khách                          |
 
 - Muốn tự chọn mật khẩu chung, điền `SEED_ACCOUNT_PASSWORD`, tối đa 128 ký tự. Tài khoản mẫu được phép dùng mật khẩu ngắn, tài khoản thật vẫn cần từ 15 ký tự. Email mẫu nằm trong repo công khai, nên phải khóa các tài khoản này hoặc đổi sang mật khẩu mạnh trước khi mở web cho khách.
-- Chạy lại lệnh sẽ đặt lại mật khẩu, quyền và đăng xuất năm tài khoản này. Tài khoản khác giữ nguyên. Database đã có chủ shop khác thì lệnh bỏ qua chủ shop mẫu.
+- Chạy lại lệnh sẽ đặt lại mật khẩu, vai trò và đăng xuất ba tài khoản này. Database đã có Admin khác thì lệnh bỏ qua Admin mẫu.
+- Bốn tài khoản mẫu của bản trước (`owner@`, `orders@`, `products@`, `reviews@example.com`) bị khóa nếu database còn có. Mọi tài khoản khác giữ nguyên.
 - Lệnh tạo tài khoản mẫu từ chối chế độ production và database không nằm trên máy. Với database thử ở xa, thêm `--remote`.
 - Địa chỉ `@example.com` dành riêng cho ví dụ, không ai sở hữu và không nhận được thư.
 
 ### Tài khoản thật
 
-Khách tự đăng ký ở `/account`. Tài khoản quản trị tạo bằng lệnh. Lệnh ghi vào `DATABASE_URL` trong `.env`, vì vậy **kiểm tra địa chỉ này trước khi chạy**.
+Khách tự đăng ký ở `/account`. Mỗi shop có một **Admin**, tạo bằng lệnh. **Nhân viên** do Admin mời ở `/admin/team` khi đã [bật email](#bật-email), hoặc tạo bằng lệnh. Lệnh ghi vào `DATABASE_URL` trong `.env`, vì vậy **kiểm tra địa chỉ này trước khi chạy**.
 
 ```sh
-npm run staff:provision -- --email EMAIL_CUA_BAN --name "Tên chủ shop" --role owner
-npm run staff:provision -- --email staff@example.com --name "Tên nhân viên" --role staff --permissions orders:manage,availability:manage
+npm run staff:provision -- --email EMAIL_CUA_BAN --name "Tên Admin" --role admin
+npm run staff:provision -- --email EMAIL_NHAN_VIEN --name "Tên nhân viên" --role staff
 ```
 
 - Lệnh hỏi mật khẩu hai lần và không hiện chữ. Đừng ghi mật khẩu vào dòng lệnh.
-- Mỗi database có một chủ shop. Email phải chưa có tài khoản.
-- Quyền chọn được: `orders:manage`, `catalog:manage`, `availability:manage`, `customers:read`, `reviews:moderate`. Đổi quyền sau này ở `/admin/team`.
+- Email phải chưa có tài khoản, kể cả tài khoản khách.
+- Đã có Admin thì lệnh từ chối tạo thêm. Không còn `--permissions`: mọi nhân viên có cùng quyền.
 - Dùng email thật đọc được thư, để lấy lại mật khẩu.
 
-**Nhân viên quên mật khẩu mà không nhận được thư:**
+**Thay Admin**, khi mất tài khoản Admin, đổi người, hoặc bỏ Admin mẫu:
 
 ```sh
-npm run staff:password-reset -- --email staff@example.com
+npm run staff:provision -- --email EMAIL_MOI --name "Tên Admin mới" --role admin --replace-admin
+```
+
+Trong cùng một bước, lệnh tạo Admin mới và khóa Admin cũ: đăng xuất ở mọi nơi, hủy liên kết mật khẩu, ghi Nhật ký. Admin mới có thể mở lại tài khoản đó ở `/admin/team`, khi đó nó là nhân viên. Email mới phải chưa có tài khoản. Chỉ quên mật khẩu thì dùng lệnh dưới đây, không cần thay Admin.
+
+**Admin hoặc nhân viên quên mật khẩu mà không nhận được thư:**
+
+```sh
+npm run staff:password-reset -- --email EMAIL_CAN_DAT_LAI
 ```
 
 Lệnh in tên máy chủ và database trước khi hỏi mật khẩu mới. Sai database thì bấm Ctrl+C. Lệnh đăng xuất người đó ở mọi nơi, không đổi quyền, không mở khóa tài khoản đã khóa và không dùng cho khách.
@@ -256,7 +263,7 @@ Làm đúng thứ tự:
 3. **Tên miền.** Gắn tên miền vào dự án Vercel. Chọn Node.js 22 trở lên.
 4. **Biến môi trường.** Điền mọi biến "Bắt buộc" ở [mục 5](#5-biến-môi-trường) cho môi trường Production. Đừng cho bản Preview dùng chung database thật.
 5. **Triển khai lại**, rồi mở `/api/health`: phải thấy `{"status":"ok"}`.
-6. **Chủ shop.** Trên máy, điền `DATABASE_URL` của database chạy thật vào `.env` và kiểm tra lại. Tạo [tài khoản thật](#tài-khoản-thật) cho chủ shop và nhân viên, rồi trả `.env` về database thử. Đăng nhập thử ở `/admin/login`.
+6. **Admin.** Trên máy, điền `DATABASE_URL` của database chạy thật vào `.env` và kiểm tra lại. Tạo [tài khoản thật](#tài-khoản-thật) `--role admin`; database còn Admin mẫu thì thêm `--replace-admin`. Rồi trả `.env` về database thử. Đăng nhập thử ở `/admin/login`. Nhân viên thì mời ở `/admin/team` sau bước 7, hoặc tạo bằng lệnh ngay lúc này.
 7. **Kho ảnh và email.** Bật theo [mục 6](#6-bật-từng-phần) và gửi thư thử.
 8. **Sản phẩm thật.** Nhập ảnh, số lượng, giá một ngày, rồi chuyển sang "Đang hiển thị". Không nạp dữ liệu mẫu vào database này.
 9. **Việc của chủ shop.** Xem [bảng còn chờ](feature.md#11-còn-chờ-chủ-shop): kênh liên hệ, trang chính sách, giấy phép font, thủ tục pháp lý.

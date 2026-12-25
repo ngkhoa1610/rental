@@ -19,7 +19,7 @@ Before making changes, read `docs/structure.md`, `docs/feature.md`, and `docs/se
 - Stage explicit paths or hunks and review the staged file list and diff. Use `git add --chmod=+x -- .githooks/pre-commit` when staging the hook itself.
 - Run `node scripts/check-staged-secrets.mjs` against the exact staged changes. Use `git -c core.hooksPath=.githooks commit -m "<checkpoint>"` so the hook runs even without local setup. If the guard or Git write fails, leave the checkpoint uncommitted and report the blocker. Keep commits local unless the user authorizes a push.
 
-**Current Admin decision:** retain the admin UI and API. Milestone 1 covers dashboard, orders, product cover, and inventory availability. Milestone 2 covers product albums, customer lookup, feedback moderation, and staff permissions. The app uses email/password authentication, and StaffProfile owns staff permissions. Authentication changes require separate scope. Prisma and PostgreSQL remain the persistence layer.
+**Current Admin decision:** retain the admin UI and API. Milestone 1 covers dashboard, orders, product cover, and inventory availability. Milestone 2 covers product albums, customer lookup, feedback moderation, and staff permissions. The app uses email/password authentication, and StaffProfile owns the staff role (Admin or Staff). Authentication changes require separate scope. Prisma and PostgreSQL remain the persistence layer.
 
 ## Five-agent delivery loop
 

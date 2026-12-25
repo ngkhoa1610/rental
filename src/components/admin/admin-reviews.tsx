@@ -1,8 +1,9 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useRef } from "react";
 import { Star } from "lucide-react";
-import type { CustomerReview } from "@/lib/api/contracts";
+import type { AdminReview, CustomerReview } from "@/lib/api/contracts";
 import { useApiAction, useRequestKey } from "@/components/api-actions";
 import { useAdmin } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
@@ -89,7 +90,7 @@ function ReviewEditor({
   review,
   reload,
 }: {
-  review: CustomerReview;
+  review: AdminReview;
   reload: (notice?: string) => void;
 }) {
   const { t } = useLanguage();
@@ -106,12 +107,31 @@ function ReviewEditor({
   return (
     <section className="admin-surface">
       <h2>
-        {review.orderId} · {review.rating}/5{" "}
+        {review.customerName || "Đánh giá"} · {review.rating}/5{" "}
         <Star
           aria-hidden="true"
           className="inline size-4 fill-current text-primary"
         />
       </h2>
+      <dl className="admin-facts admin-review-facts">
+        {review.items.length > 0 && (
+          <div>
+            <dt>Món đã thuê</dt>
+            <dd>{review.items.join(", ")}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Đơn</dt>
+          <dd>
+            <Link
+              className="admin-link"
+              href={`/admin/orders?order=${encodeURIComponent(review.orderId)}`}
+            >
+              {review.orderId}
+            </Link>
+          </dd>
+        </div>
+      </dl>
       <p className="admin-order-note">{review.story}</p>
       {review.mediaIds.map((id) => (
         <Image
@@ -173,7 +193,7 @@ function ReviewEditor({
             defaultValue={review.moderationNote}
           />
         </label>
-        <LockableButton {...saveButton} disabled={busy}>
+        <LockableButton {...saveButton} locked={busy}>
           Lưu quyết định
         </LockableButton>
         {error && <p role="alert">{t(error)}</p>}

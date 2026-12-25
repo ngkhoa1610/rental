@@ -37,6 +37,11 @@ const exemptions = [
     text: "message",
     reason: "The reload implementation; every reload call is scanned",
   },
+  ...["outcome(result, input.name)", "outcome(result, name)"].map((text) => ({
+    file: "src/components/admin/admin-team.tsx",
+    text,
+    reason: "Vietnamese sentences of `outcome` around the name of the person",
+  })),
   {
     file: "src/components/admin/admin-availability.tsx",
     text: "notice",
