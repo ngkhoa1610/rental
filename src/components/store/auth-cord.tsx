@@ -77,8 +77,8 @@ export function AuthCord() {
         aria-hidden="true"
         focusable="false"
       >
-        <Strand path="M5 0C4 60 9 150 11 224" />
-        <Strand path="M19 0C21 70 14 150 13 224" />
+        <Strand path="M5 0C4 60 9 145 11 215" />
+        <Strand path="M19 0C21 70 15 145 13 215" />
       </svg>
       {/* Wide screens: looped over the rail. */}
       <svg
@@ -87,7 +87,7 @@ export function AuthCord() {
         aria-hidden="true"
         focusable="false"
       >
-        <Strand path="M13 94C16 66 20 36 17 10C16 2 8 2 7 10C4 32 10 64 11 94" />
+        <Strand path="M13 85C16 60 20 34 17 10C16 2 8 2 7 10C4 32 10 60 11 85" />
       </svg>
     </>
   );
@@ -107,13 +107,13 @@ function Strand({ path }: { path: string }) {
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(-34)"
         >
-          <rect width="4" height="3.4" fill="#8f2424" />
-          <rect width="4" height="0.9" fill="#4a0505" />
-          <rect y="1.5" width="4" height="0.8" fill="#c9807a" />
+          <rect width="4" height="3.4" fill="#c43f3f" />
+          <rect width="4" height="0.9" fill="#8a1c1c" />
+          <rect y="1.5" width="4" height="0.8" fill="#f3b3aa" />
         </pattern>
       </defs>
 
-      <path d={path} stroke="#4a0505" strokeWidth="3.8" />
+      <path d={path} stroke="#8a1c1c" strokeWidth="3.8" />
       <path d={path} stroke={`url(#${twist})`} strokeWidth="3.1" />
     </g>
   );

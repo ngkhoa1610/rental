@@ -31,10 +31,10 @@ export function AuthBell() {
             <stop offset="1" stopColor="#8a642c" />
           </linearGradient>
         </defs>
-        <path d="M22 0V27" stroke="#4a0505" strokeWidth="2.6" />
+        <path d="M22 0V27" stroke="#a82c2c" strokeWidth="2.6" />
         <path
           d="M22 0V27"
-          stroke="#c9807a"
+          stroke="#f3b3aa"
           strokeWidth="1.8"
           strokeDasharray="1 1.8"
         />
