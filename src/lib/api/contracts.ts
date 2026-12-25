@@ -119,7 +119,10 @@ export interface Page<T> {
 export type OrderSummary = Pick<
   RentalOrder,
   "id" | "contact" | "pickupDate" | "returnDate" | "status" | "stockConflict"
->;
+> & {
+  /** What was ordered, under the name at the time, with the product's photo today. */
+  products: { name: string; image: string }[];
+};
 export const orderQueueKeys = [
   "pending",
   "pickup",
@@ -148,7 +151,12 @@ export interface OrderQueueSummary {
   /** Pieces, not orders, that are out of the shop or being washed or checked. */
   items: { renting: number; cleaning: number };
   /** Pieces customers took in the last 30 days, the most rented first. */
-  topProducts: { slug: string; name: string; quantity: number }[];
+  topProducts: {
+    slug: string;
+    name: string;
+    image: string;
+    quantity: number;
+  }[];
 }
 export interface Mutation {
   idempotencyKey: string;

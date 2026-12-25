@@ -164,13 +164,13 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 
 **Tổng quan** là dashboard, chỉ dùng số liệu có trong app và không có doanh thu, vì thanh toán nằm ngoài app:
 
-- _Việc cần xử lý:_ sáu loại việc, việc trễ đứng trước: trả quá hạn, quá ngày lấy, chờ duyệt, giao hôm nay, nhận trả hôm nay, đang giặt/kiểm đồ. Mỗi loại ghi tổng số; bấm vào loại nào thì bên cạnh hiện tối đa 4 đơn của loại đó và lối mở cả danh sách. Mới vào thì chọn sẵn loại trễ nhất còn việc.
+- _Việc cần xử lý:_ sáu loại việc, việc trễ đứng trước: trả quá hạn, quá ngày lấy, chờ duyệt, giao hôm nay, nhận trả hôm nay, đang giặt/kiểm đồ. Mỗi loại ghi tổng số; bấm vào loại nào thì bên dưới hiện tối đa 4 đơn của loại đó, có ảnh và tên món đầu tiên, và lối mở cả danh sách. Mới vào thì chọn sẵn loại trễ nhất còn việc.
 - _Lịch giao và nhận trả 7 ngày tới:_ số đơn giao và nhận trả từng ngày, tính cả hôm nay. Chỉ gồm đơn đã xác nhận và đang thuê, không gồm đơn chờ duyệt và đơn trễ. Dòng hôm nay luôn khớp hai loại việc "Giao hôm nay" và "Nhận trả hôm nay".
 - _Đồ và feedback:_ số món đang cho thuê, số món đang giặt/kiểm, số đánh giá chờ duyệt, và 5 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính; 30 ngày tính theo ngày nhận của đơn, nên đơn giao sớm vào danh sách từ ngày nhận.
 
-**Giao diện.** Menu nền mận sậm để phân biệt với trang khách. Mỗi trang là một tờ trắng; các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không lồng card trong card. Màu chỉ dành cho việc trễ, lỗi và nút chính. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
+**Giao diện.** Menu nền mận sậm để phân biệt với trang khách. Mỗi trang là một tờ trắng; các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không lồng card trong card. Phần điều khiển của trang (sáu loại việc, tìm và lọc) nằm trong một dải mận đậm ở đầu tờ. Trạng thái là nhãn nền màu có ghi chữ; đỏ chỉ dành cho việc trễ, thiếu đồ và lỗi. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
 
-**Danh sách** đơn và khách có 20 dòng mỗi trang. Tìm đơn theo mã, tên hoặc số điện thoại, không cần dấu. Bộ lọc, số trang và đơn đang mở nằm trong địa chỉ trang, nên nút Back và tải lại mở đúng chỗ.
+**Danh sách** đơn và khách có 20 dòng mỗi trang. Mỗi đơn có ảnh và tên món đầu tiên theo tên (tên lúc đặt, ảnh hiện tại của sản phẩm) và số món còn lại. Đơn đã xác nhận quá ngày nhận ghi "Quá ngày lấy N ngày", đơn đang thuê quá ngày trả ghi "Trả trễ N ngày". Tìm đơn theo mã, tên hoặc số điện thoại, không cần dấu. Bộ lọc, số trang và đơn đang mở nằm trong địa chỉ trang, nên nút Back và tải lại mở đúng chỗ.
 
 **Lịch kho** hiện một tháng của một sản phẩm, xếp theo tuần, bắt đầu từ thứ Hai. Mỗi ngày ghi số món còn lại. Chọn một ngày thì bên dưới hiện khách đặt, tạm ngưng, còn lại, và từng đơn, từng lịch tạm ngưng đang giữ đồ hôm đó.
 

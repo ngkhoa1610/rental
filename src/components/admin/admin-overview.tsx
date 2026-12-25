@@ -10,7 +10,6 @@ import {
   ClipboardList,
   PackageCheck,
   PackageX,
-  TriangleAlert,
   WashingMachine,
 } from "lucide-react";
 import type {
@@ -20,7 +19,14 @@ import type {
 } from "@/lib/api/contracts";
 import { AdminData } from "./admin-data";
 import { useAdminUrl } from "./admin-list";
-import { formatOrderDate, orderQueues } from "./admin-order-parts";
+import {
+  LateNote,
+  ProductThumb,
+  daysLate,
+  formatOrderDate,
+  orderQueues,
+  orderedItems,
+} from "./admin-order-parts";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const queueIcons = {
@@ -110,7 +116,7 @@ function Dashboard({
   );
 }
 
-/** One list of the day's work: the queues beside it choose which orders it shows. */
+/** One list of the day's work: the queues above it choose which orders it shows. */
 function WorkQueues({
   summary,
   onRefresh,
@@ -132,13 +138,16 @@ function WorkQueues({
     queues.find(({ total }) => total > 0);
   return (
     <section className="admin-surface" aria-labelledby="admin-work-title">
-      <div className="admin-toolbar">
-        <h2 id="admin-work-title">
-          Việc cần xử lý <time dateTime={today}>{formatOrderDate(today)}</time>
-        </h2>
-        <AdminRefresh onClick={onRefresh} />
-      </div>
-      <div className="admin-work">
+      <div className="admin-band">
+        <div className="admin-toolbar">
+          <h2 id="admin-work-title">
+            Việc cần xử lý{" "}
+            <time dateTime={today}>
+              {weekday.format(new Date(today))}, {formatOrderDate(today)}
+            </time>
+          </h2>
+          <AdminRefresh onClick={onRefresh} />
+        </div>
         <div
           className="admin-work-queues"
           role="group"
@@ -161,55 +170,53 @@ function WorkQueues({
             );
           })}
         </div>
-        {shown ? (
-          <section className="admin-work-orders" aria-label={shown.label}>
-            {shown.orders.length ? (
-              <ul className="admin-rows">
-                {shown.orders.map((order) => (
-                  <li key={order.id}>
-                    <Link
-                      href={
-                        "/admin/orders?queue=" +
-                        shown.key +
-                        "&order=" +
-                        encodeURIComponent(order.id)
-                      }
-                    >
-                      <span className="admin-stack">
-                        <strong>{order.contact.name}</strong>
-                        <span>{order.id}</span>
-                      </span>
-                      <QueueDate
-                        queue={shown.key}
-                        order={order}
-                        today={today}
-                      />
-                      <ChevronRight aria-hidden="true" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <AdminEmpty icon={CheckCheck}>
-                Không có đơn nào ở mục này.
-              </AdminEmpty>
-            )}
-            {shown.total > 0 && (
-              <Link
-                className="admin-link"
-                href={"/admin/orders?queue=" + shown.key}
-              >
-                Xem cả {shown.total} đơn {shown.label.toLocaleLowerCase("vi")}{" "}
-                <ChevronRight aria-hidden="true" />
-              </Link>
-            )}
-          </section>
-        ) : (
-          <AdminEmpty icon={CheckCheck}>
-            Hôm nay không có đơn nào cần xử lý.
-          </AdminEmpty>
-        )}
       </div>
+      {shown ? (
+        <section className="admin-work-orders" aria-label={shown.label}>
+          {shown.orders.length ? (
+            <ul className="admin-rows">
+              {shown.orders.map((order) => (
+                <li key={order.id}>
+                  <Link
+                    href={
+                      "/admin/orders?queue=" +
+                      shown.key +
+                      "&order=" +
+                      encodeURIComponent(order.id)
+                    }
+                  >
+                    <ProductThumb src={order.products[0]?.image ?? ""} />
+                    <span className="admin-stack">
+                      <strong>{order.contact.name}</strong>
+                      <span>{orderedItems(order)}</span>
+                      <span>{order.id}</span>
+                    </span>
+                    <QueueDate queue={shown.key} order={order} today={today} />
+                    <ChevronRight aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <AdminEmpty icon={CheckCheck}>
+              Không có đơn nào ở mục này.
+            </AdminEmpty>
+          )}
+          {shown.total > 0 && (
+            <Link
+              className="admin-link"
+              href={"/admin/orders?queue=" + shown.key}
+            >
+              Xem cả {shown.total} đơn {shown.label.toLocaleLowerCase("vi")}{" "}
+              <ChevronRight aria-hidden="true" />
+            </Link>
+          )}
+        </section>
+      ) : (
+        <AdminEmpty icon={CheckCheck}>
+          Hôm nay không có đơn nào cần xử lý.
+        </AdminEmpty>
+      )}
     </section>
   );
 }
@@ -247,7 +254,7 @@ function WeekAhead({
         <tbody>
           {days.map(({ date, pickups, returns }) => {
             return (
-              <tr key={date}>
+              <tr key={date} data-today={date === today || undefined}>
                 <th scope="row">
                   <time dateTime={date}>
                     <strong>
@@ -287,10 +294,13 @@ function TopProducts({
       <h3>Được thuê nhiều trong 30 ngày qua</h3>
       {products.length ? (
         <ol className="admin-top">
-          {products.map(({ slug, name, quantity }) => (
+          {products.map(({ slug, name, image, quantity }) => (
             <li key={slug}>
-              <span>{name}</span>
-              <Amount value={quantity} most={most} unit="món" />
+              <ProductThumb src={image} />
+              <div>
+                <span>{name}</span>
+                <Amount value={quantity} most={most} unit="món" />
+              </div>
             </li>
           ))}
         </ol>
@@ -339,14 +349,10 @@ function QueueDate({
   const pickup =
     queue === "pending" || queue === "pickup" || queue === "missed";
   const date = pickup ? order.pickupDate : order.returnDate;
-  const late = Math.round((Date.parse(today) - Date.parse(date)) / 86400000);
+  const late = daysLate(order, today);
   return (
     <span className="admin-stack admin-queue-date">
-      {isLate(queue) && late > 0 && (
-        <strong>
-          <TriangleAlert aria-hidden="true" /> Trễ {late} ngày
-        </strong>
-      )}
+      {late > 0 && <LateNote>Trễ {late} ngày</LateNote>}
       <span>
         {pickup ? "Nhận" : "Trả"}{" "}
         <time dateTime={date}>{formatOrderDate(date)}</time>

@@ -13,7 +13,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { dress, set } from "./catalog-view-fixture.mjs";
 import { AdminOrders } from "../src/components/admin/admin-orders.tsx";
-import { AdminApp, pageOf, takeStep } from "./admin-fixture.jsx";
+import { AdminApp, pageOf, summaryOf, takeStep } from "./admin-fixture.jsx";
 import { ApiProvider } from "../src/components/store/api-provider.tsx";
 import { AvailabilityCalendar } from "../src/components/store/availability-calendar.tsx";
 import {
@@ -518,7 +518,9 @@ test("an admin version conflict is explained and keeps the staff note", async ()
                 "This record changed. Refresh it before trying again.",
               )
             : json({
-                data: path.includes("/detail") ? order : pageOf([order]),
+                data: path.includes("/detail")
+                  ? order
+                  : pageOf([summaryOf(order)]),
               }),
         "admin",
         ["orders:manage"],

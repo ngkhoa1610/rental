@@ -16,13 +16,17 @@ import {
   AdminApp,
   adminRuntime,
   staffProfile,
+  summaryOf,
   takeStep,
 } from "./admin-fixture.jsx";
 import {
   orderProgress,
   orderSteps,
 } from "../src/components/admin/admin-order-steps.tsx";
-import { AdminOrders } from "../src/components/admin/admin-orders.tsx";
+import {
+  AdminOrders,
+  AdminOrdersTable,
+} from "../src/components/admin/admin-orders.tsx";
 import { AdminOverview } from "../src/components/admin/admin-overview.tsx";
 import { AdminShell } from "../src/components/admin/admin-shell.tsx";
 import { ApiError } from "../src/lib/api/contracts.ts";
@@ -199,9 +203,58 @@ test("progress only counts steps found in the history", () => {
   ]);
 });
 
+test("a listed order names what was ordered, its dates and how late it is", () => {
+  const listed = (values) => {
+    render(
+      <AdminOrdersTable
+        orders={[
+          {
+            ...order,
+            products: [
+              { name: "Đầm hoa", image: "" },
+              { name: "Áo dài", image: "" },
+            ],
+            pickupDate: "2024-01-09",
+            returnDate: "2024-01-10",
+            ...values,
+          },
+        ]}
+      />,
+    );
+    const text = screen.getAllByRole("row")[1].textContent;
+    cleanup();
+    return text;
+  };
+  const renting = listed({ status: "renting" });
+  assert.match(renting, /Đầm hoa và 1 món khác/);
+  assert.match(renting, /09\/01 – 10\/01\/2024/);
+  assert.match(renting, /Trả trễ \d+ ngày/);
+  assert.match(listed({ status: "confirmed" }), /Quá ngày lấy \d+ ngày/);
+  for (const status of ["pending", "cleaning", "completed", "cancelled"])
+    assert.doesNotMatch(listed({ status }), /trễ|Quá ngày/, status);
+  assert.doesNotMatch(
+    listed({ status: "renting", returnDate: "2999-01-10" }),
+    /trễ/,
+  );
+  // The year is only left out when both dates share it.
+  assert.match(
+    listed({ pickupDate: "2023-12-31", returnDate: "2024-01-01" }),
+    /31\/12\/2023 – 01\/01\/2024/,
+  );
+});
+
 test("overview puts late work first", async () => {
-  const late = { ...order, id: "late-1", returnDate: "2030-01-07" };
-  const queue = (key, ...orders) => ({ key, total: orders.length, orders });
+  const late = {
+    ...order,
+    id: "late-1",
+    status: "renting",
+    returnDate: "2030-01-07",
+  };
+  const queue = (key, ...orders) => ({
+    key,
+    total: orders.length,
+    orders: orders.map(summaryOf),
+  });
   const queues = [
     queue("pending", order),
     queue("pickup"),
@@ -215,7 +268,7 @@ test("overview puts late work first", async () => {
     queues,
     week: [{ date: "2030-01-10", pickups: 2, returns: 0 }],
     items: { renting: 3, cleaning: 1 },
-    topProducts: [{ slug: "dam-hoa", name: "Đầm hoa", quantity: 4 }],
+    topProducts: [{ slug: "dam-hoa", name: "Đầm hoa", image: "", quantity: 4 }],
   };
   let reviews = 2;
   const runtime = adminRuntime(manager, {

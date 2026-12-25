@@ -14,7 +14,7 @@ import {
   type OrderQueueKey,
   type OrderSummary,
 } from "@/lib/api/contracts";
-import { dashboardFigures } from "./dashboard-read";
+import { coverImage, coverSelection, dashboardFigures } from "./dashboard-read";
 import { rentalToday } from "@/lib/rental-dates";
 import { monthDates } from "@/lib/rental-calendar";
 import {
@@ -156,7 +156,11 @@ async function summarize(
       pickupDate: true,
       returnDate: true,
       status: true,
-      lines: true,
+      // The list shows the first one, so it has to stay the same one.
+      lines: {
+        include: { product: { select: coverSelection } },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+      },
     },
   });
   const conflicts = await stockConflicts(tx, orders);
@@ -172,6 +176,10 @@ async function summarize(
         pickupDate: rentalDate(order.pickupDate),
         returnDate: rentalDate(order.returnDate),
         status: order.status,
+        products: order.lines.map(({ name, product }) => ({
+          name,
+          image: coverImage(product),
+        })),
         ...(stockConflict ? { stockConflict } : {}),
       },
     ];

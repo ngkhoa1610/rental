@@ -2242,6 +2242,13 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
         returnDate: order.returnDate.toISOString().slice(0, 10),
       }) as RentalOrder,
   );
+  // The first photo by position, or none.
+  const photos = await db.productImage.findMany({
+    orderBy: { position: "asc" },
+    include: { product: { select: { slug: true } } },
+  });
+  const coverOf = (slug: string) =>
+    photos.find(({ product }) => product.slug === slug)?.url ?? "";
   for (const [index, key] of orderQueueKeys.entries()) {
     const expected = everything.filter(queued[key]).length;
     const queue = summary.queues[index];
@@ -2252,6 +2259,21 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
     const list = await api.call("admin.orders.list", { queue: key });
     assert.equal(list.total, expected, key);
     assert.deepEqual(list.items.slice(0, 4), queue.orders, key);
+    // The first one stands for the order, so the order of the names is fixed too.
+    for (const { id, products } of queue.orders)
+      assert.deepEqual(
+        products,
+        (
+          await db.orderLine.findMany({
+            where: { orderId: id },
+            orderBy: [{ name: "asc" }, { id: "asc" }],
+          })
+        ).map(({ name, productSlug }) => ({
+          name,
+          image: coverOf(productSlug),
+        })),
+        id,
+      );
   }
 
   // The dashboard's week starts today and agrees with today's two queues.
@@ -2304,6 +2326,8 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
       pieces((line) => slugs.get(line.productId) === slug && recent(line)),
       slug,
     );
+  for (const { slug, image } of summary.topProducts)
+    assert.equal(image, coverOf(slug), slug);
 
   const all = await db.rentalOrder.count();
   const seen = new Set<string>();

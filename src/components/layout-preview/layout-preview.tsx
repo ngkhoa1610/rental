@@ -16,17 +16,22 @@ interface PreviewData {
     slug: string;
   })[];
   availability: { date: string; label: string }[];
-  orders: (Omit<PreviewOrder, "status"> & { status: string })[];
+  orders: (Omit<PreviewOrder, "status" | "products"> & { status: string })[];
   reviews: { id: string; rating: number; story: string }[];
 }
 
 export function LayoutPreview({ data }: { data: PreviewData }) {
   const [featured] = data.products;
-  const orders = data.orders.map((order): PreviewOrder => {
+  const orders = data.orders.map((order, index): PreviewOrder => {
     if (!Object.hasOwn(orderStatusLabels, order.status)) {
       throw new Error("Trạng thái đơn mẫu không hợp lệ.");
     }
-    return { ...order, status: order.status as PreviewOrder["status"] };
+    const { name, image } = data.products[index % data.products.length];
+    return {
+      ...order,
+      status: order.status as PreviewOrder["status"],
+      products: [{ name, image }],
+    };
   });
 
   return (

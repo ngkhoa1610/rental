@@ -1,6 +1,19 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
+import { productPhotoPathFromUrl } from "@/server/storage/product-photos";
 import type { OrderQueueSummary } from "@/lib/api/contracts";
+
+/** The main photo only; a product can have several. */
+export const coverSelection = {
+  slug: true,
+  images: { select: { url: true }, orderBy: { position: "asc" }, take: 1 },
+} as const satisfies Prisma.ProductSelect;
+/** The photo's address inside the app, or "" for a product without one. */
+export const coverImage = ({
+  slug,
+  images: [cover],
+}: Prisma.ProductGetPayload<{ select: typeof coverSelection }>) =>
+  cover ? productPhotoPathFromUrl(cover.url, slug) : "";
 
 const DAYS_AHEAD = 7;
 const TOP_DAYS = 30;
@@ -32,8 +45,10 @@ export async function dashboardFigures(
       WHERE o."status" IN ('renting', 'cleaning')`,
   );
   // Only items a customer took: a confirmed or cancelled order proves no rental.
-  const topProducts = await tx.$queryRaw<OrderQueueSummary["topProducts"]>(
-    Prisma.sql`SELECT p."slug", p."name", sum(l."quantity")::int AS quantity
+  const top = await tx.$queryRaw<
+    { id: string; slug: string; name: string; quantity: number }[]
+  >(
+    Prisma.sql`SELECT p."id", p."slug", p."name", sum(l."quantity")::int AS quantity
       FROM "RentalOrder" o
       JOIN "OrderLine" l ON l."orderId" = o."id"
       JOIN "Product" p ON p."id" = l."productId"
@@ -41,5 +56,14 @@ export async function dashboardFigures(
         AND o."pickupDate" > ${day} - ${TOP_DAYS}::int AND o."pickupDate" <= ${day}
       GROUP BY p."id" ORDER BY quantity DESC, p."name", p."slug" LIMIT ${TOP_PRODUCTS}`,
   );
+  const covers = await tx.product.findMany({
+    where: { id: { in: top.map(({ id }) => id) } },
+    select: { id: true, ...coverSelection },
+  });
+  const photos = new Map(covers.map((cover) => [cover.id, coverImage(cover)]));
+  const topProducts = top.map(({ id, ...product }) => ({
+    ...product,
+    image: photos.get(id) ?? "",
+  }));
   return { week, items, topProducts };
 }

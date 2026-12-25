@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronRight, X } from "lucide-react";
 import type { OrderStatus, OrderSummary } from "@/lib/api/contracts";
 import { orderStatusLabels } from "@/lib/order-workflow";
+import { rentalToday } from "@/lib/rental-dates";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { AdminData } from "./admin-data";
@@ -15,7 +16,15 @@ import {
   useAdminUrl,
 } from "./admin-list";
 import { OrderDetail } from "./admin-order-detail";
-import { OrderBadge, formatOrderDate, orderQueues } from "./admin-order-parts";
+import {
+  LateNote,
+  OrderBadge,
+  ProductThumb,
+  daysLate,
+  formatOrderPeriod,
+  orderQueues,
+  orderedItems,
+} from "./admin-order-parts";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 /** The list and one opened order share a page; the URL says which is showing. */
@@ -88,77 +97,79 @@ function OrderList({
       <h2 id="admin-order-list" className="sr-only">
         Danh sách đơn
       </h2>
-      <div className="admin-filters admin-order-filters">
-        <AdminFilterInput
-          key={cleared}
-          type="search"
-          maxLength={100}
-          label="Tìm đơn"
-          placeholder="Mã đơn, tên khách hoặc số điện thoại"
-          value={query}
-          onApply={(value) => filter({ query: value })}
-        />
-        <div className="admin-filter-row">
-          <label>
-            Việc cần xử lý
-            <select
-              value={queue ?? ""}
-              onChange={(event) => filter({ queue: event.target.value })}
-            >
-              <option value="">Tất cả đơn</option>
-              {orderQueues.map(({ key, label }) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Trạng thái
-            <select
-              value={status ?? ""}
-              onChange={(event) => filter({ status: event.target.value })}
-            >
-              <option value="">Tất cả trạng thái</option>
-              {Object.entries(orderStatusLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {t(label)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <details className="admin-more" open={datesOpen}>
-          <summary>Lọc theo ngày{(from || to) && " (đang lọc)"}</summary>
+      <div className="admin-band">
+        <div className="admin-filters admin-order-filters">
+          <AdminFilterInput
+            key={cleared}
+            type="search"
+            maxLength={100}
+            label="Tìm đơn"
+            placeholder="Mã đơn, tên khách hoặc số điện thoại"
+            value={query}
+            onApply={(value) => filter({ query: value })}
+          />
           <div className="admin-filter-row">
-            <label className="admin-filter-wide">
-              Lọc ngày theo
+            <label>
+              Việc cần xử lý
               <select
-                value={dateKind}
-                onChange={(event) => filter({ dateKind: event.target.value })}
+                value={queue ?? ""}
+                onChange={(event) => filter({ queue: event.target.value })}
               >
-                <option value="pickupDate">Ngày nhận</option>
-                <option value="returnDate">Ngày trả</option>
+                <option value="">Tất cả đơn</option>
+                {orderQueues.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </label>
-            <AdminFilterInput
-              key={`from-${cleared}`}
-              type="date"
-              label="Từ ngày"
-              value={from}
-              max={to || undefined}
-              onApply={(value) => filter({ from: value })}
-            />
-            <AdminFilterInput
-              key={`to-${cleared}`}
-              type="date"
-              label="Đến ngày"
-              value={to}
-              min={from || undefined}
-              onApply={(value) => filter({ to: value })}
-            />
+            <label>
+              Trạng thái
+              <select
+                value={status ?? ""}
+                onChange={(event) => filter({ status: event.target.value })}
+              >
+                <option value="">Tất cả trạng thái</option>
+                {Object.entries(orderStatusLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {t(label)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        </details>
+          <details className="admin-more" open={datesOpen}>
+            <summary>Lọc theo ngày{(from || to) && " (đang lọc)"}</summary>
+            <div className="admin-filter-row">
+              <label className="admin-filter-wide">
+                Lọc ngày theo
+                <select
+                  value={dateKind}
+                  onChange={(event) => filter({ dateKind: event.target.value })}
+                >
+                  <option value="pickupDate">Ngày nhận</option>
+                  <option value="returnDate">Ngày trả</option>
+                </select>
+              </label>
+              <AdminFilterInput
+                key={`from-${cleared}`}
+                type="date"
+                label="Từ ngày"
+                value={from}
+                max={to || undefined}
+                onApply={(value) => filter({ from: value })}
+              />
+              <AdminFilterInput
+                key={`to-${cleared}`}
+                type="date"
+                label="Đến ngày"
+                value={to}
+                min={from || undefined}
+                onApply={(value) => filter({ to: value })}
+              />
+            </div>
+          </details>
+        </div>
       </div>
       {from && to && from > to && (
         <p role="alert">Ngày kết thúc phải từ ngày bắt đầu trở đi.</p>
@@ -259,58 +270,77 @@ export function AdminOrdersTable({
   orders: readonly OrderSummary[];
   onSelect?: (id: string) => void;
 }) {
+  const today = rentalToday();
   return (
     <div className="admin-table-wrap">
       <table className="admin-table">
         <thead>
           <tr>
-            <th scope="col">Mã đơn</th>
+            <th scope="col">Đơn</th>
             <th scope="col">Khách thuê</th>
-            <th scope="col">Ngày nhận</th>
-            <th scope="col">Ngày trả</th>
+            <th scope="col">Lịch thuê</th>
             <th scope="col">Trạng thái</th>
           </tr>
         </thead>
         <tbody>
-          {orders.map((order) => (
-            <tr key={order.id}>
-              <th scope="row">
-                {onSelect ? (
-                  <button
-                    className="admin-row-link"
-                    type="button"
-                    data-order={order.id}
-                    onClick={() => onSelect(order.id)}
-                    aria-label={"Mở đơn " + order.id}
-                  >
-                    {order.id} <ChevronRight aria-hidden="true" />
-                  </button>
-                ) : (
-                  order.id
-                )}
-              </th>
-              <td data-label="Khách thuê">
-                <span className="admin-stack">
-                  <strong>{order.contact.name}</strong>
-                  <span>{order.contact.phone}</span>
-                </span>
-              </td>
-              <td data-label="Ngày nhận">
-                {formatOrderDate(order.pickupDate)}
-              </td>
-              <td data-label="Ngày trả">{formatOrderDate(order.returnDate)}</td>
-              <td data-label="Trạng thái">
-                <span className="admin-badges">
-                  <OrderBadge status={order.status} />
-                  {order.stockConflict && (
-                    <span className="admin-badge" data-status="conflict">
-                      Có thể thiếu đồ
+          {orders.map((order) => {
+            const late = daysLate(order, today);
+            return (
+              <tr key={order.id}>
+                <th scope="row">
+                  <span className="admin-item">
+                    <ProductThumb src={order.products[0]?.image ?? ""} />
+                    <span className="admin-stack">
+                      {onSelect ? (
+                        <button
+                          className="admin-row-link"
+                          type="button"
+                          data-order={order.id}
+                          onClick={() => onSelect(order.id)}
+                          aria-label={"Mở đơn " + order.id}
+                        >
+                          {order.id} <ChevronRight aria-hidden="true" />
+                        </button>
+                      ) : (
+                        order.id
+                      )}
+                      <span>{orderedItems(order)}</span>
                     </span>
-                  )}
-                </span>
-              </td>
-            </tr>
-          ))}
+                  </span>
+                </th>
+                <td data-label="Khách thuê">
+                  <span className="admin-stack">
+                    <strong>{order.contact.name}</strong>
+                    <span>{order.contact.phone}</span>
+                  </span>
+                </td>
+                <td data-label="Lịch thuê">
+                  <span className="admin-stack">
+                    <strong>
+                      {formatOrderPeriod(order.pickupDate, order.returnDate)}
+                    </strong>
+                    {late > 0 && (
+                      <LateNote>
+                        {order.status === "confirmed"
+                          ? `Quá ngày lấy ${late} ngày`
+                          : `Trả trễ ${late} ngày`}
+                      </LateNote>
+                    )}
+                  </span>
+                </td>
+                <td data-label="Trạng thái">
+                  <span className="admin-badges">
+                    <OrderBadge status={order.status} />
+                    {order.stockConflict && (
+                      <span className="admin-badge" data-status="conflict">
+                        Có thể thiếu đồ
+                      </span>
+                    )}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

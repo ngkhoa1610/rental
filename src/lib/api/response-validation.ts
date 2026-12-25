@@ -96,6 +96,13 @@ const orderSummary = (value: unknown) =>
   record(value.contact) &&
   fields(value.contact, ["name", "phone"]) &&
   (value.stockConflict === undefined || list(value.stockConflict, text));
+const listedOrder = (value: unknown) =>
+  record(value) &&
+  orderSummary(value) &&
+  list(
+    value.products,
+    (item) => record(item) && text(item.name) && typeof item.image === "string",
+  );
 const order = (value: unknown) =>
   record(value) &&
   orderSummary(value) &&
@@ -289,7 +296,7 @@ export function assertApiOutput(
       valid = review(value);
       break;
     case "admin.orders.list":
-      valid = page(value, orderSummary);
+      valid = page(value, listedOrder);
       break;
     case "admin.orders.summary":
       valid =
@@ -302,7 +309,7 @@ export function assertApiOutput(
             record(queue) &&
             queue.key === orderQueueKeys[index] &&
             money(queue.total) &&
-            list(queue.orders, orderSummary),
+            list(queue.orders, listedOrder),
         ) &&
         list(
           value.week,
@@ -321,6 +328,7 @@ export function assertApiOutput(
             record(item) &&
             text(item.slug) &&
             text(item.name) &&
+            typeof item.image === "string" &&
             money(item.quantity),
         );
       break;

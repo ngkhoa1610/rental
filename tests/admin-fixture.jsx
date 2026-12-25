@@ -34,6 +34,7 @@ export const summaryOf = (order) => ({
   pickupDate: order.pickupDate,
   returnDate: order.returnDate,
   status: order.status,
+  products: order.lines.map(({ name }) => ({ name, image: "" })),
   ...(order.stockConflict ? { stockConflict: order.stockConflict } : {}),
 });
 
