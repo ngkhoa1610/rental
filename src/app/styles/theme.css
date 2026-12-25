@@ -22,7 +22,7 @@
     .store-image-sheet,
     .store-confirm-sheet
   ),
-  .store-feedback-focus
+  .store-story
 ) {
   --background: var(--store-paper-background);
   --foreground: #39251e;

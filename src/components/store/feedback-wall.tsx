@@ -1,8 +1,6 @@
-import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import type { CustomerFeedback } from "@/lib/feedback-wall";
-import { FeedbackFocus } from "./feedback-focus";
+import { FeedbackStories, type Story } from "./feedback-stories";
 
 type PublishedReview = {
   id: string;
@@ -11,116 +9,46 @@ type PublishedReview = {
   media: { storageKey: string; alt: string }[];
 };
 
-type Photo = { key: string; alt: string; image: StaticImageData | string };
-
-/** The same pieces twice: small on the line, then full size in the focus view. */
-function Bundle({
-  words,
-  photos,
-  size,
-}: {
-  words: ReactNode;
-  photos: Photo[];
-  size: "line" | "focus";
-}) {
-  return (
-    <>
-      {words}
-      {photos.length > 0 && (
-        <div
-          className={size === "line" ? "store-peg-photos" : undefined}
-          data-count={Math.min(photos.length, 3)}
-        >
-          {photos.map(({ key, alt, image }) => (
-            <Image
-              key={key}
-              src={image}
-              alt={alt}
-              sizes={
-                size === "line"
-                  ? "(max-width: 639px) 60vw, 260px"
-                  : "(max-width: 767px) 90vw, 480px"
-              }
-              // Review photos are permission checked, so they skip the optimizer.
-              {...(typeof image === "string" && {
-                width: 400,
-                height: 500,
-                unoptimized: true,
-              })}
-            />
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
-function CustomerBundle({
-  feedback,
-  isSample,
-}: {
-  feedback: CustomerFeedback;
-  isSample: boolean;
-}) {
-  const words = feedback.chats.map((chat) => (
-    <Image
-      key={chat.src}
-      className="store-peg-chat"
-      src={chat}
-      alt={
-        isSample
+function customerStory(
+  { id, chats, photos }: CustomerFeedback,
+  isSample: boolean,
+): Story {
+  return {
+    id,
+    isSample,
+    slides: [
+      ...chats.map((image) => ({
+        kind: "chat" as const,
+        key: image.src,
+        alt: isSample
           ? "Đoạn chat minh họa"
-          : "Ảnh chụp đoạn chat feedback của khách"
-      }
-      sizes="(max-width: 639px) 90vw, 480px"
-    />
-  ));
-  const photos = feedback.photos.map((image) => ({
-    key: image.src,
-    alt: isSample ? "Ảnh minh họa" : "Ảnh khách mặc đồ thuê tại Elmee",
-    image,
-  }));
-  const tag = isSample && <b className="store-peg-sample">Mẫu</b>;
-  return (
-    <FeedbackFocus
-      isSample={isSample}
-      preview={
-        <article className="store-peg-bundle">
-          <Bundle words={words} photos={photos} size="line" />
-          {tag}
-        </article>
-      }
-    >
-      {words.length > 0 && <div>{words}</div>}
-      <Bundle words={null} photos={photos} size="focus" />
-      {tag}
-    </FeedbackFocus>
-  );
+          : "Ảnh chụp đoạn chat feedback của khách",
+        image,
+      })),
+      ...photos.map((image) => ({
+        kind: "photo" as const,
+        key: image.src,
+        alt: isSample ? "Ảnh minh họa" : "Ảnh khách mặc đồ thuê tại Elmee",
+        image,
+      })),
+    ],
+  };
 }
 
-function ReviewBundle({ story, rating, media }: PublishedReview) {
-  const words = (
-    <div className="store-peg-cloth">
-      <p>{story}</p>
-      <small>Đã thuê tại Elmee, chấm {rating}/5</small>
-    </div>
-  );
-  const photos = media.map(({ storageKey, alt }) => ({
-    key: storageKey,
-    alt,
-    image: `/media/${storageKey}`,
-  }));
-  return (
-    <FeedbackFocus
-      preview={
-        <article className="store-peg-bundle">
-          <Bundle words={words} photos={photos} size="line" />
-        </article>
-      }
-    >
-      <Bundle words={words} photos={photos} size="focus" />
-    </FeedbackFocus>
-  );
+function reviewStory({ id, story, rating, media }: PublishedReview): Story {
+  return {
+    id,
+    isSample: false,
+    slides: [
+      { kind: "words", key: id, text: story, rating },
+      ...media.map(({ storageKey, alt }) => ({
+        kind: "photo" as const,
+        key: storageKey,
+        alt,
+        image: `/media/${storageKey}`,
+      })),
+    ],
+  };
 }
 
 export function FeedbackWall({
@@ -136,7 +64,12 @@ export function FeedbackWall({
 }) {
   const hasFeedback = customers.length + reviews.length > 0;
   const isSample = !hasFeedback && samples.length > 0;
-  const bundles = isSample ? samples : customers;
+  const stories = [
+    ...(isSample ? samples : customers).map((feedback) =>
+      customerStory(feedback, isSample),
+    ),
+    ...reviews.map(reviewStory),
+  ];
 
   return (
     <div className="store-feedback">
@@ -156,18 +89,7 @@ export function FeedbackWall({
       )}
 
       {hasFeedback || isSample ? (
-        <ul className="store-clothesline" aria-label="Feedback trên dây phơi">
-          {bundles.map((feedback) => (
-            <li key={feedback.id}>
-              <CustomerBundle feedback={feedback} isSample={isSample} />
-            </li>
-          ))}
-          {reviews.map((review) => (
-            <li key={review.id}>
-              <ReviewBundle {...review} />
-            </li>
-          ))}
-        </ul>
+        <FeedbackStories stories={stories} />
       ) : (
         <div className="store-feedback-empty">
           <div className="store-clothesline" aria-hidden="true">

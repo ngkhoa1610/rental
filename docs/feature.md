@@ -367,17 +367,17 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 - **Shop đưa lên:** mỗi khách một bộ ảnh, gồm ảnh chụp đoạn chat và ảnh khách mặc đồ thuê. Cách thêm ở [setup.md](setup.md#thêm-feedback-của-khách). Hiện chưa có nội dung thật.
 - **Khách gửi:** đơn hoàn tất có form đánh giá gồm điểm 1 đến 5, nội dung tối đa 2.000 ký tự và tối đa 3 ảnh, cùng giới hạn như ảnh sản phẩm. Mỗi đơn một đánh giá.
 
-Mỗi hàng là một dây phơi. Một kẹp gỗ giữ mọi ảnh của một khách: đoạn chat ở trên, ảnh mặc đồ xòe bên dưới. Đánh giá gửi từ đơn thuê hiện trên mảnh vải, kèm ảnh nếu có. Máy tính có 3 kẹp mỗi dây, máy tính bảng 2, điện thoại 1.
+Mỗi hàng là một dây phơi. Một kẹp gỗ giữ mọi ảnh của một khách: ảnh mặc đồ chồng sát lên nhau, đoạn chat đè lên phần dưới. Đánh giá gửi từ đơn thuê hiện trên mảnh vải, kèm ảnh nếu có. Kẹp của hai dây liền nhau nằm so le: máy tính 3 rồi 2 kẹp, máy tính bảng 2 rồi 1, điện thoại mỗi dây một kẹp, lần lượt lệch trái và phải.
 
-Bấm vào một kẹp thì bộ ảnh phóng to giữa màn hình và xung quanh tối đi. Đóng bằng cách bấm ra ngoài, bấm nút "Bấm ra ngoài hoặc bấm vào đây để đóng", hoặc nhấn Esc.
+Bấm vào một kẹp thì mở kiểu story: nền tối, mỗi lần một ảnh, đoạn chat trước rồi tới ảnh mặc đồ, vạch tiến trình ở trên. Sau 6 giây tự sang ảnh sau, đánh giá dài thì chờ lâu hơn; hết ảnh của khách này thì sang khách kế, hết khách cuối thì đóng. Chạm nửa phải hoặc vuốt trái để tới, chạm nửa trái hoặc vuốt phải để lùi, giữ tay hoặc bấm nút tạm dừng để dừng. Bàn phím dùng phím mũi tên. Bấm ra ngoài, nút X hoặc Esc để đóng. Máy đang bật giảm chuyển động thì không tự sang ảnh.
 
-**Nội dung mẫu:** khi chưa có feedback thật, trang treo 6 kẹp minh họa. Mỗi kẹp có nhãn "Mẫu" và đầu trang ghi rõ đây không phải lời của khách. Các kẹp mẫu tự ẩn khi có feedback thật đầu tiên, hoặc khi site [mở với Google](setup.md#mở-site-cho-google).
+**Nội dung mẫu:** khi chưa có feedback thật, trang treo 5 kẹp minh họa. Mỗi kẹp có nhãn "Mẫu" và đầu trang ghi rõ đây không phải lời của khách. Các kẹp mẫu tự ẩn khi có feedback thật đầu tiên, hoặc khi site [mở với Google](setup.md#mở-site-cho-google).
 
 Đánh giá chỉ công khai khi khách đồng ý **và** nhân viên duyệt. Khách không đồng ý thì không duyệt được. Quyết định nào cũng cần lý do và có thể đổi lại.
 
 Khi duyệt, người của shop thấy tên khách, các món trong đơn và liên kết mở đơn. `/feedback` không đổi: không có tên khách.
 
-**UAT:** gửi hai đánh giá, một có và một không đồng ý công khai. Chỉ đánh giá thứ nhất duyệt được và hiện ở `/feedback`. Từ chối nó: trang không còn hiện. Trang duyệt có tên khách và tên món. Khi chưa có feedback thật, mọi kẹp đều có nhãn "Mẫu", kể cả khi phóng to; đặt `ALLOW_SEARCH_INDEXING=true` và `APP_ORIGIN` là tên miền HTTPS thì không còn kẹp mẫu. Mở và đóng một kẹp bằng chuột, bằng cảm ứng và bằng bàn phím: đóng xong vẫn ở đúng chỗ cũ trên trang.
+**UAT:** gửi hai đánh giá, một có và một không đồng ý công khai. Chỉ đánh giá thứ nhất duyệt được và hiện ở `/feedback`. Từ chối nó: trang không còn hiện. Trang duyệt có tên khách và tên món. Khi chưa có feedback thật, mọi kẹp đều có nhãn "Mẫu", kể cả khi phóng to; đặt `ALLOW_SEARCH_INDEXING=true` và `APP_ORIGIN` là tên miền HTTPS thì không còn kẹp mẫu. Mở một kẹp rồi lướt tới, lùi, giữ để dừng và đóng, bằng chuột, bằng cảm ứng và bằng bàn phím: đóng xong vẫn ở đúng chỗ cũ trên trang.
 
 ## 10. Google và chia sẻ liên kết
 

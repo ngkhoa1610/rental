@@ -7,6 +7,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { FeedbackWall } from "../src/components/store/feedback-wall.tsx";
@@ -75,19 +76,72 @@ test("one peg holds a customer's chat and every photo", () => {
   assert.equal(screen.queryByText("Mẫu"), null);
 });
 
-test("a peg opens in focus and closes from the hint or with Escape", () => {
+const openStory = (name) => {
+  fireEvent.click(screen.getByRole("button", { name }));
+  return screen.getByRole("dialog");
+};
+const shown = (dialog) => {
+  const slide = dialog.querySelector(".store-story-slide:not([hidden])");
+  return slide.querySelector("img")?.alt ?? slide.textContent;
+};
+
+test("a peg opens as a story that turns through every picture, then the next customer", () => {
+  render(<FeedbackWall customers={[customer]} reviews={[review]} />);
+  const dialog = openStory("Mở feedback 1");
+  const next = () =>
+    fireEvent.click(within(dialog).getByRole("button", { name: "Ảnh sau" }));
+  assert.match(shown(dialog), /đoạn chat/);
+  assert.equal(
+    within(dialog).queryByRole("button", { name: "Ảnh trước" }).disabled,
+    true,
+  );
+  next();
+  assert.ok(within(dialog).getByText("Ảnh 2 trên 3"));
+  next();
+  next();
+  assert.match(shown(dialog), /Từ đơn thuê/);
+  fireEvent.keyDown(dialog, { key: "ArrowLeft" });
+  assert.ok(within(dialog).getByText("Ảnh 3 trên 3"));
+  fireEvent.keyDown(dialog, { key: "ArrowRight" });
+  next();
+  assert.equal(shown(dialog), "Ảnh từ đơn");
+  next();
+  assert.equal(screen.queryByRole("dialog"), null);
+});
+
+test("a full progress bar turns the picture, and a hold does not", async () => {
   render(<FeedbackWall customers={[customer]} reviews={[]} />);
-  const open = screen.getByRole("button", { name: "Phóng to feedback" });
-  for (const close of [
-    (dialog) => fireEvent.click(within(dialog).getByText(/Bấm ra ngoài/)),
-    (dialog) => fireEvent.keyDown(dialog, { key: "Escape" }),
-  ]) {
-    fireEvent.click(open);
-    const dialog = screen.getByRole("dialog", { name: "Feedback của khách" });
-    assert.equal(within(dialog).getAllByRole("img").length, 3);
-    close(dialog);
-    assert.equal(screen.queryByRole("dialog"), null);
-  }
+  const dialog = openStory("Mở feedback 1");
+  const stage = dialog.querySelector(".store-story-stage");
+  assert.equal(stage.dataset.paused, "true", "waits for the picture");
+  fireEvent.load(dialog.querySelector(".store-story-slide img"));
+  await waitFor(() => assert.equal(stage.dataset.paused, "false"));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Tạm dừng" }));
+  assert.equal(stage.dataset.paused, "true");
+  fireEvent.animationEnd(dialog.querySelector('[data-state="now"] b'));
+  assert.ok(within(dialog).getByText("Ảnh 2 trên 3"));
+
+  const realNow = Date.now;
+  const next = within(dialog).getByRole("button", { name: "Ảnh sau" });
+  // jsdom has no PointerEvent, so a mouse event carries the coordinates.
+  const point = (type) =>
+    fireEvent(next, new MouseEvent(type, { bubbles: true, clientX: 200 }));
+  point("pointerdown");
+  Date.now = () => realNow() + 1000;
+  point("pointerup");
+  Date.now = realNow;
+  fireEvent.click(next);
+  assert.ok(within(dialog).getByText("Ảnh 2 trên 3"));
+});
+
+test("Escape and the close button leave the story", () => {
+  render(<FeedbackWall customers={[customer]} reviews={[]} />);
+  fireEvent.keyDown(openStory("Mở feedback 1"), { key: "Escape" });
+  assert.equal(screen.queryByRole("dialog"), null);
+  const dialog = openStory("Mở feedback 1");
+  assert.ok(within(dialog).getByText("Bấm ra ngoài để đóng"));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Đóng" }));
+  assert.equal(screen.queryByRole("dialog"), null);
 });
 
 test("reviews that cannot load do not hide the shop's feedback", () => {
