@@ -251,7 +251,7 @@ function RentalHistory({ customerId }: { customerId: string }) {
           </div>
           <ul className="admin-rows">
             {orders.items.map((order) => (
-              <li key={order.id} className="admin-toolbar">
+              <li key={order.id} className="admin-toolbar pb-[8px]">
                 <span className="admin-stack">
                   <Link
                     className="admin-link"
