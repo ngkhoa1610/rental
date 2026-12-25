@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 import { Dialog } from "radix-ui";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 export type StorySlide =
   | {
@@ -33,7 +33,7 @@ function Slide({
 }) {
   if (slide.kind === "words")
     return (
-      <div className="store-peg-cloth">
+      <div className="store-board-words">
         <p>{slide.text}</p>
         <small>Đã thuê tại Elmee, chấm {slide.rating}/5</small>
       </div>
@@ -57,34 +57,39 @@ function Slide({
   );
 }
 
-/** Photos piled under one peg, with the customer's words in front of them. */
-function Pile({ story }: { story: Story }) {
+/** One customer's pictures, held together like a hand of cards. */
+function Cluster({ story }: { story: Story }) {
   const [front, ...others] = story.slides;
   const words = front?.kind === "photo" ? undefined : front;
   const photos = story.slides.filter(({ kind }) => kind === "photo");
-  // The pile shows a few; the story shows all of them.
+  // The board shows a few; the story shows all of them.
   const cards = (photos.length > 0 ? photos : others).slice(0, 3);
   return (
-    <div className="store-peg-bundle">
-      <div className="store-pile" data-cards={cards.length}>
-        {cards.map((slide) => (
-          <div className="store-pile-card" key={slide.key}>
-            <Slide slide={slide} sizes="(max-width: 639px) 75vw, 280px" />
-          </div>
-        ))}
-        {words && (
-          <div className="store-pile-words">
-            <Slide slide={words} sizes="(max-width: 639px) 80vw, 320px" />
-          </div>
-        )}
-      </div>
-      {story.isSample && <b className="store-peg-sample">Mẫu</b>}
+    <div className="store-hand" data-cards={cards.length}>
+      {cards.map((slide) => (
+        <div className="store-hand-card" key={slide.key}>
+          <Slide slide={slide} sizes="(max-width: 1023px) 42vw, 280px" />
+        </div>
+      ))}
+      {words && (
+        <div className="store-hand-words">
+          <Slide slide={words} sizes="(max-width: 1023px) 48vw, 340px" />
+        </div>
+      )}
+      {story.isSample && <b className="store-board-sample">Mẫu</b>}
     </div>
   );
 }
 
-/** The clothesline, and the story viewer that a peg opens. */
-export function FeedbackStories({ stories }: { stories: Story[] }) {
+/** Everything pinned on the board, and the story viewer a cluster opens. */
+export function FeedbackStories({
+  stories,
+  children,
+}: {
+  stories: Story[];
+  /** A last note, pinned after the customers. */
+  children?: ReactNode;
+}) {
   const [position, setPosition] = useState({ story: 0, slide: 0 });
   const [isOpen, setIsOpen] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -133,14 +138,14 @@ export function FeedbackStories({ stories }: { stories: Story[] }) {
 
   return (
     <>
-      <ul className="store-clothesline" aria-label="Feedback trên dây phơi">
+      <ul className="store-board-items" aria-label="Feedback trên bảng">
         {stories.map((item, index) => (
           <li key={item.id}>
-            <div className="store-peg">
-              <Pile story={item} />
+            <div className="store-cluster">
+              <Cluster story={item} />
               <button
                 type="button"
-                className="store-peg-open"
+                className="store-cluster-open"
                 aria-haspopup="dialog"
                 aria-label={
                   item.isSample
@@ -157,6 +162,7 @@ export function FeedbackStories({ stories }: { stories: Story[] }) {
             </div>
           </li>
         ))}
+        {children && <li>{children}</li>}
       </ul>
 
       <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>

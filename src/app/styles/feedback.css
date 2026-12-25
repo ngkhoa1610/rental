@@ -1,218 +1,171 @@
 @utility store-feedback {
-  @apply grid gap-[clamp(2.5rem,6vw,4rem)] pb-10;
+  @apply pt-2 pb-10;
+}
+
+/*
+ * A village notice board: shingled roof, name sign, plank panel in a thick
+ * frame, and two posts standing in the grass.
+ */
+@utility store-board {
+  --wood-dark: #6b4122;
+  --wood-line: #4a2a14;
+  --post: clamp(1.25rem, 4vw, 3rem);
+  @apply relative isolate grid justify-items-center px-1 pb-[clamp(3.5rem,8vw,6rem)] sm:px-3;
+
+  /* Roof */
+  &::before {
+    content: "";
+    @apply -mx-1 h-18 w-[calc(100%+0.5rem)] rounded-t-[1.25rem] sm:-mx-3 sm:w-[calc(100%+1.5rem)];
+    grid-row: 1;
+    background: url("../../assets/board/roof.svg") 50% 0 / 4rem 4.5rem repeat-x;
+    filter: drop-shadow(0 8px 6px rgb(57 20 16 / 30%));
+    z-index: 1;
+  }
+
+  /* Posts and grass */
+  &::after {
+    --side: linear-gradient(
+      90deg,
+      var(--wood-line),
+      #8f5e33 18%,
+      #a87040 50%,
+      var(--wood-dark)
+    );
+    content: "";
+    @apply absolute inset-x-0 top-10 bottom-0 -z-1;
+    background:
+      url("../../assets/board/grass.svg") 0 100% / 7.5rem 2.5rem repeat-x,
+      var(--side) 12% 0 / var(--post) calc(100% - 0.75rem) no-repeat,
+      var(--side) 88% 0 / var(--post) calc(100% - 0.75rem) no-repeat;
+  }
 
   & h1 {
+    @apply relative z-2 -mt-7 -mb-6 rounded-[0.75rem] border-4 px-[0.7em] pt-[0.16em] pb-[0.24em] text-center text-[clamp(2.25rem,7vw,4.75rem)] leading-[1.1] text-[#fff3d9];
+    grid-row: 2;
+    border-color: var(--wood-line);
+    background: linear-gradient(#8b5a31, #744724);
+    box-shadow:
+      inset 0 3px 0 rgb(255 255 255 / 18%),
+      inset 0 -4px 0 rgb(0 0 0 / 18%),
+      0 10px 16px -6px rgb(57 20 16 / 55%);
+    rotate: -1deg;
     font-family:
       "Sofia Sans VN", "Sofia Sans VN Fallback", system-ui, sans-serif;
     font-weight: 700;
   }
 }
 
-/* The page title and its question sit in two chat bubbles. */
-@utility store-feedback-opening {
-  @apply grid justify-items-start gap-4 pt-6;
+@utility store-board-panel {
+  @apply grid w-full gap-8 rounded-[1.25rem] border-[clamp(0.75rem,2vw,1.5rem)] px-3 pt-14 pb-10 sm:px-6 lg:px-10 lg:pt-18 lg:pb-14;
+  grid-row: 3;
+  border-color: var(--wood-dark);
+  background: url("../../assets/board/planks.svg") 0 0 / 60rem 30rem;
+  box-shadow:
+    0 0 0 3px var(--wood-line),
+    inset 0 0 0 3px var(--wood-line),
+    inset 0 12px 28px rgb(57 20 16 / 45%),
+    0 18px 30px -14px rgb(57 20 16 / 55%);
+}
 
-  & h1 {
-    @apply rounded-[clamp(2rem,5vw,3.75rem)] rounded-bl-[0.5rem] bg-primary text-primary-foreground;
-    padding: 0.32em 0.55em 0.4em;
-    font-size: clamp(2.75rem, 11vw, 8.25rem);
-    line-height: 1.05;
+/* Shop messages, on strips of paper. */
+@utility store-board-strip {
+  @apply mx-auto max-w-[62ch] text-balance bg-[#fff6e3] px-5 py-3 text-center text-[0.9375rem] leading-[1.55] text-[#39251e];
+  box-shadow: 0 4px 8px -2px rgb(57 20 16 / 45%);
+  rotate: 0.4deg;
+}
+
+/* Hung a little unevenly, the way notes end up on a real board. */
+@utility store-board-items {
+  @apply grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-10 lg:grid-cols-3 lg:gap-x-14 lg:gap-y-14;
+
+  & > * {
+    @apply relative min-w-0;
+  }
+
+  /* An open hand lies over its neighbours. */
+  & > :is(:hover, :focus-within) {
+    @apply z-1;
+  }
+
+  & > :nth-child(odd) {
+    --tilt: -2deg;
+  }
+
+  & > :nth-child(even) {
+    --tilt: 2deg;
+  }
+
+  & > :nth-child(3n + 2) {
+    @apply mt-6;
+  }
+
+  & > :nth-child(4n) {
+    @apply mt-3;
   }
 }
 
-@utility store-feedback-reply {
-  @apply justify-self-end rounded-[1.75rem] rounded-br-[0.4rem] px-6 py-4;
-  background: var(--accent);
+@utility store-cluster {
+  @apply relative mx-auto max-w-[19rem];
+}
 
-  & p {
-    @apply text-[clamp(1.125rem,2vw,1.5rem)] leading-[1.4] font-semibold;
-  }
+/* Covers the cluster, so a click anywhere on it opens the story. */
+@utility store-cluster-open {
+  @apply absolute -inset-x-2 -top-4 -bottom-4 z-6 cursor-pointer rounded-[0.75rem];
 
-  & a {
-    @apply inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4;
-  }
-
-  @media (min-width: 768px) {
-    margin-inline-end: 6%;
+  &:focus-visible {
+    outline: 3px solid #fff6e3;
+    outline-offset: 2px;
   }
 }
 
 /*
- * Every row is one rope, and the pegs of one rope hang between the pegs of the
- * rope above. A peg spans two tracks, so a row can start one track later.
- * The first peg of a row draws the rope: --rope is its length in pegs and
- * --rope-from where it begins. --drop lowers each peg to where the rope sags.
+ * The cards lie on each other and turn around a point below them, like cards
+ * in a hand. --fan opens the hand: 0 is closed, 1 is fully spread.
  */
-@utility store-clothesline {
-  --rope: 1;
-  --rope-from: 0;
-  --sag: 1.25rem;
-  --drop: 0.95;
-  @apply grid gap-y-14;
+@utility store-hand {
+  --fan: 0;
+  @apply relative grid justify-items-center;
+  rotate: var(--tilt);
 
   & > * {
-    @apply relative px-3 sm:px-5;
-    padding-top: calc(var(--sag) * var(--drop));
+    transform-origin: 50% 110%;
   }
 
-  & > *::before {
-    --hook: radial-gradient(closest-side, #7a5a45 92%, transparent);
-    @apply pointer-events-none absolute -top-1.5;
-    left: calc(100% * var(--rope-from));
-    width: calc(100% * var(--rope));
-    height: calc(var(--sag) + 0.375rem);
-    background:
-      var(--hook) 0 0 / 0.75rem 0.75rem no-repeat,
-      var(--hook) 100% 0 / 0.75rem 0.75rem no-repeat,
-      url("../../assets/clothesline.svg") 0 100% / 100% var(--sag) no-repeat;
-  }
-
-  & > :nth-child(odd) {
-    --tilt: -1.5deg;
-  }
-
-  & > :nth-child(even) {
-    --tilt: 1.5deg;
-  }
-
-  /* One peg on each rope, left and right in turn. */
-  @media (max-width: 639px) {
-    & > *::before {
-      content: "";
-    }
-
-    & > :nth-child(odd) > * {
-      margin-inline: 0 auto;
-    }
-
-    & > :nth-child(even) > * {
-      margin-inline: auto 0;
-    }
-  }
-
-  /* Two pegs, then one. */
-  @media (640px <= width < 1024px) {
-    --rope: 2;
-    --sag: 2.25rem;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-
-    & > * {
-      --drop: 0.71;
-      grid-column: span 2;
-    }
-
-    & > :nth-child(3n) {
-      --drop: 0.95;
-      --rope-from: -0.5;
-      grid-column: 2 / span 2;
-    }
-
-    & > :not(:nth-child(3n + 2))::before {
-      content: "";
-    }
-  }
-
-  /* Three pegs, then two. */
-  @media (min-width: 1024px) {
-    --rope: 3;
-    --sag: 3rem;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-
-    & > * {
-      --drop: 0.53;
-      grid-column: span 2;
-    }
-
-    & > :nth-child(5n + 2) {
-      --drop: 0.95;
-    }
-
-    & > :nth-child(5n + 4) {
-      --drop: 0.85;
-      --rope-from: -0.5;
-      grid-column: 2 / span 2;
-    }
-
-    & > :nth-child(5n + 5) {
-      --drop: 0.85;
-    }
-
-    & > :is(:nth-child(5n + 1), :nth-child(5n + 4))::before {
-      content: "";
-    }
-  }
-}
-
-@utility store-peg {
-  @apply relative mx-auto w-[82%] max-w-[23rem] sm:w-auto;
-}
-
-/* Covers the bundle, so a click anywhere on it opens the story. */
-@utility store-peg-open {
-  @apply absolute -inset-x-1 -top-4 -bottom-4 z-6 cursor-pointer rounded-[0.75rem];
-}
-
-/* One peg holds everything from one customer, so the bundle swings as one. */
-@utility store-peg-bundle {
-  @apply relative;
-  rotate: var(--tilt);
-  transform-origin: 50% 0;
-
-  &::after {
+  /* Push pin */
+  &::before {
     content: "";
-    @apply pointer-events-none absolute -top-4 left-1/2 z-5 h-9 w-3 -translate-x-1/2;
-    background: linear-gradient(90deg, #b98d5e, #e0bd8f 45%, #b98d5e);
-    filter: drop-shadow(0 2px 2px rgb(57 20 16 / 30%));
+    @apply absolute -top-2.5 left-1/2 z-5 size-5 -translate-x-1/2 rounded-full;
+    background: radial-gradient(
+      circle at 35% 30%,
+      #f08a8a,
+      #a31f1f 55%,
+      #6b0f0f
+    );
+    box-shadow: 2px 5px 4px rgb(57 20 16 / 45%);
+  }
+
+  /* Touch screens cannot hover, so their cards show a little already. */
+  @media (hover: none) {
+    --fan: 0.35;
+  }
+
+  .store-cluster:is(:hover, :focus-within) > & {
+    --fan: 1;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    animation: store-clothesline-breeze 1.5s ease-in-out 2;
-
-    @media (hover: hover) and (pointer: fine) {
-      transition: rotate 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
-
-      .store-peg:hover & {
-        rotate: calc(var(--tilt) * -1);
-      }
+    & > :not(b) {
+      transition:
+        rotate 320ms cubic-bezier(0.34, 1.4, 0.64, 1),
+        translate 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
     }
   }
 }
 
-/* Words sent from an order are printed on a cloth with a scalloped hem. */
-@utility store-peg-cloth {
-  @apply relative z-2 min-h-44 px-6 pt-10 pb-10;
-  filter: drop-shadow(0 10px 10px rgb(57 20 16 / 16%));
-
-  &::before {
-    content: "";
-    @apply absolute inset-0 -z-1 bg-accent;
-    mask:
-      linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 0.75rem) no-repeat,
-      radial-gradient(0.75rem at 50% 0, #000 97%, transparent) 0 100% / 1.5rem
-        0.8rem round no-repeat;
-  }
-
-  & p {
-    @apply text-[1.125rem] leading-[1.55] whitespace-pre-wrap wrap-anywhere;
-  }
-
-  & small {
-    @apply mt-3 block text-[0.875rem] font-semibold;
-  }
-}
-
-/* Photos lie on top of each other; each one behind shows a strip of its edge. */
-@utility store-pile {
-  @apply grid justify-items-center;
-
-  & > * {
-    grid-area: 1 / 1;
-  }
-}
-
-@utility store-pile-card {
-  @apply w-[74%] border-6 border-card bg-card;
-  box-shadow: 0 10px 24px -12px rgb(57 20 16 / 55%);
+@utility store-hand-card {
+  @apply w-[80%] self-start border-4 border-card bg-card sm:border-6;
+  grid-area: 1 / 1;
+  box-shadow: 0 8px 18px -8px rgb(57 20 16 / 65%);
 
   & img {
     @apply aspect-4/5 h-auto w-full object-cover object-[50%_20%];
@@ -220,48 +173,88 @@
 
   &:nth-child(1) {
     @apply z-3;
-    rotate: -1deg;
+    rotate: calc(var(--fan) * -3deg);
+    translate: calc(var(--fan) * -2%) calc(var(--fan) * -3%);
   }
 
   &:nth-child(2) {
     @apply z-2;
-    translate: 11% 1.5%;
-    rotate: 4deg;
+    rotate: calc(3deg + var(--fan) * 6deg);
+    translate: calc(5% + var(--fan) * 5%) 1%;
   }
 
   &:nth-child(3) {
     @apply z-1;
-    translate: -11% 2.5%;
-    rotate: -6deg;
+    rotate: calc(-4deg - var(--fan) * 8deg);
+    translate: calc(-5% - var(--fan) * 5%) 2%;
   }
 }
 
-/* The words overlap the lower part of the pile, so faces stay in view. */
-@utility store-pile-words {
-  @apply relative z-4 w-[90%];
+/* The words cover the lower part of the photos, so faces stay in view. */
+@utility store-hand-words {
+  @apply relative z-4 w-full;
+  grid-area: 1 / 1;
+
+  .store-hand:not([data-cards="0"]) > & {
+    @apply mt-[76%] self-end;
+    rotate: calc(1deg + var(--fan) * 3deg);
+    translate: calc(var(--fan) * 3%) calc(var(--fan) * 4%);
+  }
 
   & img {
-    @apply h-auto w-full rounded-[0.875rem] border border-border;
-    box-shadow: 0 12px 24px -12px rgb(57 20 16 / 60%);
+    @apply h-auto w-full rounded-[0.625rem] border border-border sm:rounded-[0.875rem];
+    box-shadow: 0 10px 20px -10px rgb(57 20 16 / 70%);
   }
 
-  .store-pile:not([data-cards="0"]) > & {
-    @apply mt-[68%] self-end;
-    rotate: 1.5deg;
-  }
-
-  .store-pile[data-cards="0"] > & {
-    @apply w-full;
-  }
-
-  /* A long review is cut on the line and shown whole in the story. */
+  /* A long review is cut on the board and shown whole in the story. */
   & p {
     @apply line-clamp-5;
   }
 }
 
-@utility store-peg-sample {
-  @apply absolute right-0 -bottom-4 z-5 rounded-[0.375rem] border-2 border-primary bg-card px-2 py-0.5 text-[0.8125rem] leading-[1.4] font-bold text-primary;
+/* A review sent from an order, on note paper. */
+@utility store-board-words {
+  @apply bg-[#fff6e3] px-3 py-4 text-[#39251e] sm:px-5 sm:py-6;
+  box-shadow: 0 8px 18px -8px rgb(57 20 16 / 60%);
+
+  & p {
+    @apply text-[0.9375rem] leading-[1.55] whitespace-pre-wrap wrap-anywhere sm:text-[1.0625rem];
+  }
+
+  & small {
+    @apply mt-3 block text-[0.8125rem] font-semibold sm:text-[0.875rem];
+  }
+}
+
+@utility store-board-sample {
+  @apply absolute -right-1 -bottom-3 z-5 rounded-[0.375rem] border-2 border-primary bg-card px-1.5 py-px text-[0.75rem] sm:px-2 sm:py-0.5 sm:text-[0.8125rem] leading-[1.4] font-bold text-primary;
+}
+
+/* The shop's own note, inviting the next review. */
+@utility store-board-note {
+  @apply relative mx-auto grid max-w-[19rem] gap-2 bg-[#f6d9d6] px-4 pt-7 pb-4 text-[#39251e] sm:px-6 sm:pt-9 sm:pb-6;
+  box-shadow: 0 8px 18px -8px rgb(57 20 16 / 60%);
+  rotate: var(--tilt);
+
+  &::before {
+    content: "";
+    @apply absolute -top-2.5 left-1/2 size-5 -translate-x-1/2 rounded-full;
+    background: radial-gradient(
+      circle at 35% 30%,
+      #f7e3a1,
+      #c79a2e 55%,
+      #7d5c12
+    );
+    box-shadow: 2px 5px 4px rgb(57 20 16 / 45%);
+  }
+
+  & p {
+    @apply text-[clamp(1.0625rem,2vw,1.5rem)] leading-[1.35] font-semibold;
+  }
+
+  & a {
+    @apply inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4;
+  }
 }
 
 @utility store-story-overlay {
@@ -417,34 +410,6 @@
 
 @utility store-story-hint {
   @apply text-[0.9375rem] font-semibold text-[#fffaf0];
-}
-
-@utility store-feedback-empty {
-  @apply grid gap-10;
-
-  & > p {
-    @apply max-w-[44ch] text-[1.0625rem] leading-[1.65];
-  }
-}
-
-@utility store-feedback-notice {
-  @apply rounded-[0.75rem] px-4 py-3;
-  background: var(--store-primary-soft);
-}
-
-@keyframes store-clothesline-breeze {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-
-  30% {
-    transform: rotate(1.4deg);
-  }
-
-  70% {
-    transform: rotate(-1.1deg);
-  }
 }
 
 @keyframes store-story-open {

@@ -16,6 +16,8 @@ import { groupByCustomer } from "../src/lib/feedback-wall.ts";
 afterEach(cleanup);
 
 const image = (name) => ({ src: `/${name}`, width: 640, height: 800 });
+// The shop's own note is the last item on the board.
+const pinned = () => screen.getAllByRole("listitem").slice(0, -1);
 const nothing = { customers: [], reviews: [] };
 const customer = {
   id: "khach-1",
@@ -58,14 +60,14 @@ test("files are grouped by customer folder, chats apart from photos", () => {
 
 test("an empty wall says so and shows no sample feedback", () => {
   render(<FeedbackWall {...nothing} />);
-  assert.match(screen.getByRole("status").textContent, /Dây phơi còn trống/);
+  assert.match(screen.getByRole("status").textContent, /Bảng còn trống/);
   assert.equal(screen.queryAllByRole("img").length, 0);
-  assert.equal(screen.queryAllByRole("listitem").length, 0);
+  assert.equal(pinned().length, 0);
 });
 
-test("one peg holds a customer's chat and every photo", () => {
+test("one cluster holds a customer's chat and every photo", () => {
   render(<FeedbackWall customers={[customer]} reviews={[review]} />);
-  const [first, second] = screen.getAllByRole("listitem");
+  const [first, second] = pinned();
   assert.equal(within(first).getAllByRole("img").length, 3);
   assert.ok(within(second).getByText("<b>Từ đơn thuê</b>"));
   assert.ok(within(second).getByText("Đã thuê tại Elmee, chấm 4/5"));
@@ -85,7 +87,7 @@ const shown = (dialog) => {
   return slide.querySelector("img")?.alt ?? slide.textContent;
 };
 
-test("a peg opens as a story that turns through every picture, then the next customer", () => {
+test("a cluster opens as a story that turns through every picture, then the next customer", () => {
   render(<FeedbackWall customers={[customer]} reviews={[review]} />);
   const dialog = openStory("Mở feedback 1");
   const next = () =>
@@ -146,7 +148,7 @@ test("Escape and the close button leave the story", () => {
 
 test("reviews that cannot load do not hide the shop's feedback", () => {
   render(<FeedbackWall customers={[customer]} reviews={[]} reviewsFailed />);
-  assert.equal(screen.getAllByRole("listitem").length, 1);
+  assert.equal(pinned().length, 1);
   assert.match(screen.getByRole("status").textContent, /Chưa tải được/);
 });
 
@@ -158,6 +160,6 @@ test("samples are labelled and disappear once there is real feedback", () => {
   assert.equal(screen.queryAllByAltText(/của khách|Ảnh khách/).length, 0);
 
   rerender(<FeedbackWall {...nothing} reviews={[review]} samples={samples} />);
-  assert.equal(screen.getAllByRole("listitem").length, 1);
+  assert.equal(pinned().length, 1);
   assert.equal(screen.queryByText("Mẫu"), null);
 });

@@ -72,50 +72,35 @@ export function FeedbackWall({
   ];
 
   return (
-    <div className="store-feedback">
-      <header className="store-feedback-opening">
+    <section className="store-feedback">
+      <div className="store-board">
         <h1>Góc feedback</h1>
-        <div className="store-feedback-reply">
-          <p>Mặc xong rồi, nàng thấy sao?</p>
-          <Link href="/account/orders">Gửi cảm nhận từ đơn đã thuê</Link>
-        </div>
-      </header>
-
-      {isSample && (
-        <p className="store-feedback-notice">
-          Góc này đang treo thử. Các ảnh có nhãn Mẫu là nội dung minh họa, không
-          phải lời của khách.
-        </p>
-      )}
-
-      {hasFeedback || isSample ? (
-        <FeedbackStories stories={stories} />
-      ) : (
-        <div className="store-feedback-empty">
-          <div className="store-clothesline" aria-hidden="true">
-            {[1, 2, 3].map((peg) => (
-              <div key={peg}>
-                <div className="store-peg-bundle">
-                  <div className="store-peg-cloth" />
-                </div>
-              </div>
-            ))}
-          </div>
-          {!reviewsFailed && (
-            <p role="status">
-              Dây phơi còn trống. Tin nhắn và ảnh của nàng sẽ là những mẩu đầu
-              tiên.
+        <div className="store-board-panel">
+          {isSample && (
+            <p className="store-board-strip">
+              Bảng này đang ghim thử. Các ảnh có nhãn Mẫu là nội dung minh họa,
+              không phải lời của khách.
             </p>
           )}
+          {reviewsFailed && (
+            <p role="status" className="store-board-strip">
+              Chưa tải được cảm nhận gửi từ đơn thuê. Nàng thử tải lại trang sau
+              ít phút nhé.
+            </p>
+          )}
+          {stories.length === 0 && !reviewsFailed && (
+            <p role="status" className="store-board-strip">
+              Bảng còn trống. Tin nhắn và ảnh của nàng sẽ là những mẩu đầu tiên.
+            </p>
+          )}
+          <FeedbackStories stories={stories}>
+            <div className="store-board-note">
+              <p>Mặc xong rồi, nàng thấy sao?</p>
+              <Link href="/account/orders">Gửi cảm nhận từ đơn đã thuê</Link>
+            </div>
+          </FeedbackStories>
         </div>
-      )}
-
-      {reviewsFailed && (
-        <p role="status" className="store-feedback-notice">
-          Chưa tải được cảm nhận gửi từ đơn thuê. Nàng thử tải lại trang sau ít
-          phút nhé.
-        </p>
-      )}
-    </div>
+      </div>
+    </section>
   );
 }
