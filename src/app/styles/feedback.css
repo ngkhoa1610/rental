@@ -1,7 +1,40 @@
-/* One large card holds the whole page. */
+/* The note runs down to the footer, also when there is little on it. */
+.store-main:has(> .store-feedback) {
+  display: grid;
+}
+
+/* One large sheet of note paper: serrated top edge, ruled lines. */
 @utility store-feedback {
-  @apply mt-6 mb-10 grid gap-8 rounded-[1.5rem] border border-border bg-card p-5 sm:p-8 lg:gap-10 lg:rounded-[2rem] lg:p-12;
-  box-shadow: 0 18px 44px -28px rgb(57 20 16 / 35%);
+  --tooth: 0.625rem;
+  --line: 2.25rem;
+  @apply relative isolate mt-6 grid content-start gap-8 px-5 pt-10 pb-12 sm:px-8 sm:pt-12 lg:gap-10 lg:px-12 lg:pt-16 lg:pb-16;
+
+  /* The paper, and a darker copy behind it that draws its edge. */
+  &::before,
+  &::after {
+    content: "";
+    @apply pointer-events-none absolute;
+    mask:
+      conic-gradient(from 135deg at 50% 0, #000 90deg, transparent 0) 50% 0 /
+        calc(var(--tooth) * 2) var(--tooth) repeat-x,
+      linear-gradient(#000 0 0) 0 var(--tooth) no-repeat;
+  }
+
+  &::before {
+    @apply inset-0 -z-1;
+    background:
+      repeating-linear-gradient(
+          transparent 0 calc(var(--line) - 1px),
+          #ecd9d3 0 var(--line)
+        )
+        0 calc(var(--tooth) + 0.75rem) no-repeat,
+      var(--card);
+  }
+
+  &::after {
+    @apply -inset-x-px -top-[2px] bottom-0 -z-2;
+    background: #cfb3a8;
+  }
 
   & header {
     @apply flex flex-wrap items-end justify-between gap-x-8 gap-y-2;
