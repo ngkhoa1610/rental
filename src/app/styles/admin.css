@@ -504,14 +504,6 @@
       grid-template-columns: minmax(0, 1fr) 320px;
       gap: 0;
 
-      &.admin-split-even {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      /* As tall as a heading with a link beside it, so both halves start level. */
-      &.admin-split-even > .admin-surface > h2 {
-        min-height: var(--admin-control);
-        align-content: center;
-      }
       & > .admin-surface:first-child {
         padding-right: 32px;
       }
@@ -900,68 +892,334 @@
       background: #f1e3e7;
       color: #7b3448;
     }
+    &:is(
+      [data-status="short"],
+      [data-status="overdue"],
+      [data-status="missed"]
+    ) {
+      background: #fbdde1;
+      color: #96182d;
+    }
     &[data-status="conflict"] {
       background: #a81d33;
       color: #fff;
     }
   }
 
-  /* Four numbers that cannot wait; the chosen one is filled. */
-  .admin-work-queues {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+  /* The overview: one question at a time, chosen here. */
+  .admin-switch {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--admin-quiet);
 
     & button {
-      display: flex;
-      flex-direction: column-reverse;
-      justify-content: flex-end;
-      gap: 6px;
-      min-height: 92px;
-      padding: 14px 16px;
-      border-radius: 10px;
-      text-align: left;
+      min-height: 36px;
+      padding: 4px 16px;
+      border-radius: 7px;
+      color: var(--muted-foreground);
+      font-weight: 600;
       transition: background-color 150ms;
 
       &:hover {
-        background: var(--admin-quiet);
+        color: var(--foreground);
       }
       &[aria-pressed="true"] {
         background: var(--admin-accent);
         color: #fff;
       }
     }
-    & span {
-      font-size: 13.5px;
-      font-weight: 500;
-      line-height: 1.35;
-    }
-    & strong {
-      font-size: 36px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.03em;
-      line-height: 1;
-    }
-    & [aria-pressed="false"] {
-      &[data-late] strong {
-        color: #b3243a;
+  }
+  .admin-today {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted-foreground);
+
+    /* The calendar below names today; the button stays beside the switch. */
+    @media (max-width: 480px) {
+      & > time {
+        display: none;
       }
-      &[data-empty] strong {
+    }
+  }
+  /* What cannot wait: choose on the left, see its orders on the right. */
+  .admin-urgent {
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px 40px;
+
+    & > [role="group"] {
+      display: grid;
+      gap: 6px;
+    }
+    & > [role="group"] button {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 64px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      text-align: left;
+      transition: background-color 150ms;
+
+      &:hover {
+        background: var(--admin-quiet);
+      }
+      & svg {
+        width: 22px;
+        height: 22px;
+        color: var(--admin-accent);
+      }
+      & span {
+        font-weight: 550;
+      }
+      & strong {
+        font-size: 26px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        line-height: 1;
+      }
+      &[data-empty] :is(svg, strong, span) {
         color: var(--muted-foreground);
         font-weight: 400;
       }
+      &[aria-pressed="true"] {
+        background: var(--admin-accent-soft);
+        box-shadow: inset 0 0 0 1.5px var(--admin-accent);
+      }
+    }
+    & .admin-surface {
+      gap: 8px;
+    }
+    & .admin-surface > .admin-link {
+      justify-self: start;
     }
     @media (max-width: 900px) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr);
 
-      & button {
-        min-height: 72px;
-        padding: 10px 12px;
+      & > [role="group"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
+      & > [role="group"] button {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 8px;
+        padding: 12px;
+
+        & svg {
+          grid-row: 1;
+          grid-column: 1;
+        }
+        & strong {
+          grid-row: 1;
+          grid-column: 2;
+        }
+        & span {
+          grid-column: 1 / -1;
+        }
+      }
+    }
+  }
+  .admin-urgent + .admin-surface {
+    padding-top: var(--admin-gap);
+    border-top: 1px solid var(--admin-line);
+  }
+  .admin-week {
+    width: calc(100% + 12px);
+    border-collapse: separate;
+    border-spacing: 6px;
+    margin-inline: -6px;
+    table-layout: fixed;
+    text-align: center;
+
+    & th {
+      font-weight: 400;
+    }
+    & tr > :first-child {
+      width: 104px;
+      text-align: left;
+    }
+    & tbody th {
+      font-weight: 550;
+
+      & svg {
+        display: inline;
+        width: 18px;
+        height: 18px;
+        vertical-align: -4px;
+        color: var(--admin-accent);
+      }
+    }
+    & [data-kind="returns"] th svg {
+      color: var(--admin-returns);
+    }
+    & time {
+      display: grid;
+      color: var(--muted-foreground);
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+    & time strong {
+      color: var(--foreground);
+      font-size: 14px;
+    }
+    & [data-today] time,
+    & [data-today] time strong {
+      color: var(--admin-accent-ink);
+    }
+    /* At most a third of the colour, so dark numbers stay readable on it. */
+    & td > :is(a, span) {
+      display: grid;
+      min-height: 52px;
+      place-items: center;
+      border-radius: 10px;
+      background: color-mix(
+        in srgb,
+        var(--admin-accent) calc(6% + var(--share) * 28%),
+        #fff
+      );
+      font-size: 18px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 650;
+    }
+    & [data-kind="returns"] td > :is(a, span) {
+      background: color-mix(
+        in srgb,
+        var(--admin-returns) calc(6% + var(--share) * 28%),
+        #fff
+      );
+    }
+    & td > [data-empty][data-empty] {
+      background: var(--admin-quiet);
+      color: var(--muted-foreground);
+      font-weight: 400;
+    }
+    & td > a {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    @media (max-width: 700px) {
+      border-spacing: 3px;
+      width: calc(100% + 6px);
+      margin-inline: -3px;
+
+      & tr > :first-child {
+        width: 58px;
+        font-size: 12.5px;
+        line-height: 1.3;
+      }
+      & tbody th svg {
+        display: block;
+      }
+      & time {
+        font-size: 11px;
+      }
+      & td > :is(a, span) {
+        min-height: 44px;
+        border-radius: 8px;
+        font-size: 15px;
+      }
+    }
+  }
+  /* This week against the last: two bars to compare by eye. */
+  .admin-trends {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 28px 40px;
+
+    & h3 {
+      flex-wrap: wrap;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+    & h3 > span {
+      color: var(--muted-foreground);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    & dl {
+      display: grid;
+      gap: 12px;
+      margin: 12px 0 0;
+    }
+    & dt {
+      color: var(--muted-foreground);
+      font-size: 12.5px;
+    }
+    & dd {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    & dd strong {
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    & dd > span {
+      width: max(4px, calc(var(--share) * 100%));
+      height: 12px;
+      border-radius: 4px;
+      background: #d9ccd2;
+    }
+    & dl > div:first-child {
       & strong {
-        font-size: 30px;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
       }
+      & dd > span {
+        background: var(--admin-accent);
+      }
+    }
+    @media (max-width: 900px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .admin-galleries {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--admin-gap) 48px;
+    padding-top: var(--admin-gap);
+    border-top: 1px solid var(--admin-line);
+
+    & > .admin-surface ~ .admin-surface {
+      padding-top: 0;
+      border-top: 0;
+    }
+    @media (max-width: 900px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .admin-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+
+    & li {
+      display: grid;
+      align-content: start;
+      gap: 2px;
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    & .admin-thumb {
+      width: 100%;
+      height: auto;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      aspect-ratio: 4 / 5;
+    }
+    & strong {
+      font-size: 14px;
+    }
+    @media (max-width: 700px) {
+      gap: 10px;
     }
   }
   .admin-also {
@@ -973,119 +1231,6 @@
     & .admin-loading {
       padding: 0;
       font-size: 13px;
-    }
-  }
-  .admin-trends {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px 32px;
-
-    & dt {
-      font-size: 13.5px;
-      font-weight: 500;
-    }
-    & dd {
-      display: grid;
-      gap: 4px;
-      margin: 4px 0 0;
-      color: var(--muted-foreground);
-      font-size: 13px;
-      overflow-wrap: anywhere;
-    }
-    & strong {
-      color: var(--foreground);
-      font-size: 28px;
-      font-variant-numeric: tabular-nums;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-    }
-    @media (max-width: 700px) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-  .admin-week {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    text-align: center;
-
-    & :is(th, td) {
-      padding: 8px 3px 0;
-      font-weight: 400;
-      vertical-align: bottom;
-    }
-    & tr > :first-child {
-      width: 68px;
-      padding-left: 0;
-      text-align: left;
-    }
-    & tbody th {
-      font-size: 13px;
-      font-weight: 600;
-    }
-    & tbody > tr > * {
-      border-bottom: 1px solid var(--admin-line);
-    }
-    & time {
-      display: grid;
-      color: var(--muted-foreground);
-      font-size: 12px;
-      line-height: 1.35;
-    }
-    & time strong {
-      font-weight: 600;
-    }
-    & [data-today] time {
-      color: var(--admin-accent-ink);
-    }
-    & td strong {
-      display: block;
-      font-size: 14px;
-      font-variant-numeric: tabular-nums;
-      font-weight: 650;
-    }
-    & td a {
-      display: block;
-      min-height: 24px;
-      color: var(--admin-accent-ink);
-      line-height: 24px;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-    & td > span {
-      display: block;
-      width: min(100%, 32px);
-      height: calc(var(--share) * 80px);
-      margin: 2px auto 0;
-      border-radius: 4px 4px 0 0;
-      background: var(--admin-accent);
-    }
-    & [data-kind="returns"] td > span {
-      background: var(--admin-returns);
-    }
-    & [data-empty] strong {
-      color: var(--muted-foreground);
-      font-weight: 400;
-    }
-  }
-  .admin-top {
-    display: grid;
-
-    & li {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 14px;
-      padding: 8px 0;
-      overflow-wrap: anywhere;
-    }
-    & li + li {
-      border-top: 1px solid var(--admin-line);
-    }
-    & strong {
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
     }
   }
   .admin-rows {
@@ -1110,7 +1255,7 @@
       & > .admin-stack {
         flex: 1;
       }
-      & > .admin-queue-date {
+      & > .admin-badge {
         flex: none;
       }
     }
@@ -1136,12 +1281,6 @@
       }
     }
   }
-  .admin-queue-date {
-    justify-items: end;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
-
   /* One order: where it is, and what comes next */
   .admin-progress {
     display: grid;

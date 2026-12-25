@@ -307,20 +307,24 @@ test("overview: what cannot wait, then the week, then how the shop does", async 
       </AdminApp>,
     );
   open();
-  await screen.findByText("Còn 2 ngày");
-  const work = within(screen.getByRole("region", { name: /^Cần lo ngay/ }));
+  await screen.findByText("Lấy sau 2 ngày");
   const texts = (elements) => elements.map(({ textContent }) => textContent);
-  assert.deepEqual(texts(work.getAllByRole("button", { pressed: false })), [
-    "Trả quá hạn 1",
-    "Quá ngày lấy 0",
-    "Chờ duyệt 1",
-  ]);
-  const pressed = () => work.getByRole("button", { pressed: true }).textContent;
+  const queueButtons = () =>
+    within(screen.getByRole("group", { name: "Việc cần lo ngay" }));
+  assert.deepEqual(
+    texts(queueButtons().getAllByRole("button", { pressed: false })),
+    ["Trả quá hạn 1", "Quá ngày lấy 0", "Chờ duyệt 1"],
+  );
+  const pressed = () =>
+    queueButtons().getByRole("button", { pressed: true }).textContent;
   assert.equal(pressed(), "Có thể thiếu đồ 1");
   // Only the item that may be missing is named, not all that was ordered.
-  const row = screen.getByRole("link", { name: /Còn 2 ngày/ });
-  assert.match(row.textContent, /Có thể thiếu: Đầm hoa.*Nhận 12\/01\/2030/);
-  assert.doesNotMatch(row.textContent, /Áo dài/);
+  const orders = (name) => within(screen.getByRole("region", { name }));
+  const row = orders("Khách sắp đến lấy mà đồ có thể chưa đủ").getByRole(
+    "link",
+    { name: /Lấy sau 2 ngày/ },
+  );
+  assert.equal(row.textContent, "Đầm hoaKhách ALấy sau 2 ngày");
   assert.equal(
     row.getAttribute("href"),
     "/admin/orders?queue=short&order=short-1",
@@ -329,12 +333,22 @@ test("overview: what cannot wait, then the week, then how the shop does", async 
     screen.getByRole("link", { name: "Xem cả 1 đơn" }).getAttribute("href"),
     "/admin/orders?queue=short",
   );
-  await user.click(work.getByRole("button", { name: "Trả quá hạn 1" }));
-  assert.ok(screen.getByRole("link", { name: /Trễ 3 ngày.*Trả 07\/01\/2030/ }));
+  const choose = (name) =>
+    user.click(queueButtons().getByRole("button", { name }));
+  await choose("Trả quá hạn 1");
+  assert.ok(
+    orders("Khách chưa trả đồ dù đã quá hạn").getByRole("link", {
+      name: /Trễ 3 ngày/,
+    }),
+  );
   // Sent after midnight in Vietnam on the 7th, still the 6th in UTC.
-  await user.click(work.getByRole("button", { name: "Chờ duyệt 1" }));
-  assert.ok(screen.getByRole("link", { name: /Đã đợi 3 ngày/ }));
-  await user.click(work.getByRole("button", { name: "Quá ngày lấy 0" }));
+  await choose("Chờ duyệt 1");
+  assert.ok(
+    orders("Khách đang đợi shop trả lời").getByRole("link", {
+      name: /Đợi 3 ngày/,
+    }),
+  );
+  await choose("Quá ngày lấy 0");
   assert.equal(pressed(), "Quá ngày lấy 0");
   assert.equal(window.location.search, "?queue=missed");
   assert.ok(screen.getByText("Không có đơn nào ở mục này."));
@@ -343,20 +357,19 @@ test("overview: what cannot wait, then the week, then how the shop does", async 
     within(screen.getByRole("list", { name: "Việc khác" }))
       .getAllByRole("link")
       .map((link) => [link.textContent.trim(), link.getAttribute("href")]);
+  await screen.findByText(/đánh giá chờ duyệt/);
   assert.deepEqual(also(), [
     ["3 đơn đang giặt/kiểm đồ", "/admin/orders?queue=cleaning"],
     ["2 đánh giá chờ duyệt", "/admin/reviews?status=pending"],
   ]);
 
-  const week = within(
-    screen.getByRole("table", { name: "Lịch 7 ngày, từ hôm nay" }),
-  );
+  const week = within(screen.getByRole("table", { name: "7 ngày tới" }));
   assert.deepEqual(texts(week.getAllByRole("row")), [
-    "Hôm nay 10/01",
-    "Giao đồ2",
-    "Nhận trả0",
+    "Nay 10/01",
+    " Giao đồ2",
+    " Nhận trả0",
   ]);
-  assert.ok(week.getByRole("columnheader", { name: "Hôm nay 10/01" }));
+  assert.ok(week.getByRole("columnheader", { name: "Nay 10/01" }));
   assert.ok(week.getByRole("rowheader", { name: "Giao đồ" }));
   // Today's number opens its orders; a zero has none to open.
   assert.deepEqual(
@@ -364,26 +377,32 @@ test("overview: what cannot wait, then the week, then how the shop does", async 
     ["/admin/orders?queue=pickup"],
   );
 
-  const shop = within(screen.getByRole("region", { name: /^Tình hình shop/ }));
-  assert.deepEqual(
-    texts(shop.getAllByRole("definition")).map((value) =>
-      value.replace(/\s/g, " "),
-    ),
-    [
-      "9Tăng 4 so với 7 ngày trước đó",
-      "1.000.000 ₫Giảm 500.000 ₫ so với 7 ngày trước đó",
-      "1Bằng 7 ngày trước đó",
-    ],
+  // The figures wait behind their own button, and the chosen queue is kept.
+  assert.equal(screen.queryByText(/tiền đã thu/), null);
+  const part = (name) => user.click(screen.getByRole("button", { name }));
+  await part("Tình hình shop");
+  assert.equal(window.location.search, "?queue=missed&view=shop");
+  assert.equal(screen.queryByRole("group", { name: "Việc cần lo ngay" }), null);
+  const figures = (name) =>
+    screen.getByRole("group", { name }).textContent.replace(/\s/g, " ");
+  assert.equal(figures("Đơn mới"), "Đơn mới Tăng 47 ngày qua9Trước đó5");
+  assert.equal(
+    figures("Giá trị đơn mới"),
+    "Giá trị đơn mới Giảm 500.000 ₫7 ngày qua1.000.000 ₫Trước đó1.500.000 ₫",
   );
-  assert.ok(shop.getByText(/không phải tiền đã thu/));
+  assert.equal(
+    figures("Đơn hủy hoặc từ chối"),
+    "Đơn hủy hoặc từ chối Không đổi7 ngày qua1Trước đó1",
+  );
+  assert.ok(screen.getByText(/không phải tiền đã thu/));
   const idle = within(
     screen.getByRole("region", {
       name: "Lâu chưa ai thuê 2 trong 8 món, quá 30 ngày",
     }),
   );
   assert.deepEqual(texts(idle.getAllByRole("listitem")), [
-    "KhănChưa ai thuê",
-    "NónLần cuối 05/10/2029",
+    "Chưa ai thuê Khăn",
+    "Lần cuối 05/10/2029 Nón",
   ]);
 
   reviews = 5;
@@ -398,6 +417,8 @@ test("overview: what cannot wait, then the week, then how the shop does", async 
   await user.click(screen.getByRole("button", { name: "Làm mới" }));
   await screen.findByText("Chưa có món nào được thuê trong 30 ngày qua.");
   await screen.findByText("Không có món nào lâu chưa ai thuê.");
+  await part("Việc cần làm");
+  assert.equal(pressed(), "Quá ngày lấy 0");
   await waitFor(() => assert.equal(also()[1][0], "5 đánh giá chờ duyệt"));
   cleanup();
 
@@ -407,8 +428,12 @@ test("overview: what cannot wait, then the week, then how the shop does", async 
     week: summary.week,
     queues: queues.map(({ key }) => queue(key)),
   };
-  open();
-  await screen.findByText("Không có đơn nào cần lo ngay.");
+  render(
+    <AdminApp runtime={runtime} url="/admin?view=shop">
+      <AdminOverview />
+    </AdminApp>,
+  );
+  await screen.findByText("Không có việc nào cần lo ngay");
   assert.equal(screen.queryByText(/Tình hình shop|Giá trị đơn|₫/), null);
   assert.equal(screen.queryByText("Được thuê nhiều"), null);
 });
