@@ -175,7 +175,7 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
   - Đơn mới, giá trị đơn mới, đơn hủy hoặc từ chối: 7 ngày qua so với 7 ngày trước đó, tính đủ 24 giờ mỗi ngày đến lúc xem. Đơn hủy hoặc từ chối tính theo lúc hủy hoặc từ chối.
   - Giá trị đơn là tổng tiền thuê của các đơn mới, kể cả đơn chờ duyệt, trừ đơn đã hủy hoặc từ chối. Đây không phải tiền đã thu, vì thanh toán nằm ngoài app, và trang ghi rõ điều đó.
   - _Được thuê nhiều:_ 3 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính; 30 ngày tính theo ngày nhận của đơn.
-  - _Lâu chưa ai thuê:_ sản phẩm đang hiện, còn món, đã có trên web quá 30 ngày, mà 30 ngày qua không ai lấy và hiện không có đơn nào đang chờ, đã xác nhận hay đang thuê. Hiện 3 món lâu nhất; món chưa ai thuê đứng trước.
+  - _Lâu chưa ai thuê:_ sản phẩm đang hiện, còn món, đã tạo quá 30 ngày, mà 30 ngày qua không ai lấy và hiện không có đơn nào đang chờ, đã xác nhận hay đang thuê. Hiện 3 món lâu nhất; món chưa ai thuê đứng trước.
 
 **Giao diện.** Hiện đại, tối giản: menu mận sậm để phân biệt với trang khách, phần còn lại nền trắng. Chỉ dùng màu phẳng, không gradient. Các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không dùng card. Có một màu nhấn cho nút chính, liên kết và loại việc đang chọn. Trạng thái là nhãn nền màu có ghi chữ; đỏ chỉ dành cho việc trễ, thiếu đồ và lỗi. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
 

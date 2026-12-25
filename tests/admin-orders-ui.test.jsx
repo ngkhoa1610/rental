@@ -397,7 +397,7 @@ test("overview: what cannot wait, then the week, then how the shop does", async 
   };
   await user.click(screen.getByRole("button", { name: "Làm mới" }));
   await screen.findByText("Chưa có món nào được thuê trong 30 ngày qua.");
-  await screen.findByText(/^Món nào đang cho thuê cũng có khách/);
+  await screen.findByText("Không có món nào lâu chưa ai thuê.");
   await waitFor(() => assert.equal(also()[1][0], "5 đánh giá chờ duyệt"));
   cleanup();
 

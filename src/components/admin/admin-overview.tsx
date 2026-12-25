@@ -333,8 +333,8 @@ function Business({
           <Trend label="Đơn hủy hoặc từ chối" trend={endedOrders} />
         </dl>
         <small id="admin-business-hint">
-          Giá trị đơn không phải tiền đã thu, và không tính đơn đã hủy hoặc từ
-          chối. Chỉ Admin thấy phần này.
+          Giá trị đơn không phải tiền đã thu. Có tính đơn chờ duyệt, không tính
+          đơn đã hủy hoặc từ chối. Chỉ Admin thấy phần này.
         </small>
       </section>
       <div className="admin-split admin-split-even">
@@ -390,7 +390,7 @@ function Business({
             </ul>
           ) : (
             <p className="text-muted-foreground">
-              Món nào đang cho thuê cũng có khách trong 30 ngày qua.
+              Không có món nào lâu chưa ai thuê.
             </p>
           )}
         </section>
