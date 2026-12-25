@@ -2151,7 +2151,8 @@ test("BL-82 AC2: session and staff list follow the role, not the stored list", a
 
 test("thousands of orders and customers stay paged, searchable and under 100 KB", async () => {
   // Several long-named items per order, and too few of them, so warnings are included.
-  for (const number of [1, 2, 3])
+  // Neither products, lines nor photos are stored in the order they are shown in.
+  for (const number of [3, 1, 2])
     await db.product.create({
       data: {
         id: `bulk-${number}`,
@@ -2163,6 +2164,13 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
         price: 100000,
         rentalDays: 3,
         quantity: 1,
+        images: {
+          create: [1, 0].map((position) => ({
+            url: `/images/bulk-${number}-${position}.png`,
+            alt: "Ảnh thử",
+            position,
+          })),
+        },
       },
     });
   await db.$executeRaw`
@@ -2184,7 +2192,8 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
     INSERT INTO "OrderLine" ("id", "orderId", "productId", "productSlug", "name", "quantity", "amount", "available")
     SELECT o."id" || p."id", o."id", p."id", p."slug", p."name", 1, 100000, 1
     FROM "RentalOrder" o CROSS JOIN "Product" p
-    WHERE o."id" LIKE 'bulk-%' AND p."id" LIKE 'bulk-%'`;
+    WHERE o."id" LIKE 'bulk-%' AND p."id" LIKE 'bulk-%'
+    ORDER BY p."id" DESC`;
   assert.ok((await db.rentalOrder.count()) >= 3200);
 
   const staff = await staffMember("bulk-reader");
@@ -2274,6 +2283,7 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
         })),
         id,
       );
+    assert.match(queue.orders[0].products[0].image, /^\/images\/bulk-1-0/, key);
   }
 
   // The dashboard's week starts today and agrees with today's two queues.
