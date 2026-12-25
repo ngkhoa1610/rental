@@ -287,39 +287,45 @@ test("overview puts late work first", async () => {
     </AdminApp>,
   );
   await screen.findByText("Trễ 3 ngày");
-  const work = within(screen.getByRole("group", { name: "Chọn loại việc" }));
+  const work = within(screen.getByRole("region", { name: /^Việc cần xử lý/ }));
   assert.deepEqual(
-    work.getAllByRole("button").map(({ textContent }) => textContent),
+    work.getAllByRole("group").map((group) => [
+      group.getAttribute("aria-label"),
+      ...within(group)
+        .getAllByRole("button")
+        .map(({ textContent }) => textContent),
+    ]),
     [
-      "Trả quá hạn 1",
-      "Quá ngày lấy 0",
-      "Chờ duyệt 1",
-      "Giao hôm nay 0",
-      "Nhận trả hôm nay 0",
-      "Đang giặt/kiểm đồ 0",
+      ["Đang trễ", "Trả quá hạn 1", "Quá ngày lấy 0"],
+      ["Hôm nay", "Giao hôm nay 0", "Nhận trả hôm nay 0"],
+      ["Đang chờ", "Chờ duyệt 1", "Đang giặt/kiểm đồ 0"],
     ],
   );
+  const listed = () =>
+    screen
+      .queryAllByRole("link", { name: /Trễ 3 ngày/ })
+      .map((link) => link.getAttribute("href"));
   const pressed = () => work.getByRole("button", { pressed: true }).textContent;
   assert.equal(pressed(), "Trả quá hạn 1");
+  assert.deepEqual(listed(), ["/admin/orders?queue=overdue&order=late-1"]);
   assert.equal(
-    screen.getByRole("link", { name: /late-1/ }).getAttribute("href"),
-    "/admin/orders?queue=overdue&order=late-1",
+    screen.getByRole("link", { name: "Xem cả 1 đơn" }).getAttribute("href"),
+    "/admin/orders?queue=overdue",
   );
   await user.click(work.getByRole("button", { name: "Giao hôm nay 0" }));
   assert.equal(pressed(), "Giao hôm nay 0");
   await screen.findByText("Không có đơn nào ở mục này.");
-  assert.equal(screen.queryByRole("link", { name: /late-1/ }), null);
+  assert.deepEqual(listed(), []);
 
   const week = screen.getByRole("table", {
-    name: "Lịch giao và nhận trả 7 ngày tới",
+    name: "Lịch 7 ngày tới",
   });
   assert.deepEqual(
     within(week)
-      .getAllByRole("cell")
+      .getAllByRole("row")
       .map(({ textContent }) => textContent),
-    ["2", "0"],
+    ["Hôm nay 10/01", "Giao đồ2", "Nhận trả0"],
   );
-  assert.ok(within(week).getByRole("rowheader", { name: "Hôm nay 10/01" }));
   assert.ok(screen.getByText("Đầm hoa"));
   const waiting = () =>
     screen.getByText("Đánh giá chờ duyệt").closest("div").textContent;

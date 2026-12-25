@@ -164,9 +164,10 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 
 **Tổng quan** là dashboard, chỉ dùng số liệu có trong app và không có doanh thu, vì thanh toán nằm ngoài app:
 
-- _Việc cần xử lý:_ sáu loại việc, việc trễ đứng trước: trả quá hạn, quá ngày lấy, chờ duyệt, giao hôm nay, nhận trả hôm nay, đang giặt/kiểm đồ. Mỗi loại ghi tổng số; bấm vào loại nào thì bên dưới hiện tối đa 4 đơn của loại đó, có ảnh và tên món đầu tiên, và lối mở cả danh sách. Mới vào thì chọn sẵn loại trễ nhất còn việc.
-- _Lịch giao và nhận trả 7 ngày tới:_ số đơn giao và nhận trả từng ngày, tính cả hôm nay. Chỉ gồm đơn đã xác nhận và đang thuê, không gồm đơn chờ duyệt và đơn trễ. Dòng hôm nay luôn khớp hai loại việc "Giao hôm nay" và "Nhận trả hôm nay".
-- _Đồ và feedback:_ số món đang cho thuê, số món đang giặt/kiểm, số đánh giá chờ duyệt, và 5 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính; 30 ngày tính theo ngày nhận của đơn, nên đơn giao sớm vào danh sách từ ngày nhận.
+- _Việc cần xử lý:_ sáu loại việc trong ba nhóm. Đang trễ: trả quá hạn, quá ngày lấy. Hôm nay: giao hôm nay, nhận trả hôm nay. Đang chờ: chờ duyệt, đang giặt/kiểm đồ. Mỗi loại ghi tổng số đơn; bấm vào loại nào thì bên dưới hiện tối đa 4 đơn của loại đó, có ảnh, tên khách, tên món đầu tiên, ngày và số ngày trễ, cùng lối mở cả danh sách. Mới vào thì chọn sẵn loại đầu tiên còn việc, theo thứ tự trên.
+- _Lịch 7 ngày tới:_ số đơn giao và nhận trả từng ngày, tính cả hôm nay, xếp cạnh nhau để thấy ngày bận. Chỉ gồm đơn đã xác nhận và đang thuê, không gồm đơn chờ duyệt và đơn trễ. Cột hôm nay luôn khớp hai loại việc "Giao hôm nay" và "Nhận trả hôm nay".
+- _Được thuê nhiều:_ 3 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính; 30 ngày tính theo ngày nhận của đơn, nên đơn giao sớm vào danh sách từ ngày nhận.
+- _Đồ và feedback:_ số món (không phải số đơn) đang cho thuê, số món đang giặt/kiểm, số đánh giá chờ duyệt.
 
 **Giao diện.** Hiện đại, tối giản: menu mận sậm để phân biệt với trang khách, phần còn lại nền trắng. Chỉ dùng màu phẳng, không gradient. Các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không dùng card. Có một màu nhấn cho nút chính, liên kết và loại việc đang chọn. Trạng thái là nhãn nền màu có ghi chữ; đỏ chỉ dành cho việc trễ, thiếu đồ và lỗi. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
 
@@ -205,7 +206,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 
 **UAT, ở 390 và 1440 px:**
 
-1. Ở Tổng quan, bấm từng loại việc: số ghi ở đó bằng số đơn của danh sách mở từ nó, dòng "Hôm nay" của lịch 7 ngày khớp. Mở một đơn rồi bấm Back: đúng trang và bộ lọc cũ.
+1. Ở Tổng quan, bấm từng loại việc: số ghi ở đó bằng số đơn của danh sách mở từ nó, cột "Hôm nay" của lịch 7 ngày khớp. Mở một đơn rồi bấm Back: đúng trang và bộ lọc cũ.
 2. Đăng nhập Staff: thấy đủ trang trừ Nhân viên và Nhật ký. Mở thẳng `/admin/team`: báo không có quyền.
 3. Tạm ngưng một món rồi cho thuê lại: số còn lại ở lịch đổi đúng, trang khách cũng đổi.
 4. Mở một mục ở hai tab, lưu lần lượt: tab sau báo lỗi và giữ nội dung.

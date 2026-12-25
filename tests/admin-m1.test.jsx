@@ -98,13 +98,13 @@ test("dashboard queue links preselect orders and staff can transition a pending 
     </AdminApp>,
   );
   const queue = await screen.findByRole("link", {
-    name: "Xem cả 12 đơn chờ duyệt",
+    name: "Xem cả 12 đơn",
   });
   assert.equal(queue.getAttribute("href"), "/admin/orders?queue=pending");
   const pendingSection = screen.getByRole("region", { name: "Chờ duyệt" });
-  const detail = within(pendingSection).getByRole("link", {
-    name: /sample-order-1/,
-  });
+  const detail = within(within(pendingSection).getByRole("list")).getByRole(
+    "link",
+  );
   assert.equal(
     detail.getAttribute("href"),
     "/admin/orders?queue=pending&order=sample-order-1",

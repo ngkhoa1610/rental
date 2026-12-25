@@ -2329,7 +2329,7 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
   const slugs = new Map(
     (await db.product.findMany()).map(({ id, slug }) => [id, slug]),
   );
-  assert.ok(summary.topProducts.length > 0 && summary.topProducts.length <= 5);
+  assert.ok(summary.topProducts.length > 0 && summary.topProducts.length <= 3);
   for (const { slug, quantity } of summary.topProducts)
     assert.equal(
       quantity,

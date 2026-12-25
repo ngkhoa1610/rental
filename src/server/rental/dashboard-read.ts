@@ -17,7 +17,7 @@ export const coverImage = ({
 
 const DAYS_AHEAD = 7;
 const TOP_DAYS = 30;
-const TOP_PRODUCTS = 5;
+const TOP_PRODUCTS = 3;
 
 /**
  * The dashboard figures beside the work queues, from orders alone. A day's pickups and
