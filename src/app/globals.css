@@ -13,6 +13,7 @@
 @import "./styles/products.css";
 @import "./styles/guide.css";
 @import "./styles/feedback.css";
+@import "./styles/auth.css";
 
 :root {
   --cta: #9a5262;

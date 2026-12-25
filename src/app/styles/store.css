@@ -304,6 +304,16 @@
     @apply grid-cols-[minmax(0,1fr)];
   }
 }
+@utility store-account {
+  @apply grid grid-cols-[minmax(230px,0.7fr)_minmax(0,1.6fr)] items-start gap-10 pb-14;
+  @media (max-width: 767px) {
+    @apply grid-cols-[1fr] gap-7;
+  }
+  /* Its title belongs to a customer; a guest is about to see the sign-in stage. */
+  &[data-checking] .store-page-heading {
+    @apply invisible;
+  }
+}
 @utility store-account-sidebar {
   @apply sticky top-24;
   @media (max-width: 767px) {

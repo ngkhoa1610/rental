@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { PasswordField } from "@/components/ui/password-field";
+import { chime, readyChime } from "@/lib/shop-bell";
 import { useApiAction, useRentalApi } from "./api-provider";
 
 function credentialError(status: number, registering: boolean): string {
@@ -16,9 +18,12 @@ function credentialError(status: number, registering: boolean): string {
 
 /** Refresh this workspace in place so an interrupted rental request stays intact. */
 export function AuthSignIn({
+  heading,
   onSignedIn,
   landing,
 }: {
+  /** What the form says above its fields, which depends on what it does. */
+  heading: (action: string) => ReactNode;
   onSignedIn: () => void;
   /** Where focus goes after signing in, which removes this form. */
   landing: () => HTMLElement | null;
@@ -33,11 +38,12 @@ export function AuthSignIn({
     <form
       action={endpoint}
       method="post"
-      className="store-api-form"
+      className="store-api-form store-auth-form"
       aria-label={action}
       aria-busy={busy}
       onSubmit={(event) => {
         event.preventDefault();
+        readyChime();
         const data = new FormData(event.currentTarget);
         const credentials = {
           email: String(data.get("email") ?? "").trim(),
@@ -79,10 +85,12 @@ export function AuthSignIn({
           onSignedIn();
           if (!(await refreshSession(true)))
             throw new Error("Không thể tải phiên tài khoản. Vui lòng thử lại.");
+          void chime();
           notify(registering ? "Đã tạo tài khoản." : "Signed in successfully.");
         });
       }}
     >
+      {heading(action)}
       <label>
         Email
         <input
@@ -106,26 +114,27 @@ export function AuthSignIn({
           />
         </label>
       )}
-      <label>
-        Mật khẩu
-        <input
-          key={action}
-          type="password"
-          name="password"
-          autoComplete={`${registering ? "new" : "current"}-password`}
-          aria-describedby={registering ? "register-password-hint" : undefined}
-          required
-          minLength={registering ? 15 : undefined}
-          disabled={busy}
-        />
-        {registering && (
-          <small id="register-password-hint">Dùng từ 15 đến 128 ký tự.</small>
-        )}
-      </label>
-      <div className="store-api-actions">
-        <Button type="submit" disabled={busy}>
-          {busy ? "Đang xử lý…" : action}
-        </Button>
+      <PasswordField
+        key={action}
+        label="Mật khẩu"
+        hint={registering ? "Dùng từ 15 đến 128 ký tự." : undefined}
+        name="password"
+        autoComplete={`${registering ? "new" : "current"}-password`}
+        required
+        minLength={registering ? 15 : undefined}
+        disabled={busy}
+      />
+      {error && <p role="alert">{error}</p>}
+      <Button type="submit" disabled={busy}>
+        {busy ? "Đang xử lý…" : action}
+      </Button>
+      {!registering && (
+        <Link className="store-text-link" href="/forgot-password">
+          Quên mật khẩu?
+        </Link>
+      )}
+      <div className="store-auth-switch">
+        <p>{registering ? "Đã có tài khoản?" : "Lần đầu thuê ở Elmee?"}</p>
         <Button
           type="button"
           variant="outline"
@@ -135,15 +144,9 @@ export function AuthSignIn({
             setRegistering(!registering);
           }}
         >
-          {registering ? "Đã có tài khoản" : "Tạo tài khoản"}
+          {registering ? "Về đăng nhập" : "Tạo tài khoản"}
         </Button>
       </div>
-      {error && <p role="alert">{error}</p>}
-      {!registering && (
-        <Link className="store-text-link" href="/forgot-password">
-          Quên mật khẩu?
-        </Link>
-      )}
     </form>
   );
 }
