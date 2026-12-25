@@ -136,7 +136,7 @@
       resize: vertical;
     }
     & input[readonly] {
-      background-color: var(--muted);
+      background-color: var(--admin-quiet);
     }
     & :is(input, select, textarea)[aria-invalid="true"] {
       border-color: #a8323f;
@@ -277,6 +277,7 @@
     & nav [aria-current] {
       background: var(--admin-frame-raised);
       color: #fff;
+      font-weight: 650;
     }
     @media (max-width: 900px) {
       flex: 1 0 100%;
