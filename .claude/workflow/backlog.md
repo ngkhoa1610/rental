@@ -72,7 +72,10 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-39 | Liên kết trong thư mở đúng đơn sau khi đăng nhập | Thư báo đơn dẫn tới `/admin/orders?order=…` (`order-emails.ts:79`) nhưng `admin-page.tsx:15` chỉ giữ đường dẫn, `admin-shell.tsx:20-26` cũng vậy. Phiên quản trị chỉ dài 8 giờ, nên nhân viên thường rơi vào danh sách đơn | `done` (PR 29) |
 | BL-80 | Admin mời nhân viên ngay trên web | Tài khoản chỉ tạo được bằng lệnh (`scripts/provision-staff.ts`); `admin.staff.*` chỉ có xem và khóa. Chủ shop đồng ý thay đổi cách tạo tài khoản ngày 25/12/2026 ("Có, làm trên web"). Làm cùng BL-82 | `done` (PR 29) |
 | BL-82 | Chỉ còn hai vai trò: Admin và Staff | Chủ shop 25/12/2026: bỏ Owner, gọi là Admin; gộp các quyền lẻ của Staff thành một; chỉ một Admin. Hiện `StaffProfile.permissions` quyết định từng quyền (`policy.ts`), `/admin/team` cho chọn quyền lẻ, lệnh có `--permissions`, có bốn tài khoản nhân viên mẫu | `done` (PR 29) |
-| BL-81 | Gỡ mã server không có đường gọi | `orders.change`, `admin.orders.resolve`, `admin.payments.*`, `admin.content.*` có contract và xử lý nhưng không có trong `apiRoutes` (`http.ts:13-56`). Không người dùng nào gọi được. Gỡ an toàn nhưng không đổi gì cho shop và sửa cùng file với BL-35 đến BL-38, nên làm ở đợt riêng ngay sau | `awaiting-approval` |
+| BL-81 | Gỡ mã server không có đường gọi | Trên `6102757`: `orders.change`, `admin.orders.resolve`, `admin.payments.*`, `admin.content.*` có contract và xử lý nhưng không có trong `apiRoutes` (`http.ts:13-56`). Không người dùng nào gọi được. Gỡ an toàn nhưng không đổi gì cho shop và sửa cùng file với BL-35 đến BL-38, nên làm ở đợt riêng ngay sau | `awaiting-approval` |
+| BL-91 | Sửa lỗi thấy khi nghiệm thu: phiên hết hạn, tiêu điểm, tương phản | Trên `30b8392`: đánh giá đang viết mất khi phiên hết hạn lúc gửi và không có câu nào báo; tải ảnh gặp 401 không hiện form đăng nhập vì `upload-image.ts` không đi qua phần xử lý phiên của provider; tiêu điểm rơi về `body` ở đăng nhập quản trị và lưu sản phẩm bị từ chối; vài chỗ thiếu tương phản hoặc nhảy bậc tiêu đề | `awaiting-approval` |
+| BL-92 | Xếp lại danh sách ở trang Nhân viên | Chủ shop 25/12/2026: "Chỉnh lại layout các card nhân viên". Mỗi người một kiểu: nhãn của Admin ở mép phải, nhãn của nhân viên cạnh tên, email và nút không thẳng cột | `awaiting-approval` |
+| BL-93 | Trang Nhật ký nói rõ dùng để làm gì | Chủ shop 25/12/2026: "page nhật ký chưa rõ ràng ý nghĩa vai trò". Trang không có lời dẫn, mỗi dòng tách rời người, việc và món | `awaiting-approval` |
 | BL-40 | Thông báo, bước 1: email báo đơn cho khách và shop | Chủ shop yêu cầu 23/12/2026. Trên `c4692f6` không có mã gửi email, SMS hay thông báo; shop phải tự mở Admin mới biết có đơn mới | `done` (PR 15) |
 | BL-41 | Thông báo, bước 2: lịch thử lại và nhắc ngày nhận, ngày trả | Bước 1 chỉ thử lại khi có thao tác ghi kế tiếp. Nhắc lịch cần một bộ hẹn giờ, phụ thuộc nơi chạy | `needs-owner` |
 | BL-33 | Câu chữ và bố cục form Admin | Chủ shop phản hồi ngày 23/12/2026 trên bản vừa merge: "Các word chưa chuẩn còn khó hiểu, mỗi block là gì? Và layout form hơi tệ". Form sản phẩm dùng "block", "slug", nút chọn tệp mặc định; Lịch kho dùng "khóa lịch". Tiêu chí: `docs/feature.md`, mục "Câu chữ và form Admin" | `done` (PR 17) |
@@ -1208,8 +1211,26 @@ Giới hạn: phụ thuộc email của shop (BL-63). Không gồm xác minh hai
 
 - **AC1.** Gỡ sáu thao tác `orders.change`, `admin.orders.resolve`, `admin.payments.list`, `admin.payments.record`, `admin.content.list`, `admin.content.save` khỏi contract, kiểm dữ liệu vào và ra, quyền, service, mapper và phần đọc `payments` trong `orderRelations`.
 - **AC2. Giữ dữ liệu.** Không migration. Các bảng `OrderChange`, `PaymentEntry`, `EditorialContent`, `ContentProduct`, enum và trigger còn nguyên; `sql-models.test.ts` giữ nguyên. Hai quyền cũ vẫn đọc được mà không cấp gì.
-- **AC3. Giữ quy tắc.** Đơn cũ còn yêu cầu thay đổi đang chờ vẫn bị chặn chuyển bước như hiện nay (`order-service.ts:317`). Trên web chưa có cách gỡ đơn như vậy; gỡ mã không làm khác đi. Trước khi mở bán, người vận hành đếm `OrderChange` đang chờ trong database thật; có thì mở mục riêng.
+- **AC3. Giữ quy tắc.** Đơn cũ còn yêu cầu thay đổi đang chờ vẫn bị chặn chuyển bước như hiện nay (`admin.orders.transition` trong `order-service.ts`). Nhân viên chưa có cách gỡ trên web; khách vẫn hủy được khi đơn còn chờ duyệt. Gỡ mã không làm khác đi. Trước khi mở bán, người vận hành đếm `OrderChange` đang chờ trong database thật; có thì mở mục riêng.
 - **AC4.** Gọi các đường dẫn cũ vẫn 404. Mọi cổng và integration đạt; chỉ bỏ ca test của mã đã gỡ. Sửa đoạn "vẫn còn, nhưng không có đường gọi" trong `docs/structure.md`.
+
+### BL-91: tiêu chí nghiệm thu
+
+Không đổi chính sách, giá, kho, contract API hay quy tắc đăng nhập.
+
+- **AC1 (D3).** Phiên hết hạn khi bấm "Gửi đánh giá": hiện câu báo hết phiên, tiêu điểm ở ô Email. Đúng khách đó đăng nhập lại thì điểm, lời, ô đồng ý và ảnh còn nguyên. Khách khác không bao giờ thấy.
+- **AC2 (D3, D4).** Tải ảnh đánh giá hoặc ảnh sản phẩm gặp 401: form đăng nhập hiện ngay. Form sản phẩm còn nguyên sau khi đăng nhập lại.
+- **AC3 (D2, D5).** Sai mật khẩu ở `/admin/login`, hoặc lưu sản phẩm bị 409: tiêu điểm về chỗ vừa dùng, không về `body`.
+- **AC4 (D1).** Viền tiêu điểm trong story `/feedback` là màu sáng trên nền tối.
+- **AC5 (D6).** Số ở "5 Không" và ô lọc không có kết quả đạt ít nhất 4,5:1.
+- **AC6 (D7).** Trang sản phẩm không nhảy bậc tiêu đề; hình thức giữ nguyên.
+
+### BL-92 và BL-93: tiêu chí nghiệm thu
+
+Chỉ đổi cách trình bày. Không đổi quyền, dữ liệu ghi vào nhật ký hay contract API.
+
+- **BL-92.** Mọi dòng ở `/admin/team` có cùng các cột: tên và email, vai trò, trạng thái, thao tác. Dòng Admin ghi lý do không khóa được thay cho nút. Từ 320 px trở lên, tên và email dài không tràn, email ngắn không bị ngắt giữa chữ; viền tiêu điểm không bị cắt. Khóa, mở, gửi lại thư mời và báo lỗi như cũ.
+- **BL-93.** Đầu `/admin/activity` nói trang dùng để làm gì, ghi việc nào, và việc xử lý đơn xem ở đâu. Các dòng xếp theo ngày Việt Nam; mỗi dòng là một câu gồm giờ, ai, đã làm gì, với món, đơn hoặc người nào. Dòng cũ và việc lạ vẫn đọc được bằng tiếng Việt.
 
 ## Tên mục cũ trong tài liệu
 

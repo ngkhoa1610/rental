@@ -45,20 +45,33 @@ export function AdminTeam() {
               </label>
               <AdminRefresh onClick={() => reload()} />
             </div>
-            <div className="admin-grid">
-              {shown.map((member) => (
-                <Member
-                  key={`${member.id}:${member.version}`}
-                  member={member}
-                  canInvite={canInvite}
-                  reload={reload}
-                  clearNotice={clearNotice}
-                />
-              ))}
-              {!shown.length && (
-                <AdminEmpty>Không có nhân viên phù hợp.</AdminEmpty>
-              )}
-            </div>
+            {shown.length ? (
+              <div className="admin-table-wrap">
+                <table className="admin-table admin-team">
+                  <thead>
+                    <tr>
+                      <th scope="col">Người dùng</th>
+                      <th scope="col">Vai trò</th>
+                      <th scope="col">Trạng thái</th>
+                      <th scope="col">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.map((member) => (
+                      <Member
+                        key={`${member.id}:${member.version}`}
+                        member={member}
+                        canInvite={canInvite}
+                        reload={reload}
+                        clearNotice={clearNotice}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <AdminEmpty>Không có nhân viên phù hợp.</AdminEmpty>
+            )}
           </>
         );
       }}
@@ -174,11 +187,16 @@ function Member({
   const [turn, setTurn] = useState(0);
   const { active, email, id, name, needsPassword, role, version } = member;
   return (
-    <section className="admin-surface" aria-label={name}>
-      <div className="admin-toolbar">
-        <h2>{name}</h2>
+    <tr>
+      <th scope="row">
+        <span className="admin-stack">
+          <strong>{name}</strong>
+          {email && <span className="admin-team-email">{email}</span>}
+        </span>
+      </th>
+      <td data-label="Vai trò">{roleLabels[role]}</td>
+      <td data-label="Trạng thái">
         <span className="admin-badges">
-          <span className="admin-badge">{roleLabels[role]}</span>
           <span
             className="admin-badge"
             data-status={active ? "active" : undefined}
@@ -191,51 +209,57 @@ function Member({
             </span>
           )}
         </span>
-      </div>
-      {email && <p className="wrap-anywhere">{email}</p>}
-      {role === "admin" ? (
-        <p>Shop chỉ có một Admin. Tài khoản này không khóa được ở đây.</p>
-      ) : (
-        <div className="admin-action-group">
-          {active && needsPassword && (
+      </td>
+      <td>
+        {role === "admin" ? (
+          <p className="admin-team-note">
+            Shop chỉ có một Admin nên không khóa được.
+          </p>
+        ) : (
+          <div className="admin-action-group">
+            {active && needsPassword && (
+              <LockableButton
+                variant="outline"
+                locked={busy}
+                reason={canInvite ? "" : emailIsOff}
+                onClick={() =>
+                  void run(async () => {
+                    clearNotice();
+                    const result = await api.call("admin.staff.resend", {
+                      id,
+                      idempotencyKey: resendKey({ id, turn }),
+                    });
+                    setTurn(turn + 1);
+                    reload(outcome(result, name));
+                  })
+                }
+              >
+                Gửi lại thư mời
+              </LockableButton>
+            )}
             <LockableButton
+              variant="outline"
               locked={busy}
-              reason={canInvite ? "" : emailIsOff}
-              onClick={() =>
+              onClick={() => {
+                const input = { id, version, active: !active };
                 void run(async () => {
                   clearNotice();
-                  const result = await api.call("admin.staff.resend", {
-                    id,
-                    idempotencyKey: resendKey({ id, turn }),
+                  await api.call("admin.staff.update", {
+                    ...input,
+                    idempotencyKey: updateKey(input),
                   });
-                  setTurn(turn + 1);
-                  reload(outcome(result, name));
-                })
-              }
-            >
-              Gửi lại thư mời
-            </LockableButton>
-          )}
-          <LockableButton
-            variant="outline"
-            locked={busy}
-            onClick={() => {
-              const input = { id, version, active: !active };
-              void run(async () => {
-                clearNotice();
-                await api.call("admin.staff.update", {
-                  ...input,
-                  idempotencyKey: updateKey(input),
+                  reload(
+                    active ? "Đã khóa tài khoản." : "Đã mở lại tài khoản.",
+                  );
                 });
-                reload(active ? "Đã khóa tài khoản." : "Đã mở lại tài khoản.");
-              });
-            }}
-          >
-            {active ? "Khóa tài khoản" : "Mở lại tài khoản"}
-          </LockableButton>
-        </div>
-      )}
-      {error && <p role="alert">{t(error)}</p>}
-    </section>
+              }}
+            >
+              {active ? "Khóa tài khoản" : "Mở lại tài khoản"}
+            </LockableButton>
+          </div>
+        )}
+        {error && <p role="alert">{t(error)}</p>}
+      </td>
+    </tr>
   );
 }

@@ -134,7 +134,7 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 - **Lỗi tải không được nói sai.** Chưa tải được thì báo lỗi và có nút "Thử lại", không nói "đang trống" hay "chưa có đơn".
 - **Lỗi gửi giữ nguyên nội dung đang nhập.** Mọi lỗi hiện bằng tiếng Việt, không lộ chi tiết hệ thống.
 - **Sản phẩm vừa đổi** tên, giá hoặc bị ẩn thì báo giá cũ hết dùng, cả ở server. Khách kiểm tra lịch lại.
-- **Đăng xuất** xóa ngay ghi chú, địa chỉ, size, báo giá và đơn đang hiện. **Phiên hết hạn** thì giữ phần đang nhập cho đúng khách đó đăng nhập lại. Khách khác không thấy gì của khách trước.
+- **Đăng xuất** xóa ngay ghi chú, địa chỉ, size, báo giá và đơn đang hiện. **Phiên hết hạn** thì web nói rõ và giữ phần đang nhập, gồm cả đánh giá đang viết và ảnh đã chọn, cho đúng khách đó đăng nhập lại. Tải lại trang thì mất phần này. Khách khác không thấy gì của khách trước.
 - **Bàn phím.** Mọi thao tác làm được bằng bàn phím. Nút vừa bấm biến mất thì tiêu điểm chuyển tới kết quả, không rơi về đầu trang. App không kéo tiêu điểm khi khách đã sang chỗ khác.
 - **Giảm chuyển động.** Khi máy khách bật chế độ này, hiệu ứng ngừng và nội dung vẫn đủ.
 
@@ -143,7 +143,7 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 1. Tìm "vay" không dấu, lọc và xếp theo giá: kết quả đúng, địa chỉ trang không đổi.
 2. Tra lịch nhận và trả cùng ngày: thấy đúng các món còn. Ngày trong quá khứ bị chặn.
 3. Thêm món vào giỏ, tải lại trang: món còn đó. Ngắt mạng, tải lại dữ liệu: thấy lỗi và "Thử lại".
-4. Nhập ghi chú và địa chỉ, đăng xuất, đăng nhập khách khác: không thấy nội dung cũ.
+4. Nhập ghi chú và địa chỉ, đăng xuất, đăng nhập khách khác: không thấy nội dung cũ. Viết đánh giá kèm ảnh, để phiên hết hạn rồi gửi: thấy câu báo hết phiên, tiêu điểm ở ô Email. Đăng nhập lại: đánh giá và ảnh còn nguyên.
 5. Làm bước 1 đến 3 bằng bàn phím và khi bật giảm chuyển động. Ở 320 px trang không cuộn ngang.
 
 ## 3. Trang quản trị
@@ -193,7 +193,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 
 **Trang từng khách** mở từ danh sách và có địa chỉ riêng: tên, số điện thoại và các đơn đã gửi, 20 đơn mỗi trang, mới nhất trước. Trang không hiện email. Bấm Back về đúng trang và từ khóa đang tìm.
 
-**Nhật ký** ghi ai đã lưu sản phẩm, đặt hoặc bỏ lịch tạm ngưng, duyệt đánh giá, mời, khóa hoặc mở nhân viên, và lúc nào. Mới nhất đứng trước, 20 dòng mỗi trang, lọc được theo loại việc.
+**Nhật ký** ghi ai đã lưu sản phẩm, đặt hoặc bỏ lịch tạm ngưng, duyệt đánh giá, mời, khóa hoặc mở nhân viên, và lúc nào. Mới nhất đứng trước, 20 dòng mỗi trang, lọc được theo loại việc. Đầu trang nói nhật ký dùng để làm gì và việc xử lý đơn xem ở đâu. Các dòng xếp theo ngày, mỗi dòng là một câu: giờ, ai, đã làm gì, với món, đơn hoặc người nào.
 
 - Chỉ Admin xem được. Không ai sửa hay xóa được nhật ký.
 - Mỗi dòng nói rõ đã đổi gì: giá, số món, ẩn hay hiện (cũ → mới), khóa hay mở tài khoản, tạm ngưng món nào, bao nhiêu, ngày nào. Đổi mô tả, ảnh, số đo thì chỉ ghi "đổi nội dung khác".
@@ -222,7 +222,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 5. Tài khoản khách không vào được trang quản trị nào.
 6. Lịch kho của món số lượng 2 có một đơn đã xác nhận và một lịch tạm ngưng trùng ngày: ngày đó còn 0, bên dưới có đúng hai mục. Mở đơn rồi bấm Back: đúng tháng, đúng ngày.
 7. Mở một khách có hơn 20 đơn, sang trang 2, tải lại: vẫn khách đó, trang 2.
-8. Staff đổi giá một món, Admin khóa một người: Admin thấy hai dòng trong Nhật ký với đúng người, giá cũ, giá mới và việc khóa. Staff không thấy mục Nhật ký và không mở được trang.
+8. Staff đổi giá một món, Admin khóa một người: Admin thấy hai dòng trong Nhật ký với đúng người, giá cũ, giá mới và việc khóa. Trang Nhân viên: mọi người thẳng cột vai trò, trạng thái, thao tác; dòng Admin không có nút. Staff không thấy mục Nhật ký và không mở được trang.
 9. Đăng xuất, bấm liên kết đơn trong thư, đăng nhập: vào đúng đơn.
 10. Khóa một nhân viên, đóng thông báo bằng Enter: tiêu điểm không về đầu trang.
 11. Mời một người, mở thư, đặt mật khẩu, đăng nhập: vào được với vai trò Staff. Mở lại liên kết: bị từ chối.

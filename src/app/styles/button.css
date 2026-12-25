@@ -96,6 +96,11 @@
   flex-basis: 100%;
   margin-top: 0;
 }
+@media (min-width: 701px) {
+  .admin-team .ui-lock-reason {
+    text-align: end;
+  }
+}
 @media (min-width: 481px) {
   .admin-steps > .ui-lock-reason {
     order: 1;

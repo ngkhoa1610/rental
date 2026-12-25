@@ -1,13 +1,18 @@
 import { ApiError } from "./contracts";
+import { replyCode } from "./http";
 
+/** Send through `upload` of the area's provider, which notices an ended session. */
 async function sendImage(
   path: string,
   file: File,
   csrfToken: string | null,
   scopeHeader: Record<string, string>,
+  signal?: AbortSignal,
 ) {
-  if (!csrfToken) throw new Error("Please sign in again.");
+  if (!csrfToken)
+    throw new ApiError("UNAUTHENTICATED", "Please sign in again.");
   if (file.size > 4194304) throw new Error("Each photo must be at most 4 MB.");
+  const timeout = AbortSignal.timeout(20000);
   const response = await fetch(path, {
       method: "POST",
       credentials: "same-origin",
@@ -17,12 +22,12 @@ async function sendImage(
         ...scopeHeader,
       },
       body: file,
-      signal: AbortSignal.timeout(20000),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     }),
     result = await response.json().catch(() => null);
   if (!response.ok)
     throw new ApiError(
-      "INVALID_RESPONSE",
+      replyCode(response.status, result?.error?.code),
       result?.error?.message ?? "Unable to upload photo.",
       {},
       response.status,
@@ -34,10 +39,15 @@ export async function uploadImage(
   file: File,
   csrfToken: string | null,
   orderId: string,
+  signal?: AbortSignal,
 ): Promise<string> {
-  const data = await sendImage("/api/v1/me/reviews/media", file, csrfToken, {
-    "X-Order-Id": orderId,
-  });
+  const data = await sendImage(
+    "/api/v1/me/reviews/media",
+    file,
+    csrfToken,
+    { "X-Order-Id": orderId },
+    signal,
+  );
   if (typeof data?.id !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(data.id))
     throw new Error("The service returned an invalid response.");
   return data.id;

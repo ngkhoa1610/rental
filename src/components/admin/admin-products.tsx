@@ -18,8 +18,8 @@ import { categories, formatPrice, occasions, rentalUnit } from "@/lib/catalog";
 import { emptyProductDetails } from "@/lib/product-details";
 import { maxDescriptionLength } from "@/lib/rich-text";
 import { isProductPhotoUrl, uploadProductImage } from "@/lib/api/upload-image";
-import { useApiAction, useRequestKey } from "@/components/api-actions";
-import { useAdmin, useUnsavedChanges } from "./admin-provider";
+import { useRequestKey } from "@/components/api-actions";
+import { useAdmin, useAdminAction, useUnsavedChanges } from "./admin-provider";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -308,8 +308,8 @@ function ProductEditor({
   onSaved: () => void;
 }) {
   const { t } = useLanguage();
-  const { api, session } = useAdmin();
-  const { busy, error, run } = useApiAction();
+  const { api, session, upload } = useAdmin();
+  const { busy, error, run } = useAdminAction();
   const requestKey = useRequestKey();
   const heading = useRef<HTMLHeadingElement>(null);
   const slugInput = useRef<HTMLInputElement>(null);
@@ -478,7 +478,9 @@ function ProductEditor({
                 uploaded.current = {
                   file,
                   slug,
-                  url: await uploadProductImage(file, session.csrfToken, slug),
+                  url: await upload(() =>
+                    uploadProductImage(file, session.csrfToken, slug),
+                  ),
                 };
               if (currentSlug() !== slug)
                 throw new Error("Đường dẫn vừa thay đổi. Vui lòng lưu lại.");
@@ -781,10 +783,8 @@ function ProductEditor({
                       const slug = currentSlug();
                       if (file)
                         void run(async () => {
-                          const url = await uploadProductImage(
-                            file,
-                            session.csrfToken,
-                            slug,
+                          const url = await upload(() =>
+                            uploadProductImage(file, session.csrfToken, slug),
                           );
                           if (currentSlug() !== slug)
                             throw new Error(

@@ -521,27 +521,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--admin-gap);
 
-    @media (min-width: 700px) {
-      & > .admin-surface:has(> .admin-action-group) {
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 4px 24px;
-        align-items: center;
-
-        & > .admin-action-group {
-          grid-column: 2;
-          grid-row: 1 / span 2;
-        }
-        & > .admin-toolbar > :first-child {
-          margin-right: 0;
-        }
-        & > .admin-toolbar {
-          justify-content: flex-start;
-        }
-        & > [role="alert"] {
-          grid-column: 1 / -1;
-        }
-      }
-    }
     @media (min-width: 900px) {
       & > .admin-surface:has(> :is(.admin-form, .admin-more)) {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -796,6 +775,51 @@
         line-height: 1.4;
       }
     }
+  }
+  .admin-team {
+    & strong {
+      color: var(--foreground);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    & td:nth-child(2) {
+      white-space: nowrap;
+    }
+    & :is(.admin-team-email, .admin-team-note) {
+      color: var(--muted-foreground);
+      font-size: 14px;
+      font-weight: 400;
+    }
+    & [role="alert"] {
+      margin-top: 10px;
+    }
+    @media (min-width: 701px) {
+      & .admin-stack {
+        min-width: 180px;
+      }
+      & :is(.admin-badges, .admin-action-group, .admin-team-note) {
+        min-width: 140px;
+      }
+      & :is(th, td):last-child {
+        text-align: right;
+      }
+      & .admin-action-group {
+        justify-content: flex-end;
+      }
+    }
+    @media (max-width: 700px) {
+      & tbody tr {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: 10px 16px;
+      }
+      & td:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  /* Its cells wrap, so it never scrolls; clipping would cut the focus ring. */
+  .admin-table-wrap:has(> .admin-team) {
+    overflow: visible;
   }
   .admin-row-link {
     display: inline-flex;
@@ -1857,36 +1881,51 @@
       min-height: 0;
     }
   }
+  .admin-activity-intro {
+    display: grid;
+    gap: 4px;
+    max-width: 72ch;
+
+    & > p + p {
+      color: var(--muted-foreground);
+    }
+    & a {
+      color: var(--admin-accent-ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  .admin-activity-day {
+    display: grid;
+    gap: 4px;
+
+    & + & {
+      margin-top: 8px;
+    }
+    & > h2 {
+      font-size: 15px;
+    }
+  }
   .admin-activity {
     display: grid;
 
     & > li {
       display: grid;
-      gap: 4px 20px;
+      grid-template-columns: 44px 18px minmax(0, 1fr);
+      gap: 0 12px;
       padding: 12px 0;
-
-      &:not(:first-child) {
-        border-top: 1px solid var(--admin-line);
-      }
-
-      @media (min-width: 700px) {
-        grid-template-columns: 180px minmax(0, 1fr);
-      }
+      border-top: 1px solid var(--admin-line);
+      overflow-wrap: anywhere;
     }
-  }
-  .admin-activity-time {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: start;
-    gap: 0 10px;
-    min-width: 0;
-    color: var(--muted-foreground);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-
-    @media (min-width: 700px) {
-      display: grid;
+    & time {
+      color: var(--muted-foreground);
+      font-variant-numeric: tabular-nums;
+    }
+    & svg {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      color: var(--admin-accent);
     }
   }
   .admin-filter-short {

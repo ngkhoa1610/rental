@@ -102,6 +102,8 @@ export function useApiAction(landing?: () => HTMLElement | null) {
 type Runtime = ReturnType<typeof createRuntime>;
 interface ApiContextValue extends AccountSnapshot {
   api: RentalApi;
+  /** Sends a photo with the same session handling as `api`. */
+  upload: <T>(send: (signal?: AbortSignal) => Promise<T>) => Promise<T>;
   refreshSession: (requireProfile?: boolean) => Promise<boolean>;
   /** The sign-in request succeeded, or ended without a clear answer. */
   signedIn: (certain: boolean) => void;
@@ -244,14 +246,15 @@ export function ApiProvider({
   );
   const signOut = useRef<Promise<unknown>>(Promise.resolve());
   const signOutSettled = useCallback(() => signOut.current, []);
-  const [accountApi] = useState<RentalApi>(() => ({
-    async call<K extends OperationName>(
-      operation: K,
-      input: Input<K>,
-      options?: { signal?: AbortSignal },
-    ): Promise<Output<K>> {
+  const [accountApi] = useState(() => {
+    /** `operation` is null for a photo, which has no operation of its own. */
+    const request = async <T,>(
+      operation: OperationName | null,
+      send: (signal?: AbortSignal) => Promise<T>,
+      cancel?: AbortSignal,
+    ): Promise<T> => {
       const { visit, session } = account.getSnapshot();
-      const personal = !publicOperations.includes(operation);
+      const personal = !operation || !publicOperations.includes(operation);
       const outdated = () => {
         const now = account.getSnapshot();
         // A check may end the visit before the sign-out is answered. The sign-out
@@ -263,34 +266,35 @@ export function ApiProvider({
           );
         return personal && now.visit !== visit;
       };
-      const signals = options?.signal ? [options.signal] : [];
+      const signals = cancel ? [cancel] : [];
       if (personal && operation !== "session.logout")
         signals.push(account.signal());
-      if (actionSuccess[operation]) notify("");
+      const message = operation && actionSuccess[operation];
+      if (message) notify("");
       try {
-        const value = await runtime.api
-          .call(operation, input, {
-            ...options,
-            signal: signals.length ? AbortSignal.any(signals) : undefined,
-          })
-          .catch((error) => {
-            // Asked to sign out and no longer signed in: that is done.
-            if (
-              operation === "session.logout" &&
-              error instanceof ApiError &&
-              error.code === "UNAUTHENTICATED" &&
-              !outdated()
-            )
-              return undefined as Output<K>;
-            throw error;
-          });
+        const value = await send(
+          signals.length ? AbortSignal.any(signals) : undefined,
+        ).catch((error) => {
+          // Asked to sign out and no longer signed in: that is done.
+          if (
+            operation === "session.logout" &&
+            error instanceof ApiError &&
+            error.code === "UNAUTHENTICATED" &&
+            !outdated()
+          )
+            return undefined as T;
+          throw error;
+        });
         if (outdated()) throw new ApiError("ABORTED", "Request cancelled.");
         if (operation === "session.logout") {
           loadVersion.current += 1;
           account.signedOut();
         }
         if (
-          customerIds(operation, value).some((id) => id !== session.profile?.id)
+          operation &&
+          customerIds(operation, value as Output<OperationName>).some(
+            (id) => id !== session.profile?.id,
+          )
         ) {
           account.doubt();
           await refreshSession();
@@ -299,7 +303,6 @@ export function ApiProvider({
             "The service returned an invalid response.",
           );
         }
-        const message = actionSuccess[operation];
         // The same request again returns its order as it is now, maybe reviewed.
         const reviewed =
           operation === "orders.create" &&
@@ -328,8 +331,22 @@ export function ApiProvider({
           throw new ApiError("ABORTED", "Request cancelled.");
         throw error;
       }
-    },
-  }));
+    };
+    return {
+      call: <K extends OperationName>(
+        operation: K,
+        input: Input<K>,
+        options?: { signal?: AbortSignal },
+      ) =>
+        request(
+          operation,
+          (signal) => runtime.api.call(operation, input, { signal }),
+          options?.signal,
+        ),
+      upload: <T,>(send: (signal?: AbortSignal) => Promise<T>) =>
+        request(null, send),
+    };
+  });
   const [api] = useState<RentalApi>(() => ({
     call(operation, input, options) {
       const result = accountApi.call(operation, input, options);
@@ -343,6 +360,7 @@ export function ApiProvider({
       value={{
         ...snapshot,
         api,
+        upload: accountApi.upload,
         refreshSession,
         signedIn,
         notify,

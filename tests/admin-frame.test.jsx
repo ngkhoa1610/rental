@@ -1,4 +1,4 @@
-import "./dom-setup.mjs";
+import { dropFocus } from "./dom-setup.mjs";
 import React from "react";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -607,4 +607,98 @@ test("BL-69: signing out moves focus to the sign-in form, and arriving signed ou
   await screen.findByLabelText("Email");
   await focusWindow();
   assert.ok(document.activeElement === document.body);
+});
+
+/* BL-91 */
+
+/** The real shell and product form, opened on the first product. */
+async function openEditor(handlers) {
+  const runtime = adminRuntime(manager, {
+    "admin.products.list": () => [product],
+    ...handlers,
+  });
+  render(
+    <AdminApp runtime={runtime} url="/admin/products">
+      <AdminShell>
+        <AdminProducts />
+      </AdminShell>
+    </AdminApp>,
+  );
+  const user = userEvent.setup();
+  return { runtime, user, name: await editProduct(user) };
+}
+
+for (const label of [/^Thêm ảnh phụ/, /^Đổi ảnh đại diện/])
+  test(`BL-91: a photo (${label.source}) refused because the session ended shows the sign-in form and keeps the product form`, async (context) => {
+    const { runtime, user, name } = await openEditor({});
+    context.mock.method(globalThis, "fetch", async (path) =>
+      path === "/api/admin/auth/login"
+        ? Response.json({ ok: true })
+        : Response.json({ error: { message: "PRIVATE" } }, { status: 401 }),
+    );
+    runtime.state.profile = null;
+    await user.upload(
+      screen.getByLabelText(label),
+      new File(["x"], "a.png", { type: "image/png" }),
+    );
+    if (label.source.includes("đại"))
+      await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+    const email = await screen.findByLabelText("Email");
+    await waitFor(() => assert.ok(document.activeElement === email));
+    assert.ok(name.closest("[hidden]"));
+    await user.type(email, "staff@test.invalid");
+    await user.type(screen.getByLabelText("Mật khẩu"), crypto.randomUUID());
+    runtime.state.profile = manager;
+    await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+    await waitFor(() => assert.ok(!name.closest("[hidden]")));
+    assert.equal(name.value, "Tên đang sửa");
+    assert.ok(
+      screen.getByText(/Phiên đăng nhập đã hết hạn nên thao tác này chưa/),
+    );
+  });
+
+test("BL-91: a refused product save returns focus to its button", async (context) => {
+  dropFocus.start();
+  context.after(dropFocus.stop);
+  const { user } = await openEditor({
+    "admin.products.save": async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      assert.ok(document.activeElement === document.body);
+      throw new ApiError(
+        "CONFLICT",
+        "This record changed. Refresh it before trying again.",
+        {},
+        409,
+      );
+    },
+  });
+  const save = screen.getByRole("button", { name: "Lưu sản phẩm" });
+  await user.click(save);
+  await screen.findByText(/Dữ liệu vừa thay đổi/);
+  await waitFor(() => assert.ok(document.activeElement === save));
+});
+
+test("BL-91: a wrong password leaves focus in the admin sign-in form", async (context) => {
+  dropFocus.start();
+  context.after(dropFocus.stop);
+  context.mock.method(globalThis, "fetch", async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.ok(document.activeElement === document.body);
+    return Response.json({}, { status: 401 });
+  });
+  render(
+    <AdminApp runtime={adminRuntime(null, {})} url="/admin/login">
+      <AdminShell />
+    </AdminApp>,
+  );
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText("Email"), "staff@test.invalid");
+  const password = screen.getByLabelText("Mật khẩu");
+  await user.type(password, "sai-mat-khau{Enter}");
+  await screen.findByText(/Không thể đăng nhập bằng thông tin này/);
+  await waitFor(() => assert.ok(document.activeElement === password));
+  const submit = screen.getByRole("button", { name: "Đăng nhập" });
+  await user.click(submit);
+  await screen.findByText(/Không thể đăng nhập bằng thông tin này/);
+  await waitFor(() => assert.ok(document.activeElement === submit));
 });

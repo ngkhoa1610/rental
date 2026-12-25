@@ -75,6 +75,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** What a refused reply means. The providers learn from it that the session ended. */
+export function replyCode(status: number, code: unknown): ApiErrorCode {
+  const fallback: ApiErrorCode =
+    status === 401
+      ? "UNAUTHENTICATED"
+      : status === 403
+        ? "FORBIDDEN"
+        : status === 409
+          ? "CONFLICT"
+          : "INVALID_RESPONSE";
+  return errorCodes.find((value) => value === code) ?? fallback;
+}
+
 export function createHttpApi(config: {
   scope?: ApiScope;
   basePath?: string;
@@ -156,22 +169,12 @@ export function createHttpApi(config: {
         if (!response.ok) {
           const error =
             isRecord(payload) && isRecord(payload.error) ? payload.error : {};
-          const fallback: ApiErrorCode =
-            response.status === 401
-              ? "UNAUTHENTICATED"
-              : response.status === 403
-                ? "FORBIDDEN"
-                : response.status === 409
-                  ? "CONFLICT"
-                  : "INVALID_RESPONSE";
-          const code =
-            errorCodes.find((value) => value === error.code) ?? fallback;
           const fields: Record<string, string> = {};
           if (isRecord(error.fields))
             for (const [key, value] of Object.entries(error.fields))
               if (typeof value === "string") fields[key] = value;
           throw new ApiError(
-            code,
+            replyCode(response.status, error.code),
             typeof error.message === "string"
               ? error.message
               : "The request could not be completed.",

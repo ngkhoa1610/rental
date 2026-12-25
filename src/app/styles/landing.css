@@ -896,7 +896,7 @@
 @utility store-landing-five-no-num {
   font-family: var(--font-gustavo), Georgia, "Times New Roman", serif;
   @apply text-[clamp(1.5rem,2.2vw,2rem)] font-normal leading-none tabular-nums text-center;
-  color: color-mix(in srgb, var(--primary) 45%, transparent);
+  color: color-mix(in srgb, var(--primary) 65%, transparent);
   transition: color 220ms ease;
 }
 

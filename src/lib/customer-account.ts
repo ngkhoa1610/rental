@@ -1,5 +1,12 @@
 import { maxUnansweredQuotes, type Session } from "./api/contracts";
 
+/** A review that was not sent yet. Photos stay in memory like the rest. */
+export interface ReviewDraft {
+  rating: string;
+  story: string;
+  consent: boolean;
+  files: readonly File[];
+}
 /** What a customer types for a rental. It belongs to whoever typed it. */
 export interface RentalDraft {
   pickupDate: string;
@@ -9,6 +16,8 @@ export interface RentalDraft {
   address: string;
   /** Usual size per product, for fit advice only. */
   sizes: Readonly<Record<string, string>>;
+  /** Unsent reviews, per order. */
+  reviews: Readonly<Record<string, ReviewDraft>>;
 }
 const emptyDraft: RentalDraft = {
   pickupDate: "",
@@ -17,6 +26,7 @@ const emptyDraft: RentalDraft = {
   delivery: "pickup",
   address: "",
   sizes: {},
+  reviews: {},
 };
 const noSession: Session = { profile: null, csrfToken: null };
 
@@ -32,6 +42,8 @@ export interface AccountSnapshot {
   /** The latest check failed. Not known and without an error, it is loading. */
   error: string;
   draft: RentalDraft;
+  /** The session ended without a sign-out: what was typed waits for the same customer. */
+  sessionEnded: boolean;
   /** Changes when what was typed is discarded: a sign-out or another customer. */
   draftId: number;
 }
@@ -150,6 +162,7 @@ export function createAccountStore(
     known: false,
     error: "",
     draft: emptyDraft,
+    sessionEnded: false,
     draftId: 0,
   };
   let snapshot = initial;
@@ -218,6 +231,8 @@ export function createAccountStore(
     snapshot.draft =
       snapshot.known || typed.owner === null ? typed.draft : emptyDraft;
     snapshot.draftId = typed.id;
+    snapshot.sessionEnded =
+      snapshot.known && !customer() && typed.owner !== null;
     setCsrf(snapshot.session.csrfToken);
     listeners.forEach((listener) => listener());
   };

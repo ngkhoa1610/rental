@@ -121,7 +121,7 @@ Schema đầy đủ nằm ở `prisma/schema.prisma`.
 | Hệ thống       | `AuditEvent`, `IdempotencyRecord`, `RateLimitBucket`                           | `AuditEvent` chỉ thêm, database chặn sửa và xóa                                 |
 | Không còn dùng | `Account`, `OrderChange`, `PaymentEntry`, `EditorialContent`, `ContentProduct` | Giữ lại vì có thể còn dữ liệu cũ. Đừng xóa hay dùng lại mà chưa có phạm vi mới  |
 
-Không còn mã nào ghi vào bốn bảng cuối. `OrderChange` chỉ được đọc để chặn chuyển bước đơn cũ còn yêu cầu thay đổi đang chờ; trên web chưa có cách gỡ đơn như vậy. Hai quyền cũ `payments:write` và `content:manage` không vai trò nào có.
+Không còn mã nào ghi vào bốn bảng cuối. `OrderChange` chỉ được đọc để chặn chuyển bước đơn cũ còn yêu cầu thay đổi đang chờ; nhân viên chưa có cách gỡ trên web; khách vẫn hủy được khi đơn còn chờ duyệt. Hai quyền cũ `payments:write` và `content:manage` không vai trò nào có.
 
 **Quy tắc khi đổi dữ liệu**
 
@@ -182,14 +182,14 @@ Khai trong `contracts.ts`, `apiRoutes`, phần kiểm phản hồi, `input.ts`, 
 
 ### Dữ liệu của khách trên trang
 
-- Dữ liệu thuộc một tài khoản phải đi qua `useAccountState`, `draft` hoặc `key={visit}`. Nếu không, khách sau có thể thấy dữ liệu khách trước.
+- Dữ liệu thuộc một tài khoản phải đi qua `useAccountState`, `draft` hoặc `key={visit}`. Nếu không, khách sau có thể thấy dữ liệu khách trước. `sessionEnded` cho biết phiên vừa hết và phần đang nhập còn chờ đúng khách đó.
 - `ready` nghĩa là đã từng có danh sách. `error` là lỗi của lần tải mới nhất. `known` nghĩa là đã biết ai đang đăng nhập. Đừng báo "trống" khi chưa `ready` hoặc chưa `known`.
 - Trình duyệt giữ ba khóa: `rental-store.selection.v1` (giỏ, yêu thích), `rental-store.account-change.v1` (mã ngẫu nhiên báo tab khác), `rental-store.sent-quotes.v1` (mã báo giá đã gửi, 7 ngày). Không thêm thông tin cá nhân vào đây.
 - Tiền tố ghi chú giao hàng trong `store-details.ts` dùng cho cả ghi và đọc. Đổi nó thì đơn cũ không còn được nhận ra.
 
 ### Tiêu điểm bàn phím
 
-Form dùng `useApiAction`; gắn `outcomeRef` vào kết quả và câu lỗi. Nút bị khóa hoặc biến mất ở khu khách dùng `LockableButton`, `useFocusHandoff`, `useDisabledHandoff` hoặc `RemovalHandoff` trong `focus.tsx`. `src/components/ui/notice-focus.tsx` là file tiêu điểm dùng chung hai khu: giữ chỗ khi đóng thông báo; `focus.tsx` xuất lại cho khu khách. Thao tác tự chuyển tiêu điểm gọi `claimFocus` để yêu cầu cũ không kéo khách về.
+Form dùng `useApiAction`; gắn `outcomeRef` vào kết quả và câu lỗi. Nút bị khóa hoặc biến mất ở khu khách dùng `LockableButton`, `useFocusHandoff`, `useDisabledHandoff` hoặc `RemovalHandoff` trong `focus.tsx`. `src/components/ui/notice-focus.tsx` là file tiêu điểm dùng chung hai khu: giữ chỗ khi đóng thông báo; `focus.tsx` xuất lại cho khu khách. Form quản trị có nút bị khóa lúc gửi dùng `useAdminAction` trong `admin-provider.tsx` để trả tiêu điểm về nút. Thao tác tự chuyển tiêu điểm gọi `claimFocus` để yêu cầu cũ không kéo khách về.
 
 ### Khóa nút
 
@@ -215,7 +215,7 @@ Sửa danh sách `productDetailFields`, model `ProductDetail` và thêm migratio
 
 ### Ảnh sản phẩm
 
-Ảnh đi qua `media.ts` (kiểm, đổi sang WebP) → `product-photos.ts` → `file-storage.ts`. Thêm dịch vụ mới bằng cách viết thêm adapter trong `file-storage.ts`. Ảnh sản phẩm luôn đọc qua `/media/product/...` để kiểm quyền mỗi lần; đừng đưa địa chỉ kho ảnh ra trang.
+Trình duyệt gửi ảnh bằng `upload-image.ts`, luôn gọi bên trong `upload` của provider từng khu, để phiên hết hạn được xử lý như mọi thao tác khác. Ảnh đi qua `media.ts` (kiểm, đổi sang WebP) → `product-photos.ts` → `file-storage.ts`. Thêm dịch vụ mới bằng cách viết thêm adapter trong `file-storage.ts`. Ảnh sản phẩm luôn đọc qua `/media/product/...` để kiểm quyền mỗi lần; đừng đưa địa chỉ kho ảnh ra trang.
 
 ## 8. Test
 

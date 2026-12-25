@@ -1,4 +1,4 @@
-import "./dom-setup.mjs";
+import { dropFocus } from "./dom-setup.mjs";
 import React from "react";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -80,29 +80,10 @@ const order = {
   notes: "",
 };
 
-/**
- * Browsers drop focus from a disabled control; jsdom keeps it. This copies the
- * browser. The real behaviour also needs a browser check.
- */
-const dropFocus = new MutationObserver(() => {
-  const active = document.activeElement;
-  if (!active?.matches(":disabled")) return;
-  // jsdom ignores blur() on a disabled control, but forgets a removed one.
-  const probe = document.body.appendChild(document.createElement("input"));
-  probe.focus();
-  probe.remove();
-  assert.ok(document.activeElement === document.body);
-});
 const realFetch = globalThis.fetch;
-beforeEach(() =>
-  dropFocus.observe(document.body, {
-    subtree: true,
-    childList: true,
-    attributeFilter: ["disabled"],
-  }),
-);
+beforeEach(dropFocus.start);
 afterEach(() => {
-  dropFocus.disconnect();
+  dropFocus.stop();
   cleanup();
   localStorage.clear();
   globalThis.fetch = realFetch;
