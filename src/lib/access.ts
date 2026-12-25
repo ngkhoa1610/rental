@@ -28,7 +28,7 @@ export interface AdminPageEntry {
   params?: readonly string[];
 }
 export const adminNavigation: readonly AdminPageEntry[] = [
-  { href: "/admin", label: "Overview", params: ["queue"] },
+  { href: "/admin", label: "Overview", params: ["view", "queue"] },
   {
     href: "/admin/orders",
     label: "Rental orders",

@@ -349,10 +349,12 @@ test("overview: the Admin sees the shop first, the orders are one step away", as
     0,
   );
   assert.equal(screen.queryByRole("table"), null);
+  const steps = window.history.length;
   await user.click(
     queueButtons().getByRole("button", { name: "Có thể thiếu đồ 1" }),
   );
   assert.equal(window.location.search, "?view=work&queue=short");
+  assert.equal(window.history.length, steps + 1);
   await focused(
     queueButtons().getByRole("button", { name: "Có thể thiếu đồ 1" }),
   );

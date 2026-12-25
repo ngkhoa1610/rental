@@ -120,7 +120,8 @@ function Dashboard({
   const [opened, setOpened] = useState(false);
   const show = (view?: "work") => {
     setOpened(false);
-    setParams({ view });
+    // Back undoes every change of part, whichever button made it.
+    if (view !== (showShop ? undefined : "work")) setParams({ view }, "push");
   };
   return (
     <>
