@@ -943,18 +943,13 @@
       }
     }
   }
-  /* What cannot wait: choose on the left, see its orders on the right. */
-  .admin-urgent {
+  /* What cannot wait, in four numbers: a row on the owner's page. */
+  .admin-queues {
     display: grid;
-    grid-template-columns: 264px minmax(0, 1fr);
-    align-items: start;
-    gap: 24px 40px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
 
-    & > [role="group"] {
-      display: grid;
-      gap: 6px;
-    }
-    & > [role="group"] button {
+    & button {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: center;
@@ -967,6 +962,13 @@
 
       &:hover {
         background: var(--admin-quiet);
+      }
+      &:not([aria-pressed]) {
+        background: var(--admin-quiet);
+
+        &:hover {
+          background: var(--admin-accent-soft);
+        }
       }
       & svg {
         width: 22px;
@@ -991,19 +993,11 @@
         box-shadow: inset 0 0 0 1.5px var(--admin-accent);
       }
     }
-    & .admin-surface {
-      gap: 8px;
-    }
-    & .admin-surface > .admin-link {
-      justify-self: start;
+    @media (max-width: 1200px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     @media (max-width: 900px) {
-      grid-template-columns: minmax(0, 1fr);
-
-      & > [role="group"] {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      & > [role="group"] button {
+      & button {
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 4px 8px;
         padding: 12px;
@@ -1020,6 +1014,28 @@
           grid-column: 1 / -1;
         }
       }
+    }
+  }
+  /* The same four on the left, the orders of the chosen one on the right. */
+  .admin-urgent {
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px 40px;
+
+    & .admin-surface {
+      gap: 8px;
+    }
+    & .admin-surface > .admin-link {
+      justify-self: start;
+    }
+    @media (min-width: 901px) {
+      & .admin-queues {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 900px) {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .admin-urgent + .admin-surface {
@@ -1177,7 +1193,17 @@
       }
     }
     @media (max-width: 900px) {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+
+      & > :first-child {
+        grid-column: 1 / -1;
+      }
+      /* Both titles take two lines, so the bars below stay level. */
+      & > :not(:first-child) h3 {
+        display: grid;
+        gap: 0;
+      }
     }
   }
   .admin-galleries {

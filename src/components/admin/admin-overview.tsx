@@ -1,6 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import Link from "next/link";
 import {
   ArrowDownLeft,
@@ -92,7 +99,10 @@ export function AdminOverview() {
   );
 }
 
-/** One question at a time: what to do now, or how the shop is doing. */
+/**
+ * The Admin role opens on the owner's page: how the shop is doing and what needs a look.
+ * The orders behind it are one step away, and are all that Staff see.
+ */
 function Dashboard({
   summary,
   onRefresh,
@@ -105,7 +115,13 @@ function Dashboard({
   const [turn, setTurn] = useState(0);
   // In the address, so Back from an order or a list shows the same thing again.
   const [params, setParams] = useAdminUrl();
-  const showShop = Boolean(business) && params.get("view") === "shop";
+  const showShop = Boolean(business) && params.get("view") !== "work";
+  /** The button pressed on the owner's page is gone; focus follows to the same queue. */
+  const [opened, setOpened] = useState(false);
+  const show = (view?: "work") => {
+    setOpened(false);
+    setParams({ view });
+  };
   return (
     <>
       <div className="admin-toolbar">
@@ -117,17 +133,17 @@ function Dashboard({
           >
             <button
               type="button"
-              aria-pressed={!showShop}
-              onClick={() => setParams({ view: undefined })}
+              aria-pressed={showShop}
+              onClick={() => show()}
             >
-              Việc cần làm
+              Tình hình shop
             </button>
             <button
               type="button"
-              aria-pressed={showShop}
-              onClick={() => setParams({ view: "shop" })}
+              aria-pressed={!showShop}
+              onClick={() => show("work")}
             >
-              Tình hình shop
+              Việc cần làm
             </button>
           </div>
         ) : (
@@ -146,23 +162,84 @@ function Dashboard({
         </span>
       </div>
       {business && showShop ? (
-        <Business figures={business} />
+        <Business figures={business}>
+          <UrgentQueues
+            summary={summary}
+            onChoose={(queue) => {
+              setOpened(true);
+              setParams({ view: "work", queue }, "push");
+            }}
+          />
+        </Business>
       ) : (
-        <Work summary={summary} turn={turn} />
+        <Work summary={summary} turn={turn} focusChosen={opened} />
       )}
     </>
   );
 }
 
-function Work({ summary, turn }: { summary: OrderQueueSummary; turn: number }) {
-  const { today } = summary;
-  const [params, setParams] = useAdminUrl();
-  const queues = urgentQueueKeys.map((key) => {
+const urgentIn = (summary: OrderQueueSummary) =>
+  urgentQueueKeys.map((key) => {
     const { total = 0, orders = [] } =
       summary.queues.find((item) => item.key === key) ?? {};
     const label = orderQueues.find((item) => item.key === key)?.label ?? "";
     return { key, label, total, orders, ...urgentQueues[key] };
   });
+
+function UrgentQueues({
+  summary,
+  chosen,
+  onChoose,
+  ref,
+}: {
+  summary: OrderQueueSummary;
+  /** Left out where choosing leads to another page. */
+  chosen?: UrgentQueue | null;
+  onChoose: (queue: UrgentQueue) => void;
+  ref?: Ref<HTMLDivElement>;
+}) {
+  return (
+    <div
+      ref={ref}
+      className="admin-queues"
+      role="group"
+      aria-label="Việc cần lo ngay"
+    >
+      {urgentIn(summary).map(({ key, label, total, icon: Icon }) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={chosen === undefined ? undefined : key === chosen}
+          data-empty={total === 0 || undefined}
+          onClick={() => onChoose(key)}
+        >
+          <Icon aria-hidden="true" />
+          <span>{label}</span> <strong>{total}</strong>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Work({
+  summary,
+  turn,
+  focusChosen,
+}: {
+  summary: OrderQueueSummary;
+  turn: number;
+  focusChosen: boolean;
+}) {
+  const choices = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusChosen)
+      choices.current
+        ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+        ?.focus();
+  }, [focusChosen]);
+  const { today } = summary;
+  const [params, setParams] = useAdminUrl();
+  const queues = urgentIn(summary);
   const shown =
     queues.find(({ key }) => key === params.get("queue")) ??
     queues.find(({ total }) => total > 0);
@@ -171,20 +248,12 @@ function Work({ summary, turn }: { summary: OrderQueueSummary; turn: number }) {
   return (
     <>
       <div className="admin-urgent">
-        <div role="group" aria-label="Việc cần lo ngay">
-          {queues.map(({ key, label, total, icon: Icon }) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={key === shown?.key}
-              data-empty={total === 0 || undefined}
-              onClick={() => setParams({ queue: key })}
-            >
-              <Icon aria-hidden="true" />
-              <span>{label}</span> <strong>{total}</strong>
-            </button>
-          ))}
-        </div>
+        <UrgentQueues
+          ref={choices}
+          summary={summary}
+          chosen={shown?.key ?? null}
+          onChoose={(queue) => setParams({ queue })}
+        />
         <section className="admin-surface" aria-labelledby="admin-queue-title">
           <h2 id="admin-queue-title">
             {shown
@@ -365,8 +434,10 @@ function WeekAhead({
 }
 function Business({
   figures: { newOrders, endedOrders, orderValue, topProducts, idle },
+  children,
 }: {
   figures: NonNullable<OrderQueueSummary["business"]>;
+  children: ReactNode;
 }) {
   return (
     <>
@@ -389,6 +460,10 @@ function Business({
           Giá trị đơn không phải tiền đã thu. Có tính đơn chờ duyệt, không tính
           đơn đã hủy hoặc từ chối.
         </small>
+      </section>
+      <section className="admin-surface" aria-labelledby="admin-look-title">
+        <h2 id="admin-look-title">Cần để ý</h2>
+        {children}
       </section>
       <div className="admin-galleries">
         <Gallery
