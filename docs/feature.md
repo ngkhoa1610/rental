@@ -364,14 +364,20 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 
 `/feedback` gộp hai nguồn:
 
-- **Shop đưa lên:** ảnh khách mặc đồ, ảnh chụp tin nhắn, tin nhắn chép lại. Cách thêm ở [setup.md](setup.md#thêm-feedback-của-khách). Hiện chưa có nội dung nào.
+- **Shop đưa lên:** mỗi khách một bộ ảnh, gồm ảnh chụp đoạn chat và ảnh khách mặc đồ thuê. Cách thêm ở [setup.md](setup.md#thêm-feedback-của-khách). Hiện chưa có nội dung thật.
 - **Khách gửi:** đơn hoàn tất có form đánh giá gồm điểm 1 đến 5, nội dung tối đa 2.000 ký tự và tối đa 3 ảnh, cùng giới hạn như ảnh sản phẩm. Mỗi đơn một đánh giá.
+
+Trang là một card to giống tờ giấy note: mép trên răng cưa, có dòng kẻ ngang, đáy chạm footer. Bên trong mỗi khách là một cụm ảnh: ảnh mặc đồ đè lên nhau, đoạn chat ở trên cùng. Đánh giá gửi từ đơn thuê hiện bằng chữ, kèm ảnh nếu có. Rê chuột hoặc dùng phím Tab tới một cụm thì các ảnh xòe ra như tay cầm bài; màn hình cảm ứng thì ảnh xòe sẵn một chút. Máy tính có 3 cụm mỗi hàng, máy tính bảng và điện thoại 2. Các cụm nằm lệch cao thấp, nghiêng và to nhỏ khác nhau như thả ngẫu nhiên, nhưng mỗi lần mở trang vẫn giống nhau.
+
+Bấm vào một cụm thì mở kiểu story: nền tối, mỗi lần một ảnh, đoạn chat trước rồi tới ảnh mặc đồ, vạch tiến trình ở trên. Sau 6 giây tự sang ảnh sau, đánh giá dài thì chờ lâu hơn; hết ảnh của khách này thì sang khách kế, hết khách cuối thì đóng. Chạm nửa phải hoặc vuốt trái để tới, chạm nửa trái hoặc vuốt phải để lùi, giữ tay hoặc bấm nút tạm dừng để dừng. Bàn phím dùng phím mũi tên. Bấm ra ngoài, nút X hoặc Esc để đóng. Máy đang bật giảm chuyển động thì không tự sang ảnh.
+
+**Nội dung mẫu:** khi chưa có feedback thật, trang bày 5 cụm minh họa. Mỗi cụm có nhãn "Mẫu" và đầu card ghi rõ đây không phải lời của khách. Tên, ảnh đại diện và lời trong ảnh chat mẫu đều là tự đặt. Các cụm mẫu tự ẩn khi có feedback thật đầu tiên, hoặc khi site [mở với Google](setup.md#mở-site-cho-google).
 
 Đánh giá chỉ công khai khi khách đồng ý **và** nhân viên duyệt. Khách không đồng ý thì không duyệt được. Quyết định nào cũng cần lý do và có thể đổi lại.
 
 Khi duyệt, người của shop thấy tên khách, các món trong đơn và liên kết mở đơn. `/feedback` không đổi: không có tên khách.
 
-**UAT:** gửi hai đánh giá, một có và một không đồng ý công khai. Chỉ đánh giá thứ nhất duyệt được và hiện ở `/feedback`. Từ chối nó: trang không còn hiện. Trang duyệt có tên khách và tên món.
+**UAT:** gửi hai đánh giá, một có và một không đồng ý công khai. Chỉ đánh giá thứ nhất duyệt được và hiện ở `/feedback`. Từ chối nó: trang không còn hiện. Trang duyệt có tên khách và tên món. Khi chưa có feedback thật, mọi cụm đều có nhãn "Mẫu", kể cả khi phóng to; đặt `ALLOW_SEARCH_INDEXING=true` và `APP_ORIGIN` là tên miền HTTPS thì không còn cụm mẫu. Rê chuột vào một cụm: ảnh xòe ra. Mở một cụm rồi lướt tới, lùi, giữ để dừng và đóng, bằng chuột, bằng cảm ứng và bằng bàn phím: đóng xong vẫn ở đúng chỗ cũ trên trang.
 
 ## 10. Google và chia sẻ liên kết
 

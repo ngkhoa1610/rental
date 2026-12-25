@@ -1,222 +1,411 @@
-@utility store-feedback {
-  @apply grid gap-[clamp(3.5rem,8vw,6rem)] pb-10;
+/* The note runs down to the footer, also when there is little on it. */
+.store-main:has(> .store-feedback) {
+  display: grid;
+}
 
-  & :is(h1, h2) {
+/* One large sheet of note paper: serrated top edge, ruled lines. */
+@utility store-feedback {
+  --tooth: 0.625rem;
+  --line: 2.25rem;
+  @apply relative isolate mt-6 grid content-start gap-8 px-5 pt-10 pb-12 sm:px-8 sm:pt-12 lg:gap-10 lg:px-12 lg:pt-16 lg:pb-16;
+
+  /* The paper, and a darker copy behind it that draws its edge. */
+  &::before,
+  &::after {
+    content: "";
+    @apply pointer-events-none absolute;
+    mask:
+      conic-gradient(from 135deg at 50% 0, #000 90deg, transparent 0) 50% 0 /
+        calc(var(--tooth) * 2) var(--tooth) repeat-x,
+      linear-gradient(#000 0 0) 0 var(--tooth) no-repeat;
+  }
+
+  &::before {
+    @apply inset-0 -z-1;
+    background:
+      repeating-linear-gradient(
+          transparent 0 calc(var(--line) - 1px),
+          #ecd9d3 0 var(--line)
+        )
+        0 calc(var(--tooth) + 0.75rem) no-repeat,
+      var(--card);
+  }
+
+  &::after {
+    @apply -inset-x-px -top-[2px] bottom-0 -z-2;
+    background: #cfb3a8;
+  }
+
+  & header {
+    @apply flex flex-wrap items-end justify-between gap-x-8 gap-y-2;
+  }
+
+  & h1 {
+    @apply text-[clamp(2.25rem,6vw,4rem)] leading-[1.1] text-primary;
     font-family:
       "Sofia Sans VN", "Sofia Sans VN Fallback", system-ui, sans-serif;
     font-weight: 700;
   }
 
-  & h2 {
-    @apply mb-8 text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.2] text-primary;
-  }
-}
-
-/* The page title and its question sit in two chat bubbles. */
-@utility store-feedback-opening {
-  @apply grid justify-items-start gap-4 pt-6;
-
-  & h1 {
-    @apply rounded-[clamp(2rem,5vw,3.75rem)] rounded-bl-[0.5rem] bg-primary text-primary-foreground;
-    padding: 0.32em 0.55em 0.4em;
-    font-size: clamp(2.75rem, 11vw, 8.25rem);
-    line-height: 1.05;
-  }
-}
-
-@utility store-feedback-reply {
-  @apply justify-self-end rounded-[1.75rem] rounded-br-[0.4rem] px-6 py-4;
-  background: var(--accent);
-
-  & p {
-    @apply text-[clamp(1.125rem,2vw,1.5rem)] leading-[1.4] font-semibold;
-  }
-
-  & a {
+  & header a {
     @apply inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4;
-  }
-
-  @media (min-width: 768px) {
-    margin-inline-end: 6%;
-  }
-}
-
-/* Each photo carries its own stretch of cord, so any count and any wrap works. */
-@utility store-feedback-line {
-  @apply grid grid-cols-2 gap-y-10;
-
-  @media (min-width: 640px) {
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  }
-
-  & > li {
-    @apply relative px-2 pt-7 sm:px-4;
-  }
-
-  & > li::before {
-    content: "";
-    @apply absolute inset-x-0 -top-8 h-16 rounded-[50%];
-    border: 2px solid color-mix(in srgb, var(--primary) 45%, transparent);
-    clip-path: inset(50% 0 0);
-  }
-
-  & figure {
-    @apply relative bg-card p-2.5 pb-3;
-    rotate: var(--hang, -2deg);
-    transform-origin: 50% 0;
-    box-shadow: 0 12px 26px -16px rgb(57 20 16 / 45%);
-  }
-
-  /* Clip */
-  & figure::before {
-    content: "";
-    @apply absolute -top-3 left-1/2 z-1 h-7 w-3 -translate-x-1/2 rounded-[3px] bg-primary;
-  }
-
-  & > li:nth-child(3n + 2) {
-    --hang: 1.5deg;
-  }
-
-  & > li:nth-child(3n) {
-    --hang: -0.75deg;
-  }
-
-  & > li:nth-child(4n + 2) figure {
-    @apply mt-3;
-  }
-
-  & :is(img, figure > span) {
-    @apply block aspect-4/5 w-full object-cover object-[50%_20%];
-  }
-
-  & figcaption {
-    @apply pt-3 text-[0.9375rem] leading-[1.45] wrap-anywhere;
-  }
-
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    & figure {
-      transition: rotate 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    & > li:hover figure {
-      rotate: calc(var(--hang, -2deg) * -1);
-    }
-  }
-}
-
-@utility store-feedback-chat {
-  columns: 3 18rem;
-  column-gap: 1.75rem;
-
-  & > li {
-    @apply mb-7 break-inside-avoid;
-  }
-}
-
-@utility store-feedback-bubble {
-  @apply rounded-[1.75rem] rounded-bl-[0.4rem] px-6 py-5;
-  width: 92%;
-  background: var(--store-surface-sand);
-
-  & p {
-    @apply text-[1.0625rem] leading-[1.65] whitespace-pre-wrap wrap-anywhere;
-  }
-
-  & img {
-    @apply mt-4 h-auto w-full rounded-[1rem];
-  }
-
-  & small {
-    @apply mt-3 block text-[0.875rem] font-semibold;
-  }
-
-  &:nth-child(3n + 2) {
-    @apply rounded-br-[0.4rem] rounded-bl-[1.75rem] bg-primary text-primary-foreground;
-    margin-inline-start: 8%;
-  }
-
-  &:nth-child(3n) {
-    background: var(--accent);
-  }
-}
-
-@utility store-feedback-shot {
-  rotate: -1deg;
-
-  &:nth-child(even) {
-    rotate: 1deg;
-  }
-
-  & img {
-    @apply h-auto w-full rounded-[1.25rem] border border-border;
-    box-shadow: 0 16px 32px -22px rgb(57 20 16 / 50%);
-  }
-}
-
-@utility store-feedback-empty {
-  @apply grid items-center gap-12;
-
-  & .store-feedback-line {
-    @apply grid-cols-3;
-  }
-
-  @media (min-width: 1024px) {
-    grid-template-columns: 3fr 2fr;
-  }
-
-  & figure > span {
-    @apply grid place-items-center bg-muted;
-  }
-
-  & figure svg {
-    @apply size-[28%] text-primary opacity-45;
-    stroke-width: 1.25;
-  }
-}
-
-@utility store-feedback-waiting {
-  @apply grid justify-items-start gap-4;
-
-  & p {
-    @apply max-w-[44ch] text-[1.0625rem] leading-[1.65];
-  }
-}
-
-@utility store-feedback-typing {
-  @apply inline-flex shrink-0 gap-1.5 rounded-[1.5rem] rounded-bl-[0.4rem] px-5 py-4;
-  background: var(--store-surface-sand);
-
-  & i {
-    @apply size-2.5 rounded-full bg-primary;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    & i {
-      animation: store-feedback-dot 1.4s ease-in-out infinite;
-    }
-
-    & i:nth-child(2) {
-      animation-delay: 160ms;
-    }
-
-    & i:nth-child(3) {
-      animation-delay: 320ms;
-    }
   }
 }
 
 @utility store-feedback-notice {
-  @apply rounded-[0.75rem] bg-muted px-4 py-3;
+  @apply rounded-[0.75rem] px-4 py-3 text-[0.9375rem] leading-[1.55];
+  background: var(--store-primary-soft);
 }
 
-@keyframes store-feedback-dot {
-  0%,
-  60%,
-  100% {
-    opacity: 0.35;
+/*
+ * Clusters lie on the sheet as if dropped there. Tilt, height, side and size
+ * repeat after 5, 4, 3 and 7 clusters, so together they look random, yet every
+ * visit shows the same page and nothing jumps.
+ */
+@utility store-clusters {
+  @apply grid grid-cols-2 gap-x-4 gap-y-9 pb-6 sm:gap-x-8 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-12;
+
+  & > * {
+    --tilt: -3deg;
+    --down: 0rem;
+    --side: -4%;
+    --size: 94%;
+    @apply relative min-w-0;
   }
 
-  30% {
-    opacity: 1;
+  & > :nth-child(5n + 2) {
+    --tilt: 4deg;
+  }
+
+  & > :nth-child(5n + 3) {
+    --tilt: -1.5deg;
+  }
+
+  & > :nth-child(5n + 4) {
+    --tilt: 5deg;
+  }
+
+  & > :nth-child(5n) {
+    --tilt: -5deg;
+  }
+
+  & > :nth-child(4n + 2) {
+    --down: 3.5rem;
+  }
+
+  & > :nth-child(4n + 3) {
+    --down: 1.25rem;
+  }
+
+  & > :nth-child(4n) {
+    --down: 2.5rem;
+  }
+
+  & > :nth-child(3n + 2) {
+    --side: 5%;
+  }
+
+  & > :nth-child(3n) {
+    --side: 1%;
+  }
+
+  & > :nth-child(7n + 2) {
+    --size: 84%;
+  }
+
+  & > :nth-child(7n + 3) {
+    --size: 100%;
+  }
+
+  & > :nth-child(7n + 4) {
+    --size: 88%;
+  }
+
+  & > :nth-child(7n + 6) {
+    --size: 80%;
+  }
+
+  /* An open hand lies over its neighbours. */
+  & > :is(:hover, :focus-within) {
+    @apply z-1;
+  }
+}
+
+@utility store-cluster {
+  @apply relative mx-auto max-w-[21rem];
+  width: var(--size);
+  margin-top: var(--down);
+  translate: var(--side);
+  rotate: var(--tilt);
+}
+
+/* Covers the cluster, so a click anywhere on it opens the story. */
+@utility store-cluster-open {
+  @apply absolute -inset-x-2 -top-4 -bottom-4 z-6 cursor-pointer rounded-[0.75rem];
+}
+
+/*
+ * The cards lie on each other and turn around a point below them, like cards
+ * in a hand. --fan opens the hand: 0 is closed, 1 is fully spread.
+ */
+@utility store-hand {
+  --fan: 0;
+  @apply relative grid justify-items-center;
+
+  & > * {
+    transform-origin: 50% 110%;
+  }
+
+  /* Touch screens cannot hover, so their cards show a little already. */
+  @media (hover: none) {
+    --fan: 0.35;
+  }
+
+  .store-cluster:is(:hover, :focus-within) > & {
+    --fan: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & > :not(b) {
+      transition:
+        rotate 320ms cubic-bezier(0.34, 1.4, 0.64, 1),
+        translate 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+  }
+}
+
+@utility store-hand-card {
+  @apply w-[80%] self-start border-4 border-card bg-card sm:border-6;
+  grid-area: 1 / 1;
+  box-shadow: 0 8px 18px -8px rgb(57 20 16 / 65%);
+
+  & img {
+    @apply aspect-4/5 h-auto w-full object-cover object-[50%_20%];
+  }
+
+  &:nth-child(1) {
+    @apply z-3;
+    rotate: calc(var(--fan) * -3deg);
+    translate: calc(var(--fan) * -2%) calc(var(--fan) * -3%);
+  }
+
+  &:nth-child(2) {
+    @apply z-2;
+    rotate: calc(3deg + var(--fan) * 6deg);
+    translate: calc(5% + var(--fan) * 5%) 1%;
+  }
+
+  &:nth-child(3) {
+    @apply z-1;
+    rotate: calc(-4deg - var(--fan) * 8deg);
+    translate: calc(-5% - var(--fan) * 5%) 2%;
+  }
+}
+
+/* The words cover the lower part of the photos, so faces stay in view. */
+@utility store-hand-words {
+  @apply relative z-4 w-full;
+  grid-area: 1 / 1;
+
+  .store-hand:not([data-cards="0"]) > & {
+    @apply mt-[76%] self-end;
+    rotate: calc(1deg + var(--fan) * 3deg);
+    translate: calc(var(--fan) * 3%) calc(var(--fan) * 4%);
+  }
+
+  & img {
+    @apply h-auto w-full rounded-[0.625rem] border border-border sm:rounded-[0.875rem];
+    box-shadow: 0 10px 20px -10px rgb(57 20 16 / 70%);
+  }
+
+  /* A long review is cut here and shown whole in the story. */
+  & p {
+    @apply line-clamp-5;
+  }
+}
+
+/* A review sent from an order. */
+@utility store-hand-review {
+  @apply rounded-[0.625rem] bg-accent px-3 py-4 sm:rounded-[0.875rem] sm:px-5 sm:py-6;
+  box-shadow: 0 8px 18px -8px rgb(57 20 16 / 60%);
+
+  & p {
+    @apply text-[0.9375rem] leading-[1.55] whitespace-pre-wrap wrap-anywhere sm:text-[1.0625rem];
+  }
+
+  & small {
+    @apply mt-3 block text-[0.8125rem] font-semibold sm:text-[0.875rem];
+  }
+}
+
+@utility store-hand-sample {
+  @apply absolute -right-1 -bottom-3 z-5 rounded-[0.375rem] border-2 border-primary bg-card px-1.5 py-px text-[0.75rem] sm:px-2 sm:py-0.5 sm:text-[0.8125rem] leading-[1.4] font-bold text-primary;
+}
+
+@utility store-story-overlay {
+  @apply fixed inset-0 z-50 bg-black/80 data-closed:animate-out data-closed:fade-out-0 data-open:animate-in data-open:fade-in-0;
+}
+
+/* Only the stage takes clicks, so every other point counts as outside. */
+@utility store-story {
+  --stage-height: min(calc(100dvh - 6rem), 48rem);
+  @apply pointer-events-none fixed inset-0 z-50 m-auto grid h-fit w-fit justify-items-center gap-3 outline-none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-state="open"] {
+      animation: store-story-open 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    &[data-state="closed"] {
+      animation: store-story-open 160ms ease-in reverse forwards;
+    }
+  }
+}
+
+@utility store-story-stage {
+  @apply pointer-events-auto relative touch-pan-y rounded-[1rem] bg-[#3a0d0d] text-[#fffaf0] select-none;
+  width: min(calc(100vw - 1.5rem), calc(var(--stage-height) * 0.5625));
+  height: var(--stage-height);
+
+  @media (max-height: 480px) {
+    width: min(calc(100vw - 9rem), calc(var(--stage-height) * 1.5));
+  }
+
+  & :focus-visible {
+    outline-color: #fffaf0;
+  }
+}
+
+@utility store-story-bars {
+  @apply pointer-events-none absolute inset-x-3 top-3 z-3 flex gap-1;
+
+  & i {
+    @apply h-[3px] flex-1 overflow-hidden rounded-full bg-[#fffaf0]/35;
+  }
+
+  & b {
+    @apply block h-full origin-left bg-[#fffaf0];
+  }
+
+  & [data-state="next"] b {
+    transform: scaleX(0);
+  }
+
+  /* The bar is the clock: when it is full, the next picture opens. */
+  @media (prefers-reduced-motion: no-preference) {
+    & [data-state="now"] b {
+      animation: store-story-clock 6s linear both;
+    }
+
+    [data-paused="true"] > & b {
+      animation-play-state: paused;
+    }
+  }
+}
+
+@utility store-story-head {
+  @apply absolute inset-x-0 top-5 z-3 flex items-center pr-1 pl-4;
+
+  & h2 {
+    @apply mr-auto text-[0.9375rem] font-semibold;
+  }
+
+  & button {
+    @apply grid size-11 place-items-center rounded-full;
+  }
+
+  & svg {
+    @apply size-5;
+  }
+}
+
+/* Without motion nothing advances by itself, so there is nothing to pause. */
+@utility store-story-pause {
+  @media (prefers-reduced-motion: reduce) {
+    display: none !important;
+  }
+}
+
+@utility store-story-slide {
+  @apply absolute inset-x-0 top-16 bottom-0 grid place-items-center overflow-hidden rounded-b-[1rem];
+
+  &[hidden] {
+    display: none;
+  }
+
+  & img {
+    @apply size-full object-contain;
+  }
+
+  &[data-kind="chat"] img,
+  &[data-kind="words"] > div {
+    @apply h-auto max-h-full w-[calc(100%-2rem)];
+  }
+
+  &[data-kind="chat"] img {
+    @apply rounded-[0.875rem];
+  }
+
+  /* Above the turn buttons, so a long review can be scrolled. */
+  &[data-kind="words"] {
+    @apply inset-x-4 z-3 h-fit max-h-[calc(100%-5rem)] overflow-y-auto overscroll-contain;
+    margin-block: auto;
+  }
+
+  &[data-kind="words"] > div {
+    @apply max-h-none w-full text-foreground;
+  }
+}
+
+/* Each half of the stage turns one way; the arrow only marks it. */
+@utility store-story-turn {
+  @apply absolute top-16 bottom-0 z-2 flex w-1/2 items-center;
+
+  &[data-side="left"] {
+    @apply left-0 justify-start;
+  }
+
+  &[data-side="right"] {
+    @apply right-0 justify-end;
+  }
+
+  &:disabled {
+    visibility: hidden;
+  }
+
+  /* On a phone the halves are tapped or swiped, so arrows would only cover. */
+  & svg {
+    @apply m-0 hidden size-12 rounded-full bg-[#fffaf0] p-3 text-[#3a0d0d];
+  }
+
+  @media (min-width: 768px) {
+    & svg {
+      @apply block;
+    }
+
+    &[data-side="left"] svg {
+      translate: calc(-100% - 1rem);
+    }
+
+    &[data-side="right"] svg {
+      translate: calc(100% + 1rem);
+    }
+  }
+}
+
+@utility store-story-hint {
+  @apply text-[0.9375rem] font-semibold text-[#fffaf0];
+}
+
+@keyframes store-story-open {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes store-story-clock {
+  from {
+    transform: scaleX(0);
   }
 }
