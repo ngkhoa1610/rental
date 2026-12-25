@@ -97,80 +97,80 @@ function OrderList({
       <h2 id="admin-order-list" className="sr-only">
         Danh sách đơn
       </h2>
-      <div className="admin-band">
-        <div className="admin-filters admin-order-filters">
-          <AdminFilterInput
-            key={cleared}
-            type="search"
-            maxLength={100}
-            label="Tìm đơn"
-            placeholder="Mã đơn, tên khách hoặc số điện thoại"
-            value={query}
-            onApply={(value) => filter({ query: value })}
-          />
-          <div className="admin-filter-row">
-            <label>
-              Việc cần xử lý
-              <select
-                value={queue ?? ""}
-                onChange={(event) => filter({ queue: event.target.value })}
-              >
-                <option value="">Tất cả đơn</option>
-                {orderQueues.map(({ key, label }) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Trạng thái
-              <select
-                value={status ?? ""}
-                onChange={(event) => filter({ status: event.target.value })}
-              >
-                <option value="">Tất cả trạng thái</option>
-                {Object.entries(orderStatusLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {t(label)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <details className="admin-more" open={datesOpen}>
-            <summary>Lọc theo ngày{(from || to) && " (đang lọc)"}</summary>
-            <div className="admin-filter-row">
-              <label className="admin-filter-wide">
-                Lọc ngày theo
-                <select
-                  value={dateKind}
-                  onChange={(event) => filter({ dateKind: event.target.value })}
-                >
-                  <option value="pickupDate">Ngày nhận</option>
-                  <option value="returnDate">Ngày trả</option>
-                </select>
-              </label>
-              <AdminFilterInput
-                key={`from-${cleared}`}
-                type="date"
-                label="Từ ngày"
-                value={from}
-                max={to || undefined}
-                onApply={(value) => filter({ from: value })}
-              />
-              <AdminFilterInput
-                key={`to-${cleared}`}
-                type="date"
-                label="Đến ngày"
-                value={to}
-                min={from || undefined}
-                onApply={(value) => filter({ to: value })}
-              />
-            </div>
-          </details>
+
+      <div className="admin-filters admin-order-filters">
+        <AdminFilterInput
+          key={cleared}
+          type="search"
+          maxLength={100}
+          label="Tìm đơn"
+          placeholder="Mã đơn, tên khách hoặc số điện thoại"
+          value={query}
+          onApply={(value) => filter({ query: value })}
+        />
+        <div className="admin-filter-row">
+          <label>
+            Việc cần xử lý
+            <select
+              value={queue ?? ""}
+              onChange={(event) => filter({ queue: event.target.value })}
+            >
+              <option value="">Tất cả đơn</option>
+              {orderQueues.map(({ key, label }) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Trạng thái
+            <select
+              value={status ?? ""}
+              onChange={(event) => filter({ status: event.target.value })}
+            >
+              <option value="">Tất cả trạng thái</option>
+              {Object.entries(orderStatusLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {t(label)}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
+        <details className="admin-more" open={datesOpen}>
+          <summary>Lọc theo ngày{(from || to) && " (đang lọc)"}</summary>
+          <div className="admin-filter-row">
+            <label className="admin-filter-wide">
+              Lọc ngày theo
+              <select
+                value={dateKind}
+                onChange={(event) => filter({ dateKind: event.target.value })}
+              >
+                <option value="pickupDate">Ngày nhận</option>
+                <option value="returnDate">Ngày trả</option>
+              </select>
+            </label>
+            <AdminFilterInput
+              key={`from-${cleared}`}
+              type="date"
+              label="Từ ngày"
+              value={from}
+              max={to || undefined}
+              onApply={(value) => filter({ from: value })}
+            />
+            <AdminFilterInput
+              key={`to-${cleared}`}
+              type="date"
+              label="Đến ngày"
+              value={to}
+              min={from || undefined}
+              onApply={(value) => filter({ to: value })}
+            />
+          </div>
+        </details>
       </div>
+
       {from && to && from > to && (
         <p role="alert">Ngày kết thúc phải từ ngày bắt đầu trở đi.</p>
       )}

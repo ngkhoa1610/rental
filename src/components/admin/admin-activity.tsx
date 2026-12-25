@@ -51,26 +51,25 @@ export function AdminActivity() {
   const kind = activityKinds.find((value) => value === params.get("kind"));
   return (
     <section className="admin-surface" aria-label="Nhật ký">
-      <div className="admin-band">
-        <div className="admin-filters">
-          <label className="admin-filter-short">
-            Loại việc
-            <select
-              value={kind ?? ""}
-              onChange={(event) =>
-                setParams({ kind: event.target.value, page: undefined })
-              }
-            >
-              <option value="">Tất cả</option>
-              {activityKinds.map((value) => (
-                <option key={value} value={value}>
-                  {kindLabels[value]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+      <div className="admin-filters">
+        <label className="admin-filter-short">
+          Loại việc
+          <select
+            value={kind ?? ""}
+            onChange={(event) =>
+              setParams({ kind: event.target.value, page: undefined })
+            }
+          >
+            <option value="">Tất cả</option>
+            {activityKinds.map((value) => (
+              <option key={value} value={value}>
+                {kindLabels[value]}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
+
       <AdminData
         operation="admin.activity.list"
         input={{ page: pageParam(params), kind }}

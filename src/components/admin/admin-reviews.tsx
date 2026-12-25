@@ -34,27 +34,26 @@ export function AdminReviews() {
     >
       {(reviews, reload) => (
         <>
-          <div className="admin-band">
-            <div className="admin-toolbar admin-filters">
-              <label>
-                Trạng thái duyệt
-                <select
-                  value={moderation ?? ""}
-                  onChange={(event) =>
-                    setParams({ status: event.target.value, page: undefined })
-                  }
-                >
-                  <option value="">Tất cả</option>
-                  {Object.entries(moderationLabels).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <AdminRefresh onClick={() => reload()} />
-            </div>
+          <div className="admin-toolbar admin-filters">
+            <label>
+              Trạng thái duyệt
+              <select
+                value={moderation ?? ""}
+                onChange={(event) =>
+                  setParams({ status: event.target.value, page: undefined })
+                }
+              >
+                <option value="">Tất cả</option>
+                {Object.entries(moderationLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <AdminRefresh onClick={() => reload()} />
           </div>
+
           <p
             className="admin-count"
             ref={list}

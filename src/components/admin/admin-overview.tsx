@@ -2,16 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  CalendarCheck,
-  CalendarClock,
-  CheckCheck,
-  ChevronRight,
-  ClipboardList,
-  PackageCheck,
-  PackageX,
-  WashingMachine,
-} from "lucide-react";
+import { CheckCheck, ChevronRight } from "lucide-react";
 import type {
   OrderQueueKey,
   OrderQueueSummary,
@@ -29,14 +20,6 @@ import {
 } from "./admin-order-parts";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
-const queueIcons = {
-  pending: ClipboardList,
-  pickup: PackageCheck,
-  missed: PackageX,
-  return: CalendarCheck,
-  overdue: CalendarClock,
-  cleaning: WashingMachine,
-};
 /** Late work first: the longer it waits, the more other rentals it blocks. */
 const queueOrder: OrderQueueKey[] = [
   "overdue",
@@ -138,39 +121,36 @@ function WorkQueues({
     queues.find(({ total }) => total > 0);
   return (
     <section className="admin-surface" aria-labelledby="admin-work-title">
-      <div className="admin-band">
-        <div className="admin-toolbar">
-          <h2 id="admin-work-title">
-            Việc cần xử lý{" "}
-            <time dateTime={today}>
-              {weekday.format(new Date(today))}, {formatOrderDate(today)}
-            </time>
-          </h2>
-          <AdminRefresh onClick={onRefresh} />
-        </div>
-        <div
-          className="admin-work-queues"
-          role="group"
-          aria-label="Chọn loại việc"
-        >
-          {queues.map(({ key, label, total }) => {
-            const Icon = queueIcons[key];
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={key === shown?.key}
-                data-late={(isLate(key) && total > 0) || undefined}
-                data-empty={total === 0 || undefined}
-                onClick={() => setParams({ queue: key })}
-              >
-                <Icon aria-hidden="true" />
-                <span>{label}</span> <strong>{total}</strong>
-              </button>
-            );
-          })}
-        </div>
+      <div className="admin-toolbar">
+        <h2 id="admin-work-title">
+          Việc cần xử lý{" "}
+          <time dateTime={today}>
+            {weekday.format(new Date(today))}, {formatOrderDate(today)}
+          </time>
+        </h2>
+        <AdminRefresh onClick={onRefresh} />
       </div>
+      <div
+        className="admin-work-queues"
+        role="group"
+        aria-label="Chọn loại việc"
+      >
+        {queues.map(({ key, label, total }) => {
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={key === shown?.key}
+              data-late={(isLate(key) && total > 0) || undefined}
+              data-empty={total === 0 || undefined}
+              onClick={() => setParams({ queue: key })}
+            >
+              <span>{label}</span> <strong>{total}</strong>
+            </button>
+          );
+        })}
+      </div>
+
       {shown ? (
         <section className="admin-work-orders" aria-label={shown.label}>
           {shown.orders.length ? (

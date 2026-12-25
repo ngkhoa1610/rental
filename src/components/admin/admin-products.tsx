@@ -150,67 +150,66 @@ function ProductWorkspace({
       ref={workspace}
       aria-labelledby="admin-products-list"
     >
-      <div className="admin-band">
-        <div className="admin-toolbar">
-          <h2 id="admin-products-list" className="sr-only">
-            Danh sách sản phẩm
-          </h2>
-          <p className="admin-count" aria-live="polite">
-            {filtered.length} / {products.length} sản phẩm
-          </p>
-          <div className="admin-action-group">
-            <AdminRefresh onClick={() => reload()} />
-            <Button
-              type="button"
-              data-product-action="new"
-              onClick={() => {
-                actionToRestore.current = "new";
-                setEditing(emptyProduct);
-              }}
-            >
-              <Plus aria-hidden="true" />
-              Thêm sản phẩm
-            </Button>
-          </div>
-        </div>
-        <div className="admin-filters admin-filter-row">
-          <label className="admin-filter-wide">
-            Tìm sản phẩm
-            <input
-              type="search"
-              maxLength={100}
-              placeholder="Tên hoặc bộ sưu tập"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <label>
-            Danh mục
-            <select
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
-            >
-              <option value="">Tất cả danh mục</option>
-              {categories.map((value) => (
-                <option key={value} value={value}>
-                  {t(value)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Trạng thái
-            <select
-              value={visibility}
-              onChange={(event) => setVisibility(event.target.value)}
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="published">{visibilityLabels.published}</option>
-              <option value="draft">{visibilityLabels.draft}</option>
-            </select>
-          </label>
+      <div className="admin-toolbar">
+        <h2 id="admin-products-list" className="sr-only">
+          Danh sách sản phẩm
+        </h2>
+        <p className="admin-count" aria-live="polite">
+          {filtered.length} / {products.length} sản phẩm
+        </p>
+        <div className="admin-action-group">
+          <AdminRefresh onClick={() => reload()} />
+          <Button
+            type="button"
+            data-product-action="new"
+            onClick={() => {
+              actionToRestore.current = "new";
+              setEditing(emptyProduct);
+            }}
+          >
+            <Plus aria-hidden="true" />
+            Thêm sản phẩm
+          </Button>
         </div>
       </div>
+      <div className="admin-filters admin-filter-row">
+        <label className="admin-filter-wide">
+          Tìm sản phẩm
+          <input
+            type="search"
+            maxLength={100}
+            placeholder="Tên hoặc bộ sưu tập"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <label>
+          Danh mục
+          <select
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+          >
+            <option value="">Tất cả danh mục</option>
+            {categories.map((value) => (
+              <option key={value} value={value}>
+                {t(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Trạng thái
+          <select
+            value={visibility}
+            onChange={(event) => setVisibility(event.target.value)}
+          >
+            <option value="">Tất cả trạng thái</option>
+            <option value="published">{visibilityLabels.published}</option>
+            <option value="draft">{visibilityLabels.draft}</option>
+          </select>
+        </label>
+      </div>
+
       {multiDay > 0 && (
         <p className="admin-warning" role="note">
           {multiDay} sản phẩm còn giá cho nhiều ngày. Ở cột Giá thuê, tìm dòng

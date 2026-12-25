@@ -168,7 +168,7 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 - _Lịch giao và nhận trả 7 ngày tới:_ số đơn giao và nhận trả từng ngày, tính cả hôm nay. Chỉ gồm đơn đã xác nhận và đang thuê, không gồm đơn chờ duyệt và đơn trễ. Dòng hôm nay luôn khớp hai loại việc "Giao hôm nay" và "Nhận trả hôm nay".
 - _Đồ và feedback:_ số món đang cho thuê, số món đang giặt/kiểm, số đánh giá chờ duyệt, và 5 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính; 30 ngày tính theo ngày nhận của đơn, nên đơn giao sớm vào danh sách từ ngày nhận.
 
-**Giao diện.** Menu nền mận sậm để phân biệt với trang khách. Mỗi trang là một tờ trắng; các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không lồng card trong card. Phần điều khiển của trang (sáu loại việc, tìm và lọc) nằm trong một dải mận đậm ở đầu tờ. Trạng thái là nhãn nền màu có ghi chữ; đỏ chỉ dành cho việc trễ, thiếu đồ và lỗi. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
+**Giao diện.** Hiện đại, tối giản: menu mận sậm để phân biệt với trang khách, phần còn lại nền trắng. Chỉ dùng màu phẳng, không gradient. Các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không dùng card. Có một màu nhấn cho nút chính, liên kết và loại việc đang chọn. Trạng thái là nhãn nền màu có ghi chữ; đỏ chỉ dành cho việc trễ, thiếu đồ và lỗi. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
 
 **Danh sách** đơn và khách có 20 dòng mỗi trang. Mỗi đơn có ảnh và tên món đầu tiên theo tên (tên lúc đặt, ảnh hiện tại của sản phẩm) và số món còn lại. Đơn đã xác nhận quá ngày nhận ghi "Quá ngày lấy N ngày", đơn đang thuê quá ngày trả ghi "Trả trễ N ngày". Tìm đơn theo mã, tên hoặc số điện thoại, không cần dấu. Bộ lọc, số trang và đơn đang mở nằm trong địa chỉ trang, nên nút Back và tải lại mở đúng chỗ.
 
@@ -217,7 +217,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 10. Khóa một nhân viên, đóng thông báo bằng Enter: tiêu điểm không về đầu trang.
 11. Mời một người, mở thư, đặt mật khẩu, đăng nhập: vào được với vai trò Staff. Mở lại liên kết: bị từ chối.
 12. Mời một người rồi khóa ngay: liên kết không dùng được, mở lại tài khoản cũng vậy. Bấm "Gửi lại thư mời": liên kết mới dùng được.
-13. Đi qua mọi trang: không có khung lồng khung, không tràn ngang; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm trên nền sậm.
+13. Đi qua mọi trang: không có khung lồng khung, không tràn ngang; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm, cả trên menu sậm.
 
 ## 4. Đơn thuê
 

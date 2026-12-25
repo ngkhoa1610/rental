@@ -67,17 +67,16 @@ function CustomerList({
   const query = (params.get("query") ?? "").slice(0, 100);
   return (
     <section className="admin-surface" aria-label="Khách hàng">
-      <div className="admin-band">
-        <div className="admin-filters">
-          <AdminFilterInput
-            type="search"
-            maxLength={100}
-            label="Tìm theo tên hoặc số điện thoại"
-            value={query}
-            onApply={(value) => setParams({ query: value, page: undefined })}
-          />
-        </div>
+      <div className="admin-filters">
+        <AdminFilterInput
+          type="search"
+          maxLength={100}
+          label="Tìm theo tên hoặc số điện thoại"
+          value={query}
+          onApply={(value) => setParams({ query: value, page: undefined })}
+        />
       </div>
+
       <AdminData
         operation="admin.customers.list"
         input={{ page: pageParam(params), query }}

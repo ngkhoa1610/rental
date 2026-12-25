@@ -240,13 +240,7 @@
     justify-content: center;
     grid-template-columns: minmax(0, 400px);
     @media (max-width: 900px) {
-      padding: 32px 16px;
-      & > * {
-        margin-inline: 0;
-      }
-      & > .admin-heading {
-        padding-inline: 0;
-      }
+      padding-block: 32px;
     }
   }
   & .admin-heading {

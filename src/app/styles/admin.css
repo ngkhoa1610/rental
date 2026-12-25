@@ -1,25 +1,28 @@
 /*
- * The staff workspace: a quiet, dense tool for repeated daily use. A dark plum frame tells
- * it apart from the customer site. Each page is one white sheet: hairlines and space
- * separate its parts, never boxes inside boxes. Weight comes from one dark or tinted band
- * at the top of a sheet, from the photos of the pieces, and from full-coloured states.
+ * The staff workspace: a quiet, dense tool for repeated daily use. A dark plum menu tells
+ * it apart from the customer site; the page beside it is plain white. Flat colours only:
+ * one accent, and full tints for states. Space and hairlines separate parts, not boxes.
  */
 :root {
-  --admin-canvas: #e9dce0;
-  --admin-frame: #2f1a26;
-  --admin-frame-raised: #4d2f40;
+  --admin-canvas: #fff;
+  --admin-frame: #2a1822;
+  --admin-frame-raised: #4a2f3d;
   --admin-frame-text: #f6eef0;
   --admin-frame-muted: #cfbcc4;
-  --admin-line: #e6dcdc;
-  /* Control borders need 3:1 against the sheet; the decorative line does not. */
-  --admin-control-line: #948780;
-  --admin-quiet: #f6edf0;
+  --admin-line: #ebe6e8;
+  /* Control borders need 3:1 against the page; the decorative line does not. */
+  --admin-control-line: #948a8f;
+  --admin-quiet: #f5f2f3;
   --admin-accent: #a62f58;
-  --admin-accent-soft: #fbe4eb;
+  --admin-accent-soft: #fbe9ef;
   --admin-accent-ink: #8a2447;
   --admin-returns: #1c74ad;
   --admin-control: 40px;
-  --admin-gap: 24px;
+  --admin-gap: 32px;
+
+  @media (max-width: 900px) {
+    --admin-gap: 24px;
+  }
 }
 
 @layer components {
@@ -272,7 +275,7 @@
       color: #fff;
     }
     & nav [aria-current] {
-      background: var(--admin-accent);
+      background: var(--admin-frame-raised);
       color: #fff;
     }
     @media (max-width: 900px) {
@@ -320,32 +323,27 @@
   .admin-main {
     width: 100%;
     min-width: 0;
-    max-width: 1360px;
-    padding: 28px clamp(16px, 3vw, 40px) 48px;
+    max-width: 1320px;
+    padding: 36px clamp(16px, 4vw, 56px) 56px;
 
     @media (max-width: 900px) {
-      padding: 18px 0 0;
-
-      & > :is(.admin-loading, .admin-notice, .admin-link) {
-        margin-inline: 16px;
-      }
+      padding: 20px 16px 104px; /* The last button can scroll clear of the toast. */
     }
   }
   .admin-heading {
-    margin-bottom: 18px;
+    margin-bottom: 24px;
 
     & h1 {
-      font-size: 30px;
+      font-size: 32px;
       font-weight: 750;
       letter-spacing: -0.02em;
       line-height: 1.25;
     }
     @media (max-width: 900px) {
-      margin-bottom: 14px;
-      padding-inline: 16px;
+      margin-bottom: 16px;
 
       & h1 {
-        font-size: 22px;
+        font-size: 26px;
       }
     }
   }
@@ -359,18 +357,6 @@
   /* A list stays close to the filters above it. */
   .admin-surface .admin-data {
     gap: 12px;
-  }
-  /* The one sheet every page is written on; edge to edge on a phone. */
-  .admin-content {
-    padding: clamp(16px, 2.2vw, 28px);
-    border-radius: 14px;
-    background: var(--card);
-
-    @media (max-width: 900px) {
-      min-height: calc(100dvh - 120px);
-      padding: 16px 16px 104px; /* The last button can scroll clear of the toast. */
-      border-radius: 14px 14px 0 0;
-    }
   }
   .admin-content[hidden] {
     display: none;
@@ -402,8 +388,7 @@
     padding-top: var(--admin-gap);
     border-top: 1px solid var(--admin-line);
   }
-  /* A panel outside the sheet, such as the sign-in form, brings its own. */
-  .admin-main > .admin-panel,
+  /* A panel outside the staff pages brings its own surface. */
   :not(.admin-workspace *).admin-panel {
     padding: clamp(16px, 2vw, 24px);
     border-radius: 14px;
@@ -744,21 +729,10 @@
       padding-right: 0;
     }
     & thead th {
-      padding-block: 9px;
-      border-bottom: 0;
-      background: var(--admin-quiet);
-      color: var(--admin-accent-ink);
+      color: var(--muted-foreground);
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
       white-space: nowrap;
-
-      &:first-child {
-        padding-left: 14px;
-        border-radius: 8px 0 0 8px;
-      }
-      &:last-child {
-        border-radius: 0 8px 8px 0;
-      }
     }
     & tbody th {
       font-weight: 600;
@@ -884,28 +858,18 @@
       height: 14px;
     }
   }
-  /* A state reads at a glance: a full tint, a dot and the word. */
+  /* A state reads at a glance: a full tint and the word. */
   .admin-badge {
     display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 4px 11px 4px 9px;
-    border-radius: 99px;
-    background: #e9e3e5;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: #ece8ea;
     color: #453a40;
     font-size: 13px;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.5;
     white-space: nowrap;
 
-    &::before {
-      flex: none;
-      width: 8px;
-      height: 8px;
-      border-radius: 99px;
-      background: currentcolor;
-      content: "";
-    }
     &[data-status="pending"] {
       background: #ffe3a3;
       color: #6b4300;
@@ -936,131 +900,65 @@
     }
   }
 
-  /* What staff steer a page with, in one dark band across the top of the sheet. */
-  .admin-band {
-    --sheet: clamp(16px, 2.2vw, 28px);
-    display: grid;
-    gap: 14px;
-    margin: calc(-1 * var(--sheet)) calc(-1 * var(--sheet)) 0;
-    padding: 20px var(--sheet);
-    border-radius: 14px 14px 0 0;
-    background: linear-gradient(105deg, #4a2338, #7d2a4c);
-    color: #fff;
-
-    & h2 time {
-      color: #f0cfdb;
-    }
-    & :focus-visible {
-      outline-color: #fff !important;
-    }
-    & .admin-filters :is(input, select) {
-      border-color: transparent;
-      background-color: #fff;
-      color: var(--foreground);
-    }
-    & :is(.admin-icon-button, summary) {
-      color: #f6dfe7;
-    }
-    & .admin-count {
-      color: #fff;
-    }
-    & .ui-button:not(.admin-icon-button) {
-      border-color: transparent;
-      background: #fff;
-      color: var(--admin-accent-ink);
-
-      &:hover {
-        background: var(--admin-accent-soft);
-      }
-    }
-    @media (max-width: 900px) {
-      --sheet: 16px;
-    }
-  }
+  /* The day in six numbers; the chosen one is the only filled shape on the page. */
   .admin-work-queues {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    margin-bottom: -20px;
+    gap: 8px;
 
-    /* The chosen one is a tab: white, and joined to the orders under the band. */
     & button {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-      align-content: space-between;
-      gap: 6px 8px;
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-end;
+      gap: 6px;
       min-height: 92px;
-      padding: 14px 14px 16px;
-      border-radius: 12px 12px 0 0;
-      color: #f6dfe7;
+      padding: 14px 16px;
+      border-radius: 10px;
       text-align: left;
       transition: background-color 150ms;
 
-      &:focus-visible {
-        outline-offset: -3px !important;
-      }
       &:hover {
-        background: rgb(255 255 255 / 10%);
+        background: var(--admin-quiet);
       }
       &[aria-pressed="true"] {
-        background: var(--card);
-        color: var(--admin-accent-ink);
-
-        &:focus-visible {
-          outline-color: var(--ring) !important;
-        }
+        background: var(--admin-accent);
+        color: #fff;
       }
-    }
-    & svg {
-      width: 18px;
-      height: 18px;
     }
     & span {
       font-size: 13.5px;
-      font-weight: 550;
-      line-height: 1.3;
+      font-weight: 500;
+      line-height: 1.35;
     }
     & strong {
-      grid-column: 1 / -1;
-      color: #fff;
-      font-size: 34px;
-      font-weight: 750;
+      font-size: 36px;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
       line-height: 1;
     }
-    & [data-late] strong {
-      color: #ffb9a8;
-    }
-    & [data-empty] strong {
-      color: #d9b4c3;
-      font-weight: 500;
-    }
-    & [aria-pressed="true"] strong {
-      color: var(--admin-accent-ink);
-    }
-    & [aria-pressed="true"][data-late] strong {
-      color: #a81d33;
+    & [aria-pressed="false"] {
+      &[data-late] strong {
+        color: #b3243a;
+      }
+      &[data-empty] strong {
+        color: var(--muted-foreground);
+        font-weight: 400;
+      }
     }
     @media (max-width: 1100px) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 4px;
-      margin: 0 -10px -6px;
+      gap: 6px;
 
       & button {
-        min-height: 78px;
+        min-height: 82px;
         padding: 10px;
-        border-radius: 10px;
-      }
-      & svg {
-        display: none;
       }
       & span {
-        grid-column: 1 / -1;
         font-size: 12.5px;
       }
       & strong {
-        font-size: 26px;
+        font-size: 28px;
       }
     }
   }
@@ -1086,10 +984,6 @@
       gap: 2px;
       padding-right: 12px;
     }
-    & > div + div {
-      padding-left: 16px;
-      border-left: 1px solid var(--admin-line);
-    }
     & dt {
       font-size: 13px;
       line-height: 1.35;
@@ -1112,9 +1006,9 @@
     }
     & dd {
       margin: 0;
-      font-size: 28px;
+      font-size: 30px;
       font-variant-numeric: tabular-nums;
-      font-weight: 750;
+      font-weight: 700;
       line-height: 1.2;
     }
   }
@@ -1134,16 +1028,9 @@
       border-bottom: 1px solid var(--admin-line);
       font-weight: 400;
     }
-    & [data-today] > * {
-      background: var(--admin-accent-soft);
-
-      &:first-child {
-        padding-left: 10px;
-        border-radius: 8px 0 0 8px;
-      }
-      &:last-child {
-        border-radius: 0 8px 8px 0;
-      }
+    & [data-today] time strong {
+      color: var(--admin-accent-ink);
+      font-weight: 700;
     }
     & thead th {
       width: 36%;
@@ -1191,16 +1078,21 @@
     }
     /* The whole track is there, so a short bar reads as a share and not as a gap. */
     & > span {
-      height: 14px;
+      height: 8px;
+      overflow: hidden;
       border-radius: 4px;
-      background: linear-gradient(var(--admin-bar), var(--admin-bar)) no-repeat
-        left / calc(var(--share) * 100%) 100% #f3e6eb;
+      background: var(--admin-line);
+
+      &::before {
+        display: block;
+        width: calc(var(--share) * 100%);
+        height: 100%;
+        background: var(--admin-bar);
+        content: "";
+      }
     }
     [data-returns] & {
       --admin-bar: var(--admin-returns);
-    }
-    [data-returns] & > span {
-      background-color: #e2ecf4;
     }
     &[data-empty] strong {
       color: var(--muted-foreground);
@@ -1448,7 +1340,7 @@
     height: 60px;
     overflow: hidden;
     border-radius: 8px;
-    background: linear-gradient(160deg, #f7dbe4, #e9c3d0);
+    background: var(--admin-accent-soft);
 
     & img {
       width: 100%;
