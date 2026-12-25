@@ -21,7 +21,7 @@ const TOP_PRODUCTS = 3;
 
 /**
  * The dashboard figures beside the work queues, from orders alone. A day's pickups and
- * returns follow the same rule as the "pickup" and "return" queues, so today's row always
+ * returns follow the same rule as the "pickup" and "return" queues, so today's column always
  * agrees with them: confirmed orders whose pickup day passed count in neither.
  */
 export async function dashboardFigures(

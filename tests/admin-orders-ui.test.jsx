@@ -326,6 +326,8 @@ test("overview puts late work first", async () => {
       .map(({ textContent }) => textContent),
     ["Hôm nay 10/01", "Giao đồ2", "Nhận trả0"],
   );
+  assert.ok(within(week).getByRole("columnheader", { name: "Hôm nay 10/01" }));
+  assert.ok(within(week).getByRole("rowheader", { name: "Giao đồ" }));
   assert.ok(screen.getByText("Đầm hoa"));
   const waiting = () =>
     screen.getByText("Đánh giá chờ duyệt").closest("div").textContent;
