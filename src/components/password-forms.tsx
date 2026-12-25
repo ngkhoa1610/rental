@@ -16,19 +16,35 @@ import { passwordPath, sendPasswordRequest } from "@/lib/api/password";
  */
 const areas: Record<
   ApiScope,
-  { form: string; link: string; signIn: string; forgot: string }
+  {
+    form: string;
+    link: string;
+    signIn: string;
+    forgot: string;
+    /** The admin area's link may also come from an invitation, for a first password. */
+    needsLink: string;
+    saved: string;
+  }
 > = {
   customer: {
     form: "store-api-form",
     link: "store-text-link",
     signIn: "/account",
     forgot: "/forgot-password",
+    needsLink:
+      "Trang này cần liên kết trong thư đặt lại mật khẩu. Hãy mở lại liên kết trong thư, hoặc xin liên kết mới.",
+    saved:
+      "Đã đặt mật khẩu mới. Tài khoản đã đăng xuất ở mọi nơi, hãy đăng nhập bằng mật khẩu mới.",
   },
   admin: {
     form: "admin-form",
     link: "admin-link",
     signIn: "/admin/login",
     forgot: "/admin/forgot-password",
+    needsLink:
+      "Trang này cần liên kết trong thư mời hoặc thư đặt lại mật khẩu. Hãy mở lại liên kết trong thư, hoặc xin liên kết mới.",
+    saved:
+      "Đã lưu mật khẩu. Hãy đăng nhập bằng mật khẩu này. Nếu tài khoản đang mở ở nơi khác thì nơi đó đã bị đăng xuất.",
   },
 };
 
@@ -165,8 +181,7 @@ export function ResetPassword({
     return (
       <div className={area.form}>
         <p ref={outcome} tabIndex={-1} role="status">
-          Đã đặt mật khẩu mới. Tài khoản đã đăng xuất ở mọi nơi, hãy đăng nhập
-          bằng mật khẩu mới.
+          {area.saved}
         </p>
         <Link className={area.link} href={area.signIn}>
           Đăng nhập
@@ -176,10 +191,7 @@ export function ResetPassword({
   if (code === "")
     return (
       <div className={area.form}>
-        <p role="alert">
-          Trang này cần liên kết trong thư đặt lại mật khẩu. Hãy mở lại liên kết
-          trong thư, hoặc xin liên kết mới.
-        </p>
+        <p role="alert">{area.needsLink}</p>
         <Link className={area.link} href={area.forgot}>
           Xin liên kết mới
         </Link>

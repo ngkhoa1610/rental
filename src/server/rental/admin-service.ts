@@ -1,9 +1,24 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type { PrismaClient } from "@/generated/prisma/client";
-import type { StaffPermission } from "@/generated/prisma/enums";
-import { ApiError } from "@/lib/api/contracts";
-import { permissionNames } from "@/server/auth/policy";
+import {
+  ApiError,
+  type StaffInvitation,
+  type StaffMember,
+} from "@/lib/api/contracts";
+import {
+  createInviteLink,
+  endPasswordLinks,
+  hasLiveLink,
+  lockUser,
+  mayBeInvited,
+  newLinkToken,
+  sendInvitation,
+} from "@/server/auth/password-service";
+import { storedRole } from "@/server/auth/policy";
+import { activeEmailConfiguration } from "@/server/email/mailer";
+import { serverOrigin } from "@/server/http/security";
 import { lockProducts } from "@/server/db/transaction";
 import {
   configuredProductPhotoUrl,
@@ -12,12 +27,14 @@ import {
   productPhotoPathFromUrl,
 } from "@/server/storage/product-photos";
 import type { RentalServices } from "./services";
+import { blockNote, productNote, staffNote } from "./activity";
 import { mutation, audit, requireVersion } from "./unit-of-work";
 import { readProductDetails, saveProductDetails } from "./product-details";
 import { allocations, blockRange, fromToday, peakOccupancy } from "./stock";
 import {
   mapProduct,
   mapContent,
+  mapBlock,
   mapReview,
   mapStaff,
   rentalDate,
@@ -25,6 +42,38 @@ import {
 export const contentRelations = {
   products: { include: { product: true } },
 } as const;
+/** `fresh` is false when a request was repeated, so its email is not sent twice. */
+type Invited = { member: StaffMember; fresh: boolean };
+const replayed = async (_tx: unknown, _actor: unknown, saved: Invited) => ({
+  ...saved,
+  fresh: false,
+});
+/**
+ * Saves, then sends: the email needs a link that is already in the database. The link
+ * itself stays out of the reply, the audit log and the saved response.
+ */
+async function invitation(
+  db: PrismaClient,
+  save: (token: string) => Promise<Invited>,
+): Promise<StaffInvitation> {
+  const configuration = activeEmailConfiguration();
+  if (!configuration)
+    throw new ApiError(
+      "UNAVAILABLE",
+      "Shop chưa bật gửi email nên chưa mời được nhân viên.",
+    );
+  const origin = serverOrigin();
+  const token = newLinkToken();
+  const { member, fresh } = await save(token);
+  return {
+    member,
+    // A failed email removes its link, so one that is left was sent, unless the first
+    // request died in between. The person then stays "Chưa đặt mật khẩu" and can be resent.
+    sent: fresh
+      ? await sendInvitation(db, member.id, token, origin, configuration)
+      : await hasLiveLink(db, member.id),
+  };
+}
 export function adminServices(
   db: PrismaClient,
 ): Pick<
@@ -35,6 +84,8 @@ export function adminServices(
   | "admin.content.save"
   | "admin.reviews.moderate"
   | "admin.staff.update"
+  | "admin.staff.invite"
+  | "admin.staff.resend"
 > {
   return {
     "admin.products.save": (input, ctx) =>
@@ -63,7 +114,12 @@ export function adminServices(
           );
         const existing = await tx.product.findUnique({
           where: { slug: value.slug },
-          include: { images: { select: { url: true } } },
+          include: {
+            images: {
+              select: { url: true, alt: true },
+              orderBy: { position: "asc" },
+            },
+          },
         });
         if (existing && value.version === 0)
           throw new ApiError(
@@ -130,6 +186,10 @@ export function adminServices(
               "Quantity cannot be lower than reserved or blocked stock.",
             );
         }
+        const oldDetails =
+          existing &&
+          value.details &&
+          (await readProductDetails(tx, existing.id))?.(existing.id);
         const data = {
           slug: value.slug,
           name: value.name,
@@ -170,7 +230,25 @@ export function adminServices(
           "product",
           product.id,
           "Product saved",
-          value.name,
+          productNote(
+            existing,
+            data,
+            Boolean(
+              existing &&
+                (existing.description !== data.description ||
+                  existing.category !== data.category ||
+                  existing.collection !== data.collection ||
+                  !isDeepStrictEqual(existing.occasions, data.occasions) ||
+                  // Without the list, only the main photo is saved.
+                  !isDeepStrictEqual(
+                    value.additionalPhotos
+                      ? existing.images
+                      : existing.images.slice(0, 1),
+                    storedPhotos.map(({ url, alt }) => ({ url, alt })),
+                  ) ||
+                  !isDeepStrictEqual(oldDetails || undefined, value.details)),
+            ),
+          ),
         );
         return {
           ...mapProduct(
@@ -186,7 +264,10 @@ export function adminServices(
       mutation(db, "admin.availability.save", input, ctx, async (tx, actor) => {
         const value = input.block;
         const existing = value.id
-          ? await tx.inventoryBlock.findUnique({ where: { id: value.id } })
+          ? await tx.inventoryBlock.findUnique({
+              where: { id: value.id },
+              include: { product: { select: { name: true } } },
+            })
           : null;
         requireVersion(existing, value.version);
         const product = await tx.product.findUnique({
@@ -255,17 +336,14 @@ export function adminServices(
           "inventory-block",
           record.id,
           "Unavailable dates saved",
-          value.reason,
+          blockNote(
+            { ...record, productName: product.name },
+            existing
+              ? { ...existing, productName: existing.product.name }
+              : undefined,
+          ),
         );
-        return {
-          id: record.id,
-          productSlug: product.slug,
-          pickupDate: rentalDate(record.pickupDate),
-          returnDate: rentalDate(record.returnDate),
-          quantity: record.quantity,
-          reason: record.reason,
-          version: record.version,
-        };
+        return mapBlock(record, product.slug);
       }),
     "admin.availability.remove": (input, ctx) =>
       mutation(
@@ -276,6 +354,7 @@ export function adminServices(
         async (tx, actor) => {
           const record = await tx.inventoryBlock.findUnique({
             where: { id: input.id },
+            include: { product: { select: { name: true } } },
           });
           if (!record) throw new ApiError("NOT_FOUND", "Record not found.");
           requireVersion(record, input.version);
@@ -289,7 +368,7 @@ export function adminServices(
             "inventory-block",
             record.id,
             "Unavailable dates removed",
-            record.reason,
+            blockNote({ ...record, productName: record.product.name }),
           );
         },
       ),
@@ -373,37 +452,35 @@ export function adminServices(
           actor,
           "review",
           record.id,
-          "Review moderated",
+          input.decision === "approved" ? "Review approved" : "Review rejected",
           input.note,
         );
         return mapReview(updated);
       }),
     "admin.staff.update": (input, ctx) =>
       mutation(db, "admin.staff.update", input, ctx, async (tx, actor) => {
+        await lockUser(tx, input.id);
         const record = await tx.staffProfile.findUnique({
           where: { userId: input.id },
         });
         if (!record) throw new ApiError("NOT_FOUND", "Record not found.");
         requireVersion(record, input.version);
-        if (!actor.isOwner || record.isOwner || record.userId === actor.userId)
+        if (record.isOwner || record.userId === actor.userId)
           throw new ApiError(
             "FORBIDDEN",
-            "The owner account cannot be changed here.",
+            "Không khóa được tài khoản Admin ở đây.",
           );
-        if (input.permissions.includes("staff:manage"))
-          throw new ApiError("FORBIDDEN", "Owner access cannot be delegated.");
-        const names = Object.keys(permissionNames) as StaffPermission[];
         const updated = await tx.staffProfile.update({
           where: { userId: input.id, version: input.version },
           data: {
             active: input.active,
-            permissions: names.filter((n) =>
-              input.permissions.includes(permissionNames[n]),
-            ),
+            ...storedRole("staff"),
             version: { increment: 1 },
           },
           include: { user: true },
         });
+        // Also when it is unlocked: no earlier link may come back to life.
+        await endPasswordLinks(tx, input.id);
         if (!input.active)
           await tx.session.deleteMany({
             where: { userId: input.id, scope: "admin" },
@@ -414,9 +491,75 @@ export function adminServices(
           "staff",
           record.userId,
           "Staff access updated",
-          input.active ? "Permissions updated" : "Access disabled",
+          staffNote(record.active, input.active),
         );
         return mapStaff(updated);
       }),
+    "admin.staff.invite": (input, ctx) =>
+      invitation(db, (token) =>
+        mutation(
+          db,
+          "admin.staff.invite",
+          input,
+          ctx,
+          async (tx, actor) => {
+            const { name, email } = input;
+            const taken = await tx.user.count({ where: { email } });
+            if (taken)
+              throw new ApiError(
+                "CONFLICT",
+                "Email này đã có tài khoản, có thể là tài khoản khách. Hãy dùng email khác.",
+              );
+            const profile = await tx.staffProfile.create({
+              data: {
+                ...storedRole("staff"),
+                user: { create: { name, email } },
+              },
+              include: { user: true },
+            });
+            await createInviteLink(tx, profile.userId, token);
+            await audit(
+              tx,
+              actor,
+              "staff",
+              profile.userId,
+              "Staff invited",
+              "",
+            );
+            return { member: mapStaff(profile), fresh: true };
+          },
+          replayed,
+        ),
+      ),
+    "admin.staff.resend": (input, ctx) =>
+      invitation(db, (token) =>
+        mutation(
+          db,
+          "admin.staff.resend",
+          input,
+          ctx,
+          async (tx, actor) => {
+            const user = await lockUser(tx, input.id);
+            if (!user?.staff)
+              throw new ApiError("NOT_FOUND", "Record not found.");
+            if (!mayBeInvited(user))
+              throw new ApiError(
+                "CONFLICT",
+                "Tài khoản này đã đặt mật khẩu hoặc đang bị khóa. Hãy bấm Làm mới.",
+              );
+            await createInviteLink(tx, user.id, token);
+            await audit(
+              tx,
+              actor,
+              "staff",
+              user.id,
+              "Staff invitation renewed",
+              "",
+            );
+            return { member: mapStaff({ ...user.staff, user }), fresh: true };
+          },
+          replayed,
+        ),
+      ),
   };
 }

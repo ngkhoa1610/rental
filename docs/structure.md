@@ -88,7 +88,11 @@ Mỗi quy tắc có một chủ. Tìm chủ trước khi sửa, đừng viết l
 | Tạo báo giá, tạo và chuyển đơn                      | `src/server/rental/service.ts`, `order-service.ts`                                    |
 | Sản phẩm, lịch tạm ngưng, đánh giá, nhân viên (ghi) | `src/server/rental/admin-service.ts`                                                  |
 | Danh sách, tìm, phân trang quản trị (đọc)           | `src/server/rental/admin-read-service.ts`                                             |
-| Quyền và menu quản trị                              | `src/lib/access.ts`; `operationPermission` trong `unit-of-work.ts`                    |
+| Việc nào vào Nhật ký, câu ghi thay đổi              | `src/server/rental/activity.ts`                                                       |
+| Vai trò nào có quyền gì; menu quản trị              | `rolePermissions`, `adminNavigation` trong `src/lib/access.ts`                        |
+| Tài khoản này là vai trò nào; thao tác cần quyền gì | `src/server/auth/policy.ts`; `operationPermission` trong `unit-of-work.ts`            |
+| Mời nhân viên, liên kết đặt mật khẩu                | `src/server/rental/admin-service.ts`; `src/server/auth/password-service.ts`           |
+| Tạo và thay Admin, khóa tài khoản bằng lệnh         | `src/server/auth/staff-accounts.ts`                                                   |
 | Danh mục, dịp, tìm và lọc sản phẩm                  | `src/lib/catalog.ts`                                                                  |
 | Số đo, chất liệu                                    | `src/lib/product-details.ts`; `src/server/rental/product-details.ts`                  |
 | Mô tả có định dạng                                  | `src/lib/rich-text.ts`                                                                |
@@ -116,7 +120,7 @@ Schema đầy đủ nằm ở `prisma/schema.prisma`.
 | Hệ thống       | `AuditEvent`, `IdempotencyRecord`, `RateLimitBucket`                           | `AuditEvent` chỉ thêm, database chặn sửa và xóa                                 |
 | Không còn dùng | `Account`, `OrderChange`, `PaymentEntry`, `EditorialContent`, `ContentProduct` | Giữ lại vì có thể còn dữ liệu cũ. Đừng xóa hay dùng lại mà chưa có phạm vi mới  |
 
-Mã server của `orders.change`, `admin.orders.resolve`, `admin.payments.*` và `admin.content.*` vẫn còn, nhưng không có đường gọi. Hai quyền cũ `payments:write` và `content:manage` bị bỏ qua.
+Mã server của `orders.change`, `admin.orders.resolve`, `admin.payments.*` và `admin.content.*` vẫn còn, nhưng không có đường gọi. Hai quyền cũ `payments:write` và `content:manage` không vai trò nào có.
 
 **Quy tắc khi đổi dữ liệu**
 
@@ -129,7 +133,9 @@ Mã server của `orders.change`, `admin.orders.resolve`, `admin.payments.*` và
 
 - Khách và quản trị có cookie, phiên và CSRF riêng. Cookie là HttpOnly; database chỉ giữ bản băm của mã phiên.
 - Trang quản trị nào cũng trả nội dung qua `adminPage` (`src/server/auth/admin-page.tsx`). Trang ẩn hay hiện chỉ để tiện dùng; **API mới là nơi quyết định quyền**. Thao tác `admin.*` chưa khai quyền luôn bị từ chối.
-- Quyền luôn đọc từ `StaffProfile`, không tin dữ liệu gửi lên.
+- Có hai vai trò: Admin và Staff. `StaffProfile.isOwner` là dữ kiện được lưu: `true` là Admin, `false` là Staff. Cột giữ tên cũ vì đổi tên cần migration.
+- Quyền tính từ vai trò mỗi lần đọc `StaffProfile`, không tin dữ liệu gửi lên. Cột `permissions` không quyết định gì; `storedRole` vẫn ghi đủ quyền của vai trò để quay lại mã cũ được.
+- Thư mời dùng chung liên kết với đặt lại mật khẩu, sống 24 giờ, chỉ thư mời mới nhất dùng được. Thư gửi sau khi lưu; gửi lỗi thì xóa liên kết và báo Admin. Khóa hay mở tài khoản đều xóa liên kết. Phản hồi, nhật ký và `IdempotencyRecord` không chứa liên kết.
 - Hai khu không import mã của nhau, trừ vài file dùng chung. `tests/admin-frame.test.jsx` giữ danh sách đó.
 - Thao tác ghi cần đúng nguồn (`APP_ORIGIN`) và CSRF. Riêng báo giá công khai không cần CSRF.
 - `lockUser` phải chạy **trước** mọi lần tạo phiên cho tài khoản có sẵn, đổi mật khẩu, tạo hoặc dùng liên kết. Quyết định dựa trên dữ liệu đọc sau khi khóa. Băm mật khẩu trước khi mở giao dịch.
@@ -141,6 +147,7 @@ Mã server của `orders.change`, `admin.orders.resolve`, `admin.payments.*` và
 | ----------------------------------- | -------------------------------------------------- |
 | Đăng nhập, đăng ký                  | 5 theo địa chỉ mạng và email; 20 theo địa chỉ mạng |
 | Đổi mật khẩu; xin liên kết; đặt lại | 5; 5; 10                                           |
+| Mời nhân viên; gửi lại thư mời      | 10; 10                                             |
 | Báo giá; tải ảnh                    | 20; 12                                             |
 | Đọc khác; ghi khác                  | 120; 60                                            |
 
@@ -161,12 +168,16 @@ Người đã đăng nhập được đếm theo tài khoản, người khác th
 - `site-metadata.ts` được `next.config.ts` nạp, nên không import bằng `@/` và không dùng mã server.
 - **Không đặt `loading.tsx` ở `(store)/`, `products/` hay `products/[slug]/`.** File đó làm Next gửi mã 200 trước khi biết sản phẩm có tồn tại. Liên kết tới sản phẩm đặt `OpeningHint` bên trong để báo đang mở.
 - `/products` dựng theo từng yêu cầu. `catalogForHtml` chỉ đọc database khi trình duyệt tải cả trang; `NavLink` ở đầu trang tải trước trang này để chuyển trang vẫn tức thì.
-- Trang quản trị: thêm vào `adminNavigation`, bọc bằng `adminPage`, dùng `admin-data.tsx`, `admin-list.tsx`, `admin-ui.tsx`.
+- Trang quản trị: thêm vào `adminNavigation`, bọc bằng `adminPage`, dùng `admin-data.tsx`, `admin-list.tsx`, `admin-ui.tsx`. Trang có bộ lọc trong địa chỉ thì khai tên tham số ở `params` của mục đó và truyền `searchParams` cho `adminPage`; thiếu một trong hai thì đăng nhập xong sẽ mất bộ lọc.
 - Đổi ảnh chia sẻ chung thì đổi cả tên file, vì Zalo và Facebook nhớ ảnh cũ. Ảnh 1200 × 630, tối đa 300 KB.
 
 ### Thêm thao tác API
 
 Khai trong `contracts.ts`, `apiRoutes`, phần kiểm phản hồi, `input.ts`, service và `operationPermission`. Thao tác ghi dùng `mutation`, `requireVersion` và `audit`. Thêm test quyền cho đúng và sai vai trò.
+
+- Trường chỉ dành cho một số quyền (`orders` ở lịch kho, `customerName` ở đánh giá) thì hàm đọc gọi lại `authorize` trong giao dịch và **bỏ hẳn trường đó** khi thiếu quyền. Hiện hai vai trò đều có các quyền này; giữ điều kiện để phòng khi vai trò đổi.
+- `staff:manage` là quyền riêng của Admin: `admin.staff.*` và `admin.activity.list`. Thao tác mới chỉ dành cho Admin thì khai quyền này và thêm vào bảng trong test "BL-82 AC1, AC7".
+- Bảng `AuditEvent` không sửa được, nên ghi chú phải đúng ngay từ đầu: tối đa 1.000 ký tự, không chứa liên kết, email, số điện thoại hay mật khẩu do mã tự thêm vào. Đổi mẫu câu trong `blockNote` thì giữ `blockNoteProduct` đọc được mẫu cũ, vì lịch tạm ngưng đã xóa chỉ còn tên món ở đó.
 
 ### Dữ liệu của khách trên trang
 
@@ -177,7 +188,7 @@ Khai trong `contracts.ts`, `apiRoutes`, phần kiểm phản hồi, `input.ts`, 
 
 ### Tiêu điểm bàn phím
 
-Form dùng `useApiAction`; gắn `outcomeRef` vào kết quả và câu lỗi. Nút bị khóa hoặc biến mất ở khu khách dùng `LockableButton`, `useFocusHandoff`, `useDisabledHandoff` hoặc `RemovalHandoff` trong `focus.tsx`. Thao tác tự chuyển tiêu điểm gọi `claimFocus` để yêu cầu cũ không kéo khách về.
+Form dùng `useApiAction`; gắn `outcomeRef` vào kết quả và câu lỗi. Nút bị khóa hoặc biến mất ở khu khách dùng `LockableButton`, `useFocusHandoff`, `useDisabledHandoff` hoặc `RemovalHandoff` trong `focus.tsx`. `src/components/ui/notice-focus.tsx` là file tiêu điểm dùng chung hai khu: giữ chỗ khi đóng thông báo; `focus.tsx` xuất lại cho khu khách. Thao tác tự chuyển tiêu điểm gọi `claimFocus` để yêu cầu cũ không kéo khách về.
 
 ### Khóa nút
 
@@ -209,16 +220,16 @@ Sửa danh sách `productDetailFields`, model `ProductDetail` và thêm migratio
 
 Lệnh nằm ở [setup.md](setup.md#11-test-và-cổng-chất-lượng).
 
-| Nơi                                        | Kiểm gì                                                                    |
-| ------------------------------------------ | -------------------------------------------------------------------------- |
-| `tests/*.test.mjs`                         | Quy tắc thuần: ngày, danh mục, bản dịch, chặn mật khẩu                     |
-| `tests/*.test.jsx`                         | Giao diện trong jsdom: form, tiêu điểm, đổi tài khoản, quản trị            |
-| `tests/server/`                            | Giá, hạn mức, thư, kho ảnh, giao dịch, đóng mở Google, danh mục trong HTML |
-| `tests/integration/rental-service.test.ts` | Kho, đơn, quyền, gửi cùng lúc, email trên PostgreSQL thật                  |
-| `tests/integration/passwords.test.ts`      | Đổi, đặt lại mật khẩu và các ca chạy đua                                   |
-| `tests/integration/seed-products.test.mjs` | Lệnh nạp sản phẩm; chạy riêng bằng `node --test`                           |
-| `scripts/smoke-test.mjs`                   | Các trang trên bản build                                                   |
-| `scripts/http-browser-test.mjs`            | HTTP và trình duyệt với database tạm; cần Playwright                       |
+| Nơi                                        | Kiểm gì                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `tests/*.test.mjs`                         | Quy tắc thuần: ngày, danh mục, bản dịch, chặn mật khẩu                                      |
+| `tests/*.test.jsx`                         | Giao diện trong jsdom: form, tiêu điểm, đổi tài khoản, quản trị                             |
+| `tests/server/`                            | Giá, câu ghi nhật ký, hạn mức, thư, kho ảnh, giao dịch, đóng mở Google, danh mục trong HTML |
+| `tests/integration/rental-service.test.ts` | Kho, đơn, quyền, gửi cùng lúc, email trên PostgreSQL thật                                   |
+| `tests/integration/passwords.test.ts`      | Đổi, đặt lại mật khẩu, mời nhân viên, thay Admin và các ca chạy đua                         |
+| `tests/integration/seed-products.test.mjs` | Lệnh nạp sản phẩm; chạy riêng bằng `node --test`                                            |
+| `scripts/smoke-test.mjs`                   | Các trang trên bản build                                                                    |
+| `scripts/http-browser-test.mjs`            | HTTP và trình duyệt với database tạm; cần Playwright                                        |
 
 Sửa kho, quyền, giao dịch hoặc mật khẩu thì phải chạy test integration. Test giả lập không thay được PostgreSQL ở các phần này.
 

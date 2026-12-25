@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  activityKinds,
   ApiError,
   maxProductPhotos,
   maxUnansweredQuotes,
@@ -9,8 +10,8 @@ import {
 } from "@/lib/api/contracts";
 import { categories, occasions } from "@/lib/catalog";
 import { isContactPhone } from "@/lib/contact-details";
-import { permissions } from "@/lib/access";
 import { isCalendarDate } from "@/lib/rental-dates";
+import { credentialEmail } from "@/server/auth/password";
 import { parseProductPhotoPath } from "@/server/storage/product-photos";
 import { maxDescriptionLength } from "@/lib/rich-text";
 import {
@@ -148,7 +149,6 @@ export const inputSchemas = {
       details: z.strictObject(mapDetails(detail)).optional(),
     }),
   }),
-  "admin.availability.list": empty,
   "admin.availability.stock": z.strictObject({
     month,
     productSlug: slug.optional(),
@@ -170,6 +170,7 @@ export const inputSchemas = {
     version: version.min(1),
   }),
   "admin.customers.list": z.strictObject({ page, query: search }),
+  "admin.customers.get": z.strictObject({ customerId: id }),
   "admin.content.list": empty,
   "admin.content.save": z.strictObject({
     ...mutation,
@@ -200,16 +201,16 @@ export const inputSchemas = {
     id,
     version: version.min(1),
     active: z.boolean(),
-    permissions: z
-      .array(
-        z.enum(
-          permissions as [
-            (typeof permissions)[number],
-            ...(typeof permissions)[number][],
-          ],
-        ),
-      )
-      .max(8),
+  }),
+  "admin.staff.invite": z.strictObject({
+    ...mutation,
+    name: text(100),
+    email: credentialEmail,
+  }),
+  "admin.staff.resend": z.strictObject({ ...mutation, id }),
+  "admin.activity.list": z.strictObject({
+    page,
+    kind: z.enum(activityKinds).optional(),
   }),
   "admin.payments.list": empty,
   "admin.orders.list": z.strictObject({

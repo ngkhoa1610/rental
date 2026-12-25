@@ -299,6 +299,7 @@ test("moderating keeps the page, the filter and what is typed in another review"
     moderation: "pending",
     moderationNote: "",
     version: 1,
+    items: ["Muse Dress"],
   });
   let items = [review(21), review(22)];
   const inputs = [];
@@ -335,7 +336,7 @@ test("moderating keeps the page, the filter and what is typed in another review"
   assert.deepEqual(inputs.at(-1), { page: 2, moderation: "pending" });
 });
 
-test("customer history is paged, and hidden without the order permission", async () => {
+test("customer history is paged and survives opening its address", async () => {
   const customer = {
     id: "customer-1",
     name: "Nguyễn Dũng",
@@ -344,6 +345,7 @@ test("customer history is paged, and hidden without the order permission", async
   };
   const handlers = {
     "admin.customers.list": () => pageOf([customer]),
+    "admin.customers.get": () => customer,
     "admin.orders.list": listOrders,
   };
   const user = userEvent.setup();
@@ -358,22 +360,28 @@ test("customer history is paged, and hidden without the order permission", async
       <AdminCustomers />
     </AdminApp>,
   );
-  await user.click(await screen.findByRole("button", { name: "Lịch sử thuê" }));
+  await user.click(await screen.findByRole("button", { name: "Nguyễn Dũng" }));
   await screen.findByText("45 đơn");
   await user.click(screen.getByRole("button", { name: "Trang sau" }));
   await screen.findByRole("link", { name: "order-21" });
+  assert.equal(window.location.search, "?customer=customer-1&history=2");
   view.unmount();
 
+  const again = adminRuntime(manager, handlers);
   render(
     <AdminApp
-      runtime={adminRuntime(staffProfile(["customers:read"]), handlers)}
-      url="/admin/customers"
+      runtime={again}
+      url="/admin/customers?customer=customer-1&history=2"
     >
       <AdminCustomers />
     </AdminApp>,
   );
-  await screen.findByText("Nguyễn Dũng");
-  assert.equal(screen.queryByRole("button", { name: "Lịch sử thuê" }), null);
+  await screen.findByRole("heading", { name: "Nguyễn Dũng" });
+  assert.equal(
+    screen.getByRole("link", { name: "0900000000" }).getAttribute("href"),
+    "tel:0900000000",
+  );
+  await screen.findByRole("link", { name: "order-21" });
 });
 
 test("an unexpected read failure shows Vietnamese text and keeps what is on screen", async () => {
@@ -412,6 +420,7 @@ test("two saves that overlap both reload the list", async () => {
     moderation: "pending",
     moderationNote: "",
     version: 1,
+    items: ["Muse Dress"],
   });
   const items = { a: review("a"), b: review("b") };
   const finish = {};
@@ -479,7 +488,7 @@ test("the server's redirect shows the sign-in form even if this tab remembers a 
     window.history.pushState(
       null,
       "",
-      "/admin/login?from=%2Fadmin%2Fcustomers",
+      `/admin/login?from=${encodeURIComponent("/admin/orders?order=order-7")}`,
     ),
   );
   fireEvent.change(await screen.findByLabelText("Email"), {
@@ -492,7 +501,9 @@ test("the server's redirect shows the sign-in form even if this tab remembers a 
   runtime.state.profile = manager;
   await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
   await waitFor(() => assert.equal(replaced.mock.callCount(), 1));
-  assert.deepEqual(replaced.mock.calls[0].arguments, ["/admin/customers"]);
+  assert.deepEqual(replaced.mock.calls[0].arguments, [
+    "/admin/orders?order=order-7",
+  ]);
 });
 
 test("a page renders before the session is known, so its server redirect can run", () => {
@@ -506,7 +517,7 @@ test("a page renders before the session is known, so its server redirect can run
   assert.match(html, /<div[^>]* hidden=""[^>]*><p>Nội dung/);
 });
 
-test("someone with only retired permissions sees access denied", async () => {
+test("a session without any permission sees access denied", async () => {
   render(
     <AdminApp runtime={adminRuntime(staffProfile([]), {})}>
       <AdminShell>

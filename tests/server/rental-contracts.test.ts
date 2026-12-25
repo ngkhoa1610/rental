@@ -1,3 +1,4 @@
+import { rolePermissions } from "../../src/lib/access";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Prisma, type PrismaClient } from "../../src/generated/prisma/client";
@@ -73,17 +74,27 @@ test("quote and staff mapper return explicit DTOs with correct permission names"
     userId: "u",
     active: true,
     version: 2,
-    // A retired permission may still be stored; it is not sent to the staff page.
+    isOwner: false,
+    // Left from an older version. The role decides now, not this list.
     permissions: ["payments_write", "orders_manage"],
     user: {
       name: "Staff",
       phone: "090",
       active: true,
       email: "private@test.invalid",
+      passwordHash: null,
     },
   } as unknown as StaffRecord;
-  assert.deepEqual(mapStaff(staff).permissions, ["orders:manage"]);
-  assert.ok(!("email" in mapStaff(staff)));
+  assert.deepEqual(mapStaff(staff), {
+    id: "u",
+    name: "Staff",
+    phone: "090",
+    role: "staff",
+    permissions: rolePermissions.staff,
+    active: true,
+    needsPassword: true,
+    version: 2,
+  });
 });
 test("repository puts owner and publication conditions in SQL query and matches approved held statuses", async () => {
   const calls: unknown[] = [];
@@ -361,6 +372,8 @@ const samples: Partial<Record<OperationName, object>> = {
   },
   "admin.availability.remove": { idempotencyKey: "k", id: "b", version: 1 },
   "admin.customers.list": { query: "q" },
+  "admin.customers.get": { customerId: "c" },
+  "admin.activity.list": { kind: "product" },
   "admin.content.save": {
     idempotencyKey: "k",
     content: {
@@ -386,8 +399,13 @@ const samples: Partial<Record<OperationName, object>> = {
     id: "s",
     version: 1,
     active: true,
-    permissions: ["orders:manage"],
   },
+  "admin.staff.invite": {
+    idempotencyKey: "k",
+    name: "n",
+    email: "a@test.invalid",
+  },
+  "admin.staff.resend": { idempotencyKey: "k", id: "s" },
   "admin.orders.list": {
     query: "q",
     queue: "pending",

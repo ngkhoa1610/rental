@@ -509,6 +509,7 @@ test("a review decision needs a choice and a reason", async () => {
             consentToPublish: true,
             moderation: "pending",
             moderationNote: "",
+            items: ["Váy"],
           },
         ]),
     },
@@ -528,7 +529,6 @@ test("a stock block needs every field in order", async () => {
     <AdminAvailability />,
     "availability:manage",
     {
-      "admin.availability.list": () => [],
       "admin.availability.stock": () => ({
         month,
         productSlug: dress.slug,
@@ -541,13 +541,17 @@ test("a stock block needs every field in order", async () => {
           },
         ],
         days: [],
+        blocks: [],
       }),
     },
     "/admin/availability",
   )("admin.availability.save");
-  await userEvent
-    .setup()
-    .click(await screen.findByRole("button", { name: "Tạm ngưng cho thuê" }));
+  const opener = await screen.findByRole("button", {
+    name: "Tạm ngưng cho thuê",
+  });
+  // The button is there, but locked, while the stock is loading.
+  await waitFor(() => assertOpen(opener));
+  await userEvent.setup().click(opener);
   const save = button("Lưu lịch tạm ngưng");
   const says = (reason) => assertLocked(save, reason, untouched);
   await says("Nhập lý do tạm ngưng.");

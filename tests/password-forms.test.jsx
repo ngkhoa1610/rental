@@ -170,7 +170,9 @@ for (const area of ["customer", "admin"])
     await screen.findByText(/có thể mật khẩu đã đổi/);
     notBody();
     await save();
-    const status = await screen.findByText(/Đã đặt mật khẩu mới/);
+    const status = await screen.findByText(
+      area === "admin" ? /Đã lưu mật khẩu/ : /Đã đặt mật khẩu mới/,
+    );
     await waitFor(() => assert.equal(document.activeElement, status));
     assert.equal(screen.queryByLabelText(/Mật khẩu mới/), null);
     assert.equal(
@@ -241,10 +243,11 @@ for (const area of ["customer", "admin"])
     const sent = server([200]);
     enter(/Mật khẩu mới/, phrase());
     await user.click(button("Lưu mật khẩu mới"));
-    await screen.findByText(/Đã đặt mật khẩu mới/);
+    const saved = area === "admin" ? /Đã lưu mật khẩu/ : /Đã đặt mật khẩu mới/;
+    await screen.findByText(saved);
     assert.equal(sent[0].body.token, code);
     await skip();
-    screen.getByText(/Đã đặt mật khẩu mới/);
+    screen.getByText(saved);
     cleanup();
 
     // Without a whole code there is nothing to save with, whatever is after "#".
