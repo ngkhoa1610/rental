@@ -57,11 +57,72 @@
   background: var(--store-primary-soft);
 }
 
+/*
+ * Clusters lie on the sheet as if dropped there. Tilt, height, side and size
+ * repeat after 5, 4, 3 and 7 clusters, so together they look random, yet every
+ * visit shows the same page and nothing jumps.
+ */
 @utility store-clusters {
-  @apply grid grid-cols-2 gap-x-5 gap-y-10 sm:gap-x-10 lg:grid-cols-3 lg:gap-x-14 lg:gap-y-14;
+  @apply grid grid-cols-2 gap-x-4 gap-y-9 pb-6 sm:gap-x-8 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-12;
 
   & > * {
+    --tilt: -3deg;
+    --down: 0rem;
+    --side: -4%;
+    --size: 94%;
     @apply relative min-w-0;
+  }
+
+  & > :nth-child(5n + 2) {
+    --tilt: 4deg;
+  }
+
+  & > :nth-child(5n + 3) {
+    --tilt: -1.5deg;
+  }
+
+  & > :nth-child(5n + 4) {
+    --tilt: 5deg;
+  }
+
+  & > :nth-child(5n) {
+    --tilt: -5deg;
+  }
+
+  & > :nth-child(4n + 2) {
+    --down: 3.5rem;
+  }
+
+  & > :nth-child(4n + 3) {
+    --down: 1.25rem;
+  }
+
+  & > :nth-child(4n) {
+    --down: 2.5rem;
+  }
+
+  & > :nth-child(3n + 2) {
+    --side: 5%;
+  }
+
+  & > :nth-child(3n) {
+    --side: 1%;
+  }
+
+  & > :nth-child(7n + 2) {
+    --size: 84%;
+  }
+
+  & > :nth-child(7n + 3) {
+    --size: 100%;
+  }
+
+  & > :nth-child(7n + 4) {
+    --size: 88%;
+  }
+
+  & > :nth-child(7n + 6) {
+    --size: 80%;
   }
 
   /* An open hand lies over its neighbours. */
@@ -71,7 +132,11 @@
 }
 
 @utility store-cluster {
-  @apply relative mx-auto max-w-[19rem];
+  @apply relative mx-auto max-w-[21rem];
+  width: var(--size);
+  margin-top: var(--down);
+  translate: var(--side);
+  rotate: var(--tilt);
 }
 
 /* Covers the cluster, so a click anywhere on it opens the story. */
