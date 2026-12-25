@@ -15,6 +15,7 @@ import userEvent from "@testing-library/user-event";
 import {
   AdminApp,
   adminRuntime,
+  pageOf,
   staffProfile,
   summaryOf,
   takeStep,
@@ -243,12 +244,22 @@ test("a listed order names what was ordered, its dates and how late it is", () =
   );
 });
 
-test("overview puts late work first", async () => {
+test("overview: what cannot wait, then the week, then how the shop does", async () => {
+  const waiting = { ...order, createdAt: "2030-01-06T17:30:00.000Z" };
   const late = {
     ...order,
     id: "late-1",
     status: "renting",
     returnDate: "2030-01-07",
+  };
+  const short = {
+    ...order,
+    id: "short-1",
+    status: "confirmed",
+    pickupDate: "2030-01-12",
+    returnDate: "2030-01-13",
+    lines: [{ name: "Áo dài" }, { name: "Đầm hoa" }],
+    stockConflict: ["Đầm hoa"],
   };
   const queue = (key, ...orders) => ({
     key,
@@ -256,101 +267,150 @@ test("overview puts late work first", async () => {
     orders: orders.map(summaryOf),
   });
   const queues = [
-    queue("pending", order),
-    queue("pickup"),
+    queue("pending", waiting),
+    { ...queue("pickup"), total: 2 },
     queue("missed"),
     queue("return"),
     queue("overdue", late),
-    queue("cleaning"),
+    { ...queue("cleaning"), total: 3 },
+    queue("short", short),
   ];
+  const business = {
+    newOrders: { recent: 9, before: 5 },
+    endedOrders: { recent: 1, before: 1 },
+    orderValue: { recent: 1000000, before: 1500000 },
+    topProducts: [{ slug: "dam-hoa", name: "Đầm hoa", image: "", quantity: 4 }],
+    idle: {
+      total: 8,
+      products: [
+        { slug: "a", name: "Khăn", image: "", lastPickup: null },
+        { slug: "b", name: "Nón", image: "", lastPickup: "2029-10-05" },
+      ],
+    },
+  };
   let summary = {
     today: "2030-01-10",
     queues,
     week: [{ date: "2030-01-10", pickups: 2, returns: 0 }],
-    items: { renting: 3, cleaning: 1 },
-    topProducts: [{ slug: "dam-hoa", name: "Đầm hoa", image: "", quantity: 4 }],
+    business,
   };
   let reviews = 2;
   const runtime = adminRuntime(manager, {
     "admin.orders.summary": () => summary,
-    "admin.reviews.list": () => ({
-      items: [],
-      total: reviews,
-      page: 1,
-      pageSize: 20,
-    }),
+    "admin.reviews.list": () => pageOf([], reviews),
   });
   const user = userEvent.setup();
-  render(
-    <AdminApp runtime={runtime}>
-      <AdminOverview />
-    </AdminApp>,
-  );
-  await screen.findByText("Trễ 3 ngày");
-  const work = within(screen.getByRole("region", { name: /^Việc cần xử lý/ }));
-  assert.deepEqual(
-    work.getAllByRole("group").map((group) => [
-      group.getAttribute("aria-label"),
-      ...within(group)
-        .getAllByRole("button")
-        .map(({ textContent }) => textContent),
-    ]),
-    [
-      ["Đang trễ", "Trả quá hạn 1", "Quá ngày lấy 0"],
-      ["Hôm nay", "Giao hôm nay 0", "Nhận trả hôm nay 0"],
-      ["Đang chờ", "Chờ duyệt 1", "Đang giặt/kiểm đồ 0"],
-    ],
-  );
-  const listed = () =>
-    screen
-      .queryAllByRole("link", { name: /Trễ 3 ngày/ })
-      .map((link) => link.getAttribute("href"));
+  const open = () =>
+    render(
+      <AdminApp runtime={runtime}>
+        <AdminOverview />
+      </AdminApp>,
+    );
+  open();
+  await screen.findByText("Còn 2 ngày");
+  const work = within(screen.getByRole("region", { name: /^Cần lo ngay/ }));
+  const texts = (elements) => elements.map(({ textContent }) => textContent);
+  assert.deepEqual(texts(work.getAllByRole("button", { pressed: false })), [
+    "Trả quá hạn 1",
+    "Quá ngày lấy 0",
+    "Chờ duyệt 1",
+  ]);
   const pressed = () => work.getByRole("button", { pressed: true }).textContent;
-  assert.equal(pressed(), "Trả quá hạn 1");
-  assert.deepEqual(listed(), ["/admin/orders?queue=overdue&order=late-1"]);
+  assert.equal(pressed(), "Có thể thiếu đồ 1");
+  // Only the item that may be missing is named, not all that was ordered.
+  const row = screen.getByRole("link", { name: /Còn 2 ngày/ });
+  assert.match(row.textContent, /Có thể thiếu: Đầm hoa.*Nhận 12\/01\/2030/);
+  assert.doesNotMatch(row.textContent, /Áo dài/);
+  assert.equal(
+    row.getAttribute("href"),
+    "/admin/orders?queue=short&order=short-1",
+  );
   assert.equal(
     screen.getByRole("link", { name: "Xem cả 1 đơn" }).getAttribute("href"),
-    "/admin/orders?queue=overdue",
+    "/admin/orders?queue=short",
   );
-  await user.click(work.getByRole("button", { name: "Giao hôm nay 0" }));
-  assert.equal(pressed(), "Giao hôm nay 0");
-  await screen.findByText("Không có đơn nào ở mục này.");
-  assert.deepEqual(listed(), []);
+  await user.click(work.getByRole("button", { name: "Trả quá hạn 1" }));
+  assert.ok(screen.getByRole("link", { name: /Trễ 3 ngày.*Trả 07\/01\/2030/ }));
+  // Sent after midnight in Vietnam on the 7th, still the 6th in UTC.
+  await user.click(work.getByRole("button", { name: "Chờ duyệt 1" }));
+  assert.ok(screen.getByRole("link", { name: /Đã đợi 3 ngày/ }));
+  await user.click(work.getByRole("button", { name: "Quá ngày lấy 0" }));
+  assert.equal(pressed(), "Quá ngày lấy 0");
+  assert.equal(window.location.search, "?queue=missed");
+  assert.ok(screen.getByText("Không có đơn nào ở mục này."));
 
-  const week = screen.getByRole("table", {
-    name: "Lịch 7 ngày tới",
-  });
+  const also = () =>
+    within(screen.getByRole("list", { name: "Việc khác" }))
+      .getAllByRole("link")
+      .map((link) => [link.textContent.trim(), link.getAttribute("href")]);
+  assert.deepEqual(also(), [
+    ["3 đơn đang giặt/kiểm đồ", "/admin/orders?queue=cleaning"],
+    ["2 đánh giá chờ duyệt", "/admin/reviews?status=pending"],
+  ]);
+
+  const week = within(
+    screen.getByRole("table", { name: "Lịch 7 ngày, từ hôm nay" }),
+  );
+  assert.deepEqual(texts(week.getAllByRole("row")), [
+    "Hôm nay 10/01",
+    "Giao đồ2",
+    "Nhận trả0",
+  ]);
+  assert.ok(week.getByRole("columnheader", { name: "Hôm nay 10/01" }));
+  assert.ok(week.getByRole("rowheader", { name: "Giao đồ" }));
+  // Today's number opens its orders; a zero has none to open.
   assert.deepEqual(
-    within(week)
-      .getAllByRole("row")
-      .map(({ textContent }) => textContent),
-    ["Hôm nay 10/01", "Giao đồ2", "Nhận trả0"],
+    week.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ["/admin/orders?queue=pickup"],
   );
-  assert.ok(within(week).getByRole("columnheader", { name: "Hôm nay 10/01" }));
-  assert.ok(within(week).getByRole("rowheader", { name: "Giao đồ" }));
-  assert.ok(screen.getByText("Đầm hoa"));
-  const waiting = () =>
-    screen.getByText("Đánh giá chờ duyệt").closest("div").textContent;
-  assert.equal(waiting(), "Đánh giá chờ duyệt 2");
-  assert.equal(window.location.search, "?queue=pickup");
-  reviews = 5;
 
+  const shop = within(screen.getByRole("region", { name: /^Tình hình shop/ }));
+  assert.deepEqual(
+    texts(shop.getAllByRole("definition")).map((value) =>
+      value.replace(/\s/g, " "),
+    ),
+    [
+      "9Tăng 4 so với 7 ngày trước đó",
+      "1.000.000 ₫Giảm 500.000 ₫ so với 7 ngày trước đó",
+      "1Bằng 7 ngày trước đó",
+    ],
+  );
+  assert.ok(shop.getByText(/không phải tiền đã thu/));
+  const idle = within(
+    screen.getByRole("region", {
+      name: "Lâu chưa ai thuê 2 trong 8 món, quá 30 ngày",
+    }),
+  );
+  assert.deepEqual(texts(idle.getAllByRole("listitem")), [
+    "KhănChưa ai thuê",
+    "NónLần cuối 05/10/2029",
+  ]);
+
+  reviews = 5;
   summary = {
     ...summary,
-    queues: queues.map(({ key }) => queue(key)),
-    topProducts: [],
+    business: {
+      ...business,
+      topProducts: [],
+      idle: { total: 0, products: [] },
+    },
   };
   await user.click(screen.getByRole("button", { name: "Làm mới" }));
   await screen.findByText("Chưa có món nào được thuê trong 30 ngày qua.");
-  await waitFor(() => assert.equal(waiting(), "Đánh giá chờ duyệt 5"));
+  await screen.findByText(/^Món nào đang cho thuê cũng có khách/);
+  await waitFor(() => assert.equal(also()[1][0], "5 đánh giá chờ duyệt"));
   cleanup();
 
-  render(
-    <AdminApp runtime={runtime}>
-      <AdminOverview />
-    </AdminApp>,
-  );
-  await screen.findByText("Hôm nay không có đơn nào cần xử lý.");
+  // What Staff get: the server sends no figures about the shop.
+  summary = {
+    today: summary.today,
+    week: summary.week,
+    queues: queues.map(({ key }) => queue(key)),
+  };
+  open();
+  await screen.findByText("Không có đơn nào cần lo ngay.");
+  assert.equal(screen.queryByText(/Tình hình shop|Giá trị đơn|₫/), null);
+  assert.equal(screen.queryByText("Được thuê nhiều"), null);
 });
 
 test("the menu button says if the menu is open, and Escape closes it", async () => {

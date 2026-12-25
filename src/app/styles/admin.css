@@ -906,25 +906,10 @@
     }
   }
 
-  /* The day in six numbers under three plain questions; the chosen one is filled. */
-  .admin-work-groups {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px 24px;
-
-    & h3 {
-      margin-bottom: 8px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--admin-line);
-      font-size: 14px;
-    }
-    @media (max-width: 900px) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
+  /* Four numbers that cannot wait; the chosen one is filled. */
   .admin-work-queues {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
 
     & button {
@@ -967,16 +952,9 @@
         font-weight: 400;
       }
     }
-    /* Six across on a small laptop: room for a five-digit total. */
-    @media (min-width: 901px) and (max-width: 1200px) {
-      & button {
-        padding-inline: 10px;
-      }
-      & strong {
-        font-size: 26px;
-      }
-    }
     @media (max-width: 900px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
       & button {
         min-height: 72px;
         padding: 10px 12px;
@@ -986,47 +964,45 @@
       }
     }
   }
-  .admin-figures {
-    display: grid;
+  .admin-also {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 24px;
 
-    & > div {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 10px 0;
-    }
-    & > div + div {
-      border-top: 1px solid var(--admin-line);
-    }
-    & a {
-      display: inline-block;
-      min-height: 24px;
-      color: var(--admin-accent-ink);
-      font-weight: 550;
-
-      &:hover {
-        text-decoration: underline;
-      }
-      & svg {
-        display: inline;
-        width: 15px;
-        height: 15px;
-        vertical-align: -3px;
-      }
-    }
-    & dd {
-      margin: 0;
-      font-size: 24px;
-      font-variant-numeric: tabular-nums;
-      font-weight: 700;
-      line-height: 1.2;
+    & .admin-loading {
+      padding: 0;
+      font-size: 13px;
     }
   }
-  .admin-figures .admin-loading {
-    padding: 0;
-    font-size: 13px;
-    font-weight: 400;
+  .admin-trends {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 32px;
+
+    & dt {
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    & dd {
+      display: grid;
+      gap: 4px;
+      margin: 4px 0 0;
+      color: var(--muted-foreground);
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    & strong {
+      color: var(--foreground);
+      font-size: 28px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    @media (max-width: 700px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .admin-week {
     width: 100%;
@@ -1068,6 +1044,14 @@
       font-size: 14px;
       font-variant-numeric: tabular-nums;
       font-weight: 650;
+    }
+    & td a {
+      display: block;
+      min-height: 24px;
+      color: var(--admin-accent-ink);
+      line-height: 24px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
     & td > span {
       display: block;

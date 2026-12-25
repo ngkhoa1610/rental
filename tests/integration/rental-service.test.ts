@@ -31,6 +31,7 @@ import {
   activityKinds,
   ApiError,
   orderQueueKeys,
+  urgentQueueKeys,
   type ActivityEntry,
   type ActivityKind,
   type InventoryBlock,
@@ -2149,7 +2150,165 @@ test("BL-82 AC2: session and staff list follow the role, not the stored list", a
   assert.deepEqual(stored.permissions, storedRole("staff").permissions);
 });
 
+test("the dashboard warns of missing items, and only the Admin sees how the shop does", async () => {
+  const product = (id: string, created: number, extra = {}) =>
+    db.product.create({
+      data: {
+        id: `view-${id}`,
+        slug: `view-${id}`,
+        name: `Món ${id}`,
+        description: "Fixture only",
+        category: "Dresses",
+        collection: "Tests",
+        price: 100000,
+        rentalDays: 1,
+        quantity: 1,
+        visibility: "published",
+        createdAt: ago(created),
+        ...extra,
+      },
+    });
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000);
+  const order = (
+    id: string,
+    items: string[],
+    [pickup, back]: [number, number],
+    status: RentalOrder["status"],
+    {
+      created = 100,
+      ended,
+      total = 1000,
+    }: Partial<Record<"created" | "ended" | "total", number>> = {},
+  ) =>
+    db.rentalOrder.create({
+      data: {
+        id: `view-${id}`,
+        customer: { connect: { id: customer.principal!.userId } },
+        quote: {
+          create: {
+            userId: customer.principal!.userId,
+            pickupDate: new Date(iso(pickup)),
+            returnDate: new Date(iso(back)),
+            total,
+            policyLabel: "Fixture",
+            policyVersion: "fixture",
+            expiresAt: ago(-1),
+          },
+        },
+        contactName: "Khách thử",
+        contactPhone: "0900000000",
+        pickupDate: new Date(iso(pickup)),
+        returnDate: new Date(iso(back)),
+        total,
+        status,
+        createdAt: ago(created),
+        updatedAt: ago(ended ?? created),
+        lines: {
+          create: items.map((item) => ({
+            productId: `view-${item}`,
+            productSlug: `view-${item}`,
+            name: `Món ${item}`,
+            quantity: 1,
+            amount: total,
+            available: 1,
+          })),
+        },
+      },
+    });
+  const read = async (context = admin) =>
+    createServiceApi(db, context).call("admin.orders.summary", undefined);
+  const before = await read();
+
+  await product("tre", 200); // out and overdue, promised to others
+  await product("ranh", 200);
+  await product("cu", 200); // last taken long ago
+  await product("moi", 5); // too new to judge
+  await product("an", 200, { visibility: "draft" });
+  await product("cho", 200); // only asked for
+  await product("huy", 200); // only cancelled
+  await order("tre", ["tre"], [-40, -2], "renting");
+  // Seven days count from today: the eighth is left for later.
+  await order("sau", ["tre", "ranh"], [6, 6], "confirmed");
+  await order("som", ["tre"], [1, 2], "confirmed");
+  await order("xa", ["tre"], [7, 8], "confirmed");
+  await order("du", ["ranh"], [3, 4], "confirmed");
+  await order("cu", ["cu"], [-60, -58], "completed");
+  await order("cho-moi", ["cho"], [9, 9], "pending", {
+    created: 6.9,
+    total: 5000,
+  });
+  await order("cho-lau", ["cho"], [10, 10], "pending", {
+    created: 7.1,
+    total: 300,
+  });
+  await order("huy", ["huy"], [-20, -19], "cancelled", {
+    created: 2,
+    ended: 1,
+    total: 70000,
+  });
+  await order("tu-choi", ["huy"], [-20, -19], "rejected", {
+    created: 20,
+    ended: 13.9,
+  });
+  await order("qua-lau", ["huy"], [-20, -19], "cancelled", {
+    created: 20,
+    ended: 14.1,
+  });
+
+  const after = await read();
+  const short = after.queues.find(({ key }) => key === "short");
+  const shortIds = (orders: { id: string }[] = []) =>
+    orders.map(({ id }) => id).filter((id) => id.startsWith("view-"));
+  assert.deepEqual(shortIds(short?.orders), ["view-som", "view-sau"]);
+  assert.deepEqual(
+    short?.orders.find(({ id }) => id === "view-sau")?.stockConflict,
+    ["Món tre"],
+  );
+  const listed = await createServiceApi(db, admin).call("admin.orders.list", {
+    queue: "short",
+  });
+  assert.equal(listed.total, short?.total);
+  assert.deepEqual(listed.items.slice(0, 4), short?.orders);
+
+  assert.ok(before.business && after.business);
+  const grew = (name: "newOrders" | "endedOrders" | "orderValue") => [
+    after.business![name].recent - before.business![name].recent,
+    after.business![name].before - before.business![name].before,
+  ];
+  assert.deepEqual(grew("newOrders"), [2, 1]);
+  assert.deepEqual(grew("endedOrders"), [1, 1]);
+  assert.deepEqual(grew("orderValue"), [5000, 300]);
+  assert.equal(
+    after.business.idle.total - before.business.idle.total,
+    2,
+    "the one last taken long ago and the one only cancelled",
+  );
+  // Never taken comes first, then the one taken longest ago.
+  await db.product.updateMany({
+    where: { id: { not: { startsWith: "view-" } } },
+    data: { visibility: "draft" },
+  });
+  assert.deepEqual((await read()).business?.idle, {
+    total: 2,
+    products: [
+      { slug: "view-huy", name: "Món huy", image: "", lastPickup: null },
+      { slug: "view-cu", name: "Món cu", image: "", lastPickup: iso(-60) },
+    ],
+  });
+
+  // Staff get the work, not a trace of the figures.
+  const staff = await staffMember("view-staff");
+  const seen = await read(staff.context as typeof admin);
+  assert.equal("business" in seen, false);
+  assert.deepEqual(seen.queues, after.queues);
+  assert.deepEqual(seen.week, after.week);
+});
+
 test("thousands of orders and customers stay paged, searchable and under 100 KB", async () => {
+  const earlier = await live(admin).call("admin.orders.list", {
+    queue: "short",
+  });
+  assert.equal(earlier.items.length, earlier.total);
   // Several long-named items per order, and too few of them, so warnings are included.
   // Neither products, lines nor photos are stored in the order they are shown in.
   for (const number of [3, 1, 2])
@@ -2223,6 +2382,21 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
   ])
     assert.ok(session + (await size(path)) < 102_400, path);
 
+  // Every bulk item is out with no known end, so all of the week's handovers are short.
+  const short = new Set([
+    ...earlier.items.map(({ id }) => id),
+    ...(
+      await db.rentalOrder.findMany({
+        where: { status: "confirmed", id: { startsWith: "bulk-" } },
+      })
+    )
+      .filter(({ id, pickupDate }) => {
+        const day = pickupDate.toISOString().slice(0, 10);
+        return id !== "bulk-1" && day >= iso(0) && day <= iso(6);
+      })
+      .map(({ id }) => id),
+    "bulk-1",
+  ]);
   // Picked up and returned on the same day: in both of today's queues.
   await placed("bulk-1", 0, 0, "confirmed");
   const api = live(admin);
@@ -2241,6 +2415,7 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
     overdue: ({ status, returnDate }) =>
       status === "renting" && returnDate < iso(0),
     cleaning: ({ status }) => status === "cleaning",
+    short: ({ id }) => short.has(id),
   };
   const everything = (await db.rentalOrder.findMany()).map(
     (order) =>
@@ -2264,9 +2439,13 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
     assert.equal(queue.key, key);
     assert.equal(queue.total, expected, key);
     assert.ok(expected > 0, key);
-    assert.ok(queue.orders.length === Math.min(4, expected), key);
     const list = await api.call("admin.orders.list", { queue: key });
     assert.equal(list.total, expected, key);
+    if (!urgentQueueKeys.some((name) => name === key)) {
+      assert.deepEqual(queue.orders, [], key);
+      continue;
+    }
+    assert.ok(queue.orders.length === Math.min(4, expected), key);
     assert.deepEqual(list.items.slice(0, 4), queue.orders, key);
     // The first one stands for the order, so the order of the names is fixed too.
     for (const { id, products } of queue.orders)
@@ -2283,8 +2462,17 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
         })),
         id,
       );
-    assert.match(queue.orders[0].products[0].image, /^\/images\/bulk-1-0/, key);
+    // Older fixtures come before the bulk ones wherever the longest wait leads.
+    for (const { id, products } of queue.orders)
+      if (id.startsWith("bulk-"))
+        assert.match(products[0].image, /^\/images\/bulk-1-0/, key);
   }
+
+  assert.ok(
+    summary.queues.some(({ orders }) =>
+      orders.some(({ id }) => id.startsWith("bulk-")),
+    ),
+  );
 
   // The dashboard's week starts today and agrees with today's two queues.
   const totalOf = (key: string) =>
@@ -2315,10 +2503,8 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
   const lines = await db.orderLine.findMany({ include: { order: true } });
   const pieces = (keep: (line: (typeof lines)[number]) => boolean) =>
     lines.filter(keep).reduce((sum, { quantity }) => sum + quantity, 0);
-  assert.deepEqual(summary.items, {
-    renting: pieces(({ order }) => order.status === "renting"),
-    cleaning: pieces(({ order }) => order.status === "cleaning"),
-  });
+  const { business } = summary;
+  assert.ok(business);
   const taken = ["renting", "cleaning", "returned", "completed"];
   const recent = (line: (typeof lines)[number]) => {
     const pickup = line.order.pickupDate.toISOString().slice(0, 10);
@@ -2329,14 +2515,16 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
   const slugs = new Map(
     (await db.product.findMany()).map(({ id, slug }) => [id, slug]),
   );
-  assert.ok(summary.topProducts.length > 0 && summary.topProducts.length <= 3);
-  for (const { slug, quantity } of summary.topProducts)
+  assert.ok(
+    business.topProducts.length > 0 && business.topProducts.length <= 3,
+  );
+  for (const { slug, quantity } of business.topProducts)
     assert.equal(
       quantity,
       pieces((line) => slugs.get(line.productId) === slug && recent(line)),
       slug,
     );
-  for (const { slug, image } of summary.topProducts)
+  for (const { slug, image } of business.topProducts)
     assert.equal(image, coverOf(slug), slug);
 
   const all = await db.rentalOrder.count();

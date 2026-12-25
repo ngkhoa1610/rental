@@ -16,7 +16,9 @@ interface PreviewData {
     slug: string;
   })[];
   availability: { date: string; label: string }[];
-  orders: (Omit<PreviewOrder, "status" | "products"> & { status: string })[];
+  orders: (Omit<PreviewOrder, "status" | "products" | "createdAt"> & {
+    status: string;
+  })[];
   reviews: { id: string; rating: number; story: string }[];
 }
 
@@ -30,6 +32,7 @@ export function LayoutPreview({ data }: { data: PreviewData }) {
     return {
       ...order,
       status: order.status as PreviewOrder["status"],
+      createdAt: order.pickupDate,
       products: [{ name, image }],
     };
   });

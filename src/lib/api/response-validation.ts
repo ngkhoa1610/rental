@@ -99,9 +99,30 @@ const orderSummary = (value: unknown) =>
 const listedOrder = (value: unknown) =>
   record(value) &&
   orderSummary(value) &&
+  text(value.createdAt) &&
   list(
     value.products,
     (item) => record(item) && text(item.name) && typeof item.image === "string",
+  );
+const trend = (value: unknown) =>
+  record(value) && money(value.recent) && money(value.before);
+const pictured = (value: unknown): value is RecordValue =>
+  record(value) &&
+  text(value.slug) &&
+  text(value.name) &&
+  typeof value.image === "string";
+const business = (value: unknown) =>
+  record(value) &&
+  trend(value.newOrders) &&
+  trend(value.endedOrders) &&
+  trend(value.orderValue) &&
+  list(value.topProducts, (item) => pictured(item) && money(item.quantity)) &&
+  record(value.idle) &&
+  money(value.idle.total) &&
+  list(
+    value.idle.products,
+    (item) =>
+      pictured(item) && (item.lastPickup === null || text(item.lastPickup)),
   );
 const order = (value: unknown) =>
   record(value) &&
@@ -319,18 +340,7 @@ export function assertApiOutput(
             money(day.pickups) &&
             money(day.returns),
         ) &&
-        record(value.items) &&
-        money(value.items.renting) &&
-        money(value.items.cleaning) &&
-        list(
-          value.topProducts,
-          (item) =>
-            record(item) &&
-            text(item.slug) &&
-            text(item.name) &&
-            typeof item.image === "string" &&
-            money(item.quantity),
-        );
+        (value.business === undefined || business(value.business));
       break;
     case "admin.staff.list":
       valid =

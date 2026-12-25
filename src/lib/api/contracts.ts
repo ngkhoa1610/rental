@@ -118,7 +118,13 @@ export interface Page<T> {
 /** What the order list shows; the full order is loaded when staff open it. */
 export type OrderSummary = Pick<
   RentalOrder,
-  "id" | "contact" | "pickupDate" | "returnDate" | "status" | "stockConflict"
+  | "id"
+  | "contact"
+  | "pickupDate"
+  | "returnDate"
+  | "status"
+  | "createdAt"
+  | "stockConflict"
 > & {
   /** What was ordered, under the name at the time, with the product's photo today. */
   products: { name: string; image: string }[];
@@ -130,6 +136,7 @@ export const orderQueueKeys = [
   "return",
   "overdue",
   "cleaning",
+  "short",
 ] as const;
 export type OrderQueueKey = (typeof orderQueueKeys)[number];
 export interface OrderFilters {
@@ -142,21 +149,49 @@ export interface OrderFilters {
   to?: string;
   customerId?: string;
 }
+/** What cannot wait, most pressing first. Only these bring their first orders along. */
+export const urgentQueueKeys = [
+  "short",
+  "overdue",
+  "missed",
+  "pending",
+] as const satisfies readonly OrderQueueKey[];
+/** A figure for the last seven days and for the seven days before them. */
+export interface WeekTrend {
+  recent: number;
+  before: number;
+}
 export interface OrderQueueSummary {
   /** Today in Asia/Ho_Chi_Minh, the day the queues were computed for. */
   today: string;
   queues: { key: OrderQueueKey; total: number; orders: OrderSummary[] }[];
   /** Orders to hand over and to take back on each of the seven days from today. */
   week: { date: string; pickups: number; returns: number }[];
-  /** Pieces, not orders, that are out of the shop or being washed or checked. */
-  items: { renting: number; cleaning: number };
-  /** Pieces customers took in the last 30 days, the most rented first. */
-  topProducts: {
-    slug: string;
-    name: string;
-    image: string;
-    quantity: number;
-  }[];
+  /** How the shop is doing. Only for the Admin role; the server leaves it out for Staff. */
+  business?: {
+    newOrders: WeekTrend;
+    /** Orders cancelled or rejected in the week, whenever they were sent. */
+    endedOrders: WeekTrend;
+    /** VND of the new orders that still stand. Not money received. */
+    orderValue: WeekTrend;
+    /** Pieces customers took in the last 30 days, the most rented first. */
+    topProducts: {
+      slug: string;
+      name: string;
+      image: string;
+      quantity: number;
+    }[];
+    /** Items on sale nobody took or asked for in the last 30 days, the longest first. */
+    idle: {
+      total: number;
+      products: {
+        slug: string;
+        name: string;
+        image: string;
+        lastPickup: string | null;
+      }[];
+    };
+  };
 }
 export interface Mutation {
   idempotencyKey: string;

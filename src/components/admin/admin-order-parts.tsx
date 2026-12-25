@@ -18,6 +18,7 @@ export const orderQueues = [
   { key: "return", label: "Nhận trả hôm nay" },
   { key: "overdue", label: "Trả quá hạn" },
   { key: "cleaning", label: "Đang giặt/kiểm đồ" },
+  { key: "short", label: "Có thể thiếu đồ" },
 ] as const satisfies readonly { key: OrderQueueKey; label: string }[];
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", {
