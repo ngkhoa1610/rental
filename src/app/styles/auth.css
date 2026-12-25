@@ -219,6 +219,11 @@
     align-self: flex-start;
     padding: 14px 26px 14px 46px;
     border-radius: 0 10px 10px 0;
+    /* The menu this name usually stands in is dark; the tag is white. */
+    color: var(--foreground);
+    & span {
+      color: var(--primary);
+    }
     background:
       radial-gradient(
         circle at 24px 50%,
@@ -235,7 +240,13 @@
     justify-content: center;
     grid-template-columns: minmax(0, 400px);
     @media (max-width: 900px) {
-      padding-block: 32px;
+      padding: 32px 16px;
+      & > * {
+        margin-inline: 0;
+      }
+      & > .admin-heading {
+        padding-inline: 0;
+      }
     }
   }
   & .admin-heading {
