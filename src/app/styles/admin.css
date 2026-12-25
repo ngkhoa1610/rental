@@ -967,6 +967,15 @@
         font-weight: 400;
       }
     }
+    /* Six across on a small laptop: room for a five-digit total. */
+    @media (min-width: 901px) and (max-width: 1200px) {
+      & button {
+        padding-inline: 10px;
+      }
+      & strong {
+        font-size: 26px;
+      }
+    }
     @media (max-width: 900px) {
       & button {
         min-height: 72px;
@@ -1113,12 +1122,6 @@
 
       &:hover {
         background: var(--admin-quiet);
-      }
-      & > svg {
-        flex: none;
-        width: 16px;
-        height: 16px;
-        color: var(--muted-foreground);
       }
       & > .admin-stack {
         flex: 1;
