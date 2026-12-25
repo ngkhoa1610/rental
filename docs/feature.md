@@ -303,6 +303,15 @@ Số 100.000đ chỉ là ví dụ, không phải giá của shop.
 - Phiên khách kéo dài 7 ngày, phiên quản trị 8 giờ. Hai khu có đăng nhập riêng; đăng nhập khu này không mở khu kia.
 - Mật khẩu mới dài từ 15 đến 128 ký tự.
 
+**Trang đăng nhập.** Chỉ là cách trình bày, không đổi quy tắc đăng nhập, quyền hay giới hạn thử.
+
+- Khách chưa đăng nhập mở `/account` hoặc `/account/orders` thấy ảnh và thẻ treo có form. Đăng nhập xong, đúng trang đó hiện nội dung của khách. Trang quên và đặt lại mật khẩu dùng cùng khung.
+- Thẻ đăng nhập lắc nhẹ khi mở trang, khi bấm gửi, khi đổi giữa đăng nhập và tạo tài khoản, và khi bấm vào chỗ trống trên thẻ. Lúc gõ chữ thẻ đứng yên. Máy bật giảm chuyển động thì thẻ không lắc.
+- Khách đăng nhập hoặc tạo tài khoản thành công thì nghe tiếng chuông cửa nhẹ, dưới 2 giây. Bấm vào chuông treo cạnh form cũng nghe được. Trình duyệt chặn âm thanh thì web im lặng, việc đăng nhập không bị ảnh hưởng. Khu quản trị không có chuông.
+- Khu quản trị có khung riêng: ảnh và form, không có menu khi chưa đăng nhập. Không khu nào dẫn sang khu kia.
+- Mọi ô mật khẩu có nút hiện hoặc ẩn chữ đã gõ. Mặc định luôn ẩn.
+- Form trong giỏ thuê và bảng đặt thuê là cùng một form, không có ảnh, để khách không rời việc đang làm.
+
 **Đổi mật khẩu.** Khách đổi ở `/account`, nhân viên ở `/admin/account`. Cần nhập mật khẩu hiện tại. Đổi xong, mọi nơi khác đang đăng nhập đều bị đăng xuất.
 
 **Quên mật khẩu.** Nhập email ở trang quên mật khẩu của đúng khu. Web luôn trả lời như nhau, không cho biết email có tài khoản hay không. Liên kết dùng một lần trong 30 phút; mỗi tài khoản có tối đa 3 liên kết còn hạn. Mở liên kết chưa làm mất nó, chỉ lưu mật khẩu mới dùng nó. Đặt xong thì tài khoản bị đăng xuất ở mọi nơi và phải đăng nhập lại.
@@ -319,6 +328,8 @@ Số 100.000đ chỉ là ví dụ, không phải giá của shop.
 2. Xin liên kết cho email có và không có tài khoản: cùng một câu trả lời.
 3. Dùng liên kết hai lần: lần hai bị từ chối. Mật khẩu 14 ký tự bị từ chối và liên kết vẫn dùng được.
 4. Thử sai 5 lần: lần 6 báo thử quá nhiều. Một phút sau vào được.
+5. Ở 320, 390, 820 và 1440 px, mở trang đăng nhập khách và quản trị: không cuộn ngang, dây treo không che mặt người trong ảnh. Nhập sai: thấy lỗi ngay trên nút, email và mật khẩu còn nguyên.
+6. Bấm nút hình con mắt cạnh ô mật khẩu bằng chuột và bằng bàn phím: chữ hiện ra, bấm lại thì ẩn.
 
 ## 7. Email
 
