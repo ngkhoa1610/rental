@@ -17,6 +17,7 @@ import { AdminAccount } from "../src/components/admin/admin-password.tsx";
 import { AdminResetPassword } from "../src/components/admin/admin-password.tsx";
 import { AdminShell } from "../src/components/admin/admin-shell.tsx";
 import { AdminSignIn } from "../src/components/admin/admin-sign-in.tsx";
+import { AccountFrame } from "../src/components/store/auth-stage.tsx";
 import { ForgotPassword } from "../src/components/password-forms.tsx";
 import {
   AccountPassword,
@@ -307,6 +308,38 @@ test("BL-63: customers change their password next to their profile", async () =>
   await screen.findByRole("form", { name: "Đổi mật khẩu" });
   assert.equal(screen.queryByText(/Vui lòng đăng nhập lại/), null);
   assert.equal(screen.getByLabelText("Mật khẩu hiện tại").value, "");
+});
+
+test("a password is hidden until its own button shows it", async () => {
+  store(<SessionPanel />, { signedIn: false });
+  const password = await screen.findByLabelText("Mật khẩu");
+  const user = userEvent.setup();
+  await user.type(password, "mat khau thu");
+  assert.equal(password.type, "password");
+  const show = button("Hiện mật khẩu");
+  await user.click(show);
+  assert.equal(password.type, "text");
+  assert.equal(show.getAttribute("aria-pressed"), "true");
+  show.focus();
+  await user.keyboard("{Enter}");
+  assert.equal(password.type, "password");
+  assert.equal(password.value, "mat khau thu");
+});
+
+test("the account page is a sign-in page for guests and keeps the page for customers", async () => {
+  const page = (
+    <AccountFrame>
+      <p>Nội dung của khách</p>
+    </AccountFrame>
+  );
+  store(page, { signedIn: false });
+  await screen.findByRole("form", { name: "Đăng nhập" });
+  assert.ok(document.querySelector(".store-auth .store-auth-tag form"));
+  cleanup();
+  store(page);
+  await screen.findByRole("button", { name: "Đăng xuất" });
+  assert.equal(document.querySelector(".store-auth"), null);
+  screen.getByText("Nội dung của khách");
 });
 
 test("BL-63: the sign-in forms lead to the forgot page of their own area", async () => {

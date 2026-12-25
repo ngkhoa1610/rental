@@ -63,7 +63,9 @@ export function SessionPanel() {
   } = useRentalApi();
   const id = useId();
   // The orders page shows the account status next to the orders instead.
-  const besideOrders = usePathname() === "/account/orders";
+  const path = usePathname();
+  const besideOrders = path === "/account/orders";
+  const onAccount = besideOrders || path === "/account";
   // Looked up late: on the orders page this panel is rebuilt after each check.
   const landing = () =>
     document.getElementById(id) ??
@@ -110,16 +112,27 @@ export function SessionPanel() {
       {!besideOrders && <AccountStatus focusId={id} />}
       {/* Stays mounted while a sign-in is checked, so it can still say it failed. */}
       {!profile && (known || !accountError) && (
-        <div hidden={!known} className="store-api-form">
-          <h2>
-            <T>{"Continue with your account"}</T>
-          </h2>
-          <p>
-            <T>
-              {"Your contact details will be used for your rental request."}
-            </T>
-          </p>
+        <div hidden={!known}>
           <AuthSignIn
+            heading={(action) => (
+              <header>
+                {/* On the account pages the form is the page, once it shows. */}
+                {onAccount && known ? (
+                  <h1>{action}</h1>
+                ) : (
+                  <h2>
+                    <T>{"Continue with your account"}</T>
+                  </h2>
+                )}
+                <p>
+                  <T>
+                    {besideOrders
+                      ? "Sign in to view your requests."
+                      : "Your contact details will be used for your rental request."}
+                  </T>
+                </p>
+              </header>
+            )}
             landing={landing}
             onSignedIn={() => setSignedOut(false)}
           />
