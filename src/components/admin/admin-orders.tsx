@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronRight, X } from "lucide-react";
 import type { OrderStatus, OrderSummary } from "@/lib/api/contracts";
 import { orderStatusLabels } from "@/lib/order-workflow";
+import { rentalToday } from "@/lib/rental-dates";
 import { useLanguage } from "@/components/store/language-provider";
 import { Button } from "@/components/ui/button";
 import { AdminData } from "./admin-data";
@@ -15,7 +16,15 @@ import {
   useAdminUrl,
 } from "./admin-list";
 import { OrderDetail } from "./admin-order-detail";
-import { OrderBadge, formatOrderDate, orderQueues } from "./admin-order-parts";
+import {
+  LateNote,
+  OrderBadge,
+  ProductThumb,
+  daysLate,
+  formatOrderPeriod,
+  orderQueues,
+  orderedItems,
+} from "./admin-order-parts";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 /** The list and one opened order share a page; the URL says which is showing. */
@@ -67,7 +76,7 @@ function OrderList({
   const { t } = useLanguage();
   const [params, setParams] = useAdminUrl();
   const [cleared, setCleared] = useState(0);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const count = useRef<HTMLParagraphElement>(null);
   const query = (params.get("query") ?? "").slice(0, 100);
   const status = (Object.keys(orderStatusLabels) as OrderStatus[]).find(
     (value) => value === params.get("status"),
@@ -77,16 +86,19 @@ function OrderList({
     params.get("dateKind") === "returnDate" ? "returnDate" : "pickupDate";
   const from = dateParam(params, "from");
   const to = dateParam(params, "to");
+  /** Opened by the address on arrival; afterwards only staff open or close it. */
+  const [datesOpen] = useState(Boolean(from || to));
   const filtered = Boolean(query || status || queue || from || to);
   const filter = (changes: Record<string, string>) =>
     setParams({ ...changes, page: undefined });
 
   return (
     <section className="admin-surface" aria-labelledby="admin-order-list">
-      <h2 id="admin-order-list" tabIndex={-1} ref={heading}>
+      <h2 id="admin-order-list" className="sr-only">
         Danh sách đơn
       </h2>
-      <div className="admin-filters">
+
+      <div className="admin-filters admin-order-filters">
         <AdminFilterInput
           key={cleared}
           type="search"
@@ -125,34 +137,40 @@ function OrderList({
               ))}
             </select>
           </label>
-          <label className="admin-filter-wide">
-            Lọc ngày theo
-            <select
-              value={dateKind}
-              onChange={(event) => filter({ dateKind: event.target.value })}
-            >
-              <option value="pickupDate">Ngày nhận</option>
-              <option value="returnDate">Ngày trả</option>
-            </select>
-          </label>
-          <AdminFilterInput
-            key={`from-${cleared}`}
-            type="date"
-            label="Từ ngày"
-            value={from}
-            max={to || undefined}
-            onApply={(value) => filter({ from: value })}
-          />
-          <AdminFilterInput
-            key={`to-${cleared}`}
-            type="date"
-            label="Đến ngày"
-            value={to}
-            min={from || undefined}
-            onApply={(value) => filter({ to: value })}
-          />
         </div>
+        <details className="admin-more" open={datesOpen}>
+          <summary>Lọc theo ngày{(from || to) && " (đang lọc)"}</summary>
+          <div className="admin-filter-row">
+            <label className="admin-filter-wide">
+              Lọc ngày theo
+              <select
+                value={dateKind}
+                onChange={(event) => filter({ dateKind: event.target.value })}
+              >
+                <option value="pickupDate">Ngày nhận</option>
+                <option value="returnDate">Ngày trả</option>
+              </select>
+            </label>
+            <AdminFilterInput
+              key={`from-${cleared}`}
+              type="date"
+              label="Từ ngày"
+              value={from}
+              max={to || undefined}
+              onApply={(value) => filter({ from: value })}
+            />
+            <AdminFilterInput
+              key={`to-${cleared}`}
+              type="date"
+              label="Đến ngày"
+              value={to}
+              min={from || undefined}
+              onApply={(value) => filter({ to: value })}
+            />
+          </div>
+        </details>
       </div>
+
       {from && to && from > to && (
         <p role="alert">Ngày kết thúc phải từ ngày bắt đầu trở đi.</p>
       )}
@@ -171,7 +189,12 @@ function OrderList({
         {(orders, reload) => (
           <>
             <div className="admin-toolbar">
-              <p className="admin-count" aria-live="polite">
+              <p
+                className="admin-count"
+                ref={count}
+                tabIndex={-1}
+                aria-live="polite"
+              >
                 {orders.total} đơn
               </p>
               {filtered && (
@@ -188,7 +211,7 @@ function OrderList({
                       from: "",
                       to: "",
                     });
-                    heading.current?.focus();
+                    count.current?.focus();
                   }}
                 >
                   <X aria-hidden="true" /> Xóa bộ lọc
@@ -196,7 +219,7 @@ function OrderList({
               )}
               <AdminRefresh onClick={() => reload()} />
             </div>
-            <ReturnFocus takeLastOpened={takeLastOpened} heading={heading} />
+            <ReturnFocus takeLastOpened={takeLastOpened} count={count} />
             {orders.items.length ? (
               <AdminOrdersTable orders={orders.items} onSelect={onOpen} />
             ) : (
@@ -211,7 +234,7 @@ function OrderList({
               data={orders}
               onPage={(page) => {
                 setParams({ page: String(page) }, "push");
-                heading.current?.focus();
+                count.current?.focus();
               }}
             />
           </>
@@ -224,10 +247,10 @@ function OrderList({
 /** After an order is closed, keyboard users continue from its row or from the list. */
 function ReturnFocus({
   takeLastOpened,
-  heading,
+  count,
 }: {
   takeLastOpened: () => string | undefined;
-  heading: React.RefObject<HTMLHeadingElement | null>;
+  count: React.RefObject<HTMLElement | null>;
 }) {
   useEffect(() => {
     const id = takeLastOpened();
@@ -235,8 +258,8 @@ function ReturnFocus({
     const row = Array.from(
       document.querySelectorAll<HTMLElement>("[data-order]"),
     ).find((element) => element.dataset.order === id);
-    (row ?? heading.current)?.focus();
-  }, [heading, takeLastOpened]);
+    (row ?? count.current)?.focus();
+  }, [count, takeLastOpened]);
   return null;
 }
 
@@ -247,58 +270,77 @@ export function AdminOrdersTable({
   orders: readonly OrderSummary[];
   onSelect?: (id: string) => void;
 }) {
+  const today = rentalToday();
   return (
     <div className="admin-table-wrap">
       <table className="admin-table">
         <thead>
           <tr>
-            <th scope="col">Mã đơn</th>
+            <th scope="col">Đơn</th>
             <th scope="col">Khách thuê</th>
-            <th scope="col">Ngày nhận</th>
-            <th scope="col">Ngày trả</th>
+            <th scope="col">Lịch thuê</th>
             <th scope="col">Trạng thái</th>
           </tr>
         </thead>
         <tbody>
-          {orders.map((order) => (
-            <tr key={order.id}>
-              <th scope="row">
-                {onSelect ? (
-                  <button
-                    className="admin-row-link"
-                    type="button"
-                    data-order={order.id}
-                    onClick={() => onSelect(order.id)}
-                    aria-label={"Mở đơn " + order.id}
-                  >
-                    {order.id} <ChevronRight aria-hidden="true" />
-                  </button>
-                ) : (
-                  order.id
-                )}
-              </th>
-              <td data-label="Khách thuê">
-                <span className="admin-stack">
-                  <strong>{order.contact.name}</strong>
-                  <span>{order.contact.phone}</span>
-                </span>
-              </td>
-              <td data-label="Ngày nhận">
-                {formatOrderDate(order.pickupDate)}
-              </td>
-              <td data-label="Ngày trả">{formatOrderDate(order.returnDate)}</td>
-              <td data-label="Trạng thái">
-                <span className="admin-badges">
-                  <OrderBadge status={order.status} />
-                  {order.stockConflict && (
-                    <span className="admin-badge" data-status="conflict">
-                      Có thể thiếu đồ
+          {orders.map((order) => {
+            const late = daysLate(order, today);
+            return (
+              <tr key={order.id}>
+                <th scope="row">
+                  <span className="admin-item">
+                    <ProductThumb src={order.products[0]?.image ?? ""} />
+                    <span className="admin-stack">
+                      {onSelect ? (
+                        <button
+                          className="admin-row-link"
+                          type="button"
+                          data-order={order.id}
+                          onClick={() => onSelect(order.id)}
+                          aria-label={"Mở đơn " + order.id}
+                        >
+                          {order.id} <ChevronRight aria-hidden="true" />
+                        </button>
+                      ) : (
+                        order.id
+                      )}
+                      <span>{orderedItems(order)}</span>
                     </span>
-                  )}
-                </span>
-              </td>
-            </tr>
-          ))}
+                  </span>
+                </th>
+                <td data-label="Khách thuê">
+                  <span className="admin-stack">
+                    <strong>{order.contact.name}</strong>
+                    <span>{order.contact.phone}</span>
+                  </span>
+                </td>
+                <td data-label="Lịch thuê">
+                  <span className="admin-stack">
+                    <strong>
+                      {formatOrderPeriod(order.pickupDate, order.returnDate)}
+                    </strong>
+                    {late > 0 && (
+                      <LateNote>
+                        {order.status === "confirmed"
+                          ? `Quá ngày lấy ${late} ngày`
+                          : `Trả trễ ${late} ngày`}
+                      </LateNote>
+                    )}
+                  </span>
+                </td>
+                <td data-label="Trạng thái">
+                  <span className="admin-badges">
+                    <OrderBadge status={order.status} />
+                    {order.stockConflict && (
+                      <span className="admin-badge" data-status="conflict">
+                        Có thể thiếu đồ
+                      </span>
+                    )}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

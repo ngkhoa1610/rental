@@ -88,6 +88,7 @@ Mỗi quy tắc có một chủ. Tìm chủ trước khi sửa, đừng viết l
 | Tạo báo giá, tạo và chuyển đơn                      | `src/server/rental/service.ts`, `order-service.ts`                                    |
 | Sản phẩm, lịch tạm ngưng, đánh giá, nhân viên (ghi) | `src/server/rental/admin-service.ts`                                                  |
 | Danh sách, tìm, phân trang quản trị (đọc)           | `src/server/rental/admin-read-service.ts`                                             |
+| Số liệu dashboard quản trị (đọc)                    | `src/server/rental/dashboard-read.ts`                                                 |
 | Việc nào vào Nhật ký, câu ghi thay đổi              | `src/server/rental/activity.ts`                                                       |
 | Vai trò nào có quyền gì; menu quản trị              | `rolePermissions`, `adminNavigation` trong `src/lib/access.ts`                        |
 | Tài khoản này là vai trò nào; thao tác cần quyền gì | `src/server/auth/policy.ts`; `operationPermission` trong `unit-of-work.ts`            |
@@ -196,7 +197,7 @@ Quy tắc ở [feature.md](feature.md#nút-chưa-dùng-được). Cả hai khu d
 
 ### Giao diện
 
-- Token chung ở `globals.css`; khu khách ở `theme.css` (đỏ `#660000`, nền giấy `#FDFAF6`); quản trị dùng `--admin-*` trong `admin.css`. Lớp khu khách bắt đầu bằng `store-`, quản trị bằng `admin-`.
+- Token chung ở `globals.css`; khu khách ở `theme.css` (đỏ `#660000`, nền giấy `#FDFAF6`); quản trị dùng `--admin-*` trong `admin.css` (menu mận sậm, phần còn lại nền trắng, màu phẳng; `.admin-surface` chỉ là một phần có đường kẻ, không phải card). Lớp khu khách bắt đầu bằng `store-`, quản trị bằng `admin-`.
 - Sheet hiện ngoài khung trang nên phải có lớp riêng được liệt kê trong `theme.css` để nhận màu khu khách.
 - Tailwind chỉ thấy tên lớp viết đầy đủ. Đừng ghép tên lớp lúc chạy.
 - Giữ nhận diện sakura và ELMEE. FAO Camera chỉ để tham khảo cách bố trí.

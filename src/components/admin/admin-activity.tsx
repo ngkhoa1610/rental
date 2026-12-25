@@ -69,6 +69,7 @@ export function AdminActivity() {
           </select>
         </label>
       </div>
+
       <AdminData
         operation="admin.activity.list"
         input={{ page: pageParam(params), kind }}

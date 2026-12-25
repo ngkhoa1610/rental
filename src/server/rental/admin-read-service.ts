@@ -8,12 +8,20 @@ import {
   activityKinds,
   ApiError,
   orderQueueKeys,
+  urgentQueueKeys,
   type ActivityEntry,
   type ActivityKind,
   type StockOrder,
   type OrderQueueKey,
   type OrderSummary,
 } from "@/lib/api/contracts";
+import {
+  businessFigures,
+  coverImage,
+  coverSelection,
+  DAYS_AHEAD,
+  weekAhead,
+} from "./dashboard-read";
 import { rentalToday } from "@/lib/rental-dates";
 import { monthDates } from "@/lib/rental-calendar";
 import {
@@ -117,8 +125,30 @@ function matches(query: string, columns: Prisma.Sql[], phone: Prisma.Sql) {
     " OR ",
   )})`;
 }
-/** The six work queues of the day; the only definition of what belongs in each. */
-function queueCondition(queue: OrderQueueKey, today: string): Prisma.Sql {
+/**
+ * Orders to hand over in the coming week whose items may not be there: still out, being
+ * washed, or set aside. The stock rule cannot be written as a condition on one order.
+ */
+async function shortOrders(tx: Prisma.TransactionClient, today: string) {
+  const first = new Date(`${today}T00:00:00Z`);
+  const orders = await tx.rentalOrder.findMany({
+    where: {
+      status: "confirmed",
+      pickupDate: {
+        gte: first,
+        lt: new Date(first.getTime() + DAYS_AHEAD * 86_400_000),
+      },
+    },
+    include: { lines: true },
+  });
+  return [...(await stockConflicts(tx, orders)).keys()];
+}
+/** The work queues of the day; the only definition of what belongs in each. */
+function queueCondition(
+  queue: OrderQueueKey,
+  today: string,
+  short: string[],
+): Prisma.Sql {
   const day = Prisma.sql`${today}::date`;
   switch (queue) {
     case "pending":
@@ -133,6 +163,23 @@ function queueCondition(queue: OrderQueueKey, today: string): Prisma.Sql {
       return Prisma.sql`("status" = 'renting' AND "returnDate" < ${day})`;
     case "cleaning":
       return Prisma.sql`"status" = 'cleaning'`;
+    case "short":
+      return Prisma.sql`"id" = ANY(${short}::text[])`;
+  }
+}
+/** Late and waiting work starts with whoever has waited longest or comes soonest. */
+function queueOrder(queue?: OrderQueueKey): Prisma.Sql {
+  switch (queue) {
+    case "short":
+    case "missed":
+      return Prisma.sql`ORDER BY "pickupDate", "createdAt", "id"`;
+    case "overdue":
+    case "cleaning":
+      return Prisma.sql`ORDER BY "returnDate", "createdAt", "id"`;
+    case "pending":
+      return Prisma.sql`ORDER BY "createdAt", "id"`;
+    default:
+      return newestFirst;
   }
 }
 /** The last page answers a request past the end, for example after its rows moved on. */
@@ -155,7 +202,12 @@ async function summarize(
       pickupDate: true,
       returnDate: true,
       status: true,
-      lines: true,
+      createdAt: true,
+      // The list shows the first one, so it has to stay the same one.
+      lines: {
+        include: { product: { select: coverSelection } },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+      },
     },
   });
   const conflicts = await stockConflicts(tx, orders);
@@ -171,6 +223,11 @@ async function summarize(
         pickupDate: rentalDate(order.pickupDate),
         returnDate: rentalDate(order.returnDate),
         status: order.status,
+        createdAt: order.createdAt.toISOString(),
+        products: order.lines.map(({ name, product }) => ({
+          name,
+          image: coverImage(product),
+        })),
         ...(stockConflict ? { stockConflict } : {}),
       },
     ];
@@ -521,11 +578,18 @@ export function adminReadServices(
         const date = Prisma.raw(
           input.dateKind === "returnDate" ? '"returnDate"' : '"pickupDate"',
         );
+        const today = rentalToday();
         const condition = Prisma.join(
           [
             Prisma.sql`TRUE`,
             ...(input.queue
-              ? [queueCondition(input.queue, rentalToday())]
+              ? [
+                  queueCondition(
+                    input.queue,
+                    today,
+                    input.queue === "short" ? await shortOrders(tx, today) : [],
+                  ),
+                ]
               : []),
             ...(input.status
               ? [Prisma.sql`"status" = ${input.status}::"RentalStatus"`]
@@ -552,7 +616,7 @@ export function adminReadServices(
         );
         const { skip, ...position } = pageAt(input.page, total);
         const ids = await tx.$queryRaw<{ id: string }[]>(
-          Prisma.sql`SELECT "id" FROM "RentalOrder" WHERE ${condition} ${newestFirst} LIMIT ${PAGE_SIZE} OFFSET ${skip}`,
+          Prisma.sql`SELECT "id" FROM "RentalOrder" WHERE ${condition} ${queueOrder(input.queue)} LIMIT ${PAGE_SIZE} OFFSET ${skip}`,
         );
         return {
           items: await summarize(
@@ -576,15 +640,17 @@ export function adminReadServices(
           ...(stockConflict ? { stockConflict } : {}),
         };
       }, snapshot),
-    "admin.orders.summary": () =>
+    "admin.orders.summary": (_input, context) =>
       db.$transaction(async (tx) => {
+        const actor = await authorize(tx, "admin.orders.summary", context);
         // Few round trips, whatever the distance between the app and its database.
         const today = rentalToday();
+        const short = await shortOrders(tx, today);
         const [totals] = await tx.$queryRaw<Record<OrderQueueKey, number>[]>(
           Prisma.sql`SELECT ${Prisma.join(
             orderQueueKeys.map(
               (key) =>
-                Prisma.sql`(count(*) FILTER (WHERE ${queueCondition(key, today)}))::int AS ${Prisma.raw(`"${key}"`)}`,
+                Prisma.sql`(count(*) FILTER (WHERE ${queueCondition(key, today, short)}))::int AS ${Prisma.raw(`"${key}"`)}`,
             ),
           )} FROM "RentalOrder"`,
         );
@@ -592,9 +658,9 @@ export function adminReadServices(
           { queue: OrderQueueKey; id: string }[]
         >(
           Prisma.join(
-            orderQueueKeys.map(
+            urgentQueueKeys.map(
               (key) =>
-                Prisma.sql`(SELECT ${key}::text AS queue, "id" FROM "RentalOrder" WHERE ${queueCondition(key, today)} ${newestFirst} LIMIT ${QUEUE_PREVIEW})`,
+                Prisma.sql`(SELECT ${key}::text AS queue, "id" FROM "RentalOrder" WHERE ${queueCondition(key, today, short)} ${queueOrder(key)} LIMIT ${QUEUE_PREVIEW})`,
             ),
             " UNION ALL ",
           ),
@@ -613,6 +679,11 @@ export function adminReadServices(
               .filter(({ queue }) => queue === key)
               .flatMap(({ id }) => orders.get(id) ?? []),
           })),
+          week: await weekAhead(tx, today),
+          // The same permission that sets the Admin role apart everywhere else.
+          ...(actor?.permissions.includes("staff:manage")
+            ? { business: await businessFigures(tx, today) }
+            : {}),
         };
       }, snapshot),
   };

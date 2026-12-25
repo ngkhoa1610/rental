@@ -585,6 +585,8 @@ test("BL-39 AC1: every admin page comes back with its own parameters", () => {
     assert.equal(address, params.length ? `${href}?${given}` : href);
     assert.equal(adminReturnAddress(address), address);
   }
+  const chosenPart = "/admin?view=work&queue=short";
+  assert.equal(adminReturnAddress(chosenPart), chosenPart);
   assert.equal(adminReturnAddress("/admin/account"), "/admin/account");
 });
 

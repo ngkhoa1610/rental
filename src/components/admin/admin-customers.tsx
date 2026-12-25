@@ -76,6 +76,7 @@ function CustomerList({
           onApply={(value) => setParams({ query: value, page: undefined })}
         />
       </div>
+
       <AdminData
         operation="admin.customers.list"
         input={{ page: pageParam(params), query }}
@@ -251,7 +252,7 @@ function RentalHistory({ customerId }: { customerId: string }) {
           </div>
           <ul className="admin-rows">
             {orders.items.map((order) => (
-              <li key={order.id} className="admin-toolbar pb-[8px]">
+              <li key={order.id} className="admin-toolbar">
                 <span className="admin-stack">
                   <Link
                     className="admin-link"

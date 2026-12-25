@@ -96,6 +96,34 @@ const orderSummary = (value: unknown) =>
   record(value.contact) &&
   fields(value.contact, ["name", "phone"]) &&
   (value.stockConflict === undefined || list(value.stockConflict, text));
+const listedOrder = (value: unknown) =>
+  record(value) &&
+  orderSummary(value) &&
+  text(value.createdAt) &&
+  list(
+    value.products,
+    (item) => record(item) && text(item.name) && typeof item.image === "string",
+  );
+const trend = (value: unknown) =>
+  record(value) && money(value.recent) && money(value.before);
+const pictured = (value: unknown): value is RecordValue =>
+  record(value) &&
+  text(value.slug) &&
+  text(value.name) &&
+  typeof value.image === "string";
+const business = (value: unknown) =>
+  record(value) &&
+  trend(value.newOrders) &&
+  trend(value.endedOrders) &&
+  trend(value.orderValue) &&
+  list(value.topProducts, (item) => pictured(item) && money(item.quantity)) &&
+  record(value.idle) &&
+  money(value.idle.total) &&
+  list(
+    value.idle.products,
+    (item) =>
+      pictured(item) && (item.lastPickup === null || text(item.lastPickup)),
+  );
 const order = (value: unknown) =>
   record(value) &&
   orderSummary(value) &&
@@ -289,7 +317,7 @@ export function assertApiOutput(
       valid = review(value);
       break;
     case "admin.orders.list":
-      valid = page(value, orderSummary);
+      valid = page(value, listedOrder);
       break;
     case "admin.orders.summary":
       valid =
@@ -302,8 +330,17 @@ export function assertApiOutput(
             record(queue) &&
             queue.key === orderQueueKeys[index] &&
             money(queue.total) &&
-            list(queue.orders, orderSummary),
-        );
+            list(queue.orders, listedOrder),
+        ) &&
+        list(
+          value.week,
+          (day) =>
+            record(day) &&
+            text(day.date) &&
+            money(day.pickups) &&
+            money(day.returns),
+        ) &&
+        (value.business === undefined || business(value.business));
       break;
     case "admin.staff.list":
       valid =

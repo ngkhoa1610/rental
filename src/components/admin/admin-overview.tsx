@@ -1,172 +1,579 @@
 "use client";
 
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from "react";
 import Link from "next/link";
 import {
-  CalendarCheck,
-  CalendarClock,
+  ArrowDownLeft,
+  ArrowUpRight,
   CheckCheck,
   ChevronRight,
-  ClipboardList,
-  PackageCheck,
+  ClockAlert,
+  Hourglass,
   PackageX,
-  TriangleAlert,
-  WashingMachine,
+  UserX,
+  type LucideIcon,
 } from "lucide-react";
-import type {
-  OrderQueueKey,
-  OrderQueueSummary,
-  OrderSummary,
+import {
+  urgentQueueKeys,
+  type OrderQueueSummary,
+  type OrderSummary,
+  type WeekTrend,
 } from "@/lib/api/contracts";
+import { formatPrice } from "@/lib/catalog";
+import { rentalToday } from "@/lib/rental-dates";
 import { AdminData } from "./admin-data";
-import { formatOrderDate, orderQueues } from "./admin-order-parts";
+import { useAdminUrl } from "./admin-list";
+import {
+  ProductThumb,
+  daysLate,
+  formatOrderDate,
+  orderQueues,
+  orderedItems,
+} from "./admin-order-parts";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
-const queueIcons = {
-  pending: ClipboardList,
-  pickup: PackageCheck,
-  missed: PackageX,
-  return: CalendarCheck,
-  overdue: CalendarClock,
-  cleaning: WashingMachine,
+type UrgentQueue = (typeof urgentQueueKeys)[number];
+const weekday = new Intl.DateTimeFormat("vi-VN", {
+  weekday: "long",
+  timeZone: "UTC",
+});
+const shortWeekdays = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+/** How strong the colour or how long the bar is, from 0 to 1. */
+const sized = (share: number) => ({ "--share": share }) as React.CSSProperties;
+
+/** One plain sentence says what the queue means; one label per order says how urgent. */
+const urgentQueues: Record<
+  UrgentQueue,
+  {
+    icon: LucideIcon;
+    meaning: string;
+    urgency: (order: OrderSummary, today: string) => string;
+  }
+> = {
+  short: {
+    icon: PackageX,
+    meaning: "Khách sắp đến lấy mà đồ có thể chưa đủ",
+    urgency: ({ pickupDate }, today) => {
+      const left = daysBetween(today, pickupDate);
+      if (left <= 0) return "Lấy hôm nay";
+      return left === 1 ? "Lấy ngày mai" : `Lấy sau ${left} ngày`;
+    },
+  },
+  overdue: {
+    icon: ClockAlert,
+    meaning: "Khách chưa trả đồ dù đã quá hạn",
+    urgency: (order, today) => `Trễ ${daysLate(order, today)} ngày`,
+  },
+  missed: {
+    icon: UserX,
+    meaning: "Khách chưa đến lấy dù đã qua ngày hẹn",
+    urgency: (order, today) => `Quá hẹn ${daysLate(order, today)} ngày`,
+  },
+  pending: {
+    icon: Hourglass,
+    meaning: "Khách đang đợi shop trả lời",
+    urgency: ({ createdAt }, today) => {
+      const waited = daysBetween(rentalToday(Date.parse(createdAt)), today);
+      return waited > 0 ? `Đợi ${waited} ngày` : "Mới gửi";
+    },
+  },
 };
-/** Late work first: the longer it waits, the more other rentals it blocks. */
-const queueOrder: OrderQueueKey[] = [
-  "overdue",
-  "missed",
-  "pending",
-  "pickup",
-  "return",
-  "cleaning",
-];
-const isLate = (key: OrderQueueKey) => key === "overdue" || key === "missed";
 
 export function AdminOverview() {
   return (
     <AdminData operation="admin.orders.summary" input={undefined}>
       {(summary, reload) => (
-        <DailyOrders summary={summary} onRefresh={() => reload()} />
+        <Dashboard summary={summary} onRefresh={() => reload()} />
       )}
     </AdminData>
   );
 }
 
-function DailyOrders({
+/**
+ * The Admin role opens on the owner's page: how the shop is doing and what needs a look.
+ * The orders behind it are one step away, and are all that Staff see.
+ */
+function Dashboard({
   summary,
   onRefresh,
 }: {
   summary: OrderQueueSummary;
   onRefresh: () => void;
 }) {
-  const { today } = summary;
-  const queues = queueOrder.flatMap((key) => {
-    const queue = orderQueues.find((item) => item.key === key);
-    const { total = 0, orders = [] } =
-      summary.queues.find((item) => item.key === key) ?? {};
-    return queue ? [{ ...queue, total, orders }] : [];
-  });
-  const waiting = queues.filter(({ total }) => total > 0);
+  const { today, business } = summary;
+  /** Counts refreshes: the reviews have a request of their own. */
+  const [turn, setTurn] = useState(0);
+  // In the address, so Back from an order or a list shows the same thing again.
+  const [params, setParams] = useAdminUrl();
+  const showShop = Boolean(business) && params.get("view") !== "work";
+  /** The button pressed on the owner's page is gone; focus follows to the same queue. */
+  const [opened, setOpened] = useState(false);
+  const show = (view?: "work") => {
+    setOpened(false);
+    // Back undoes every change of part, whichever button made it.
+    if (view !== (showShop ? undefined : "work")) setParams({ view }, "push");
+  };
   return (
     <>
       <div className="admin-toolbar">
-        <h2>
-          Việc cần xử lý <time dateTime={today}>{formatOrderDate(today)}</time>
-        </h2>
-        <AdminRefresh onClick={onRefresh} />
-      </div>
-      <div className="admin-counts">
-        {queues.map(({ key, label, total }) => (
-          <Link
-            key={key}
-            href={"/admin/orders?queue=" + key}
-            data-late={(isLate(key) && total > 0) || undefined}
-            data-empty={total === 0 || undefined}
+        {business ? (
+          <div
+            className="admin-switch"
+            role="group"
+            aria-label="Chọn phần muốn xem"
           >
-            <span>{label}</span> <strong>{total}</strong>
-          </Link>
-        ))}
-      </div>
-      {!waiting.length && (
-        <div className="admin-surface">
-          <AdminEmpty icon={CheckCheck}>
-            Hôm nay không có đơn nào cần xử lý.
-          </AdminEmpty>
-        </div>
-      )}
-      <div className="admin-queues">
-        {waiting.map(({ key, label, orders }) => {
-          const Icon = queueIcons[key];
-          return (
-            <section
-              className="admin-surface"
-              key={key}
-              aria-label={label}
-              data-late={isLate(key) || undefined}
+            <button
+              type="button"
+              aria-pressed={showShop}
+              onClick={() => show()}
             >
-              <div className="admin-toolbar">
-                <h3>
-                  <Icon aria-hidden="true" /> {label}
-                </h3>
-                <Link
-                  className="admin-link"
-                  href={"/admin/orders?queue=" + key}
-                  aria-label={"Xem danh sách " + label}
-                >
-                  Xem danh sách <ChevronRight aria-hidden="true" />
-                </Link>
-              </div>
+              Tình hình shop
+            </button>
+            <button
+              type="button"
+              aria-pressed={!showShop}
+              onClick={() => show("work")}
+            >
+              Việc cần làm
+            </button>
+          </div>
+        ) : (
+          <span />
+        )}
+        <span className="admin-today">
+          <time dateTime={today}>
+            {weekday.format(new Date(today))}, {formatOrderDate(today)}
+          </time>
+          <AdminRefresh
+            onClick={() => {
+              setTurn(turn + 1);
+              onRefresh();
+            }}
+          />
+        </span>
+      </div>
+      {business && showShop ? (
+        <Business figures={business}>
+          <UrgentQueues
+            summary={summary}
+            onChoose={(queue) => {
+              setOpened(true);
+              setParams({ view: "work", queue }, "push");
+            }}
+          />
+        </Business>
+      ) : (
+        <Work summary={summary} turn={turn} focusChosen={opened} />
+      )}
+    </>
+  );
+}
+
+const urgentIn = (summary: OrderQueueSummary) =>
+  urgentQueueKeys.map((key) => {
+    const { total = 0, orders = [] } =
+      summary.queues.find((item) => item.key === key) ?? {};
+    const label = orderQueues.find((item) => item.key === key)?.label ?? "";
+    return { key, label, total, orders, ...urgentQueues[key] };
+  });
+
+function UrgentQueues({
+  summary,
+  chosen,
+  onChoose,
+  ref,
+}: {
+  summary: OrderQueueSummary;
+  /** Left out where choosing leads to another page. */
+  chosen?: UrgentQueue | null;
+  onChoose: (queue: UrgentQueue) => void;
+  ref?: Ref<HTMLDivElement>;
+}) {
+  return (
+    <div
+      ref={ref}
+      className="admin-queues"
+      role="group"
+      aria-label="Việc cần lo ngay"
+    >
+      {urgentIn(summary).map(({ key, label, total, icon: Icon }) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={chosen === undefined ? undefined : key === chosen}
+          data-empty={total === 0 || undefined}
+          onClick={() => onChoose(key)}
+        >
+          <Icon aria-hidden="true" />
+          <span>{label}</span> <strong>{total}</strong>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Work({
+  summary,
+  turn,
+  focusChosen,
+}: {
+  summary: OrderQueueSummary;
+  turn: number;
+  focusChosen: boolean;
+}) {
+  const choices = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusChosen)
+      choices.current
+        ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+        ?.focus();
+  }, [focusChosen]);
+  const { today } = summary;
+  const [params, setParams] = useAdminUrl();
+  const queues = urgentIn(summary);
+  const shown =
+    queues.find(({ key }) => key === params.get("queue")) ??
+    queues.find(({ total }) => total > 0);
+  const cleaning =
+    summary.queues.find(({ key }) => key === "cleaning")?.total ?? 0;
+  return (
+    <>
+      <div className="admin-urgent">
+        <UrgentQueues
+          ref={choices}
+          summary={summary}
+          chosen={shown?.key ?? null}
+          onChoose={(queue) => setParams({ queue })}
+        />
+        <section className="admin-surface" aria-labelledby="admin-queue-title">
+          <h2 id="admin-queue-title">
+            {shown
+              ? shown.total > 0
+                ? shown.meaning
+                : shown.label
+              : "Không có việc nào cần lo ngay"}
+          </h2>
+          {shown?.orders.length ? (
+            <>
               <ul className="admin-rows">
-                {orders.map((order) => (
+                {shown.orders.map((order) => (
                   <li key={order.id}>
-                    <Link
-                      href={
-                        "/admin/orders?queue=" +
-                        key +
-                        "&order=" +
-                        encodeURIComponent(order.id)
-                      }
-                    >
-                      <span className="admin-stack">
-                        <strong>{order.contact.name}</strong>
-                        <span>{order.id}</span>
-                      </span>
-                      <QueueDate queue={key} order={order} today={today} />
-                      <ChevronRight aria-hidden="true" />
-                    </Link>
+                    <UrgentOrder
+                      queue={shown.key}
+                      order={order}
+                      today={today}
+                    />
                   </li>
                 ))}
               </ul>
-            </section>
-          );
-        })}
+              <Link
+                className="admin-link"
+                href={"/admin/orders?queue=" + shown.key}
+              >
+                Xem cả {shown.total} đơn <ChevronRight aria-hidden="true" />
+              </Link>
+            </>
+          ) : (
+            <AdminEmpty icon={CheckCheck}>
+              {shown ? "Không có đơn nào ở mục này." : "Mọi đơn đều đang ổn."}
+            </AdminEmpty>
+          )}
+        </section>
+      </div>
+      <WeekAhead days={summary.week} today={today} />
+      <ul className="admin-also" aria-label="Việc khác">
+        <li>
+          <Link className="admin-link" href="/admin/orders?queue=cleaning">
+            {cleaning} đơn đang giặt/kiểm đồ <ChevronRight aria-hidden="true" />
+          </Link>
+        </li>
+        <li>
+          <AdminData
+            key={turn}
+            operation="admin.reviews.list"
+            input={{ page: 1, moderation: "pending" }}
+          >
+            {({ total }) => (
+              <Link className="admin-link" href="/admin/reviews?status=pending">
+                {total} đánh giá chờ duyệt <ChevronRight aria-hidden="true" />
+              </Link>
+            )}
+          </AdminData>
+        </li>
+      </ul>
+    </>
+  );
+}
+
+function UrgentOrder({
+  queue,
+  order,
+  today,
+}: {
+  queue: UrgentQueue;
+  order: OrderSummary;
+  today: string;
+}) {
+  // Only what may be missing: the rest of the order is not the problem.
+  const missing =
+    queue === "short"
+      ? order.products.filter(({ name }) => order.stockConflict?.includes(name))
+      : [];
+  const products = missing.length ? missing : order.products;
+  return (
+    <Link
+      href={
+        "/admin/orders?queue=" +
+        queue +
+        "&order=" +
+        encodeURIComponent(order.id)
+      }
+    >
+      <ProductThumb src={products[0]?.image ?? ""} />
+      <span className="admin-stack">
+        <strong>{orderedItems({ products })}</strong>
+        <span>{order.contact.name}</span>
+      </span>
+      <span className="admin-badge" data-status={queue}>
+        {urgentQueues[queue].urgency(order, today)}
+      </span>
+    </Link>
+  );
+}
+
+/** Seven days side by side: the busier the day, the stronger the colour. */
+function WeekAhead({
+  days,
+  today,
+}: {
+  days: OrderQueueSummary["week"];
+  today: string;
+}) {
+  const most = Math.max(
+    1,
+    ...days.flatMap(({ pickups, returns }) => [pickups, returns]),
+  );
+  return (
+    <section className="admin-surface" aria-labelledby="admin-week-title">
+      <h2 id="admin-week-title">7 ngày tới</h2>
+      <table
+        className="admin-week"
+        aria-labelledby="admin-week-title"
+        aria-describedby="admin-week-hint"
+      >
+        <thead>
+          <tr>
+            <td />
+            {days.map(({ date }) => (
+              <th
+                key={date}
+                scope="col"
+                data-today={date === today || undefined}
+              >
+                <time dateTime={date}>
+                  <strong>
+                    {date === today
+                      ? "Nay"
+                      : shortWeekdays[new Date(date).getUTCDay()]}
+                  </strong>{" "}
+                  <span>{formatOrderDate(date).slice(0, 5)}</span>
+                </time>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {(
+            [
+              ["pickups", "Giao đồ", "pickup", ArrowUpRight],
+              ["returns", "Nhận trả", "return", ArrowDownLeft],
+            ] as const
+          ).map(([kind, label, queue, Icon]) => (
+            <tr key={kind} data-kind={kind}>
+              <th scope="row">
+                <Icon aria-hidden="true" /> {label}
+              </th>
+              {days.map(({ date, [kind]: value }) => (
+                <td key={date}>
+                  {date === today && value > 0 ? (
+                    <Link
+                      href={"/admin/orders?queue=" + queue}
+                      aria-label={`Xem ${value} đơn ${label.toLowerCase()} hôm nay`}
+                      style={sized(value / most)}
+                    >
+                      {value}
+                    </Link>
+                  ) : (
+                    <span
+                      data-empty={value === 0 || undefined}
+                      style={sized(value / most)}
+                    >
+                      {value}
+                    </span>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <small id="admin-week-hint">
+        Chưa gồm đơn chờ duyệt và đơn trễ. Bấm số của hôm nay để mở đơn.
+      </small>
+    </section>
+  );
+}
+function Business({
+  figures: { newOrders, endedOrders, orderValue, topProducts, idle },
+  children,
+}: {
+  figures: NonNullable<OrderQueueSummary["business"]>;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <section
+        className="admin-surface"
+        aria-labelledby="admin-business-title"
+        aria-describedby="admin-business-hint"
+      >
+        <h2 id="admin-business-title">7 ngày qua so với 7 ngày trước đó</h2>
+        <div className="admin-trends">
+          <Trend
+            label="Giá trị đơn mới"
+            trend={orderValue}
+            show={formatPrice}
+          />
+          <Trend label="Đơn mới" trend={newOrders} />
+          <Trend label="Đơn hủy hoặc từ chối" trend={endedOrders} />
+        </div>
+        <small id="admin-business-hint">
+          Giá trị đơn không phải tiền đã thu. Có tính đơn chờ duyệt, không tính
+          đơn đã hủy hoặc từ chối.
+        </small>
+      </section>
+      <section className="admin-surface" aria-labelledby="admin-look-title">
+        <h2 id="admin-look-title">Cần để ý</h2>
+        {children}
+      </section>
+      <div className="admin-galleries">
+        <Gallery
+          title="Được thuê nhiều"
+          note="30 ngày qua"
+          empty="Chưa có món nào được thuê trong 30 ngày qua."
+          items={topProducts.map(({ quantity, ...product }) => ({
+            ...product,
+            detail: `${quantity} món đã giao`,
+          }))}
+        />
+        <Gallery
+          title="Lâu chưa ai thuê"
+          note={
+            idle.total > idle.products.length
+              ? `${idle.products.length} trong ${idle.total} món, quá 30 ngày`
+              : "quá 30 ngày"
+          }
+          empty="Không có món nào lâu chưa ai thuê."
+          items={idle.products.map(({ lastPickup, ...product }) => ({
+            ...product,
+            detail: lastPickup
+              ? `Lần cuối ${formatOrderDate(lastPickup)}`
+              : "Chưa lần nào",
+          }))}
+        />
       </div>
     </>
   );
 }
 
-function QueueDate({
-  queue,
-  order,
-  today,
+/** Two bars to compare by eye; each carries its number. */
+function Trend({
+  label,
+  trend: { recent, before },
+  show = String,
 }: {
-  queue: OrderQueueKey;
-  order: OrderSummary;
-  today: string;
+  label: string;
+  trend: WeekTrend;
+  show?: (value: number) => string;
 }) {
-  const pickup =
-    queue === "pending" || queue === "pickup" || queue === "missed";
-  const date = pickup ? order.pickupDate : order.returnDate;
-  const late = Math.round((Date.parse(today) - Date.parse(date)) / 86400000);
+  const most = Math.max(1, recent, before);
+  const change = recent - before;
   return (
-    <span className="admin-stack admin-queue-date">
-      {isLate(queue) && late > 0 && (
-        <strong>
-          <TriangleAlert aria-hidden="true" /> Trễ {late} ngày
-        </strong>
+    <div role="group" aria-label={label}>
+      <h3>
+        {label}{" "}
+        <span>
+          {change === 0
+            ? "Không đổi"
+            : `${change > 0 ? "Tăng" : "Giảm"} ${show(Math.abs(change))}`}
+        </span>
+      </h3>
+      <dl>
+        {(
+          [
+            ["7 ngày qua", recent],
+            ["Trước đó", before],
+          ] as const
+        ).map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>
+              <strong>{show(value)}</strong>
+              {value > 0 && (
+                <span aria-hidden="true" style={sized(value / most)} />
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** Each photo opens the item's calendar: who has it, and which days are free. */
+function Gallery({
+  title,
+  note,
+  empty,
+  items,
+}: {
+  title: string;
+  note: string;
+  empty: string;
+  items: { slug: string; name: string; image: string; detail: string }[];
+}) {
+  const id = useId();
+  return (
+    <section className="admin-surface" aria-labelledby={id}>
+      <h2 id={id}>
+        {title} <small>{note}</small>
+      </h2>
+      {items.length ? (
+        <ol className="admin-gallery">
+          {items.map(({ slug, name, image, detail }) => (
+            <li key={slug}>
+              <Link
+                href={"/admin/availability?product=" + encodeURIComponent(slug)}
+              >
+                <ProductThumb src={image} />
+                <strong>{detail}</strong> <span>{name}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-muted-foreground">{empty}</p>
       )}
-      <span>
-        {pickup ? "Nhận" : "Trả"}{" "}
-        <time dateTime={date}>{formatOrderDate(date)}</time>
-      </span>
-    </span>
+    </section>
   );
 }

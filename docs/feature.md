@@ -152,7 +152,7 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 
 | Trang                 | Ai vào được | Làm được gì                                                            |
 | --------------------- | ----------- | ---------------------------------------------------------------------- |
-| `/admin`              | Cả hai      | Xem việc cần làm hôm nay                                               |
+| `/admin`              | Cả hai      | Dashboard: cần lo ngay, lịch 7 ngày; Admin thấy thêm tình hình shop    |
 | `/admin/orders`       | Cả hai      | Tìm, lọc, xem và chuyển bước đơn                                       |
 | `/admin/products`     | Cả hai      | Thêm, sửa, ẩn hoặc hiện sản phẩm, ảnh, giá, số lượng                   |
 | `/admin/availability` | Cả hai      | Xem số món còn từng ngày và ai đang giữ; tạm ngưng hoặc mở lại         |
@@ -162,9 +162,25 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 | `/admin/activity`     | Chỉ Admin   | Xem ai đã đổi sản phẩm, lịch tạm ngưng, đánh giá, tài khoản nhân viên  |
 | `/admin/account`      | Cả hai      | Đổi mật khẩu của mình                                                  |
 
-**Tổng quan** có sáu hàng việc, việc trễ đứng trước: trả quá hạn, quá ngày lấy, chờ duyệt, giao hôm nay, nhận trả hôm nay, đang giặt/kiểm đồ. Mỗi hàng ghi tổng số và mở nhanh tối đa 4 đơn.
+**Tổng quan** dành cho chủ shop trước. Admin mở trang là thấy ngay shop đang lên hay xuống và có gì cần để ý, rồi mới tới từng đơn. Chỉ dùng số liệu có trong app. Trang chỉ hiện một phần mỗi lúc: Admin có "Tình hình shop" (mở sẵn) và "Việc cần làm"; Staff chỉ có "Việc cần làm". Phần đang chọn nằm trong địa chỉ trang.
 
-**Danh sách** đơn và khách có 20 dòng mỗi trang. Tìm đơn theo mã, tên hoặc số điện thoại, không cần dấu. Bộ lọc, số trang và đơn đang mở nằm trong địa chỉ trang, nên nút Back và tải lại mở đúng chỗ.
+- _Tình hình shop,_ chỉ Admin. Máy chủ không gửi phần này cho Staff.
+  - Đơn mới, giá trị đơn mới, đơn hủy hoặc từ chối: 7 ngày qua so với 7 ngày trước đó, mỗi con số có hai thanh dài ngắn để so bằng mắt, tính đủ 24 giờ mỗi ngày đến lúc xem. Đơn hủy hoặc từ chối tính theo lúc hủy hoặc từ chối.
+  - Giá trị đơn là tổng tiền thuê của các đơn mới, kể cả đơn chờ duyệt, trừ đơn đã hủy hoặc từ chối. Đây không phải tiền đã thu, vì thanh toán nằm ngoài app, và trang ghi rõ điều đó.
+  - _Cần để ý:_ bốn con số của "Việc cần làm". Bấm số nào thì sang "Việc cần làm" với loại đó đã chọn; Back về lại.
+  - _Được thuê nhiều:_ 3 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính; 30 ngày tính theo ngày nhận của đơn.
+  - _Lâu chưa ai thuê:_ sản phẩm đang hiện, còn món, đã tạo quá 30 ngày, mà 30 ngày qua không ai lấy và hiện không có đơn nào đang chờ, đã xác nhận hay đang thuê. Hiện 3 món lâu nhất; món chưa ai thuê đứng trước. Hai danh sách này hiện bằng ảnh lớn; bấm ảnh để mở lịch kho của món đó.
+- _Việc cần làm_ có bốn loại đơn cần lo ngay, mỗi loại một biểu tượng và một con số. Chọn loại nào thì bên cạnh hiện một câu nói loại đó là gì, tối đa 4 đơn và lối mở cả danh sách. Mỗi đơn chỉ có ảnh, tên món, tên khách và một nhãn cho biết gấp tới đâu; ngày và phần còn lại xem khi mở đơn. Mới vào thì chọn sẵn loại đầu tiên còn đơn, theo thứ tự dưới đây.
+  - _Có thể thiếu đồ:_ đơn đã xác nhận, nhận đồ trong 7 ngày kể từ hôm nay, mà số món trong kho không đủ vì đồ chưa về, đang giặt/kiểm hoặc đang tạm ngưng. Cùng cách tính với cảnh báo "Có thể thiếu đồ" ở đơn. Mỗi dòng ghi món nào có thể thiếu và bao giờ khách lấy. Khi hai đơn tranh nhau một món thì cả hai đều hiện.
+  - _Trả quá hạn_ ghi trễ mấy ngày, _Quá ngày lấy_ ghi quá hẹn mấy ngày.
+  - _Chờ duyệt:_ ghi khách đã đợi mấy ngày, tính theo ngày ở Việt Nam.
+- Danh sách mở từ một loại xếp việc gấp lên trước: ngày nhận gần nhất, trễ lâu nhất hoặc đợi lâu nhất. Loại giao hôm nay, nhận trả hôm nay và danh sách không lọc theo loại thì xếp mới nhất trước.
+- _Việc khác:_ số đơn đang giặt/kiểm và số đánh giá chờ duyệt, bấm vào để mở.
+- _7 ngày tới,_ tính cả hôm nay: số đơn giao và nhận trả từng ngày, ngày càng bận màu càng đậm. Chỉ gồm đơn đã xác nhận và đang thuê, không gồm đơn chờ duyệt và đơn trễ. Bấm số của hôm nay để mở đúng các đơn đó.
+
+**Giao diện.** Hiện đại, tối giản: menu mận sậm để phân biệt với trang khách, phần còn lại nền trắng. Chỉ dùng màu phẳng, không gradient. Các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không dùng card. Có một màu nhấn cho nút chính, liên kết và loại việc đang chọn. Trạng thái là nhãn nền màu có ghi chữ; đỏ chỉ dành cho việc trễ, thiếu đồ và lỗi. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
+
+**Danh sách** đơn và khách có 20 dòng mỗi trang. Mỗi đơn có ảnh và tên món đầu tiên theo tên (tên lúc đặt, ảnh hiện tại của sản phẩm) và số món còn lại. Đơn đã xác nhận quá ngày nhận ghi "Quá ngày lấy N ngày", đơn đang thuê quá ngày trả ghi "Trả trễ N ngày". Tìm đơn theo mã, tên hoặc số điện thoại, không cần dấu. Bộ lọc, số trang và đơn đang mở nằm trong địa chỉ trang, nên nút Back và tải lại mở đúng chỗ.
 
 **Lịch kho** hiện một tháng của một sản phẩm, xếp theo tuần, bắt đầu từ thứ Hai. Mỗi ngày ghi số món còn lại. Chọn một ngày thì bên dưới hiện khách đặt, tạm ngưng, còn lại, và từng đơn, từng lịch tạm ngưng đang giữ đồ hôm đó.
 
@@ -199,7 +215,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 
 **UAT, ở 390 và 1440 px:**
 
-1. So số ở từng hàng việc với danh sách mở từ hàng đó. Mở một đơn rồi bấm Back: đúng trang và bộ lọc cũ.
+1. Ở Tổng quan, ở "Việc cần làm", bấm từng loại trong bốn loại đơn: số ghi ở đó bằng số đơn của danh sách mở từ nó. Số hôm nay của "7 ngày tới" mở đúng bấy nhiêu đơn. Một món chưa về mà khách khác lấy ngày mai thì đơn của khách đó nằm trong "Có thể thiếu đồ". Mở một đơn rồi bấm Back: đúng trang và bộ lọc cũ. Admin mở Tổng quan: thấy "Tình hình shop" trước, bấm một số trong "Cần để ý" thì tới đúng loại đơn đó, tải lại vẫn ở đó. Staff vào thẳng "Việc cần làm" và không thấy nút chuyển.
 2. Đăng nhập Staff: thấy đủ trang trừ Nhân viên và Nhật ký. Mở thẳng `/admin/team`: báo không có quyền.
 3. Tạm ngưng một món rồi cho thuê lại: số còn lại ở lịch đổi đúng, trang khách cũng đổi.
 4. Mở một mục ở hai tab, lưu lần lượt: tab sau báo lỗi và giữ nội dung.
@@ -211,6 +227,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 10. Khóa một nhân viên, đóng thông báo bằng Enter: tiêu điểm không về đầu trang.
 11. Mời một người, mở thư, đặt mật khẩu, đăng nhập: vào được với vai trò Staff. Mở lại liên kết: bị từ chối.
 12. Mời một người rồi khóa ngay: liên kết không dùng được, mở lại tài khoản cũng vậy. Bấm "Gửi lại thư mời": liên kết mới dùng được.
+13. Đi qua mọi trang: không có khung lồng khung, không tràn ngang; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm, cả trên menu sậm.
 
 ## 4. Đơn thuê
 

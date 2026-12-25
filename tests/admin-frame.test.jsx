@@ -232,10 +232,7 @@ test("order filters, page and opened order live in the URL, and Back closes the 
   await screen.findByText("Trang 2 / 3");
   assert.equal(window.location.search, "?status=pending&page=2");
   await waitFor(() =>
-    assert.ok(
-      document.activeElement ===
-        screen.getByRole("heading", { name: "Danh sách đơn" }),
-    ),
+    assert.ok(document.activeElement === screen.getByText(/^\d+ đơn$/)),
   );
 
   await user.click(screen.getByRole("button", { name: "Mở đơn order-25" }));

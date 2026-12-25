@@ -69,12 +69,14 @@ test("dashboard queue links preselect orders and staff can transition a pending 
         "return",
         "overdue",
         "cleaning",
+        "short",
       ].map((key) => ({
         key,
         // The count is the server's; the list below it only shows the first few.
         total: key === "pending" ? 12 : 0,
         orders: key === "pending" ? [summaryOf(pending)] : [],
       })),
+      week: [],
     }),
     "admin.orders.list": ({ queue }) =>
       pageOf(
@@ -94,12 +96,16 @@ test("dashboard queue links preselect orders and staff can transition a pending 
       <AdminOverview />
     </AdminApp>,
   );
-  const queue = await screen.findByRole("link", { name: "Chờ duyệt 12" });
-  assert.equal(queue.getAttribute("href"), "/admin/orders?queue=pending");
-  const pendingSection = screen.getByRole("region", { name: "Chờ duyệt" });
-  const detail = within(pendingSection).getByRole("link", {
-    name: /sample-order-1/,
+  const queue = await screen.findByRole("link", {
+    name: "Xem cả 12 đơn",
   });
+  assert.equal(queue.getAttribute("href"), "/admin/orders?queue=pending");
+  const pendingSection = screen.getByRole("region", {
+    name: "Khách đang đợi shop trả lời",
+  });
+  const detail = within(within(pendingSection).getByRole("list")).getByRole(
+    "link",
+  );
   assert.equal(
     detail.getAttribute("href"),
     "/admin/orders?queue=pending&order=sample-order-1",
@@ -238,7 +244,9 @@ test("return actions are named for the work done, and a shortage warning clears 
   );
   assert.match((await screen.findByRole("note")).textContent, /Muse Dress/);
   await user.click(screen.getByRole("button", { name: "Về danh sách đơn" }));
-  assert.ok(await screen.findByText("Có thể thiếu đồ"));
+  assert.ok(
+    await screen.findByText("Có thể thiếu đồ", { selector: ".admin-badge" }),
+  );
   // Closing an order returns to its row, not to the top of the page.
   await waitFor(() =>
     assert.ok(
@@ -258,7 +266,10 @@ test("return actions are named for the work done, and a shortage warning clears 
   await screen.findByText("Đã cập nhật trạng thái đơn.");
   await user.click(screen.getByRole("button", { name: "Về danh sách đơn" }));
   await screen.findByRole("button", { name: "Mở đơn order-2" });
-  assert.equal(screen.queryByText("Có thể thiếu đồ"), null);
+  assert.equal(
+    screen.queryByText("Có thể thiếu đồ", { selector: ".admin-badge" }),
+    null,
+  );
 });
 
 test("a late handover shows the shortage it causes on another order", async () => {
@@ -289,7 +300,7 @@ test("a late handover shows the shortage it causes on another order", async () =
   await takeStep(user, "Giao đồ", "Khách đến muộn");
   await screen.findByText("Đã cập nhật trạng thái đơn.");
   await user.click(screen.getByRole("button", { name: "Về danh sách đơn" }));
-  await screen.findByText("Có thể thiếu đồ");
+  await screen.findByText("Có thể thiếu đồ", { selector: ".admin-badge" });
 });
 
 test("a slow answer cannot undo a later saved step", async () => {
