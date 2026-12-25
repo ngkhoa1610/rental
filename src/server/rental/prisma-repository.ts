@@ -6,7 +6,6 @@ import { allocations } from "./stock";
 export const orderRelations = {
   reviews: { include: { media: true } },
   lines: true,
-  payments: { orderBy: { occurredAt: "asc" } },
   changes: { orderBy: { createdAt: "asc" } },
   audits: { orderBy: { createdAt: "asc" } },
 } satisfies Prisma.RentalOrderInclude;

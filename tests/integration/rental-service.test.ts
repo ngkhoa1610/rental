@@ -1652,13 +1652,6 @@ test("staff see who handled each step, and customers never do", async () => {
       await shop.call("orders.create", input),
       await shop.call("orders.get", { orderId }),
       await shop.call("orders.list", undefined),
-      await shop.call("orders.change", {
-        idempotencyKey: key(),
-        orderId,
-        version: saved.version,
-        kind: "cancel",
-        reason: "Đổi kế hoạch",
-      }),
     ];
     for (const answer of answers) {
       assert.ok(!JSON.stringify(answer).includes(staffName));
@@ -1936,19 +1929,6 @@ const adminInputs: Record<
   "admin.availability.remove": mutationInput,
   "admin.customers.list": {},
   "admin.customers.get": { customerId: "x" },
-  "admin.content.list": undefined,
-  "admin.content.save": {
-    idempotencyKey: "k",
-    content: {
-      id: "",
-      version: 0,
-      kind: "lookbook",
-      title: "x",
-      body: "x",
-      productSlugs: ["p"],
-      visibility: "draft",
-    },
-  },
   "admin.reviews.list": {},
   "admin.reviews.moderate": {
     ...mutationInput,
@@ -1964,31 +1944,13 @@ const adminInputs: Record<
   },
   "admin.staff.resend": { idempotencyKey: "k", id: "x" },
   "admin.activity.list": {},
-  "admin.payments.list": undefined,
   "admin.orders.list": {},
   "admin.orders.get": { orderId: "x" },
   "admin.orders.summary": undefined,
   "admin.orders.transition": { ...orderInput, status: "confirmed" },
-  "admin.orders.resolve": {
-    ...orderInput,
-    changeId: "x",
-    decision: "accepted",
-  },
-  "admin.payments.record": {
-    ...orderInput,
-    kind: "collection",
-    amount: 1,
-    occurredAt: "2030-01-01T00:00:00Z",
-  },
 };
 
-/** Their permissions are retired. Every operation not listed is for both roles. */
-const forNobody: OperationName[] = [
-  "admin.content.list",
-  "admin.content.save",
-  "admin.payments.list",
-  "admin.payments.record",
-];
+/** Every operation not listed is for both roles. */
 const forAdminOnly: OperationName[] = [
   "admin.activity.list",
   "admin.staff.invite",
@@ -2028,9 +1990,7 @@ test("BL-82 AC1, AC7: what each role may do, for every staff operation", async (
     return "allowed";
   };
   for (const operation of operations) {
-    const retired = forNobody.includes(operation);
-    const staff =
-      retired || forAdminOnly.includes(operation) ? "refused" : "allowed";
+    const staff = forAdminOnly.includes(operation) ? "refused" : "allowed";
     assert.deepEqual(
       {
         operation,
@@ -2043,7 +2003,7 @@ test("BL-82 AC1, AC7: what each role may do, for every staff operation", async (
       },
       {
         operation,
-        admin: retired ? "refused" : "allowed",
+        admin: "allowed",
         narrow: staff,
         wide: staff,
         locked: "signed out",
@@ -3105,6 +3065,45 @@ test("a refused order change queues no email", async (t) => {
   await db.orderNotification.deleteMany();
   await assert.rejects(transition(order, "returned"), rejects("CONFLICT"));
   assert.deepEqual(await queued(), []);
+});
+
+test("BL-81 AC3-4: an old pending change still blocks the order; old paths are gone", async () => {
+  await stocked("old-change", 1);
+  const order = await book(customer, "old-change");
+  const change = await db.orderChange.create({
+    data: {
+      orderId: order.id,
+      kind: "cancel",
+      pickupDate: new Date(order.pickupDate),
+      returnDate: new Date(order.returnDate),
+      reason: "Đổi kế hoạch",
+    },
+  });
+  await assert.rejects(transition(order, "confirmed"), (error: ApiError) => {
+    assert.equal(error.message, "Resolve the pending change request first.");
+    return error.code === "CONFLICT";
+  });
+  await db.orderChange.update({
+    where: { id: change.id },
+    data: { status: "rejected" },
+  });
+  assert.equal((await transition(order, "confirmed")).status, "confirmed");
+
+  for (const [method, path] of [
+    ["POST", "me/orders/change"],
+    ["POST", "admin/orders/resolve"],
+    ["GET", "admin/payments"],
+    ["POST", "admin/payments/record"],
+    ["GET", "admin/content"],
+    ["POST", "admin/content/save"],
+  ]) {
+    const response = await handleRentalRequest(
+      new Request(`${process.env.APP_ORIGIN}/api/v1/${path}`, { method }),
+      path.split("/"),
+      db,
+    );
+    assert.equal(response.status, 404, path);
+  }
 });
 
 test("a failing email service keeps the order, retries later and then gives up", async (t) => {
@@ -4685,6 +4684,33 @@ test("BL-38 AC3, AC4: blocked dates name the item, even after they are removed",
   assert.equal(removed.action, "Unavailable dates removed");
   // Each line keeps the item it was about at that time.
   assert.ok(await logged("availability", "noted-block"));
+});
+
+test("a closed account is not reopened, and the Admin is told why", async () => {
+  await staffMember("closed");
+  await db.user.update({
+    where: { id: "closed" },
+    data: { active: false, staff: { update: { active: false } } },
+  });
+  const read = () =>
+    db.staffProfile.findUniqueOrThrow({ where: { userId: "closed" } });
+  const before = await read();
+  const audits = () => db.auditEvent.count({ where: { entityId: "closed" } });
+  const logged = await audits();
+  await assert.rejects(
+    live(admin).call("admin.staff.update", {
+      idempotencyKey: key(),
+      id: "closed",
+      version: before.version,
+      active: true,
+    }),
+    (error: ApiError) => {
+      assert.match(error.message, /^Tài khoản này đã ngừng dùng/);
+      return error.code === "CONFLICT";
+    },
+  );
+  assert.deepEqual(await read(), before);
+  assert.equal(await audits(), logged);
 });
 
 test("BL-38 AC3: staff locks and review decisions are written out", async () => {

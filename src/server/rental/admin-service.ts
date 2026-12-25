@@ -33,15 +33,11 @@ import { readProductDetails, saveProductDetails } from "./product-details";
 import { allocations, blockRange, fromToday, peakOccupancy } from "./stock";
 import {
   mapProduct,
-  mapContent,
   mapBlock,
   mapReview,
   mapStaff,
   rentalDate,
 } from "./mappers";
-export const contentRelations = {
-  products: { include: { product: true } },
-} as const;
 /** `fresh` is false when a request was repeated, so its email is not sent twice. */
 type Invited = { member: StaffMember; fresh: boolean };
 const replayed = async (_tx: unknown, _actor: unknown, saved: Invited) => ({
@@ -81,7 +77,6 @@ export function adminServices(
   | "admin.products.save"
   | "admin.availability.save"
   | "admin.availability.remove"
-  | "admin.content.save"
   | "admin.reviews.moderate"
   | "admin.staff.update"
   | "admin.staff.invite"
@@ -372,56 +367,6 @@ export function adminServices(
           );
         },
       ),
-    "admin.content.save": (input, ctx) =>
-      mutation(db, "admin.content.save", input, ctx, async (tx, actor) => {
-        const value = input.content;
-        const existing = value.id
-          ? await tx.editorialContent.findUnique({ where: { id: value.id } })
-          : null;
-        requireVersion(existing, value.version);
-        const slugs = [...new Set(value.productSlugs)];
-        const products = await tx.product.findMany({
-          where: { slug: { in: slugs } },
-        });
-        if (products.length !== slugs.length)
-          throw new ApiError("VALIDATION", "Choose valid related products.");
-        const data = {
-          kind: value.kind,
-          title: value.title,
-          body: value.body,
-          visibility: value.visibility,
-        };
-        const record = existing
-          ? await tx.editorialContent.update({
-              where: { id: existing.id, version: value.version },
-              data: { ...data, version: { increment: 1 } },
-            })
-          : await tx.editorialContent.create({
-              data: { ...data, id: value.id || randomUUID() },
-            });
-        await tx.contentProduct.deleteMany({ where: { contentId: record.id } });
-        await tx.contentProduct.createMany({
-          data: slugs.map((slug, position) => {
-            const p = products.find((p) => p.slug === slug);
-            if (!p) throw new ApiError("NOT_FOUND", "Product not found.");
-            return { contentId: record.id, productId: p.id, position };
-          }),
-        });
-        await audit(
-          tx,
-          actor,
-          "content",
-          record.id,
-          "Content saved",
-          value.title,
-        );
-        return mapContent(
-          await tx.editorialContent.findUniqueOrThrow({
-            where: { id: record.id },
-            include: contentRelations,
-          }),
-        );
-      }),
     "admin.reviews.moderate": (input, ctx) =>
       mutation(db, "admin.reviews.moderate", input, ctx, async (tx, actor) => {
         const record = await tx.customerReview.findUnique({
@@ -459,7 +404,7 @@ export function adminServices(
       }),
     "admin.staff.update": (input, ctx) =>
       mutation(db, "admin.staff.update", input, ctx, async (tx, actor) => {
-        await lockUser(tx, input.id);
+        const user = await lockUser(tx, input.id);
         const record = await tx.staffProfile.findUnique({
           where: { userId: input.id },
         });
@@ -469,6 +414,12 @@ export function adminServices(
           throw new ApiError(
             "FORBIDDEN",
             "Không khóa được tài khoản Admin ở đây.",
+          );
+        // Closed by a command: unlocking the staff side alone would open nothing.
+        if (input.active && !user?.active)
+          throw new ApiError(
+            "CONFLICT",
+            "Tài khoản này đã ngừng dùng nên không mở lại được. Hãy mời nhân viên bằng email khác.",
           );
         const updated = await tx.staffProfile.update({
           where: { userId: input.id, version: input.version },

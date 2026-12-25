@@ -839,6 +839,45 @@ test("BL-80 AC1-AC3: an invitation says truthfully if the email went out", async
   ]);
 });
 
+test("a new action on the team page clears the last success, so an error stands alone", async () => {
+  const waiting = { ...member, needsPassword: true };
+  const refuse = () => {
+    throw new ApiError("CONFLICT", "Record not found.");
+  };
+  let answer = () => ({ member: waiting, sent: true });
+  const { user } = team({
+    members: [waiting],
+    "admin.staff.invite": () => answer(),
+    "admin.staff.resend": () => answer(),
+    "admin.staff.update": () => answer(),
+  });
+  const press = (name) => user.click(card("Lan").getByRole("button", { name }));
+  const actions = [
+    async () => {
+      for (const [label, value] of [
+        ["Tên nhân viên", "Mai"],
+        ["Email", "mai@shop.test"],
+      ])
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      await user.click(screen.getByRole("button", { name: "Gửi thư mời" }));
+    },
+    () => press("Gửi lại thư mời"),
+    () => press("Khóa tài khoản"),
+  ];
+  await screen.findByRole("region", { name: "Lan" });
+  for (const [index, act] of actions.entries()) {
+    answer = () => ({ member: waiting, sent: true });
+    await press("Gửi lại thư mời");
+    await screen.findByText(/^Đã gửi thư mời cho Lan/);
+    answer = refuse;
+    await act();
+    await waitFor(() =>
+      assert.ok(screen.queryAllByRole("alert").length, `action ${index}`),
+    );
+    assert.equal(screen.queryByText(/^Đã gửi thư mời/), null);
+  }
+});
+
 test("BL-80 AC4: only active Staff without a password get the email again", async () => {
   const waiting = { ...member, needsPassword: true };
   const { user, inputs } = team({

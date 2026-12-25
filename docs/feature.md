@@ -200,7 +200,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 - Việc làm trước khi có tính năng này vẫn hiện, nhưng không có chi tiết cũ → mới.
 - Lịch sử từng đơn xem ở trang đơn. Việc đổi mật khẩu và tải ảnh không nằm trong nhật ký này.
 
-**Nhân viên.** Trang ghi email, vai trò, trạng thái của từng người, để Admin nhận ra địa chỉ mời bị gõ nhầm. Admin mời, khóa và mở lại Staff; không ai khóa được Admin ở đây. Khóa một tài khoản thì phiên quản trị của người đó kết thúc và mọi liên kết mật khẩu hết dùng.
+**Nhân viên.** Trang ghi email, vai trò, trạng thái của từng người, để Admin nhận ra địa chỉ mời bị gõ nhầm. Admin mời, khóa và mở lại Staff; không ai khóa được Admin ở đây. Khóa một tài khoản thì phiên quản trị của người đó kết thúc và mọi liên kết mật khẩu hết dùng. Tài khoản mẫu cũ đã bị lệnh ngừng dùng thì không mở lại được trên web; trang nói rõ lý do.
 
 - **Mời.** Admin nhập tên và email. Người được mời nhận thư có liên kết đặt mật khẩu, dùng một lần trong 24 giờ, rồi đăng nhập với vai trò Staff. Web không hiện liên kết cho Admin. Email đã có tài khoản, kể cả tài khoản khách, bị từ chối.
 - **Chưa đặt mật khẩu.** Danh sách ghi rõ người nào chưa đặt, kèm nút "Gửi lại thư mời". Gửi lại thì liên kết cũ hết dùng. Gửi thư lỗi thì web báo tài khoản đã tạo nhưng thư chưa đi.
@@ -226,7 +226,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 9. Đăng xuất, bấm liên kết đơn trong thư, đăng nhập: vào đúng đơn.
 10. Khóa một nhân viên, đóng thông báo bằng Enter: tiêu điểm không về đầu trang.
 11. Mời một người, mở thư, đặt mật khẩu, đăng nhập: vào được với vai trò Staff. Mở lại liên kết: bị từ chối.
-12. Mời một người rồi khóa ngay: liên kết không dùng được, mở lại tài khoản cũng vậy. Bấm "Gửi lại thư mời": liên kết mới dùng được.
+12. Mời một người rồi khóa ngay: liên kết không dùng được, mở lại tài khoản cũng vậy. Bấm "Gửi lại thư mời": liên kết mới dùng được. Thao tác sau bị lỗi: chỉ còn câu lỗi, không còn câu thành công trước đó.
 13. Đi qua mọi trang: không có khung lồng khung, không tràn ngang; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm, cả trên menu sậm.
 
 ## 4. Đơn thuê

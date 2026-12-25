@@ -121,7 +121,7 @@ Schema đầy đủ nằm ở `prisma/schema.prisma`.
 | Hệ thống       | `AuditEvent`, `IdempotencyRecord`, `RateLimitBucket`                           | `AuditEvent` chỉ thêm, database chặn sửa và xóa                                 |
 | Không còn dùng | `Account`, `OrderChange`, `PaymentEntry`, `EditorialContent`, `ContentProduct` | Giữ lại vì có thể còn dữ liệu cũ. Đừng xóa hay dùng lại mà chưa có phạm vi mới  |
 
-Mã server của `orders.change`, `admin.orders.resolve`, `admin.payments.*` và `admin.content.*` vẫn còn, nhưng không có đường gọi. Hai quyền cũ `payments:write` và `content:manage` không vai trò nào có.
+Không còn mã nào ghi vào bốn bảng cuối. `OrderChange` chỉ được đọc để chặn chuyển bước đơn cũ còn yêu cầu thay đổi đang chờ; trên web chưa có cách gỡ đơn như vậy. Hai quyền cũ `payments:write` và `content:manage` không vai trò nào có.
 
 **Quy tắc khi đổi dữ liệu**
 

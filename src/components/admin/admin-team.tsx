@@ -20,13 +20,17 @@ export function AdminTeam() {
   const [status, setStatus] = useState("");
   return (
     <AdminData operation="admin.staff.list" input={undefined}>
-      {({ members, canInvite }, reload) => {
+      {({ members, canInvite }, reload, _replace, clearNotice) => {
         const shown = members.filter(
           (member) => !status || member.active === (status === "active"),
         );
         return (
           <>
-            <InviteForm canInvite={canInvite} reload={reload} />
+            <InviteForm
+              canInvite={canInvite}
+              reload={reload}
+              clearNotice={clearNotice}
+            />
             <div className="admin-toolbar admin-filters">
               <label>
                 Trạng thái tài khoản
@@ -48,6 +52,7 @@ export function AdminTeam() {
                   member={member}
                   canInvite={canInvite}
                   reload={reload}
+                  clearNotice={clearNotice}
                 />
               ))}
               {!shown.length && (
@@ -70,9 +75,11 @@ const outcome = ({ sent }: StaffInvitation, name: string) =>
 function InviteForm({
   canInvite,
   reload,
+  clearNotice,
 }: {
   canInvite: boolean;
   reload: Reload;
+  clearNotice: () => void;
 }) {
   const { t } = useLanguage();
   const { api } = useAdmin();
@@ -109,6 +116,7 @@ function InviteForm({
             email: fieldValue(fields, "email").trim(),
           };
           void run(async () => {
+            clearNotice();
             const result = await api.call("admin.staff.invite", {
               ...input,
               idempotencyKey: key({ ...input, turn }),
@@ -150,10 +158,12 @@ function Member({
   member,
   canInvite,
   reload,
+  clearNotice,
 }: {
   member: StaffTeamMember;
   canInvite: boolean;
   reload: Reload;
+  clearNotice: () => void;
 }) {
   const { t } = useLanguage();
   const { api } = useAdmin();
@@ -193,6 +203,7 @@ function Member({
               reason={canInvite ? "" : emailIsOff}
               onClick={() =>
                 void run(async () => {
+                  clearNotice();
                   const result = await api.call("admin.staff.resend", {
                     id,
                     idempotencyKey: resendKey({ id, turn }),
@@ -211,6 +222,7 @@ function Member({
             onClick={() => {
               const input = { id, version, active: !active };
               void run(async () => {
+                clearNotice();
                 await api.call("admin.staff.update", {
                   ...input,
                   idempotencyKey: updateKey(input),

@@ -119,12 +119,6 @@ export const inputSchemas = {
   "orders.list": empty,
   "orders.get": z.strictObject({ orderId: id }),
   "orders.cancel": z.strictObject(order),
-  "orders.change": z.strictObject({
-    ...order,
-    kind: z.enum(["dates", "cancel"]),
-    dates: z.strictObject(dates).optional(),
-    reason: note,
-  }),
   "admin.products.list": empty,
   "admin.products.save": z.strictObject({
     ...mutation,
@@ -171,19 +165,6 @@ export const inputSchemas = {
   }),
   "admin.customers.list": z.strictObject({ page, query: search }),
   "admin.customers.get": z.strictObject({ customerId: id }),
-  "admin.content.list": empty,
-  "admin.content.save": z.strictObject({
-    ...mutation,
-    content: z.strictObject({
-      id: z.string().max(128).refine(plain),
-      version,
-      kind: z.enum(["collection", "lookbook"]),
-      title: text(100),
-      body: text(4000),
-      productSlugs: z.array(slug).min(1).max(100),
-      visibility,
-    }),
-  }),
   "admin.reviews.list": z.strictObject({
     page,
     moderation: z.enum(["pending", "approved", "rejected"]).optional(),
@@ -212,7 +193,6 @@ export const inputSchemas = {
     page,
     kind: z.enum(activityKinds).optional(),
   }),
-  "admin.payments.list": empty,
   "admin.orders.list": z.strictObject({
     page,
     query: search,
@@ -230,19 +210,6 @@ export const inputSchemas = {
     status: orderStatus,
     note,
     noShow: z.literal(true).optional(),
-  }),
-  "admin.orders.resolve": z.strictObject({
-    ...order,
-    changeId: id,
-    decision: z.enum(["accepted", "rejected"]),
-    note,
-  }),
-  "admin.payments.record": z.strictObject({
-    ...order,
-    kind: z.enum(["collection", "refund"]),
-    amount: money,
-    occurredAt: z.iso.datetime({ offset: true }),
-    note,
   }),
 } satisfies Record<OperationName, z.ZodType>;
 export function parseInput<K extends OperationName>(
