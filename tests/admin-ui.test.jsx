@@ -358,6 +358,9 @@ test("album saves a promoted cover and custom alt without retaining a removed ph
     screen.getAllByRole("button", { name: "Dùng làm ảnh đại diện" })[0],
   );
   await user.click(screen.getByRole("button", { name: "Bỏ ảnh phụ 2" }));
+  await waitFor(() =>
+    assert.equal(document.activeElement.ariaLabel ?? "", "Bỏ ảnh phụ 1"),
+  );
   fireEvent.change(screen.getByLabelText("Mô tả ảnh phụ 1"), {
     target: { value: "Góc trước" },
   });

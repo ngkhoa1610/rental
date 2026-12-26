@@ -143,9 +143,12 @@ test("measurements from before size charts become one size until a chart is save
   const details = { ...emptyProductDetails, sizeLabel: "M", bust: "82" };
   assert.deepEqual(ownSizeChart([], details), [size("M", { bust: "82" })]);
   assert.deepEqual(ownSizeChart([size("S")], details), [size("S")]);
-  // The length alone, or material, is not a size.
   assert.deepEqual(
-    ownSizeChart([], { ...emptyProductDetails, length: "9", material: "Lụa" }),
+    ownSizeChart([], { ...emptyProductDetails, length: "120" }),
+    [size("Một cỡ", { length: "120" })],
+  );
+  assert.deepEqual(
+    ownSizeChart([], { ...emptyProductDetails, material: "Lụa" }),
     [],
   );
 });

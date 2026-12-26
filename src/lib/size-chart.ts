@@ -85,7 +85,7 @@ export function ownSizeChart(
 ): SizeRow[] {
   if (chart.length) return [...chart];
   const { sizeLabel, bust, waist, hips, length } = details;
-  return sizeLabel || bust || waist || hips
+  return sizeLabel || bust || waist || hips || length
     ? [{ size: sizeLabel || "Một cỡ", bust, waist, hips, length }]
     : [];
 }

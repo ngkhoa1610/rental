@@ -1057,6 +1057,27 @@ test("AC10: the usual size on a product page belongs to the customer too", async
   assert.equal(button("M").getAttribute("aria-pressed"), "false");
 });
 
+test("BL-94: a size the shop removed from the chart is not sent", async () => {
+  const booking = (sizes) => <ProductBooking product={dress} sizes={sizes} />;
+  function Page() {
+    const [sizes, setSizes] = React.useState(["S", "M"]);
+    return (
+      <>
+        <button onClick={() => setSizes(["M", "XL"])}>new chart</button>
+        {booking(sizes)}
+      </>
+    );
+  }
+  await open(<Page />);
+  await click("S");
+  await click("Gửi yêu cầu thuê");
+  assert.match(document.body.textContent, /shop xác nhận\): S/);
+  await click("Đóng");
+  await click("new chart");
+  await click("Gửi yêu cầu thuê");
+  assert.doesNotMatch(document.body.textContent, /Size khách chọn/);
+});
+
 // AC11
 for (const [operation, start, late] of [
   ["availability.quote", check, () => quoteFor(dress)],

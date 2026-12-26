@@ -40,51 +40,54 @@ export function SizeChart({
             ? "Số đo của món đồ, không phải số đo cơ thể."
             : "Shop chưa nhập số đo cho món này. Nàng nhắn Elmee để được tư vấn."}
       </p>
-      <table aria-describedby={note}>
-        <caption className="sr-only">Bảng size, đơn vị cm</caption>
-        <thead>
-          <tr>
-            <th scope="col">Size</th>
-            {columns.map(({ name, label }) => (
-              <th key={name} scope="col">
-                {label} <span>(cm)</span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              key={row.size}
-              data-chosen={row.size === chosen ? "true" : undefined}
-            >
-              {/* The shop's own words: shown as typed, never translated. */}
-              <th scope="row">
-                {row.size}
-                {row.size === chosen && (
-                  <span className="sr-only"> (size nàng chọn)</span>
-                )}
-              </th>
-              {columns.map(({ name }) => (
-                <td key={name}>
-                  {row[name] || (
-                    <>
-                      <span aria-hidden="true">–</span>
-                      <span className="sr-only">Chưa có</span>
-                    </>
-                  )}
-                </td>
+      <div className="overflow-x-auto">
+        <table aria-describedby={note}>
+          <caption className="sr-only">Bảng size, đơn vị cm</caption>
+          <thead>
+            <tr>
+              <th scope="col">Size</th>
+              {columns.map(({ name, label }) => (
+                <th key={name} scope="col">
+                  {label} <span>(cm)</span>
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr
+                key={row.size}
+                data-chosen={row.size === chosen ? "true" : undefined}
+              >
+                {/* The shop's own words: shown as typed, never translated. */}
+                <th scope="row">
+                  {row.size}
+                  {row.size === chosen && (
+                    <span className="sr-only"> (size nàng chọn)</span>
+                  )}
+                </th>
+                {columns.map(({ name }) => (
+                  <td key={name}>
+                    {row[name] || (
+                      <>
+                        <span aria-hidden="true">–</span>
+                        <span className="sr-only">Chưa có</span>
+                      </>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <details className="store-pdp-acc">
         <summary>Cách đo để chọn size</summary>
         <div>
           <p>
-            Dùng thước dây mềm, giữ ngang và vừa sát người, không kéo siết. So
-            ba số đo này với bảng size, hoặc đo một món nàng đang mặc vừa.
+            Dễ nhất là đo một món nàng đang mặc vừa rồi so với bảng size. Nếu đo
+            trên người, dùng thước dây mềm, giữ ngang và vừa sát người, không
+            kéo siết.
           </p>
           <dl>
             {howToMeasure.map(([name, how]) => (

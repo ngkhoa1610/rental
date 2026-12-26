@@ -1734,7 +1734,13 @@
     padding-top: 14px;
     border-top: 1px solid var(--admin-line);
 
-    & > :is(img, .admin-photo-empty) {
+    /* A photo that fails to load keeps to its own box, not the whole form. */
+    & > .image-fallback {
+      position: static !important;
+      padding: 6px;
+      font-size: 12px;
+    }
+    & > :is(img, .admin-photo-empty, .image-fallback) {
       width: 100%;
       height: auto;
       aspect-ratio: 4 / 5;

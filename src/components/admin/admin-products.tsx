@@ -414,13 +414,30 @@ function ProductEditor({
       );
       if (currentSlug() !== slug)
         throw new Error("Đường dẫn vừa thay đổi. Vui lòng tải ảnh lại.");
-      if (url === coverImage || photos.some((photo) => photo.url === url))
+      if (url === coverImage || photos.some((photo) => photo.url === url)) {
+        // After a failed batch, choosing the same files again adds the missing ones.
+        if (files.length > 1) continue;
         throw new Error("Sản phẩm đã có ảnh này rồi.");
+      }
       const alt = `${name.slice(0, 180)}, ảnh ${photos.length + 2}`;
       photos.push({ url, alt: name ? alt : "" });
       setAdditionalPhotos([...photos]);
     }
   };
+  /** The pressed button moves, locks or goes away with its photo; focus follows. */
+  const focusPhoto = (index: number, button: number) =>
+    requestAnimationFrame(() => {
+      const rows = form.current?.querySelectorAll("[data-extra-photo]");
+      const buttons = rows?.[index]?.querySelectorAll<HTMLButtonElement>(
+        "button[data-photo-action]",
+      );
+      const target = buttons?.[button];
+      (target?.disabled
+        ? buttons?.[1 - button]
+        : (target ??
+          form.current?.querySelector<HTMLElement>("[data-add-photo]"))
+      )?.focus();
+    });
   const movePhoto = (index: number, offset: number) => {
     const photos = [...additionalPhotos];
     [photos[index], photos[index + offset]] = [
@@ -428,6 +445,7 @@ function ProductEditor({
       photos[index],
     ];
     setAdditionalPhotos(photos);
+    focusPhoto(index + offset, offset < 0 ? 0 : 1);
   };
 
   return (
@@ -745,7 +763,7 @@ function ProductEditor({
               </div>
             </div>
             {additionalPhotos.map((photo, index) => (
-              <div className="admin-photo-row" key={photo.url}>
+              <div className="admin-photo-row" data-extra-photo key={photo.url}>
                 <FashionImage
                   src={photo.url}
                   alt={photo.alt}
@@ -794,6 +812,7 @@ function ProductEditor({
                     <Button
                       type="button"
                       variant="outline"
+                      data-photo-action
                       aria-label={`Đưa ảnh phụ ${index + 1} lên trước`}
                       disabled={index === 0}
                       onClick={() => movePhoto(index, -1)}
@@ -803,6 +822,7 @@ function ProductEditor({
                     <Button
                       type="button"
                       variant="outline"
+                      data-photo-action
                       aria-label={`Đưa ảnh phụ ${index + 1} ra sau`}
                       disabled={index === additionalPhotos.length - 1}
                       onClick={() => movePhoto(index, 1)}
@@ -812,12 +832,17 @@ function ProductEditor({
                     <Button
                       type="button"
                       variant="outline"
+                      data-photo-action
                       aria-label={`Bỏ ảnh phụ ${index + 1}`}
-                      onClick={() =>
+                      onClick={() => {
                         setAdditionalPhotos(
                           additionalPhotos.filter((_, i) => i !== index),
-                        )
-                      }
+                        );
+                        focusPhoto(
+                          Math.min(index, additionalPhotos.length - 2),
+                          2,
+                        );
+                      }}
                     >
                       <Trash2 aria-hidden="true" />
                     </Button>
@@ -843,6 +868,7 @@ function ProductEditor({
                     className="sr-only"
                     type="file"
                     multiple
+                    data-add-photo
                     accept="image/jpeg,image/png,image/webp"
                     aria-disabled={photoLock !== "" || undefined}
                     aria-describedby={`${photoLock && "admin-product-photo-lock "}admin-product-photo-hint`}

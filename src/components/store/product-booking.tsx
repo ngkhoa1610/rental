@@ -20,8 +20,13 @@ export function ProductBooking({
   const { t } = useLanguage();
   const { draft, setDraft } = useRentalApi();
   const isAccessory = product.category === "Accessories";
-  const size = draft.sizes[product.slug] ?? "";
-  const sizes = chosenSizes([product.slug], [product], draft.sizes);
+  const options = [...sizeOptions, "Need advice"];
+  // The shop may have changed the chart since the customer chose.
+  const saved = draft.sizes[product.slug] ?? "";
+  const size = options.includes(saved) ? saved : "";
+  const sizes = chosenSizes([product.slug], [product], {
+    [product.slug]: size,
+  });
   const dates = [draft.pickupDate, draft.returnDate].map(dateLabel);
   const question = [
     isAccessory
@@ -38,7 +43,7 @@ export function ProductBooking({
         <fieldset className="store-size-advice">
           <legend>{t("Choose a size")}</legend>
           <div>
-            {[...sizeOptions, "Need advice"].map((value) => (
+            {options.map((value) => (
               <button
                 key={value}
                 type="button"

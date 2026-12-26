@@ -57,7 +57,7 @@ export function AdminSizeChart({
           <small id="admin-size-chart-hint">
             {rows.length
               ? "Đo trên món đồ, tính bằng cm. Ghi một số như 82, hoặc một khoảng như 82-86. Ô trống thì khách thấy dấu gạch."
-              : "Sản phẩm chưa có bảng size riêng. Khách đang thấy bảng mẫu dưới đây, có ghi rõ là bảng mẫu."}
+              : "Sản phẩm chưa có bảng size riêng. Khách sẽ thấy bảng mẫu dưới đây, có ghi rõ là bảng mẫu."}
           </small>
           <table
             className="admin-size-chart"

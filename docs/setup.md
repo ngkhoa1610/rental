@@ -314,7 +314,7 @@ Không dùng `prisma db push`. Không sửa migration đã chạy.
 ## 10. Lỗi thường gặp
 
 | Biểu hiện                                             | Kiểm tra                                                                                                                                                           |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `npm ci` lỗi                                          | Node từ 22.18, có mạng, đang đứng ở thư mục có `package-lock.json`                                                                                                 |
 | `npm run build` lỗi khi tải font                      | Build cần mạng để tải font Geist từ Google                                                                                                                         |
 | Mở `/` lại ra trang xem bố cục                        | `DATABASE_URL` đang trống                                                                                                                                          |
@@ -326,7 +326,7 @@ Không dùng `prisma db push`. Không sửa migration đã chạy.
 | Khách bị báo gửi quá nhanh dù mới dùng                | `TRUST_PROXY_IP` chưa là `true` trên Vercel                                                                                                                        |
 | Không tải được ảnh sản phẩm                           | `PRODUCT_IMAGE_STORAGE_URL`; ảnh trên 4 MB, trên 16 triệu điểm ảnh hoặc sai loại                                                                                   |
 | Quên mật khẩu báo chưa gửi được thư                   | Các biến `EMAIL_*`; chạy `email:test`                                                                                                                              |
-| Form sản phẩm báo bảng size, chất liệu chưa dùng được | Chưa chạy migration `product_sizes`, `product_details`                                                                                                             | Chạy [migration](#8-migration) |
+| Form sản phẩm báo bảng size, chất liệu chưa dùng được | Chưa chạy [migration](#8-migration) `product_sizes`, `product_details`                                                                                             |
 | Đổi `.env` mà web không đổi                           | Khởi động lại; trên Vercel phải sửa biến ở đó và triển khai lại                                                                                                    |
 | Nút Zalo báo đang cập nhật                            | `src/lib/store-details.ts` trống hoặc sai dạng                                                                                                                     |
 
