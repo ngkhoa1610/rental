@@ -310,27 +310,32 @@ test("overview: the Admin sees the shop first, the orders are one step away", as
   const texts = (elements) => elements.map(({ textContent }) => textContent);
   const queueButtons = () =>
     within(screen.getByRole("group", { name: "Việc cần lo ngay" }));
-  await screen.findByText("7 ngày qua so với 7 ngày trước đó");
-  const figures = (name) =>
-    screen.getByRole("group", { name }).textContent.replace(/\s/g, " ");
-  assert.equal(figures("Đơn mới"), "Đơn mới Tăng 47 ngày qua9Trước đó5");
-  assert.equal(
-    figures("Giá trị đơn mới"),
-    "Giá trị đơn mới Giảm 500.000 ₫7 ngày qua1.000.000 ₫Trước đó1.500.000 ₫",
-  );
-  assert.equal(
-    figures("Đơn hủy hoặc từ chối"),
-    "Đơn hủy hoặc từ chối Không đổi7 ngày qua1Trước đó1",
-  );
-  assert.ok(screen.getByText(/không phải tiền đã thu/));
+  await screen.findByRole("button", { name: "7 ngày qua" });
+  const figures = (name) => {
+    const shown = screen.getByRole("group", { name }).cloneNode(true);
+    shown.querySelector('[role="tooltip"]')?.remove();
+    return shown.textContent.replace(/\s/g, " ");
+  };
+  assert.equal(figures("Đơn mới"), "Đơn mới9Tăng 4");
+  assert.equal(figures("Giá trị đơn"), "Giá trị đơn1.000.000 ₫Giảm 500.000 ₫");
+  assert.equal(figures("Hủy, từ chối"), "Hủy, từ chối1Không đổi");
+  // A short word names its explanation, and Escape puts it away.
+  const word = screen.getByRole("button", { name: "Giá trị đơn" });
+  const tip = document.getElementById(word.getAttribute("aria-describedby"));
+  assert.match(tip.textContent, /không phải tiền đã thu/);
+  assert.equal(tip.getAttribute("role"), "tooltip");
+  await user.click(word);
+  assert.equal(tip.parentElement.dataset.hidden, undefined);
+  await user.keyboard("{Escape}");
+  assert.equal(tip.parentElement.dataset.hidden, "true");
   const idle = within(
     screen.getByRole("region", {
-      name: "Lâu chưa ai thuê 2 trong 8 món, quá 30 ngày",
+      name: "Lâu chưa thuê",
     }),
   );
   assert.deepEqual(texts(idle.getAllByRole("listitem")), [
-    "Chưa lần nào Khăn",
-    "Lần cuối 05/10/2029 Nón",
+    "Khăn Chưa lần nào",
+    "Nón Từ 05/10/2029",
   ]);
   assert.equal(
     idle.getAllByRole("link")[0].getAttribute("href"),
@@ -339,10 +344,10 @@ test("overview: the Admin sees the shop first, the orders are one step away", as
 
   // The same four numbers, without a chosen one: each leads to its orders.
   assert.deepEqual(texts(queueButtons().getAllByRole("button")), [
-    "Có thể thiếu đồ 1",
-    "Trả quá hạn 1",
-    "Quá ngày lấy 0",
-    "Chờ duyệt 1",
+    "1 Thiếu đồ",
+    "1 Trả trễ",
+    "0 Chưa lấy",
+    "1 Chờ duyệt",
   ]);
   assert.equal(
     queueButtons().queryAllByRole("button", { pressed: true }).length,
@@ -350,76 +355,69 @@ test("overview: the Admin sees the shop first, the orders are one step away", as
   );
   assert.equal(screen.queryByRole("table"), null);
   const steps = window.history.length;
-  await user.click(
-    queueButtons().getByRole("button", { name: "Có thể thiếu đồ 1" }),
-  );
+  await user.click(queueButtons().getByRole("button", { name: "1 Thiếu đồ" }));
   assert.equal(window.location.search, "?view=work&queue=short");
   assert.equal(window.history.length, steps + 1);
-  await focused(
-    queueButtons().getByRole("button", { name: "Có thể thiếu đồ 1" }),
-  );
+  await focused(queueButtons().getByRole("button", { name: "1 Thiếu đồ" }));
   await screen.findByText("Lấy sau 2 ngày");
   assert.equal(screen.queryByText(/tiền đã thu/), null);
   assert.deepEqual(
     texts(queueButtons().getAllByRole("button", { pressed: false })),
-    ["Trả quá hạn 1", "Quá ngày lấy 0", "Chờ duyệt 1"],
+    ["1 Trả trễ", "0 Chưa lấy", "1 Chờ duyệt"],
   );
   const pressed = () =>
     queueButtons().getByRole("button", { pressed: true }).textContent;
-  assert.equal(pressed(), "Có thể thiếu đồ 1");
+  assert.equal(pressed(), "1 Thiếu đồ");
   // Only the item that may be missing is named, not all that was ordered.
   const orders = (name) => within(screen.getByRole("region", { name }));
-  const row = orders("Khách sắp đến lấy mà đồ có thể chưa đủ").getByRole(
-    "link",
-    { name: /Lấy sau 2 ngày/ },
-  );
+  const row = orders("Thiếu đồ").getByRole("link", { name: /Lấy sau 2 ngày/ });
   assert.equal(row.textContent, "Đầm hoaKhách ALấy sau 2 ngày");
   assert.equal(
     row.getAttribute("href"),
     "/admin/orders?queue=short&order=short-1",
   );
   assert.equal(
-    screen.getByRole("link", { name: "Xem cả 1 đơn" }).getAttribute("href"),
+    screen.getByRole("link", { name: "Xem 1 đơn" }).getAttribute("href"),
     "/admin/orders?queue=short",
   );
   const choose = (name) =>
     user.click(queueButtons().getByRole("button", { name }));
-  await choose("Trả quá hạn 1");
+  await choose("1 Trả trễ");
   assert.ok(
-    orders("Khách chưa trả đồ dù đã quá hạn").getByRole("link", {
+    orders("Trả trễ").getByRole("link", {
       name: /Trễ 3 ngày/,
     }),
   );
   // Sent after midnight in Vietnam on the 7th, still the 6th in UTC.
-  await choose("Chờ duyệt 1");
+  await choose("1 Chờ duyệt");
   assert.ok(
-    orders("Khách đang đợi shop trả lời").getByRole("link", {
+    orders("Chờ duyệt").getByRole("link", {
       name: /Đợi 3 ngày/,
     }),
   );
-  await choose("Quá ngày lấy 0");
-  assert.equal(pressed(), "Quá ngày lấy 0");
+  await choose("0 Chưa lấy");
+  assert.equal(pressed(), "0 Chưa lấy");
   assert.equal(window.location.search, "?view=work&queue=missed");
-  assert.ok(orders("Quá ngày lấy").getByText("Không có đơn nào ở mục này."));
+  assert.ok(orders("Chưa lấy").getByText("Không có đơn nào."));
 
   const also = () =>
     within(screen.getByRole("list", { name: "Việc khác" }))
       .getAllByRole("link")
       .map((link) => [link.textContent.trim(), link.getAttribute("href")]);
-  await screen.findByText(/đánh giá chờ duyệt/);
+  await screen.findByText(/Đánh giá chờ duyệt/);
   assert.deepEqual(also(), [
-    ["3 đơn đang giặt/kiểm đồ", "/admin/orders?queue=cleaning"],
-    ["2 đánh giá chờ duyệt", "/admin/reviews?status=pending"],
+    ["Đang giặt/kiểm 3", "/admin/orders?queue=cleaning"],
+    ["Đánh giá chờ duyệt 2", "/admin/reviews?status=pending"],
   ]);
 
   const week = within(screen.getByRole("table", { name: "7 ngày tới" }));
   assert.deepEqual(texts(week.getAllByRole("row")), [
     "Nay 10/01",
-    " Giao đồ2",
-    " Nhận trả0",
+    "Giao2",
+    "Nhận trả0",
   ]);
   assert.ok(week.getByRole("columnheader", { name: "Nay 10/01" }));
-  assert.ok(week.getByRole("rowheader", { name: "Giao đồ" }));
+  assert.ok(week.getByRole("rowheader", { name: "Giao" }));
   // Today's number opens its orders; a zero has none to open.
   assert.deepEqual(
     week.getAllByRole("link").map((link) => link.getAttribute("href")),
@@ -427,7 +425,7 @@ test("overview: the Admin sees the shop first, the orders are one step away", as
   );
 
   const part = (name) => user.click(screen.getByRole("button", { name }));
-  await part("Tình hình shop");
+  await part("Tình hình");
   assert.equal(window.location.search, "?queue=missed");
   reviews = 5;
   summary = {
@@ -439,11 +437,11 @@ test("overview: the Admin sees the shop first, the orders are one step away", as
     },
   };
   await user.click(screen.getByRole("button", { name: "Làm mới" }));
-  await screen.findByText("Chưa có món nào được thuê trong 30 ngày qua.");
-  await screen.findByText("Không có món nào lâu chưa ai thuê.");
+  await screen.findByText("Chưa có món nào được thuê.");
+  await screen.findByText("Không có món nào.");
   await part("Việc cần làm");
-  assert.equal(pressed(), "Quá ngày lấy 0");
-  await waitFor(() => assert.equal(also()[1][0], "5 đánh giá chờ duyệt"));
+  assert.equal(pressed(), "0 Chưa lấy");
+  await waitFor(() => assert.equal(also()[1][0], "Đánh giá chờ duyệt 5"));
   cleanup();
 
   // What Staff get: the server sends no figures about the shop.
@@ -458,8 +456,8 @@ test("overview: the Admin sees the shop first, the orders are one step away", as
     </AdminApp>,
   );
   await screen.findByText("Không có việc nào cần lo ngay");
-  assert.equal(screen.queryByText(/Tình hình shop|Giá trị đơn|₫/), null);
-  assert.equal(screen.queryByText("Được thuê nhiều"), null);
+  assert.equal(screen.queryByText(/Tình hình|Giá trị đơn|₫/), null);
+  assert.equal(screen.queryByText(/Thuê nhiều/), null);
 });
 
 test("the menu button says if the menu is open, and Escape closes it", async () => {

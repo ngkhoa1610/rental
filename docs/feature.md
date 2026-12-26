@@ -181,23 +181,23 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 | `/admin/activity`     | Chỉ Admin   | Xem ai đã đổi sản phẩm, lịch tạm ngưng, đánh giá, tài khoản nhân viên  |
 | `/admin/account`      | Cả hai      | Đổi mật khẩu của mình                                                  |
 
-**Tổng quan** dành cho chủ shop trước. Admin mở trang là thấy ngay shop đang lên hay xuống và có gì cần để ý, rồi mới tới từng đơn. Chỉ dùng số liệu có trong app. Trang chỉ hiện một phần mỗi lúc: Admin có "Tình hình shop" (mở sẵn) và "Việc cần làm"; Staff chỉ có "Việc cần làm". Phần đang chọn nằm trong địa chỉ trang.
+**Tổng quan** dành cho chủ shop trước. Admin mở trang là thấy ngay shop đang lên hay xuống và có gì cần để ý, rồi mới tới từng đơn. Chỉ dùng số liệu có trong app. Trang chỉ hiện một phần mỗi lúc: Admin có "Tình hình" (mở sẵn) và "Việc cần làm"; Staff chỉ có "Việc cần làm". Phần đang chọn nằm trong địa chỉ trang. Trên trang chỉ có từ khóa và con số. Từ nào cần giải thích thì có gạch chân chấm: rê chuột, chuyển tiêu điểm tới hoặc chạm vào thì hiện chú thích, phím Esc để ẩn.
 
-- _Tình hình shop,_ chỉ Admin. Máy chủ không gửi phần này cho Staff.
-  - Đơn mới, giá trị đơn mới, đơn hủy hoặc từ chối: 7 ngày qua so với 7 ngày trước đó, mỗi con số có hai thanh dài ngắn để so bằng mắt, tính đủ 24 giờ mỗi ngày đến lúc xem. Đơn hủy hoặc từ chối tính theo lúc hủy hoặc từ chối.
-  - Giá trị đơn là tổng tiền thuê của các đơn mới, kể cả đơn chờ duyệt, trừ đơn đã hủy hoặc từ chối. Đây không phải tiền đã thu, vì thanh toán nằm ngoài app, và trang ghi rõ điều đó.
+- _Tình hình,_ chỉ Admin. Máy chủ không gửi phần này cho Staff.
+  - Đơn mới, giá trị đơn mới, đơn hủy hoặc từ chối: mỗi số tính trong 7 ngày qua, đủ 24 giờ mỗi ngày đến lúc xem, kèm mũi tên cho biết tăng hoặc giảm bao nhiêu so với 7 ngày trước đó. Đơn hủy hoặc từ chối tính theo lúc hủy hoặc từ chối.
+  - Giá trị đơn là tổng tiền thuê của các đơn mới, kể cả đơn chờ duyệt, trừ đơn đã hủy hoặc từ chối. Đây không phải tiền đã thu, vì thanh toán nằm ngoài app; chú thích của từ "Giá trị đơn" ghi rõ điều đó.
   - _Cần để ý:_ bốn con số của "Việc cần làm". Bấm số nào thì sang "Việc cần làm" với loại đó đã chọn; Back về lại.
-  - _Được thuê nhiều:_ 3 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính; 30 ngày tính theo ngày nhận của đơn.
-  - _Lâu chưa ai thuê:_ sản phẩm đang hiện, còn món, đã tạo quá 30 ngày, mà 30 ngày qua không ai lấy và hiện không có đơn nào đang chờ, đã xác nhận hay đang thuê. Hiện 3 món lâu nhất; món chưa ai thuê đứng trước. Hai danh sách này hiện bằng ảnh lớn; bấm ảnh để mở lịch kho của món đó.
-- _Việc cần làm_ có bốn loại đơn cần lo ngay, mỗi loại một biểu tượng và một con số. Chọn loại nào thì bên cạnh hiện một câu nói loại đó là gì, tối đa 4 đơn và lối mở cả danh sách. Mỗi đơn chỉ có ảnh, tên món, tên khách và một nhãn cho biết gấp tới đâu; ngày và phần còn lại xem khi mở đơn. Mới vào thì chọn sẵn loại đầu tiên còn đơn, theo thứ tự dưới đây.
-  - _Có thể thiếu đồ:_ đơn đã xác nhận, nhận đồ trong 7 ngày kể từ hôm nay, mà số món trong kho không đủ vì đồ chưa về, đang giặt/kiểm hoặc đang tạm ngưng. Cùng cách tính với cảnh báo "Có thể thiếu đồ" ở đơn. Mỗi dòng ghi món nào có thể thiếu và bao giờ khách lấy. Khi hai đơn tranh nhau một món thì cả hai đều hiện.
-  - _Trả quá hạn_ ghi trễ mấy ngày, _Quá ngày lấy_ ghi quá hẹn mấy ngày.
+  - _Thuê nhiều:_ 3 sản phẩm được lấy nhiều nhất trong 30 ngày qua. Đơn chưa giao hoặc đã hủy không tính; 30 ngày tính theo ngày nhận của đơn.
+  - _Lâu chưa thuê:_ sản phẩm đang hiện, còn món, đã tạo quá 30 ngày, mà 30 ngày qua không ai lấy và hiện không có đơn nào đang chờ, đã xác nhận hay đang thuê. Hiện 3 món lâu nhất; món chưa ai thuê đứng trước. Hai danh sách này hiện bằng ảnh lớn; bấm ảnh để mở lịch kho của món đó.
+- _Việc cần làm_ có bốn loại đơn cần lo ngay, mỗi loại một con số và một từ khóa có chú thích. Chọn loại nào thì bên dưới hiện tối đa 4 đơn và lối mở cả danh sách. Mỗi đơn chỉ có ảnh, tên món, tên khách và vài chữ cho biết gấp tới đâu; ngày và phần còn lại xem khi mở đơn. Mới vào thì chọn sẵn loại đầu tiên còn đơn, theo thứ tự dưới đây.
+  - _Thiếu đồ:_ đơn đã xác nhận, nhận đồ trong 7 ngày kể từ hôm nay, mà số món trong kho không đủ vì đồ chưa về, đang giặt/kiểm hoặc đang tạm ngưng. Cùng cách tính với cảnh báo "Có thể thiếu đồ" ở đơn. Mỗi dòng ghi món nào có thể thiếu và bao giờ khách lấy. Khi hai đơn tranh nhau một món thì cả hai đều hiện.
+  - _Trả trễ_ ghi trễ mấy ngày, _Chưa lấy_ ghi quá hẹn mấy ngày.
   - _Chờ duyệt:_ ghi khách đã đợi mấy ngày, tính theo ngày ở Việt Nam.
 - Danh sách mở từ một loại xếp việc gấp lên trước: ngày nhận gần nhất, trễ lâu nhất hoặc đợi lâu nhất. Loại giao hôm nay, nhận trả hôm nay và danh sách không lọc theo loại thì xếp mới nhất trước.
 - _Việc khác:_ số đơn đang giặt/kiểm và số đánh giá chờ duyệt, bấm vào để mở.
-- _7 ngày tới,_ tính cả hôm nay: số đơn giao và nhận trả từng ngày, ngày càng bận màu càng đậm. Chỉ gồm đơn đã xác nhận và đang thuê, không gồm đơn chờ duyệt và đơn trễ. Bấm số của hôm nay để mở đúng các đơn đó.
+- _7 ngày tới,_ tính cả hôm nay: số đơn giao và nhận trả từng ngày. Chỉ gồm đơn đã xác nhận và đang thuê, không gồm đơn chờ duyệt và đơn trễ. Bấm số của hôm nay để mở đúng các đơn đó.
 
-**Giao diện.** Hiện đại, tối giản: menu mận sậm để phân biệt với trang khách, phần còn lại nền xám hồng nhạt. Mỗi phần thông tin là một khung trắng bo góc nằm riêng, để nhìn là biết đâu bắt đầu, đâu kết thúc. Không đặt khung trong khung: bên trong chỉ dùng đường kẻ mảnh và ô nền nhạt. Một danh sách là một khung, không phải mỗi dòng một khung; riêng đánh giá có form của nó nên mỗi đánh giá một khung. Ở Tổng quan, giá trị đơn là ô sậm duy nhất vì đó là con số chủ shop xem trước; mỗi con số khác là một ô có biểu tượng. Chỉ dùng màu phẳng, không gradient. Có một màu nhấn cho nút chính, liên kết và loại việc đang chọn. Trạng thái là nhãn nền màu có ghi chữ; đỏ chỉ dành cho việc trễ, thiếu đồ và lỗi. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
+**Giao diện.** Dùng bảng màu của trang khách: nền kem, chữ nâu đậm, đường kẻ màu cát và một màu đỏ đô; menu là mảng đỏ đô bên trái để phân biệt với trang khách. Các phần cách nhau bằng đường kẻ mảnh và khoảng trống, không đóng khung từng phần. Con số quan trọng nhất to nhất. Không dùng thêm màu khác, không gradient. Đỏ đô dành cho nút chính, liên kết, mục đang chọn và việc cần để ý; lỗi có thêm câu báo rõ. Trạng thái là chữ kèm một chấm nhỏ: rỗng viền đỏ là chờ duyệt, đặc nâu là đang diễn ra, nhạt là đã xong, đỏ là trễ hoặc thiếu đồ. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
 
 **Tải nhẹ.** Trang quản trị chỉ tải thứ đang cần:
 
@@ -255,7 +255,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 10. Khóa một nhân viên, đóng thông báo bằng Enter: tiêu điểm không về đầu trang.
 11. Mời một người, mở thư, đặt mật khẩu, đăng nhập: vào được với vai trò Staff. Mở lại liên kết: bị từ chối.
 12. Mời một người rồi khóa ngay: liên kết không dùng được, mở lại tài khoản cũng vậy. Bấm "Gửi lại thư mời": liên kết mới dùng được. Thao tác sau bị lỗi: chỉ còn câu lỗi, không còn câu thành công trước đó.
-13. Đi qua mọi trang: không có khung lồng khung, không tràn ngang; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm, cả trên menu sậm.
+13. Đi qua mọi trang: các phần cách nhau bằng đường kẻ, không tràn ngang; chú thích ở Tổng quan hiện khi rê chuột, chuyển tiêu điểm hoặc chạm, và ẩn khi bấm Esc; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm, cả trên menu sậm.
 14. Mở Tổng quan, Đơn thuê, Sản phẩm với bộ nhớ đệm tắt: tổng dung lượng ảnh mỗi trang dưới 500 KB. Vào một đơn rồi về danh sách: danh sách hiện ngay. Duyệt một đơn rồi về danh sách: thấy trạng thái mới, không thấy trạng thái cũ.
 
 ## 4. Đơn thuê
