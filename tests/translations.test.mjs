@@ -561,6 +561,7 @@ const keptPhrases = [
   "ELMEE",
   "LOCAL BRAND FASHION",
   "Email",
+  "Size",
   // Vietnamese written without accents.
   "Trang",
   "Xem",

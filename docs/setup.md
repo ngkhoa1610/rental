@@ -289,15 +289,16 @@ Lệnh giữa liệt kê migration còn thiếu. Chạy `db:default` lần hai k
 
 Merge là Vercel triển khai ngay. Vì vậy, migration nào **phải chạy trước mã mới** thì làm theo cách 1 trước khi merge. Danh sách hiện có:
 
-| Migration                              | Việc                    | Cần nhớ                                                                  |
-| -------------------------------------- | ----------------------- | ------------------------------------------------------------------------ |
-| `20260928000000_backend_foundation`    | Tạo các bảng gốc        |                                                                          |
-| `20260928010000_service_rate_limit`    | Bảng hạn mức yêu cầu    |                                                                          |
-| `20260929010000_media_assets`          | Bảng ảnh đánh giá       |                                                                          |
-| `20261121090000_credentials_auth`      | Đăng nhập bằng mật khẩu | Xóa mọi phiên đăng nhập cũ                                               |
-| `20261223000000_order_cleaning_status` | Trạng thái giặt/kiểm    | **Phải chạy trước mã mới.** Thiếu thì lịch, báo giá và duyệt đơn lỗi 503 |
-| `20261223080000_order_notifications`   | Bảng thư chờ gửi        | Thiếu thì không có thư về đơn                                            |
-| `20261224000000_product_details`       | Bảng số đo, chất liệu   | Trước hay sau đều được. Thiếu thì form báo phần số đo chưa dùng được     |
+| Migration                              | Việc                    | Cần nhớ                                                                                         |
+| -------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `20260928000000_backend_foundation`    | Tạo các bảng gốc        |                                                                                                 |
+| `20260928010000_service_rate_limit`    | Bảng hạn mức yêu cầu    |                                                                                                 |
+| `20260929010000_media_assets`          | Bảng ảnh đánh giá       |                                                                                                 |
+| `20261121090000_credentials_auth`      | Đăng nhập bằng mật khẩu | Xóa mọi phiên đăng nhập cũ                                                                      |
+| `20261223000000_order_cleaning_status` | Trạng thái giặt/kiểm    | **Phải chạy trước mã mới.** Thiếu thì lịch, báo giá và duyệt đơn lỗi 503                        |
+| `20261223080000_order_notifications`   | Bảng thư chờ gửi        | Thiếu thì không có thư về đơn                                                                   |
+| `20261224000000_product_details`       | Bảng số đo, chất liệu   | Trước hay sau đều được. Thiếu thì form báo phần chất liệu chưa dùng được                        |
+| `20261227000000_product_sizes`         | Bảng size từng sản phẩm | Trước hay sau đều được. Thiếu thì form báo bảng size chưa dùng được và khách thấy bảng size mẫu |
 
 Không dùng `prisma db push`. Không sửa migration đã chạy.
 
@@ -312,22 +313,22 @@ Không dùng `prisma db push`. Không sửa migration đã chạy.
 
 ## 10. Lỗi thường gặp
 
-| Biểu hiện                                    | Kiểm tra                                                                                                                                                           |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm ci` lỗi                                 | Node từ 22.18, có mạng, đang đứng ở thư mục có `package-lock.json`                                                                                                 |
-| `npm run build` lỗi khi tải font             | Build cần mạng để tải font Geist từ Google                                                                                                                         |
-| Mở `/` lại ra trang xem bố cục               | `DATABASE_URL` đang trống                                                                                                                                          |
-| `db:validate` đạt nhưng web không có dữ liệu | Lệnh này không thử kết nối. Kiểm tra địa chỉ, mật khẩu, SSL, rồi chạy `db:default`                                                                                 |
-| `/api/health` trả 503                        | Database không vào được: kiểm tra địa chỉ, `sslmode`, danh sách IP được phép trên Render. Hoặc thiếu migration giặt/kiểm. Không chạy migration để chữa lỗi kết nối |
-| Danh mục trống                               | Chưa có sản phẩm "Đang hiển thị", hoặc sản phẩm "Cần bổ sung thông tin"                                                                                            |
-| Đăng nhập hoặc lưu bị từ chối                | `APP_ORIGIN` khác địa chỉ đang mở, có `/` cuối, hoặc chưa HTTPS ở bản thật; thiếu `AUTH_SECRET`                                                                    |
-| Xem được lịch nhưng không có báo giá         | `RENTAL_PRICING_MODE` và `RENTAL_PRICING_VERSION`                                                                                                                  |
-| Khách bị báo gửi quá nhanh dù mới dùng       | `TRUST_PROXY_IP` chưa là `true` trên Vercel                                                                                                                        |
-| Không tải được ảnh sản phẩm                  | `PRODUCT_IMAGE_STORAGE_URL`; ảnh trên 4 MB, trên 16 triệu điểm ảnh hoặc sai loại                                                                                   |
-| Quên mật khẩu báo chưa gửi được thư          | Các biến `EMAIL_*`; chạy `email:test`                                                                                                                              |
-| Form sản phẩm báo phần số đo chưa dùng được  | Chưa chạy migration `product_details`                                                                                                                              |
-| Đổi `.env` mà web không đổi                  | Khởi động lại; trên Vercel phải sửa biến ở đó và triển khai lại                                                                                                    |
-| Nút Zalo báo đang cập nhật                   | `src/lib/store-details.ts` trống hoặc sai dạng                                                                                                                     |
+| Biểu hiện                                             | Kiểm tra                                                                                                                                                           |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| `npm ci` lỗi                                          | Node từ 22.18, có mạng, đang đứng ở thư mục có `package-lock.json`                                                                                                 |
+| `npm run build` lỗi khi tải font                      | Build cần mạng để tải font Geist từ Google                                                                                                                         |
+| Mở `/` lại ra trang xem bố cục                        | `DATABASE_URL` đang trống                                                                                                                                          |
+| `db:validate` đạt nhưng web không có dữ liệu          | Lệnh này không thử kết nối. Kiểm tra địa chỉ, mật khẩu, SSL, rồi chạy `db:default`                                                                                 |
+| `/api/health` trả 503                                 | Database không vào được: kiểm tra địa chỉ, `sslmode`, danh sách IP được phép trên Render. Hoặc thiếu migration giặt/kiểm. Không chạy migration để chữa lỗi kết nối |
+| Danh mục trống                                        | Chưa có sản phẩm "Đang hiển thị", hoặc sản phẩm "Cần bổ sung thông tin"                                                                                            |
+| Đăng nhập hoặc lưu bị từ chối                         | `APP_ORIGIN` khác địa chỉ đang mở, có `/` cuối, hoặc chưa HTTPS ở bản thật; thiếu `AUTH_SECRET`                                                                    |
+| Xem được lịch nhưng không có báo giá                  | `RENTAL_PRICING_MODE` và `RENTAL_PRICING_VERSION`                                                                                                                  |
+| Khách bị báo gửi quá nhanh dù mới dùng                | `TRUST_PROXY_IP` chưa là `true` trên Vercel                                                                                                                        |
+| Không tải được ảnh sản phẩm                           | `PRODUCT_IMAGE_STORAGE_URL`; ảnh trên 4 MB, trên 16 triệu điểm ảnh hoặc sai loại                                                                                   |
+| Quên mật khẩu báo chưa gửi được thư                   | Các biến `EMAIL_*`; chạy `email:test`                                                                                                                              |
+| Form sản phẩm báo bảng size, chất liệu chưa dùng được | Chưa chạy migration `product_sizes`, `product_details`                                                                                                             | Chạy [migration](#8-migration) |
+| Đổi `.env` mà web không đổi                           | Khởi động lại; trên Vercel phải sửa biến ở đó và triển khai lại                                                                                                    |
+| Nút Zalo báo đang cập nhật                            | `src/lib/store-details.ts` trống hoặc sai dạng                                                                                                                     |
 
 ## 11. Test và cổng chất lượng
 

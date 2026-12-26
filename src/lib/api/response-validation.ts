@@ -1,6 +1,7 @@
 import { monthDates } from "../rental-calendar";
 import { permissions } from "../access";
 import { productDetailFields } from "../product-details";
+import { emptySizeRow } from "../size-chart";
 import {
   activityKinds,
   ApiError,
@@ -151,6 +152,11 @@ const managedProduct = (value: unknown) =>
         value.details,
         productDetailFields.map(({ name }) => name),
       ))) &&
+  (value.sizeChart === undefined ||
+    list(
+      value.sizeChart,
+      (row) => record(row) && fields(row, Object.keys(emptySizeRow)),
+    )) &&
   money(value.quantity) &&
   money(value.version) &&
   (value.needsRepair === undefined || value.needsRepair === true) &&

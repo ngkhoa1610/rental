@@ -170,7 +170,7 @@ test("rental request submits advisory size and delivery as notes, once, and show
   assert.ok(submissions[0].idempotencyKey);
   assert.match(
     submissions[0].notes,
-    /Muse Dress · Size thường mặc \(cần shop tư vấn\): S/,
+    /Muse Dress · Size khách chọn \(cần shop xác nhận\): S/,
   );
   assert.match(submissions[0].notes, /12 Street/);
   assert.match(submissions[0].notes, /<script>keep this<\/script>/);

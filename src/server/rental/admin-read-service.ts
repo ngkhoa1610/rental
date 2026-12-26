@@ -34,6 +34,7 @@ import {
 } from "./mappers";
 import { adminOrderRelations } from "./prisma-repository";
 import { readProductDetails } from "./product-details";
+import { readSizeCharts } from "./size-chart";
 import type { RentalServices } from "./services";
 import {
   allocationSources,
@@ -367,9 +368,11 @@ export function adminReadServices(
       });
       // After the versions: a save in between then conflicts instead of being undone.
       const details = await readProductDetails(db);
+      const sizeCharts = await readSizeCharts(db);
       return products.map((product) => ({
         ...mapManagedProduct(product),
         ...(details && { details: details(product.id) }),
+        ...(sizeCharts && { sizeChart: sizeCharts(product.id) }),
       }));
     },
     "admin.availability.stock": ({ month, productSlug }, context) =>

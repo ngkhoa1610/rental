@@ -28,7 +28,10 @@ function Rows({
   );
 }
 
-/** Only what the shop entered. An empty group says so once. */
+/**
+ * Only what the shop entered. An empty group says so once. Garments show their
+ * measurements in the size chart instead.
+ */
 export function ProductDetailGroups({
   category,
   details,
@@ -39,44 +42,19 @@ export function ProductDetailGroups({
   const isAccessory = category === "Accessories";
   const filled = detailFieldsFor(category).filter(({ name }) => details[name]);
   const size = filled.filter(({ text }) => !text);
-  const measured = size.some((field) => field.measured);
   const material = filled.filter(({ text }) => text);
   return (
     <div className="store-pdp-accordions">
-      {(!isAccessory || size.length > 0) && (
+      {size.length > 0 && (
         <details className="store-pdp-acc" open>
           <summary>
-            <T>{isAccessory ? "Dimensions" : "Fit & measurement guide"}</T>
+            <T>{"Dimensions"}</T>
           </summary>
           <div>
-            {size.length > 0 && <Rows fields={size} details={details} />}
-            {measured && (
-              <p className="text-(color:--pdp-muted)">
-                <T>
-                  {isAccessory
-                    ? "These are measurements of the item itself."
-                    : "These are measurements of the item itself, not of your body."}
-                </T>
-              </p>
-            )}
-            {!isAccessory && (measured || size.length === 0) && (
-              <p>
-                <T>
-                  {
-                    "Compare the garment measurements with a piece you already like wearing. For your body measurements, use a soft tape around the fullest part of your bust, your natural waist and the fullest part of your hips."
-                  }
-                </T>
-              </p>
-            )}
-            {!measured && (
-              <p className="text-(color:--pdp-muted)">
-                <T>
-                  {size.length > 0
-                    ? "Measurements have not been supplied. Ask the store for a size recommendation."
-                    : "Measurements and size options have not been supplied. Ask the store for a size recommendation."}
-                </T>
-              </p>
-            )}
+            <Rows fields={size} details={details} />
+            <p className="text-(color:--pdp-muted)">
+              <T>{"These are measurements of the item itself."}</T>
+            </p>
           </div>
         </details>
       )}

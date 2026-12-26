@@ -367,7 +367,9 @@ for (const [field, value] of [
   });
 
 test("AC3: the first list and a failed reload are not a change", async () => {
-  const tab = await open(<ProductBooking product={dress} />);
+  const tab = await open(
+    <ProductBooking product={dress} sizes={["S", "M", "L"]} />,
+  );
   await click("Gửi yêu cầu thuê");
   tab.replies["catalog.list"] = unavailable;
   await tab.focus();
@@ -821,7 +823,9 @@ test("AC9: what was typed is not kept when a sign-out elsewhere could go unseen"
   context.mock.method(window.Storage.prototype, "setItem", () => {
     throw new Error("QuotaExceededError");
   });
-  const tab = await open(<ProductBooking product={dress} />);
+  const tab = await open(
+    <ProductBooking product={dress} sizes={["S", "M", "L"]} />,
+  );
   await click("M");
   tab.profile = null;
   await tab.focus();
@@ -987,9 +991,12 @@ for (const [storage, methods] of Object.entries(storages)) {
     ])
       test(`AC10, AC12: with ${storage} storage, text typed while the first check ${first} goes after ${who}`, async (context) => {
         limit(context);
-        const tab = await open(<ProductBooking product={dress} />, {
-          first: { "session.get": reply },
-        });
+        const tab = await open(
+          <ProductBooking product={dress} sizes={["S", "M", "L"]} />,
+          {
+            first: { "session.get": reply },
+          },
+        );
         await click("M");
         await click("Gửi yêu cầu thuê");
         fill(within(drawer()));
@@ -1012,9 +1019,12 @@ for (const [storage, methods] of Object.entries(storages)) {
 
   test(`AC10: with ${storage} storage, a confirmed guest keeps what was typed when signing in`, async (context) => {
     limit(context);
-    const tab = await open(<ProductBooking product={dress} />, {
-      profile: null,
-    });
+    const tab = await open(
+      <ProductBooking product={dress} sizes={["S", "M", "L"]} />,
+      {
+        profile: null,
+      },
+    );
     await click("Gửi yêu cầu thuê");
     fill(within(drawer()));
     await signIn(tab, an);
@@ -1038,7 +1048,9 @@ test("AC10: text typed before the account is known stays when nothing changed", 
 });
 
 test("AC10: the usual size on a product page belongs to the customer too", async () => {
-  const tab = await open(<ProductBooking product={dress} />);
+  const tab = await open(
+    <ProductBooking product={dress} sizes={["S", "M", "L"]} />,
+  );
   await click("M");
   assert.equal(button("M").getAttribute("aria-pressed"), "true");
   await tab.otherTab(binh);
@@ -1414,7 +1426,11 @@ function Pages() {
     <>
       <button onClick={() => setAt("cart")}>go cart</button>
       <button onClick={() => setAt("product")}>go product</button>
-      {at === "cart" ? <RentalBag /> : <ProductBooking product={set} />}
+      {at === "cart" ? (
+        <RentalBag />
+      ) : (
+        <ProductBooking product={set} sizes={["S", "M", "L"]} />
+      )}
     </>
   );
 }
@@ -2122,10 +2138,10 @@ test("BL-51 AC11: spaces around the search text do not hide orders", async () =>
 
 // BL-69 D1
 const advice = (product, size) =>
-  `${product.name} · Size thường mặc (cần shop tư vấn): ${size}`;
+  `${product.name} · Size khách chọn (cần shop xác nhận): ${size}`;
 const pickSize = async (user, size) => {
   const group = await screen.findByRole("group", {
-    name: "Size bạn thường mặc",
+    name: "Chọn size",
   });
   await user.click(within(group).getByRole("button", { name: size }));
 };
@@ -2152,7 +2168,11 @@ test("BL-69: the bag sends the sizes chosen on product pages, for its own produc
         >
           size of an accessory
         </button>
-        {at ? <ProductBooking product={at} /> : <RentalBag />}
+        {at ? (
+          <ProductBooking product={at} sizes={["S", "M", "L"]} />
+        ) : (
+          <RentalBag />
+        )}
       </>
     );
   }

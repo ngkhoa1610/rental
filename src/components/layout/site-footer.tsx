@@ -78,7 +78,7 @@ export function SiteFooter() {
             </li>
             <li>
               <Link href="/rental-guide">
-                <T>{"Sizing and rental guide"}</T>
+                <T>{"Rental guide"}</T>
               </Link>
             </li>
             <li>

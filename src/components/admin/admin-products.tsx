@@ -9,13 +9,16 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import {
-  maxProductPhotos,
-  type ManagedProduct,
-  type ProductPhoto,
-} from "@/lib/api/contracts";
+import { maxProductPhotos, type ManagedProduct } from "@/lib/api/contracts";
 import { categories, formatPrice, occasions, rentalUnit } from "@/lib/catalog";
 import { emptyProductDetails } from "@/lib/product-details";
+import {
+  cleanSizeChart,
+  ownSizeChart,
+  sameSizeCharts,
+  sampleSizeChart,
+  type SizeProblem,
+} from "@/lib/size-chart";
 import { maxDescriptionLength } from "@/lib/rich-text";
 import { isProductPhotoUrl, uploadProductImage } from "@/lib/api/upload-image";
 import { useRequestKey } from "@/components/api-actions";
@@ -31,6 +34,7 @@ import {
 import { FashionImage } from "@/components/ui/fashion-image";
 import { AdminData } from "./admin-data";
 import { AdminRichText } from "./admin-rich-text";
+import { AdminSizeChart, sizeInputName } from "./admin-size-chart";
 import {
   checkDetails,
   detailInputName,
@@ -124,6 +128,7 @@ function ProductWorkspace({
         product={editing}
         // An empty shop cannot tell; saving without these boxes works either way.
         detailsReady={!products.length || products.some((p) => p.details)}
+        sizesReady={!products.length || products.some((p) => p.sizeChart)}
         onCancel={() => setEditing(null)}
         onSaved={() => {
           setEditing(null);
@@ -299,11 +304,13 @@ function ProductWorkspace({
 function ProductEditor({
   product,
   detailsReady,
+  sizesReady,
   onCancel,
   onSaved,
 }: {
   product: ManagedProduct;
   detailsReady: boolean;
+  sizesReady: boolean;
   onCancel: () => void;
   onSaved: () => void;
 }) {
@@ -335,6 +342,11 @@ function ProductEditor({
   const [invalidDetails, setInvalidDetails] = useState<
     ReturnType<typeof checkDetails>["invalid"]
   >([]);
+  const [savedSizes] = useState(() =>
+    ownSizeChart(product.sizeChart ?? [], savedDetails),
+  );
+  const [sizes, setSizes] = useState(savedSizes);
+  const [sizeProblems, setSizeProblems] = useState<SizeProblem[]>([]);
   const [localPreview, setLocalPreview] = useState("");
   const uploaded = useRef<{ file: File; slug: string; url: string } | null>(
     null,
@@ -386,14 +398,28 @@ function ProductEditor({
   }, [localPreview]);
 
   const preview = localPreview || coverImage;
-  const addPhoto = (photo: ProductPhoto) => {
-    if (
-      photo.url === coverImage ||
-      additionalPhotos.some(({ url }) => url === photo.url)
-    ) {
-      throw new Error("Sản phẩm đã có ảnh này rồi.");
+  const photosLeft = maxProductPhotos - 1 - additionalPhotos.length;
+  /** One at a time, so photos keep the chosen order and an error keeps earlier ones. */
+  const addPhotos = async (files: File[]) => {
+    if (files.length > photosLeft)
+      throw new Error(
+        "Số ảnh vừa chọn vượt quá số ảnh còn thêm được. Hãy chọn ít ảnh hơn.",
+      );
+    const slug = currentSlug();
+    const name = form.current ? fieldValue(form.current, "name").trim() : "";
+    const photos = [...additionalPhotos];
+    for (const file of files) {
+      const url = await upload(() =>
+        uploadProductImage(file, session.csrfToken, slug),
+      );
+      if (currentSlug() !== slug)
+        throw new Error("Đường dẫn vừa thay đổi. Vui lòng tải ảnh lại.");
+      if (url === coverImage || photos.some((photo) => photo.url === url))
+        throw new Error("Sản phẩm đã có ảnh này rồi.");
+      const alt = `${name.slice(0, 180)}, ảnh ${photos.length + 2}`;
+      photos.push({ url, alt: name ? alt : "" });
+      setAdditionalPhotos([...photos]);
     }
-    setAdditionalPhotos([...additionalPhotos, photo]);
   };
   const movePhoto = (index: number, offset: number) => {
     const photos = [...additionalPhotos];
@@ -443,7 +469,31 @@ function ProductEditor({
             const collection = formValue("collection");
             const alt = formValue("imageAlt");
 
-            const checked = checkDetails(category, savedDetails, details);
+            const chart = cleanSizeChart(
+              category === "Accessories" ? savedSizes : sizes,
+            );
+            setSizeProblems(chart.problems);
+            if (chart.problems.length) {
+              const input = form.elements.namedItem(
+                sizeInputName(chart.problems[0]),
+              );
+              if (input instanceof HTMLElement) input.focus();
+              throw new Error(
+                "Bảng size có ô chưa đúng. Sửa ô được đánh dấu rồi lưu lại.",
+              );
+            }
+            // An untouched copy of the sample is still the sample.
+            const sizeChart = sameSizeCharts(chart.rows, sampleSizeChart)
+              ? []
+              : chart.rows;
+            const sizesChanged = !sameSizeCharts(sizeChart, savedSizes);
+
+            const checked = checkDetails(
+              category,
+              savedDetails,
+              details,
+              sizesChanged,
+            );
             setInvalidDetails(checked.invalid);
             if (checked.invalid.length) {
               const input = form.elements.namedItem(
@@ -451,7 +501,7 @@ function ProductEditor({
               );
               if (input instanceof HTMLElement) input.focus();
               throw new Error(
-                "Có ô số đo hoặc chất liệu chưa đúng. Sửa ô được đánh dấu rồi lưu lại.",
+                "Có ô kích thước hoặc chất liệu chưa đúng. Sửa ô được đánh dấu rồi lưu lại.",
               );
             }
 
@@ -509,6 +559,7 @@ function ProductEditor({
               ) as ManagedProduct["occasions"],
               version: product.version,
               ...(checked.details && { details: checked.details }),
+              ...(sizesChanged && { sizeChart }),
             };
             await api.call("admin.products.save", {
               product: value,
@@ -603,6 +654,25 @@ function ProductEditor({
               </div>
             </div>
           </fieldset>
+          {category !== "Accessories" && (
+            <AdminSizeChart
+              ready={sizesReady}
+              rows={sizes}
+              problems={sizeProblems}
+              onChange={(next) => {
+                setTyped(true);
+                setSizes(next);
+                // Marks belong to rows; a box that was just changed is not wrong yet.
+                setSizeProblems((problems) =>
+                  next.length === sizes.length
+                    ? problems.filter(
+                        ({ row, name }) => next[row][name] === sizes[row][name],
+                      )
+                    : [],
+                );
+              }}
+            />
+          )}
           <ProductDetailFields
             category={category}
             ready={detailsReady}
@@ -620,7 +690,9 @@ function ProductEditor({
             <legend>Ảnh</legend>
             <small id="admin-product-photo-hint">
               Ảnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 4 MB. Tối đa{" "}
-              {maxProductPhotos} ảnh.
+              {maxProductPhotos} ảnh. Khách xem được mọi ảnh ở trang sản phẩm,
+              theo thứ tự dưới đây. Mô tả ảnh phụ được điền sẵn, bạn sửa lại cho
+              đúng ảnh.
             </small>
             <div className="admin-photo-row" data-cover>
               {preview ? (
@@ -759,7 +831,7 @@ function ProductEditor({
                 làm ảnh đại diện được.
               </small>
             )}
-            {additionalPhotos.length < maxProductPhotos - 1 && (
+            {photosLeft > 0 && (
               <>
                 <label
                   className="admin-upload"
@@ -770,6 +842,7 @@ function ProductEditor({
                   <input
                     className="sr-only"
                     type="file"
+                    multiple
                     accept="image/jpeg,image/png,image/webp"
                     aria-disabled={photoLock !== "" || undefined}
                     aria-describedby={`${photoLock && "admin-product-photo-lock "}admin-product-photo-hint`}
@@ -777,21 +850,10 @@ function ProductEditor({
                       if (photoLock) event.preventDefault();
                     }}
                     onChange={(event) => {
-                      const file = event.target.files?.[0];
+                      const files = [...(event.target.files ?? [])];
                       event.target.value = "";
-                      if (photoLock) return;
-                      const slug = currentSlug();
-                      if (file)
-                        void run(async () => {
-                          const url = await upload(() =>
-                            uploadProductImage(file, session.csrfToken, slug),
-                          );
-                          if (currentSlug() !== slug)
-                            throw new Error(
-                              "Đường dẫn vừa thay đổi. Vui lòng tải ảnh lại.",
-                            );
-                          addPhoto({ url, alt: "" });
-                        });
+                      if (photoLock || !files.length) return;
+                      void run(() => addPhotos(files));
                     }}
                   />
                 </label>

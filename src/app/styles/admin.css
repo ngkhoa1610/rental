@@ -1652,6 +1652,80 @@
       font-weight: 600;
     }
   }
+  .admin-size-chart {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+
+    & th {
+      color: var(--muted-foreground);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+    }
+    & :is(th, td) {
+      padding: 4px 6px 4px 0;
+    }
+    & input {
+      width: 100%;
+      min-width: 0;
+      padding-inline: 8px;
+    }
+    & :is(th, td):nth-child(6) {
+      width: 44px;
+      padding-right: 0;
+    }
+    & .ui-button {
+      width: 44px;
+      min-height: 44px;
+      padding: 0;
+    }
+    /* On a phone a range needs more room: the size name goes above its numbers. */
+    @media (max-width: 700px) {
+      &[data-editing] {
+        &,
+        & tbody {
+          display: block;
+        }
+        & thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        & tbody tr {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          align-items: end;
+          gap: 6px;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--admin-line);
+        }
+        & td {
+          padding: 0;
+        }
+        & td::before {
+          display: block;
+          color: var(--muted-foreground);
+          font-size: 13px;
+          content: attr(data-label);
+        }
+        & td:first-child {
+          grid-column: 1 / span 3;
+        }
+        & td:last-child {
+          grid-area: 1 / 4;
+          justify-self: end;
+        }
+      }
+    }
+  }
+  .admin-size-chart-error {
+    color: var(--destructive);
+    font-size: 13px;
+  }
   .admin-photo-row {
     display: grid;
     grid-template-columns: 96px minmax(0, 1fr);

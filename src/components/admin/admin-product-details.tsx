@@ -10,19 +10,23 @@ export const detailInputName = (name: ProductDetailField["name"]) =>
   `detail-${name}`;
 
 /**
- * What to send. Boxes that this category does not show keep their saved value.
+ * What to send. Boxes that this category does not show keep their saved value,
+ * unless a size chart now replaces the measurements saved there.
  * `details` is undefined when nothing changed, so the server keeps what it has.
  */
 export function checkDetails(
   category: string,
   saved: ProductDetails,
   typed: ProductDetails,
+  replacedByChart = false,
 ): { details?: ProductDetails; invalid: ProductDetailField["name"][] } {
   const shown = new Set(detailFieldsFor(category).map(({ name }) => name));
   const cleaned = mapDetails((field) =>
     shown.has(field.name)
       ? cleanDetail(field, typed[field.name])
-      : saved[field.name],
+      : replacedByChart
+        ? ""
+        : saved[field.name],
   );
   const names = Object.keys(cleaned) as ProductDetailField["name"][];
   const invalid = names.filter((name) => cleaned[name] === null);
@@ -82,27 +86,27 @@ export function ProductDetailFields({
   return (
     <fieldset className="admin-surface">
       <legend>
-        {isAccessory ? "Kích thước và chất liệu" : "Số đo và chất liệu"}
+        {isAccessory ? "Kích thước và chất liệu" : "Chất liệu và bảo quản"}
       </legend>
       {ready ? (
         <>
           <small id="admin-product-details-hint">
             Không bắt buộc. Ô trống thì khách không thấy.{" "}
-            {isAccessory
-              ? "Đo món đồ bằng cm."
-              : "Đo trên món đồ, không phải trên người mặc. Ngực, eo, mông là số đo cả vòng."}{" "}
-            Ghi một số như 82, hoặc một khoảng như 82-86 nếu đồ co giãn.
+            {isAccessory &&
+              "Đo món đồ bằng cm. Ghi một số như 82, hoặc một khoảng như 82-86."}
           </small>
-          <div className="admin-field-row">
-            {fields.filter(({ text }) => !text).map(box)}
-          </div>
+          {isAccessory && (
+            <div className="admin-field-row">
+              {fields.filter(({ text }) => !text).map(box)}
+            </div>
+          )}
           {fields.filter(({ text }) => text).map(box)}
         </>
       ) : (
         <p className="admin-warning" role="note">
-          Phần số đo và chất liệu chưa dùng được vì hệ thống còn một bước cập
-          nhật chưa chạy. Nhờ người phụ trách kỹ thuật chạy bước đó. Các phần
-          khác của sản phẩm vẫn lưu bình thường.
+          Phần chất liệu và kích thước chưa dùng được vì hệ thống còn một bước
+          cập nhật chưa chạy. Nhờ người phụ trách kỹ thuật chạy bước đó. Các
+          phần khác của sản phẩm vẫn lưu bình thường.
         </p>
       )}
     </fieldset>
