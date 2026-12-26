@@ -37,6 +37,7 @@ import {
   ProductDetailFields,
 } from "./admin-product-details";
 import { ProductThumb } from "./admin-order-parts";
+import { AdminMore } from "./admin-list";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const emptyProduct: ManagedProduct = {
@@ -58,6 +59,7 @@ const emptyProduct: ManagedProduct = {
 /** The path of a product page, as the server accepts it. */
 const pathShape = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+const rowsAtOnce = 30;
 const visibilityLabels = { draft: "Đang ẩn", published: "Đang hiển thị" };
 
 /** "Đầm hoa số 1" becomes "dam-hoa-so-1". */
@@ -103,6 +105,8 @@ function ProductWorkspace({
   const [editing, setEditing] = useState<ManagedProduct | null>(null);
   const actionToRestore = useRef<string | null>(null);
   const workspace = useRef<HTMLElement>(null);
+  /** Rows on screen; a long list is drawn as it is scrolled. */
+  const [drawn, setDrawn] = useState(rowsAtOnce);
 
   useEffect(() => {
     if (!editing && actionToRestore.current) {
@@ -234,7 +238,7 @@ function ProductWorkspace({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((product) => (
+              {filtered.slice(0, drawn).map((product) => (
                 <tr key={product.slug}>
                   <th scope="row">
                     <div className="admin-item">
@@ -284,6 +288,12 @@ function ProductWorkspace({
               ))}
             </tbody>
           </table>
+          <AdminMore
+            left={filtered.length - drawn}
+            onMore={() => setDrawn(drawn + rowsAtOnce)}
+          >
+            sản phẩm
+          </AdminMore>
         </div>
       ) : (
         <AdminEmpty>

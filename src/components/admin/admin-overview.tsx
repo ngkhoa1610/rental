@@ -8,15 +8,24 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import Link from "next/link";
+import { AdminLink as Link } from "./admin-link";
 import {
   ArrowDownLeft,
+  ArrowDownRight,
   ArrowUpRight,
+  Ban,
+  CalendarDays,
   CheckCheck,
   ChevronRight,
   ClockAlert,
+  ClipboardList,
   Hourglass,
+  MessageSquareText,
+  Moon,
   PackageX,
+  ReceiptText,
+  Sparkles,
+  TrendingUp,
   UserX,
   type LucideIcon,
 } from "lucide-react";
@@ -210,11 +219,14 @@ function UrgentQueues({
         <button
           key={key}
           type="button"
+          data-queue={key}
           aria-pressed={chosen === undefined ? undefined : key === chosen}
           data-empty={total === 0 || undefined}
           onClick={() => onChoose(key)}
         >
-          <Icon aria-hidden="true" />
+          <span className="admin-chip">
+            <Icon aria-hidden="true" />
+          </span>
           <span>{label}</span> <strong>{total}</strong>
         </button>
       ))}
@@ -294,7 +306,8 @@ function Work({
       <ul className="admin-also" aria-label="Việc khác">
         <li>
           <Link className="admin-link" href="/admin/orders?queue=cleaning">
-            {cleaning} đơn đang giặt/kiểm đồ <ChevronRight aria-hidden="true" />
+            <Sparkles aria-hidden="true" /> {cleaning} đơn đang giặt/kiểm đồ{" "}
+            <ChevronRight aria-hidden="true" />
           </Link>
         </li>
         <li>
@@ -305,7 +318,8 @@ function Work({
           >
             {({ total }) => (
               <Link className="admin-link" href="/admin/reviews?status=pending">
-                {total} đánh giá chờ duyệt <ChevronRight aria-hidden="true" />
+                <MessageSquareText aria-hidden="true" /> {total} đánh giá chờ
+                duyệt <ChevronRight aria-hidden="true" />
               </Link>
             )}
           </AdminData>
@@ -351,6 +365,12 @@ function UrgentOrder({
   );
 }
 
+const SectionIcon = ({ icon: Icon }: { icon: LucideIcon }) => (
+  <span className="admin-chip">
+    <Icon aria-hidden="true" />
+  </span>
+);
+
 /** Seven days side by side: the busier the day, the stronger the colour. */
 function WeekAhead({
   days,
@@ -365,7 +385,9 @@ function WeekAhead({
   );
   return (
     <section className="admin-surface" aria-labelledby="admin-week-title">
-      <h2 id="admin-week-title">7 ngày tới</h2>
+      <h2 id="admin-week-title">
+        <SectionIcon icon={CalendarDays} /> 7 ngày tới
+      </h2>
       <table
         className="admin-week"
         aria-labelledby="admin-week-title"
@@ -443,32 +465,35 @@ function Business({
   return (
     <>
       <section
-        className="admin-surface"
+        className="admin-block"
         aria-labelledby="admin-business-title"
         aria-describedby="admin-business-hint"
       >
         <h2 id="admin-business-title">7 ngày qua so với 7 ngày trước đó</h2>
         <div className="admin-trends">
           <Trend
+            icon={ReceiptText}
             label="Giá trị đơn mới"
             trend={orderValue}
             show={formatPrice}
           />
-          <Trend label="Đơn mới" trend={newOrders} />
-          <Trend label="Đơn hủy hoặc từ chối" trend={endedOrders} />
+          <Trend icon={ClipboardList} label="Đơn mới" trend={newOrders} />
+          <Trend icon={Ban} label="Đơn hủy hoặc từ chối" trend={endedOrders} />
         </div>
         <small id="admin-business-hint">
           Giá trị đơn không phải tiền đã thu. Có tính đơn chờ duyệt, không tính
           đơn đã hủy hoặc từ chối.
         </small>
       </section>
-      <section className="admin-surface" aria-labelledby="admin-look-title">
+      <section className="admin-block" aria-labelledby="admin-look-title">
         <h2 id="admin-look-title">Cần để ý</h2>
         {children}
       </section>
       <div className="admin-galleries">
         <Gallery
+          icon={TrendingUp}
           title="Được thuê nhiều"
+          ranked
           note="30 ngày qua"
           empty="Chưa có món nào được thuê trong 30 ngày qua."
           items={topProducts.map(({ quantity, ...product }) => ({
@@ -477,6 +502,7 @@ function Business({
           }))}
         />
         <Gallery
+          icon={Moon}
           title="Lâu chưa ai thuê"
           note={
             idle.total > idle.products.length
@@ -498,21 +524,28 @@ function Business({
 
 /** Two bars to compare by eye; each carries its number. */
 function Trend({
+  icon: Icon,
   label,
   trend: { recent, before },
   show = String,
 }: {
+  icon: LucideIcon;
   label: string;
   trend: WeekTrend;
   show?: (value: number) => string;
 }) {
   const most = Math.max(1, recent, before);
   const change = recent - before;
+  const Direction = change > 0 ? ArrowUpRight : ArrowDownRight;
   return (
     <div role="group" aria-label={label}>
       <h3>
+        <span className="admin-chip">
+          <Icon aria-hidden="true" />
+        </span>
         {label}{" "}
-        <span>
+        <span className="admin-change">
+          {change !== 0 && <Direction aria-hidden="true" />}
           {change === 0
             ? "Không đổi"
             : `${change > 0 ? "Tăng" : "Giảm"} ${show(Math.abs(change))}`}
@@ -542,30 +575,35 @@ function Trend({
 
 /** Each photo opens the item's calendar: who has it, and which days are free. */
 function Gallery({
+  icon,
   title,
   note,
   empty,
   items,
+  ranked,
 }: {
+  icon: LucideIcon;
   title: string;
   note: string;
   empty: string;
   items: { slug: string; name: string; image: string; detail: string }[];
+  /** The first is the most, and each photo says its place. */
+  ranked?: boolean;
 }) {
   const id = useId();
   return (
     <section className="admin-surface" aria-labelledby={id}>
       <h2 id={id}>
-        {title} <small>{note}</small>
+        <SectionIcon icon={icon} /> {title} <small>{note}</small>
       </h2>
       {items.length ? (
-        <ol className="admin-gallery">
+        <ol className="admin-gallery" data-ranked={ranked}>
           {items.map(({ slug, name, image, detail }) => (
             <li key={slug}>
               <Link
                 href={"/admin/availability?product=" + encodeURIComponent(slug)}
               >
-                <ProductThumb src={image} />
+                <ProductThumb src={image} large />
                 <strong>{detail}</strong> <span>{name}</span>
               </Link>
             </li>

@@ -955,15 +955,36 @@ test("Cloudinary product photos attach only to the matching product and follow p
     }),
     1,
   );
-  const read = (cookie?: string) =>
+  const read = (cookie?: string, size = "", known = "") =>
     readProductPhoto(
-      new Request(origin + photo, { headers: cookie ? { cookie } : {} }),
+      new Request(origin + photo + size, {
+        headers: {
+          ...(cookie && { cookie }),
+          ...(known && { "if-none-match": known }),
+        },
+      }),
       slug,
       digest,
       db,
     );
   assert.equal((await read()).status, 404);
   assert.equal((await read(adminCookie)).status, 200);
+  // The small copy asks who is there each time, also when the browser has it already.
+  const small = await read(adminCookie, "?w=160");
+  assert.equal(small.status, 200);
+  assert.equal(small.headers.get("content-type"), "image/webp");
+  assert.equal(small.headers.get("cache-control"), "private, no-cache");
+  const { width } = await sharp(
+    Buffer.from(await small.arrayBuffer()),
+  ).metadata();
+  assert.ok(width && width <= 160);
+  const etag = small.headers.get("etag") ?? "";
+  assert.ok(etag);
+  assert.equal((await read(adminCookie, "?w=160", etag)).status, 304);
+  assert.equal((await read(undefined, "?w=160", etag)).status, 404);
+  assert.equal((await read(adminCookie, "?w=480", etag)).status, 200);
+  for (const size of ["?w=161", "?w=", "?w=99999"])
+    assert.equal((await read(adminCookie, size)).status, 404);
 
   const api = createServiceApi(db, admin);
   const managed = (await api.call("admin.products.list", undefined)).find(

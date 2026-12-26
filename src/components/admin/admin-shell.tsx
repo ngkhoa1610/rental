@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { KeyRound, Lock, LogOut, Menu, X } from "lucide-react";
+import { KeyRound, LoaderCircle, Lock, LogOut, Menu, X } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { AdminLink as Link } from "./admin-link";
+import { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   adminAccount,
@@ -176,6 +177,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                       >
                         {Icon && <Icon aria-hidden="true" />}
                         {t(item.label)}
+                        <NavPending />
                       </Link>
                     );
                   })}
@@ -278,6 +280,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </main>
     </div>
   );
+}
+
+/** The page is on its way: the menu answers the press before the page does. */
+function NavPending() {
+  const { pending } = useLinkStatus();
+  return pending && <LoaderCircle aria-hidden="true" data-pending />;
 }
 
 export function AdminDenied() {

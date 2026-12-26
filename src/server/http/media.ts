@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/contracts";
+import { productThumbWidths } from "@/lib/api/upload-image";
 import { getDatabase } from "@/server/db/client";
 import { serializable } from "@/server/db/transaction";
 import { authorize, audit } from "@/server/rental/unit-of-work";
@@ -241,6 +242,9 @@ export function readProductPhoto(
     async (trace) => {
       const photo = parseProductPhotoPath(`/media/product/${slug}/${digest}`);
       if (!photo) throw notFound();
+      const asked = new URL(request.url).searchParams.get("w");
+      const width = productThumbWidths.find((width) => String(width) === asked);
+      if (asked !== null && !width) throw notFound();
       const storage = productPhotoStorage(photo);
       const db = database ?? getDatabase();
       const linked = await db.productImage.findFirst({
@@ -260,6 +264,15 @@ export function readProductPhoto(
         )
           throw notFound();
       }
+      // The address names the exact bytes. Who asks was checked above, on every request.
+      const etag = `"${photo.digest}-${width}"`;
+      const thumbHeaders = {
+        ...photoHeaders,
+        "Cache-Control": "private, no-cache",
+        ETag: etag,
+      };
+      if (width && request.headers.get("if-none-match")?.includes(etag))
+        return new Response(null, { status: 304, headers: thumbHeaders });
       trace.stage = "storage";
       const upstream = await storage.download();
       if (upstream.status === 404) throw notFound();
@@ -274,7 +287,12 @@ export function readProductPhoto(
           {},
           503,
         );
-      return new Response(upstream.body, { headers: photoHeaders });
+      if (!width) return new Response(upstream.body, { headers: photoHeaders });
+      const small = await sharp(Buffer.from(await upstream.arrayBuffer()))
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 75 })
+        .toBuffer();
+      return new Response(new Uint8Array(small), { headers: thumbHeaders });
     },
   );
 }

@@ -21,7 +21,7 @@ import {
 } from "./admin-fixture.jsx";
 import { RentalOrders } from "../src/components/store/rental-orders.tsx";
 import { AdminProducts } from "../src/components/admin/admin-products.tsx";
-import { cleanPaste } from "../src/components/admin/admin-rich-text.tsx";
+import { cleanPaste } from "../src/components/admin/admin-rich-text-editor.tsx";
 import { AdminCustomers } from "../src/components/admin/admin-customers.tsx";
 import { AdminReviews } from "../src/components/admin/admin-reviews.tsx";
 import { AdminTeam } from "../src/components/admin/admin-team.tsx";
@@ -233,7 +233,10 @@ test("admin filters reviews and updates staff through existing protected actions
     await screen.findByLabelText("Trạng thái duyệt"),
     "approved",
   );
-  await screen.findByText(/^Khách đồng ý công khai.*Đã duyệt$/);
+  const approved = await screen.findByText("Đã duyệt", {
+    selector: ".admin-badge",
+  });
+  assert.match(approved.parentElement.textContent, /Khách đồng ý công khai$/);
   const ownerRow = screen
     .getByText("Shop chỉ có một Admin nên không khóa được.")
     .closest("tr");

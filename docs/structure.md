@@ -169,7 +169,7 @@ Người đã đăng nhập được đếm theo tài khoản, người khác th
 - `site-metadata.ts` được `next.config.ts` nạp, nên không import bằng `@/` và không dùng mã server.
 - **Không đặt `loading.tsx` ở `(store)/`, `products/` hay `products/[slug]/`.** File đó làm Next gửi mã 200 trước khi biết sản phẩm có tồn tại. Liên kết tới sản phẩm đặt `OpeningHint` bên trong để báo đang mở.
 - `/products` dựng theo từng yêu cầu. `catalogForHtml` chỉ đọc database khi trình duyệt tải cả trang; `NavLink` ở đầu trang tải trước trang này để chuyển trang vẫn tức thì.
-- Trang quản trị: thêm vào `adminNavigation`, bọc bằng `adminPage`, dùng `admin-data.tsx`, `admin-list.tsx`, `admin-ui.tsx`. Trang có bộ lọc trong địa chỉ thì khai tên tham số ở `params` của mục đó và truyền `searchParams` cho `adminPage`; thiếu một trong hai thì đăng nhập xong sẽ mất bộ lọc.
+- Trang quản trị: thêm vào `adminNavigation`, bọc bằng `adminPage`, dùng `admin-data.tsx`, `admin-list.tsx`, `admin-ui.tsx`. Trang có bộ lọc trong địa chỉ thì khai tên tham số ở `params` của mục đó và truyền `searchParams` cho `adminPage`; thiếu một trong hai thì đăng nhập xong sẽ mất bộ lọc. Liên kết giữa các trang quản trị dùng `admin-link.tsx`, ảnh nhỏ dùng `ProductThumb`, để trang không tải thừa.
 - Đổi ảnh chia sẻ chung thì đổi cả tên file, vì Zalo và Facebook nhớ ảnh cũ. Ảnh 1200 × 630, tối đa 300 KB.
 
 ### Thêm thao tác API

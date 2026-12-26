@@ -1,15 +1,16 @@
 /*
  * The staff workspace: a quiet, dense tool for repeated daily use. A dark plum menu tells
- * it apart from the customer site; the page beside it is plain white. Flat colours only:
- * one accent, and full tints for states. Space and hairlines separate parts, not boxes.
+ * it apart from the customer site. The page beside it is a soft grey, and each part of it is
+ * one white sheet, never a sheet inside a sheet. Flat colours only: one accent, and full
+ * tints for states.
  */
 :root {
-  --admin-canvas: #fff;
+  --admin-canvas: #f3eef1;
   --admin-frame: #2a1822;
   --admin-frame-raised: #4a2f3d;
   --admin-frame-text: #f6eef0;
   --admin-frame-muted: #cfbcc4;
-  --admin-line: #ebe6e8;
+  --admin-line: #e6dfe2;
   /* Control borders need 3:1 against the page; the decorative line does not. */
   --admin-control-line: #948a8f;
   --admin-quiet: #f5f2f3;
@@ -18,10 +19,10 @@
   --admin-accent-ink: #8a2447;
   --admin-returns: #1c74ad;
   --admin-control: 40px;
-  --admin-gap: 32px;
+  --admin-gap: 20px;
 
   @media (max-width: 900px) {
-    --admin-gap: 24px;
+    --admin-gap: 14px;
   }
 }
 
@@ -36,6 +37,7 @@
     color: var(--foreground);
     font-size: 14px;
     line-height: 1.55;
+    align-content: start;
 
     & :is(h1, h2, h3) {
       text-wrap: balance;
@@ -59,8 +61,8 @@
       background: var(--admin-accent-ink);
     }
     & .ui-button-variant-outline {
-      border-color: transparent;
-      background: var(--admin-quiet);
+      border-color: var(--admin-line);
+      background: var(--card);
 
       &:hover,
       &[aria-expanded="true"] {
@@ -147,7 +149,7 @@
       flex: none;
       accent-color: var(--primary);
     }
-    & fieldset {
+    & fieldset:not(.admin-surface) {
       display: grid;
       gap: 12px;
       min-width: 0;
@@ -271,6 +273,14 @@
       width: 18px;
       height: 18px;
     }
+    & nav [data-pending] {
+      margin-left: auto;
+      animation: spin 1s linear infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
     & nav a:hover {
       color: #fff;
     }
@@ -383,11 +393,43 @@
     gap: 16px;
     min-width: 0;
   }
-  .admin-surface ~ .admin-surface,
-  .admin-surface + :is(.admin-split, .admin-grid, .admin-filters),
-  .admin-split + :is(.admin-surface, .admin-split) {
-    padding-top: var(--admin-gap);
-    border-top: 1px solid var(--admin-line);
+  /* The sheet. Lists, tables and forms inside it use hairlines. */
+  .admin-surface,
+  .admin-workspace .admin-panel {
+    padding: 24px;
+    border: 1px solid var(--admin-line);
+    border-radius: 16px;
+    background: var(--card);
+
+    @media (max-width: 900px) {
+      padding: 16px;
+      border-radius: 14px;
+    }
+  }
+  /* Tiles that are sheets themselves, under one title. */
+  .admin-block {
+    display: grid;
+    gap: 12px;
+
+    & + .admin-block {
+      margin-top: 8px;
+    }
+  }
+  .admin-chip {
+    display: inline-grid;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    vertical-align: middle;
+    border-radius: 10px;
+    background: var(--admin-accent-soft);
+    color: var(--admin-accent);
+
+    & svg {
+      width: 18px;
+      height: 18px;
+    }
   }
   /* A panel outside the staff pages brings its own surface. */
   :not(.admin-workspace *).admin-panel {
@@ -397,6 +439,7 @@
   }
   .admin-surface,
   .admin-panel,
+  .admin-block,
   .admin-page-actions,
   .admin-toolbar {
     & h2 {
@@ -405,6 +448,9 @@
       font-weight: 650;
       line-height: 1.4;
       overflow-wrap: anywhere;
+    }
+    & h2 .admin-chip {
+      margin-right: 6px;
     }
     & h2 :is(time, small) {
       margin-left: 6px;
@@ -499,19 +545,11 @@
     align-items: start;
     gap: var(--admin-gap);
 
-    /* A line between the two halves: down the middle, or across on a phone. */
     @media (min-width: 1100px) {
-      grid-template-columns: minmax(0, 1fr) 320px;
-      gap: 0;
+      grid-template-columns: minmax(0, 1fr) 340px;
 
-      & > .admin-surface:first-child {
-        padding-right: 32px;
-      }
-      & > .admin-surface ~ .admin-surface {
+      & > .admin-surface {
         align-self: stretch;
-        padding: 0 0 0 32px;
-        border-top: 0;
-        border-left: 1px solid var(--admin-line);
       }
     }
   }
@@ -521,6 +559,11 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--admin-gap);
 
+    /* Far down a long page, a record is laid out only when it comes near. */
+    & > .admin-surface {
+      contain-intrinsic-block-size: auto 260px;
+      content-visibility: auto;
+    }
     @media (min-width: 900px) {
       & > .admin-surface:has(> :is(.admin-form, .admin-more)) {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -558,6 +601,25 @@
   }
   .admin-loading {
     padding: 24px 0;
+  }
+  .admin-skeleton {
+    display: grid;
+    gap: 12px;
+
+    & > :not(.sr-only) {
+      height: 56px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--admin-frame) 7%, #fff);
+      animation: admin-skeleton 1.2s ease-in-out infinite alternate;
+    }
+    /* Quick answers never flash it. */
+    animation: admin-appear 1ms 150ms both;
+
+    @media (prefers-reduced-motion: reduce) {
+      & > :not(.sr-only) {
+        animation: none;
+      }
+    }
   }
   .admin-notice {
     display: flex;
@@ -697,19 +759,27 @@
 
     & th,
     & td {
-      padding: 10px 16px 10px 0;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--admin-line);
       vertical-align: middle;
       overflow-wrap: anywhere;
     }
-    & :is(th, td):last-child {
-      padding-right: 0;
-    }
     & thead th {
+      background: var(--admin-quiet);
       color: var(--muted-foreground);
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 550;
       white-space: nowrap;
+
+      &:first-child {
+        border-radius: 8px 0 0 8px;
+      }
+      &:last-child {
+        border-radius: 0 8px 8px 0;
+      }
+    }
+    & thead :is(th, td) {
+      border-bottom: 0;
     }
     & tbody th {
       font-weight: 600;
@@ -934,8 +1004,9 @@
   .admin-switch {
     display: inline-flex;
     padding: 4px;
-    border-radius: 10px;
-    background: var(--admin-quiet);
+    border: 1px solid var(--admin-line);
+    border-radius: 12px;
+    background: var(--card);
 
     & button {
       min-height: 36px;
@@ -967,50 +1038,61 @@
       }
     }
   }
-  /* What cannot wait, in four numbers: a row on the owner's page. */
+  /* What cannot wait: one tile and one number each, in the colour of its state. */
   .admin-queues {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    gap: 12px;
 
     & button {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: center;
       gap: 12px;
-      min-height: 64px;
-      padding: 10px 16px;
-      border-radius: 12px;
+      min-height: 76px;
+      padding: 12px 16px;
+      border: 1px solid var(--admin-line);
+      border-radius: 16px;
+      background: var(--card);
       text-align: left;
-      transition: background-color 150ms;
+      transition:
+        background-color 150ms,
+        border-color 150ms;
 
       &:hover {
-        background: var(--admin-quiet);
+        border-color: var(--admin-accent);
       }
-      &:not([aria-pressed]) {
-        background: var(--admin-quiet);
+      & .admin-chip {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: #fbdde1;
+        color: #96182d;
 
-        &:hover {
-          background: var(--admin-accent-soft);
+        & svg {
+          width: 21px;
+          height: 21px;
         }
       }
-      & svg {
-        width: 22px;
-        height: 22px;
-        color: var(--admin-accent);
+      &[data-queue="pending"] .admin-chip {
+        background: #ffe3a3;
+        color: #6b4300;
       }
       & span {
         font-weight: 550;
       }
       & strong {
-        font-size: 26px;
+        font-size: 30px;
         font-variant-numeric: tabular-nums;
         font-weight: 700;
         line-height: 1;
       }
-      &[data-empty] :is(svg, strong, span) {
+      &[data-empty] :is(strong, span) {
         color: var(--muted-foreground);
         font-weight: 400;
+      }
+      &[data-empty] .admin-chip.admin-chip {
+        background: var(--admin-quiet);
       }
       &[aria-pressed="true"] {
         background: var(--admin-accent-soft);
@@ -1023,10 +1105,10 @@
     @media (max-width: 900px) {
       & button {
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 4px 8px;
+        gap: 8px;
         padding: 12px;
 
-        & svg {
+        & .admin-chip {
           grid-row: 1;
           grid-column: 1;
         }
@@ -1034,7 +1116,7 @@
           grid-row: 1;
           grid-column: 2;
         }
-        & span {
+        & > span:not(.admin-chip) {
           grid-column: 1 / -1;
         }
       }
@@ -1045,9 +1127,10 @@
     display: grid;
     grid-template-columns: 264px minmax(0, 1fr);
     align-items: start;
-    gap: 24px 40px;
+    gap: var(--admin-gap);
 
     & .admin-surface {
+      align-self: stretch;
       gap: 8px;
     }
     & .admin-surface > .admin-link {
@@ -1061,10 +1144,6 @@
     @media (max-width: 900px) {
       grid-template-columns: minmax(0, 1fr);
     }
-  }
-  .admin-urgent + .admin-surface {
-    padding-top: var(--admin-gap);
-    border-top: 1px solid var(--admin-line);
   }
   .admin-week {
     width: calc(100% + 12px);
@@ -1166,23 +1245,61 @@
   /* This week against the last: two bars to compare by eye. */
   .admin-trends {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
-    gap: 28px 40px;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    gap: 12px;
 
+    & > div {
+      display: grid;
+      align-content: space-between;
+      padding: 20px;
+      border: 1px solid var(--admin-line);
+      border-radius: 16px;
+      background: var(--card);
+    }
     & h3 {
       flex-wrap: wrap;
-      justify-content: space-between;
       font-size: 14px;
     }
-    & h3 > span {
-      color: var(--muted-foreground);
+    & .admin-change {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: auto;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--admin-quiet);
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 600;
+
+      & svg {
+        width: 15px;
+        height: 15px;
+      }
     }
     & dl {
       display: grid;
       gap: 12px;
-      margin: 12px 0 0;
+      margin: 16px 0 0;
+    }
+    /* The number the shop looks at first is the one dark tile. */
+    & > :first-child {
+      border-color: transparent;
+      background: var(--admin-frame);
+      color: #fff;
+
+      & :is(.admin-chip, .admin-change) {
+        background: var(--admin-frame-raised);
+        color: #fff;
+      }
+      & dt {
+        color: var(--admin-frame-muted);
+      }
+      & dl > div:first-child dd > span {
+        background: #f08cab;
+      }
+      & dl > div:last-child dd > span {
+        background: #8d6f7e;
+      }
     }
     & dt {
       color: var(--muted-foreground);
@@ -1202,13 +1319,13 @@
     }
     & dd > span {
       width: max(4px, calc(var(--share) * 100%));
-      height: 12px;
-      border-radius: 4px;
-      background: #b5a2ab;
+      height: 8px;
+      border-radius: 99px;
+      background: #cbbcc4;
     }
     & dl > div:first-child {
       & strong {
-        font-size: 28px;
+        font-size: 32px;
         font-weight: 700;
         letter-spacing: -0.02em;
       }
@@ -1218,29 +1335,30 @@
     }
     @media (max-width: 900px) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px;
-
+      & > div {
+        padding: 16px;
+      }
       & > :first-child {
         grid-column: 1 / -1;
       }
-      /* Both titles take two lines, so the bars below stay level. */
+      /* Both titles take the same lines, so the bars below stay level. */
       & > :not(:first-child) h3 {
         display: grid;
-        gap: 0;
+        grid-template-rows: auto 3em auto;
+        justify-items: start;
+
+        & .admin-change {
+          margin-left: 0;
+        }
       }
     }
   }
   .admin-galleries {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--admin-gap) 48px;
-    padding-top: var(--admin-gap);
-    border-top: 1px solid var(--admin-line);
+    gap: var(--admin-gap);
+    margin-top: 8px;
 
-    & > .admin-surface ~ .admin-surface {
-      padding-top: 0;
-      border-top: 0;
-    }
     @media (max-width: 900px) {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -1268,6 +1386,25 @@
       border-radius: 12px;
       aspect-ratio: 4 / 5;
     }
+    &[data-ranked="true"] {
+      counter-reset: place;
+
+      & .admin-thumb::after {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        display: grid;
+        width: 28px;
+        height: 28px;
+        place-items: center;
+        border-radius: 99px;
+        background: var(--admin-frame);
+        color: #fff;
+        content: counter(place);
+        counter-increment: place;
+        font-weight: 700;
+      }
+    }
     & strong {
       font-size: 14px;
     }
@@ -1279,11 +1416,21 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 24px;
+    gap: 12px;
 
-    & .admin-loading {
-      padding: 0;
-      font-size: 13px;
+    & .admin-link {
+      gap: 8px;
+      padding: 4px 16px;
+      border: 1px solid var(--admin-line);
+      border-radius: 99px;
+      background: var(--card);
+    }
+    & .admin-skeleton {
+      width: 200px;
+
+      & > :nth-child(n + 3) {
+        display: none;
+      }
     }
   }
   .admin-rows {
@@ -1516,25 +1663,9 @@
 
     @media (min-width: 1100px) {
       grid-template-columns: minmax(0, 1fr) 340px;
-      column-gap: 0;
 
       & > :is(.admin-warning, .admin-form-actions) {
         grid-column: 1 / -1;
-      }
-      & > .admin-stacked {
-        padding-right: 32px;
-      }
-      & > .admin-stacked ~ .admin-stacked {
-        align-self: stretch;
-        align-content: start;
-        padding: 0 0 0 32px;
-        border-left: 1px solid var(--admin-line);
-      }
-    }
-    @media (max-width: 1099px) {
-      & > .admin-stacked ~ .admin-stacked {
-        padding-top: var(--admin-gap);
-        border-top: 1px solid var(--admin-line);
       }
     }
     /* A floated legend sits inside its panel as a title, not on the border. */
@@ -1640,6 +1771,10 @@
       height: 18px;
     }
   }
+  .admin-editor-loading {
+    min-height: 230px;
+    padding: 12px;
+  }
   .admin-editor-notes {
     display: flex;
     flex-wrap: wrap;
@@ -1702,8 +1837,9 @@
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
-    padding: 12px 0;
-    border-top: 1px solid var(--admin-line);
+    padding: 12px 24px;
+    border: 1px solid var(--admin-line);
+    border-radius: 16px 16px 0 0;
     background: var(--card);
 
     & [role="alert"] {
@@ -1819,6 +1955,38 @@
       }
     }
   }
+  .admin-contacts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 0 32px;
+
+    & > li {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      padding: 10px 0;
+      border-top: 1px solid var(--admin-line);
+    }
+    & h2 {
+      font-size: 15px;
+    }
+    & .admin-row-link {
+      min-height: 28px;
+    }
+  }
+  .admin-initial {
+    display: grid;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 99px;
+    background: var(--admin-accent-soft);
+    color: var(--admin-accent-ink);
+    font-size: 16px;
+    font-weight: 700;
+  }
   .admin-stock-legend {
     display: flex;
     flex-wrap: wrap;
@@ -1842,8 +2010,15 @@
   .admin-day-counts {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 36px;
-    margin-top: 8px;
+    gap: 10px;
+    margin-top: 12px;
+
+    & > div {
+      min-width: 108px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--admin-quiet);
+    }
 
     & dt {
       color: var(--muted-foreground);
@@ -1871,6 +2046,11 @@
       padding: 10px 0;
       border-top: 1px solid var(--admin-line);
     }
+  }
+  blockquote.admin-order-note {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--admin-quiet);
   }
   .admin-review-facts {
     & > div {
@@ -1985,5 +2165,16 @@
     .admin-workspace *::before {
       transition-duration: 0s !important;
     }
+  }
+}
+
+@keyframes admin-skeleton {
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes admin-appear {
+  from {
+    visibility: hidden;
   }
 }

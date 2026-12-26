@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  type ReactNode,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -100,6 +106,41 @@ export function AdminFilterInput({
         }}
       />
     </label>
+  );
+}
+
+/** Draws the rest of a long list when its end comes near, or when pressed. */
+export function AdminMore({
+  left,
+  onMore,
+  children,
+}: {
+  left: number;
+  onMore: () => void;
+  children: ReactNode;
+}) {
+  const end = useRef<HTMLDivElement>(null);
+  const more = useEffectEvent(onMore);
+  useEffect(() => {
+    if (left <= 0 || !end.current || !("IntersectionObserver" in window))
+      return;
+    // Watching anew after each part also continues when the end is still near.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) more();
+      },
+      { rootMargin: "600px" },
+    );
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, [left]);
+  if (left <= 0) return null;
+  return (
+    <div className="admin-pager" ref={end}>
+      <Button type="button" variant="outline" onClick={onMore}>
+        Xem thêm {left} {children}
+      </Button>
+    </div>
   );
 }
 

@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   ApiError,
@@ -52,6 +53,8 @@ interface AdminContextValue {
   sessionError: string;
   refreshSession: (requireProfile?: boolean) => Promise<boolean>;
   signOut: () => Promise<void>;
+  /** The last answer of each list, shown while a page that opens again reloads it. */
+  remembered: RefObject<Map<string, { input: string; data: unknown }>>;
   notify: (message: string) => void;
   setUnsaved: (value: boolean) => void;
   /** True when nothing is unsaved, or staff agree to lose it. */
@@ -76,6 +79,11 @@ export function AdminProvider({
   const [sessionError, setSessionError] = useState("");
   const loadVersion = useRef(0);
   const unsaved = useRef(false);
+  const remembered = useRef(
+    new Map<string, { input: string; data: unknown }>(),
+  );
+  /** Who `remembered` belongs to. */
+  const readBy = useRef("");
 
   const notify = useCallback(
     (message: string) =>
@@ -95,7 +103,15 @@ export function AdminProvider({
         if (version !== loadVersion.current) return false;
         runtime.setCsrf(value.csrfToken);
         setSession(value);
-        if (value.profile) setOwner(value.profile);
+        if (value.profile) {
+          const reader = [
+            value.profile.id,
+            ...value.profile.permissions,
+          ].join();
+          if (reader !== readBy.current) remembered.current.clear();
+          readBy.current = reader;
+          setOwner(value.profile);
+        }
         setSessionError("");
         setReady(true);
         return !requireProfile || Boolean(value.profile);
@@ -131,7 +147,10 @@ export function AdminProvider({
       if (message) notify("");
       try {
         const value = await send();
-        if (message) notify(message);
+        if (message) {
+          remembered.current.clear(); // A save may have changed any of them.
+          notify(message);
+        }
         setSessionError(""); // The service answers again.
         return value;
       } catch (error) {
@@ -175,6 +194,7 @@ export function AdminProvider({
         throw error;
     }
     endSession();
+    remembered.current.clear();
     setOwner(null);
   }, [api, endSession]);
   const setUnsaved = useCallback((value: boolean) => {
@@ -198,6 +218,7 @@ export function AdminProvider({
         sessionError,
         refreshSession,
         signOut,
+        remembered,
         notify,
         setUnsaved,
         confirmLeave,

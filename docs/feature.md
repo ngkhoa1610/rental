@@ -178,7 +178,15 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 - _Việc khác:_ số đơn đang giặt/kiểm và số đánh giá chờ duyệt, bấm vào để mở.
 - _7 ngày tới,_ tính cả hôm nay: số đơn giao và nhận trả từng ngày, ngày càng bận màu càng đậm. Chỉ gồm đơn đã xác nhận và đang thuê, không gồm đơn chờ duyệt và đơn trễ. Bấm số của hôm nay để mở đúng các đơn đó.
 
-**Giao diện.** Hiện đại, tối giản: menu mận sậm để phân biệt với trang khách, phần còn lại nền trắng. Chỉ dùng màu phẳng, không gradient. Các phần cách nhau bằng khoảng trống và đường kẻ mảnh, không dùng card. Có một màu nhấn cho nút chính, liên kết và loại việc đang chọn. Trạng thái là nhãn nền màu có ghi chữ; đỏ chỉ dành cho việc trễ, thiếu đồ và lỗi. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
+**Giao diện.** Hiện đại, tối giản: menu mận sậm để phân biệt với trang khách, phần còn lại nền xám hồng nhạt. Mỗi phần thông tin là một khung trắng bo góc nằm riêng, để nhìn là biết đâu bắt đầu, đâu kết thúc. Không đặt khung trong khung: bên trong chỉ dùng đường kẻ mảnh và ô nền nhạt. Một danh sách là một khung, không phải mỗi dòng một khung; riêng đánh giá có form của nó nên mỗi đánh giá một khung. Ở Tổng quan, giá trị đơn là ô sậm duy nhất vì đó là con số chủ shop xem trước; mỗi con số khác là một ô có biểu tượng. Chỉ dùng màu phẳng, không gradient. Có một màu nhấn cho nút chính, liên kết và loại việc đang chọn. Trạng thái là nhãn nền màu có ghi chữ; đỏ chỉ dành cho việc trễ, thiếu đồ và lỗi. Trên điện thoại, mỗi dòng bảng là tên kèm các ô xếp đôi. Bộ lọc ít dùng, như ngày của đơn, và form đổi quyết định của đánh giá đã duyệt hoặc từ chối nằm trong mục mở ra. Bấm tên sản phẩm để sửa.
+
+**Tải nhẹ.** Trang quản trị chỉ tải thứ đang cần:
+
+- Ảnh trong danh sách là bản thu nhỏ, và chỉ tải khi sắp cuộn tới. Ảnh shop đã tải lên có bản rộng 160 và 480 px, thêm `?w=160` hoặc `?w=480` vào địa chỉ; cỡ khác bị từ chối. Máy chủ vẫn kiểm tra ai được xem ở mỗi lần mở, kể cả khi trình duyệt đã có sẵn ảnh.
+- Mở lại Tổng quan, Đơn thuê, Khách hàng hoặc Nhật ký thì thấy ngay nội dung lần trước, rồi tự cập nhật. Lưu một thay đổi, đăng xuất hoặc đổi người thì bỏ nội dung cũ. Nội dung này chỉ nằm trong tab đang mở.
+- Trang khác được tải trước khi rê chuột hoặc chuyển tiêu điểm tới liên kết, không tải sẵn cả menu. Đang chờ trang thì mục trong menu có vòng xoay.
+- Danh sách sản phẩm vẽ 30 dòng một, cuộn gần cuối thì vẽ tiếp; tìm và lọc vẫn trên toàn bộ. Ô soạn mô tả chỉ tải khi mở form sản phẩm.
+- Chưa có dữ liệu thì hiện khung chờ, trang không nhảy khi dữ liệu tới.
 
 **Danh sách** đơn và khách có 20 dòng mỗi trang. Mỗi đơn có ảnh và tên món đầu tiên theo tên (tên lúc đặt, ảnh hiện tại của sản phẩm) và số món còn lại. Đơn đã xác nhận quá ngày nhận ghi "Quá ngày lấy N ngày", đơn đang thuê quá ngày trả ghi "Trả trễ N ngày". Tìm đơn theo mã, tên hoặc số điện thoại, không cần dấu. Bộ lọc, số trang và đơn đang mở nằm trong địa chỉ trang, nên nút Back và tải lại mở đúng chỗ.
 
@@ -228,6 +236,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 11. Mời một người, mở thư, đặt mật khẩu, đăng nhập: vào được với vai trò Staff. Mở lại liên kết: bị từ chối.
 12. Mời một người rồi khóa ngay: liên kết không dùng được, mở lại tài khoản cũng vậy. Bấm "Gửi lại thư mời": liên kết mới dùng được. Thao tác sau bị lỗi: chỉ còn câu lỗi, không còn câu thành công trước đó.
 13. Đi qua mọi trang: không có khung lồng khung, không tràn ngang; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm, cả trên menu sậm.
+14. Mở Tổng quan, Đơn thuê, Sản phẩm với bộ nhớ đệm tắt: tổng dung lượng ảnh mỗi trang dưới 500 KB. Vào một đơn rồi về danh sách: danh sách hiện ngay. Duyệt một đơn rồi về danh sách: thấy trạng thái mới, không thấy trạng thái cũ.
 
 ## 4. Đơn thuê
 
