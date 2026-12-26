@@ -1,6 +1,14 @@
 "use client";
 import { useState } from "react";
-import { MessageCircle, Phone, Copy, ArrowUpRight } from "lucide-react";
+import {
+  MessageCircle,
+  Phone,
+  Copy,
+  ArrowUpRight,
+  Camera,
+  Music2,
+  ThumbsUp,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -47,7 +55,9 @@ export function ContactOptions({
           {(
             [
               ["zalo", "Zalo", MessageCircle],
-              ["facebook", "Fanpage", ArrowUpRight],
+              ["facebook", "Facebook", ThumbsUp],
+              ["instagram", "Instagram", Camera],
+              ["tiktok", "TikTok", Music2],
               ["phone", "Hotline", Phone],
             ] as const
           ).map(([key, name, Icon]) => {

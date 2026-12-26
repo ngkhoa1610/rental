@@ -142,7 +142,17 @@ test("the contact sheet has a Vietnamese close button and returns focus", async 
   const sheet = screen.getByRole("dialog");
   assert.equal(
     within(sheet).getAllByText("Thông tin liên hệ đang được cập nhật.").length,
-    3,
+    2,
+  );
+  assert.deepEqual(
+    within(sheet)
+      .getAllByRole("link")
+      .map((link) => [link.textContent, link.href, link.target, link.rel]),
+    [
+      ["Facebook", "https://www.facebook.com/elmee.thuelame"],
+      ["Instagram", "https://www.instagram.com/elmee.thuelame"],
+      ["TikTok", "https://www.tiktok.com/@elmee.thuelame"],
+    ].map((link) => [...link, "_blank", "noopener noreferrer"]),
   );
   assert.doesNotMatch(sheet.textContent, /bản trải nghiệm/i);
   const close = within(sheet).getByRole("button", { name: "Đóng" });
@@ -152,7 +162,7 @@ test("the contact sheet has a Vietnamese close button and returns focus", async 
   assert.equal(document.activeElement, trigger);
 });
 
-const contactSizing = "Nhắn shop tư vấn size qua Zalo";
+const contactSizing = "Nhắn shop tư vấn size";
 async function openBooking(product, contactName, fill = () => {}) {
   const user = userEvent.setup();
   const { container } = render(

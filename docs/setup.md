@@ -231,7 +231,7 @@ Ký tự đặc biệt trong khóa phải mã hóa kiểu URL. Khởi động l�
 
 ### Kênh liên hệ
 
-Điền Zalo, Facebook, hotline vào `src/lib/store-details.ts` rồi triển khai lại. Zalo phải là `https://zalo.me/...`. Facebook dùng `facebook.com`, `www.facebook.com` hoặc `m.me`, có `https://`. Hotline gồm 8 đến 15 chữ số, có thể có `+` ở đầu. Sai dạng thì nút vẫn báo đang cập nhật.
+Điền Zalo, Facebook, Instagram, TikTok, hotline vào `src/lib/store-details.ts` rồi triển khai lại. Zalo phải là `https://zalo.me/...`. Facebook dùng `facebook.com`, `www.facebook.com` hoặc `m.me`, có `https://`. Instagram và TikTok dùng địa chỉ `https://` trên `instagram.com` và `tiktok.com`. Hotline gồm 8 đến 15 chữ số, có thể có `+` ở đầu. Sai dạng thì nút vẫn báo đang cập nhật.
 
 ### Mở site cho Google
 

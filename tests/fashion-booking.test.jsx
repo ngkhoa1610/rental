@@ -218,6 +218,17 @@ test("contact and delivery notes reject unsafe destinations and unbounded/empty 
     "http://zalo.me/123",
   ])
     assert.equal(contactHref("zalo", url), null);
+  for (const channel of ["facebook", "instagram", "tiktok"]) {
+    assert.equal(
+      contactHref(channel, `https://www.${channel}.com/elmee`),
+      `https://www.${channel}.com/elmee`,
+    );
+    assert.equal(contactHref(channel, "https://zalo.me/12345678"), null);
+    assert.equal(
+      contactHref(channel, `https://www.${channel}.com.evil.example/`),
+      null,
+    );
+  }
   assert.equal(contactHref("phone", "+84912345678"), "tel:+84912345678");
   assert.equal(contactHref("phone", "123;alert(1)"), null);
   assert.throws(() => requestNotes("", "S", "shipping", ""));
