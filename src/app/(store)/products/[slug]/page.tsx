@@ -2,7 +2,9 @@
 import {
   storeProduct,
   storeProductDetails,
+  storeProductPhotos,
   storeProducts,
+  storeSizeChart,
 } from "@/server/rental/storefront";
 import { T } from "@/components/store/language-provider";
 import type { Metadata } from "next";
@@ -10,6 +12,7 @@ import { ProductBooking } from "@/components/store/product-booking";
 import { ContactOptions } from "@/components/store/contact-options";
 import { ProductDetailGroups } from "@/components/store/product-details";
 import { ProductGallery } from "@/components/store/product-gallery";
+import { SizeChart } from "@/components/store/size-chart";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,6 +24,7 @@ import { ProductCard } from "@/components/store/product-card";
 import { RichText } from "@/components/store/rich-text";
 import { formatPrice, rentalUnit } from "@/lib/catalog";
 import { translate } from "@/lib/language";
+import { ownSizeChart, shownSizeChart } from "@/lib/size-chart";
 import { plainRichText } from "@/lib/rich-text";
 import {
   productPath,
@@ -79,8 +83,14 @@ export default async function ProductPage({
   const product = await storeProduct((await params).slug);
   if (!product) notFound();
   const isAccessory = product.category === "Accessories";
-  const details = await storeProductDetails(product.slug);
-  const relatedProducts = pickRelated(product, await storeProducts());
+  const [details, savedSizes, photos, products] = await Promise.all([
+    storeProductDetails(product.slug),
+    storeSizeChart(product.slug),
+    storeProductPhotos(product.slug),
+    storeProducts(),
+  ]);
+  const sizeChart = shownSizeChart(ownSizeChart(savedSizes, details));
+  const relatedProducts = pickRelated(product, products);
 
   return (
     <div className="store-pdp">
@@ -95,44 +105,33 @@ export default async function ProductPage({
         <span aria-current="page">{product.name}</span>
       </nav>
 
-      {/* ───────── Zone 1: see it + decide (first viewport) ───────── */}
-      <div className="grid gap-(--pdp-gap) grid-cols-[minmax(0,1fr)] min-[960px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[960px]:[align-items:start]">
-        <div className="store-pdp-media">
-          <ProductGallery
-            image={product.image}
-            alt={product.imageAlt}
-            name={product.name}
-          />
-        </div>
+      {/* On a phone: photos, booking, then details. On a computer the booking stays beside both. */}
+      <div className="store-pdp-layout">
+        <ProductGallery photos={photos} name={product.name} />
 
-        <section
-          className="grid gap-6 [align-content:start] min-w-0 min-[960px]:sticky min-[960px]:top-[var(--pdp-sticky-top)]"
-          aria-labelledby="product-name"
-        >
-          <header className="grid grid-cols-[minmax(0,1fr)_auto] [gap:0.25rem_1rem] [align-items:start] [&_h1]:[grid-column:1] [&_h1]:m-0 [&_h1]:text-[clamp(1.75rem,3.2vw,2.6rem)] [&_h1]:leading-[1.08] [&_h1]:text-balance">
-            <p className="[grid-column:1] m-0 text-[0.9rem] text-(color:--pdp-muted)">
+        <section className="store-pdp-buy" aria-labelledby="product-name">
+          <header>
+            <p>
               <T>{product.collection}</T>
             </p>
             <h1 id="product-name">{product.name}</h1>
-            <div className="[grid-column:2] [grid-row:1_/_span_2]">
-              <WishlistButton slug={product.slug} name={product.name} />
-            </div>
-            <p className="col-span-full flex items-baseline gap-2 [margin:0.75rem_0_0] text-[1.5rem] font-semibold tabular-nums [&_span]:text-[0.9rem] [&_span]:font-normal [&_span]:text-(color:--pdp-muted)">
+            <WishlistButton slug={product.slug} name={product.name} />
+            <p className="store-pdp-price">
               {formatPrice(product.price)}
               <span>{rentalUnit(product.rentalDays)}</span>
             </p>
           </header>
 
-          {/* Primary job of the page: pick dates → send a request */}
-          <div
-            className="grid gap-3.5 p-5 [border:1px_solid_var(--pdp-line)] rounded-(--pdp-radius) bg-(--pdp-tint) scroll-mt-[var(--pdp-sticky-top)]"
-            id="rent"
-          >
-            <ProductBooking product={product} />
+          {/* Primary job of the page: size and dates → send a request */}
+          <div className="store-pdp-booking" id="rent">
+            <ProductBooking
+              product={product}
+              sizes={sizeChart.rows.map(({ size }) => size)}
+            />
             <div className="[&>*]:w-full">
               <AddToBagButton slug={product.slug} name={product.name} />
             </div>
-            <p className="m-0 text-[0.85rem] leading-[1.5] text-(color:--pdp-muted)">
+            <p>
               <T>
                 {
                   "The store confirms the reservation. Adding a look to your bag does not place an order."
@@ -140,68 +139,69 @@ export default async function ProductPage({
               </T>
             </p>
           </div>
+        </section>
 
-          <RichText source={translate(product.description)} />
+        <div className="store-pdp-info">
+          {!isAccessory && <SizeChart slug={product.slug} {...sizeChart} />}
 
-          <ul className="store-pdp-chips" aria-label="Danh mục và dịp sử dụng">
-            <li className="is-category">
-              <span>
-                <T>{product.category}</T>
-              </span>
-            </li>
-            {product.occasions.map((occasion) => (
-              <li key={occasion}>
+          <section aria-labelledby="mo-ta-title">
+            <h2 id="mo-ta-title">Mô tả</h2>
+            <RichText source={translate(product.description)} />
+            <ul
+              className="store-pdp-chips"
+              aria-label="Danh mục và dịp sử dụng"
+            >
+              <li className="is-category">
                 <span>
-                  <T>{occasion}</T>
+                  <T>{product.category}</T>
                 </span>
               </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+              {product.occasions.map((occasion) => (
+                <li key={occasion}>
+                  <span>
+                    <T>{occasion}</T>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-      {/* ───────── Zone 2: details + one place to ask the store ───────── */}
-      <section
-        className="grid gap-(--pdp-gap) mt-(--pdp-section) pt-(--pdp-gap) [border-top:1px_solid_var(--pdp-line)] min-[960px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[960px]:[align-items:start]"
-        aria-label="Chi tiết sản phẩm"
-      >
-        <ProductDetailGroups category={product.category} details={details} />
+          <ProductDetailGroups category={product.category} details={details} />
 
-        <aside
-          className="grid gap-3.5 p-6 rounded-(--pdp-radius) bg-(--pdp-tint) [&_h2]:m-0 [&_h2]:text-[1.25rem] [&_h2]:leading-[1.2] [&_p]:m-0 [&_p]:leading-[1.6] [&_p]:text-(color:--pdp-muted)"
-          aria-labelledby="store-pdp-help-title"
-        >
-          <h2 id="store-pdp-help-title">
-            <T>
-              {isAccessory
-                ? "Need help with this accessory?"
-                : "Need help with size or styling?"}
-            </T>
-          </h2>
-          <p>
-            <T>
-              {isAccessory
-                ? "Ask the store about this accessory and how to style it. Availability and prices are confirmed separately."
-                : "Tell the store your measurements, or ask for a bag, shoes or jewellery to go with this look. Availability and prices are confirmed separately."}
-            </T>
-          </p>
-          <p className="flex flex-wrap [gap:0.5rem_1.25rem] [&_a]:text-inherit [&_a]:underline-offset-[0.25em]">
+          <aside
+            className="store-pdp-help"
+            aria-labelledby="store-pdp-help-title"
+          >
+            <h2 id="store-pdp-help-title">
+              <T>
+                {isAccessory
+                  ? "Need help with this accessory?"
+                  : "Need help with size or styling?"}
+              </T>
+            </h2>
+            <p>
+              <T>
+                {isAccessory
+                  ? "Ask the store about this accessory and how to style it. Availability and prices are confirmed separately."
+                  : "Tell the store your measurements, or ask for a bag, shoes or jewellery to go with this look. Availability and prices are confirmed separately."}
+              </T>
+            </p>
             <Link href="/rental-guide">
               <T>{"See the rental guide"}</T>
             </Link>
-          </p>
-          <ContactOptions
-            label="Ask the store"
-            message={
-              isAccessory
-                ? `Nhờ shop tư vấn về phụ kiện ${product.name}.`
-                : `Nhờ shop tư vấn size và gợi ý phụ kiện phối với ${product.name}.`
-            }
-          />
-        </aside>
-      </section>
+            <ContactOptions
+              label="Ask the store"
+              message={
+                isAccessory
+                  ? `Nhờ shop tư vấn về phụ kiện ${product.name}.`
+                  : `Nhờ shop tư vấn size và gợi ý phụ kiện phối với ${product.name}.`
+              }
+            />
+          </aside>
+        </div>
+      </div>
 
-      {/* ───────── Zone 3: keep browsing (max 4, ranked) ───────── */}
+      {/* ───────── Keep browsing (max 4, ranked) ───────── */}
       {relatedProducts.length > 0 && (
         <ScrollReveal>
           <section

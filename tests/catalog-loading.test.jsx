@@ -357,7 +357,7 @@ test("BL-69: a request sent from the date results keeps the size chosen before",
   );
   const drawer = await screen.findByRole("dialog");
   within(drawer).getByText(
-    `${dress.name} · Size thường mặc (cần shop tư vấn): Cần tư vấn`,
+    `${dress.name} · Size khách chọn (cần shop xác nhận): Cần tư vấn`,
   );
 });
 

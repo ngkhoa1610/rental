@@ -164,8 +164,7 @@ export function LayoutPreview({ data }: { data: PreviewData }) {
             {featured && (
               <ProductGallery
                 name={featured.name}
-                image={featured.image}
-                alt={featured.imageAlt}
+                photos={[{ url: featured.image, alt: featured.imageAlt }]}
               />
             )}
             <div className="min-w-0 space-y-6">

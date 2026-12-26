@@ -2,25 +2,37 @@ import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
 import { connection } from "next/server";
+import type { ProductPhoto } from "@/lib/api/contracts";
 import type { ListedProduct, Product } from "@/lib/catalog";
 import { getDatabase } from "@/server/db/client";
 import { logFailure } from "@/server/http/failure-log";
-import { mapCatalog } from "./mappers";
+import { mapCatalog, mapProductPhotos } from "./mappers";
 import { publishedProductDetails } from "./product-details";
-export const storeProducts = cache(async (): Promise<readonly Product[]> => {
+import { publishedSizeChart } from "./size-chart";
+const publishedRecords = cache(async () => {
   await connection();
-  return mapCatalog(
-    await getDatabase().product.findMany({
-      where: { visibility: "published" },
-      include: { images: true },
-      orderBy: { createdAt: "asc" },
-    }),
-  );
+  return getDatabase().product.findMany({
+    where: { visibility: "published" },
+    include: { images: true },
+    orderBy: { createdAt: "asc" },
+  });
 });
+export const storeProducts = cache(
+  async (): Promise<readonly Product[]> => mapCatalog(await publishedRecords()),
+);
 export async function storeProduct(slug: string) {
   return (await storeProducts()).find((p) => p.slug === slug);
 }
-/** Read apart from the catalog, which must not depend on this newer table. */
+/** Every photo of a listed product, the main one first. Lists only carry that one. */
+export async function storeProductPhotos(
+  slug: string,
+): Promise<ProductPhoto[]> {
+  const record = (await publishedRecords()).find((item) => item.slug === slug);
+  return record ? mapProductPhotos(record) : [];
+}
+/** Read apart from the catalog, which must not depend on these newer tables. */
+export const storeSizeChart = (slug: string) =>
+  publishedSizeChart(getDatabase(), slug);
 export const storeProductDetails = (slug: string) =>
   publishedProductDetails(getDatabase(), slug);
 

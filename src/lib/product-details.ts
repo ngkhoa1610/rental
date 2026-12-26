@@ -2,6 +2,9 @@
  * What the shop may tell about an item. Advice only: never a variant, never read by
  * stock, prices, quotes or the bag. To add or drop a box, change this list together
  * with the `ProductDetail` model and a new migration. An empty box is "".
+ *
+ * Garments have a size chart instead of the measurements here (see size-chart.ts).
+ * The boxes marked `garmentOnly` hold what was entered before the chart existed.
  */
 export const productDetailFields = [
   { name: "sizeLabel", label: "Size trên nhãn", max: 30, garmentOnly: true },
@@ -17,7 +20,7 @@ export const productDetailFields = [
   max: number;
   /** In cm: one number or a range. */
   measured?: true;
-  /** Not asked and not shown for accessories. */
+  /** Replaced by the size chart. Kept until staff save a chart. */
   garmentOnly?: true;
   /** Belongs to "Chất liệu & bảo quản", not to the size group. */
   text?: true;
@@ -49,9 +52,8 @@ export const emptyProductDetails: ProductDetails = mapDetails(() => "");
 
 /** The boxes that make sense for this category. */
 export const detailFieldsFor = (category: string): ProductDetailField[] =>
-  productDetailFields.filter(
-    (field: ProductDetailField) =>
-      category !== "Accessories" || !field.garmentOnly,
+  productDetailFields.filter((field: ProductDetailField) =>
+    category === "Accessories" ? !field.garmentOnly : field.text,
   );
 
 const measurement =

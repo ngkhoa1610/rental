@@ -358,6 +358,9 @@ test("album saves a promoted cover and custom alt without retaining a removed ph
     screen.getAllByRole("button", { name: "Dùng làm ảnh đại diện" })[0],
   );
   await user.click(screen.getByRole("button", { name: "Bỏ ảnh phụ 2" }));
+  await waitFor(() =>
+    assert.equal(document.activeElement.ariaLabel ?? "", "Bỏ ảnh phụ 1"),
+  );
   fireEvent.change(screen.getByLabelText("Mô tả ảnh phụ 1"), {
     target: { value: "Góc trước" },
   });
@@ -416,6 +419,44 @@ test("album upload accepts a photo link only for the edited product", async (con
   assert.equal(uploads.mock.callCount(), 2);
   assert.deepEqual(submitted.additionalPhotos, [
     { url: correctUrl, alt: "Góc trước" },
+  ]);
+});
+
+test("several photos upload in order with a ready description; too many send nothing", async (context) => {
+  const url = (n) => `/media/product/${product.slug}/${String(n).repeat(64)}`;
+  let count = 0;
+  const uploads = context.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: { url: url(++count) } }, { status: 201 }),
+  );
+  let submitted;
+  const service = runtime(owner, {
+    "admin.products.list": () => [product],
+    "admin.products.save": (input) => {
+      submitted = input.product;
+    },
+  });
+  const user = userEvent.setup();
+  render(
+    <AdminApp runtime={service}>
+      <AdminProducts />
+    </AdminApp>,
+  );
+  await user.click(await screen.findByRole("button", { name: /^Chỉnh sửa / }));
+  const files = (length) =>
+    Array.from(
+      { length },
+      (_, i) => new File([`${i}`], `${i}.png`, { type: "image/png" }),
+    );
+  await user.upload(screen.getByLabelText("Thêm ảnh phụ"), files(8));
+  await screen.findByText(/vượt quá số ảnh còn thêm được/);
+  assert.equal(uploads.mock.callCount(), 0);
+  await user.upload(screen.getByLabelText("Thêm ảnh phụ"), files(2));
+  await screen.findByLabelText("Mô tả ảnh phụ 2");
+  await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
+  await screen.findByText("Đã lưu sản phẩm.");
+  assert.deepEqual(submitted.additionalPhotos, [
+    { url: url(1), alt: `${product.name}, ảnh 2` },
+    { url: url(2), alt: `${product.name}, ảnh 3` },
   ]);
 });
 

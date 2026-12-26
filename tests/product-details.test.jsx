@@ -2,7 +2,13 @@ import "./dom-setup.mjs";
 import React from "react";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AdminApp } from "./admin-fixture.jsx";
 import { AdminProducts } from "../src/components/admin/admin-products.tsx";
@@ -13,6 +19,13 @@ import {
   cleanMeasurement,
   emptyProductDetails,
 } from "../src/lib/product-details.ts";
+import {
+  cleanSizeChart,
+  emptySizeRow,
+  ownSizeChart,
+  sampleSizeChart,
+  shownSizeChart,
+} from "../src/lib/size-chart.ts";
 
 afterEach(cleanup);
 
@@ -50,7 +63,6 @@ test("a measurement is one number or a range in cm, from 1 to 300", () => {
     assert.equal(cleanMeasurement(typed), null, typed);
 });
 
-const noSize = /chưa cung cấp số đo và size/;
 const noMaterial = /chưa cung cấp chất liệu và cách bảo quản/;
 const show = (category, details) =>
   render(
@@ -66,33 +78,79 @@ const shownRows = () =>
 
 test("a product without details says so once per group, with no empty row", () => {
   show("Dresses", {});
-  assert.equal(screen.getAllByText(noSize).length, 1);
   assert.equal(screen.getAllByText(noMaterial).length, 1);
   assert.deepEqual(shownRows(), []);
   cleanup();
   show("Accessories", {});
-  assert.equal(screen.queryByText(noSize), null);
   assert.equal(screen.getAllByText(noMaterial).length, 1);
 });
 
 test("customers see exactly the boxes the shop filled in", () => {
+  // The measurements of a garment are in its size chart, not here.
   show("Dresses", { bust: "82-86", length: "120", material: "Lụa" });
-  assert.deepEqual(shownRows(), [
-    ["Ngực", "82-86 cm"],
-    ["Chiều dài", "120 cm"],
-    ["Chất liệu", "Lụa"],
-  ]);
-  assert.ok(screen.getByText(/số đo của món đồ, không phải số đo cơ thể/));
-  assert.equal(screen.queryByText(noSize), null);
+  assert.deepEqual(shownRows(), [["Chất liệu", "Lụa"]]);
   assert.equal(screen.queryByText(noMaterial), null);
 });
 
-test("a size label alone does not claim measurements", () => {
-  show("Dresses", { sizeLabel: "M" });
-  assert.deepEqual(shownRows(), [["Size trên nhãn", "M"]]);
-  assert.ok(screen.getByText(/^Cửa hàng chưa cung cấp số đo\. Hãy hỏi shop/));
-  assert.equal(screen.queryByText(noSize), null);
-  assert.equal(screen.queryByText(/Đối chiếu|số đo của món đồ/), null);
+const size = (name, values = {}) => ({
+  ...emptySizeRow,
+  size: name,
+  ...values,
+});
+
+test("a size chart is stored in one spelling and names every wrong box", () => {
+  assert.deepEqual(
+    cleanSizeChart([
+      size(" S ", { bust: "82 - 86", waist: "64.5" }),
+      size("Freesize"),
+    ]),
+    {
+      rows: [size("S", { bust: "82-86", waist: "64,5" }), size("Freesize")],
+      problems: [],
+    },
+  );
+  assert.deepEqual(
+    cleanSizeChart([
+      size("", { hips: "abc" }),
+      size("M"),
+      size("m "),
+      size("x".repeat(31)),
+      size("a\0"),
+    ]).problems,
+    [
+      { row: 0, name: "size" },
+      { row: 0, name: "hips" },
+      { row: 2, name: "size" },
+      { row: 3, name: "size" },
+      { row: 4, name: "size" },
+    ],
+  );
+  assert.deepEqual(cleanSizeChart(sampleSizeChart), {
+    rows: sampleSizeChart,
+    problems: [],
+  });
+});
+
+test("a product without its own chart shows the sample, always marked as one", () => {
+  const sample = { rows: sampleSizeChart, sample: true };
+  assert.deepEqual(shownSizeChart([]), sample);
+  assert.deepEqual(shownSizeChart([...sampleSizeChart]), sample);
+  const own = [size("S", { bust: "80" })];
+  assert.deepEqual(shownSizeChart(own), { rows: own, sample: false });
+});
+
+test("measurements from before size charts become one size until a chart is saved", () => {
+  const details = { ...emptyProductDetails, sizeLabel: "M", bust: "82" };
+  assert.deepEqual(ownSizeChart([], details), [size("M", { bust: "82" })]);
+  assert.deepEqual(ownSizeChart([size("S")], details), [size("S")]);
+  assert.deepEqual(
+    ownSizeChart([], { ...emptyProductDetails, length: "120" }),
+    [size("Một cỡ", { length: "120" })],
+  );
+  assert.deepEqual(
+    ownSizeChart([], { ...emptyProductDetails, material: "Lụa" }),
+    [],
+  );
 });
 
 test("shop text is shown as typed: HTML stays text and phrases stay untranslated", () => {
@@ -165,101 +223,154 @@ async function openForm(products, save = () => {}) {
     user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));
   return { user, sent, submit };
 }
-const withDetails = (details = {}) => ({
+const withDetails = (details = {}, sizeChart = []) => ({
   ...product,
   details: { ...emptyProductDetails, ...details },
+  sizeChart,
 });
 const box = (name) => screen.getByLabelText(name, { exact: false });
 
+const press = (user, name) => user.click(screen.getByRole("button", { name }));
+
 test("staff fill in some boxes and only then are details sent", async () => {
   const { user, sent, submit } = await openForm([withDetails()]);
-  await user.type(box("Ngực (cm)"), "82 - 86");
   await user.type(box("Chất liệu"), " Lụa ");
   await submit();
   await screen.findByText("Đã lưu sản phẩm.");
   assert.deepEqual(sent[0].details, {
     ...emptyProductDetails,
-    bust: "82-86",
     material: "Lụa",
   });
+  assert.equal("sizeChart" in sent[0], false);
   cleanup();
 
-  const untouched = await openForm([withDetails({ bust: "82" })]);
+  const untouched = await openForm([
+    withDetails({ bust: "82" }, [size("S", { bust: "80" })]),
+  ]);
   await untouched.submit();
   await screen.findByText("Đã lưu sản phẩm.");
   assert.equal("details" in untouched.sent[0], false);
-  cleanup();
-
-  const emptied = await openForm([withDetails({ bust: "82" })]);
-  await emptied.user.clear(box("Ngực (cm)"));
-  await emptied.submit();
-  await screen.findByText("Đã lưu sản phẩm.");
-  assert.deepEqual(emptied.sent[0].details, emptyProductDetails);
+  assert.equal("sizeChart" in untouched.sent[0], false);
 });
 
-test("a wrong measurement marks its box, sends nothing and keeps the form", async () => {
+test("staff make a chart from the sample, change it and drop it again", async () => {
   const { user, sent, submit } = await openForm([withDetails()]);
-  await user.type(box("Eo (cm)"), "abc");
+  assert.ok(screen.getByRole("table", { name: "Bảng size mẫu" }));
+  await press(user, "Lập bảng size riêng từ bảng mẫu");
+  await waitFor(() =>
+    assert.ok(document.activeElement === box("Tên size, dòng 1")),
+  );
+  await press(user, "Bỏ size S");
+  await press(user, "Thêm size");
+  await user.type(box("Tên size, dòng 3"), "XL");
+  await user.type(box("Eo (cm), XL"), "76 - 80");
+  await submit();
+  await screen.findByText("Đã lưu sản phẩm.");
+  assert.deepEqual(sent[0].sizeChart, [
+    ...sampleSizeChart.slice(1),
+    size("XL", { waist: "76-80" }),
+  ]);
+  cleanup();
+
+  const dropped = await openForm([withDetails({}, [size("S")])]);
+  await press(dropped.user, "Dùng bảng mẫu");
+  await dropped.submit();
+  await screen.findByText("Đã lưu sản phẩm.");
+  assert.deepEqual(dropped.sent[0].sizeChart, []);
+  cleanup();
+
+  // An untouched copy is still the sample, so customers are told so.
+  const copied = await openForm([withDetails()]);
+  await press(copied.user, "Lập bảng size riêng từ bảng mẫu");
+  await copied.submit();
+  await screen.findByText("Đã lưu sản phẩm.");
+  assert.equal("sizeChart" in copied.sent[0], false);
+});
+
+test("a chart replaces the measurements entered before charts existed", async () => {
+  const { user, sent, submit } = await openForm([
+    withDetails({ sizeLabel: "M", bust: "82", material: "Lụa" }),
+  ]);
+  assert.equal(box("Ngực (cm), M").value, "82");
+  await user.type(box("Eo (cm), M"), "64");
+  await submit();
+  await screen.findByText("Đã lưu sản phẩm.");
+  assert.deepEqual(sent[0].sizeChart, [size("M", { bust: "82", waist: "64" })]);
+  assert.deepEqual(sent[0].details, {
+    ...emptyProductDetails,
+    material: "Lụa",
+  });
+});
+
+test("wrong chart boxes are marked, send nothing and keep the form", async () => {
+  const { user, sent, submit } = await openForm([
+    withDetails({}, [size("S"), size("M")]),
+  ]);
+  await user.type(box("Ngực (cm), S"), "abc");
+  await user.type(box("Eo (cm), M"), "86-82");
   await user.type(box("Cách bảo quản"), "Giặt tay");
   await submit();
   assert.match(
     (await screen.findByRole("alert")).textContent,
-    /Có ô số đo hoặc chất liệu chưa đúng/,
+    /Bảng size có ô chưa đúng/,
   );
-  const waist = box("Eo (cm)");
-  assert.equal(waist.getAttribute("aria-invalid"), "true");
-  assert.equal(document.activeElement, waist);
-  assert.equal(waist.value, "abc");
+  const bust = box("Ngực (cm), S");
+  assert.equal(document.activeElement, bust);
+  assert.equal(bust.getAttribute("aria-invalid"), "true");
+  assert.equal(bust.value, "abc");
   assert.equal(box("Cách bảo quản").value, "Giặt tay");
   assert.deepEqual(sent, []);
-  await user.clear(waist);
-  await user.type(waist, "64,5");
+  // A box that was just changed loses its own mark only.
+  await user.clear(bust);
+  await user.type(bust, "64,5");
+  assert.equal(bust.getAttribute("aria-invalid"), null);
+  assert.equal(box("Eo (cm), M").getAttribute("aria-invalid"), "true");
+  await user.clear(box("Eo (cm), M"));
   await submit();
   await screen.findByText("Đã lưu sản phẩm.");
-  assert.equal(sent[0].details.waist, "64,5");
+  assert.deepEqual(sent[0].sizeChart, [size("S", { bust: "64,5" }), size("M")]);
 });
 
-test("changing a wrong box clears its own mark only", async () => {
-  const { user, submit } = await openForm([withDetails()]);
-  await user.type(box("Ngực (cm)"), "abc");
-  await user.type(box("Eo (cm)"), "abc");
-  await submit();
-  await screen.findByRole("alert");
-  const wrong = /Nhập một số từ 1 đến 300/;
-  assert.equal(screen.getAllByText(wrong).length, 2);
-  await user.type(box("Chất liệu"), "Lụa");
-  assert.equal(screen.getAllByText(wrong).length, 2);
-  await user.type(box("Ngực (cm)"), "{Backspace}");
-  assert.equal(box("Ngực (cm)").getAttribute("aria-invalid"), null);
-  assert.equal(box("Eo (cm)").getAttribute("aria-invalid"), "true");
-  assert.equal(screen.getAllByText(wrong).length, 1);
+test("typing a detail or changing the chart counts as an unsaved change", async (t) => {
+  for (const change of [
+    (user) => user.type(box("Chất liệu"), "Lụa"),
+    (user) => press(user, "Lập bảng size riêng từ bảng mẫu"),
+  ]) {
+    const { user } = await openForm([withDetails()]);
+    const confirm = t.mock.method(window, "confirm", () => false);
+    await change(user);
+    await press(user, "Về danh sách");
+    assert.equal(confirm.mock.callCount(), 1);
+    confirm.mock.restore();
+    cleanup();
+  }
 });
 
-test("typing a detail counts as an unsaved change", async (t) => {
-  const { user } = await openForm([withDetails()]);
-  const confirm = t.mock.method(window, "confirm", () => false);
-  await user.type(box("Chất liệu"), "Lụa");
-  await user.click(screen.getByRole("button", { name: "Về danh sách" }));
-  assert.equal(confirm.mock.callCount(), 1);
-  assert.equal(box("Chất liệu").value, "Lụa");
-});
-
-test("changing to an accessory hides body boxes but keeps what was saved", async () => {
+test("an accessory has no size chart, and what was saved for a garment stays", async () => {
   const { user, sent, submit } = await openForm([
     withDetails({ bust: "82", sizeLabel: "M" }),
   ]);
-  await user.clear(box("Ngực (cm)"));
-  await user.type(box("Ngực (cm)"), "abc");
+  await user.clear(box("Ngực (cm), M"));
+  await user.type(box("Ngực (cm), M"), "abc");
   await user.selectOptions(
     screen.getByLabelText("Danh mục", { selector: "form select" }),
     "Accessories",
   );
+  assert.equal(screen.queryByRole("group", { name: "Bảng size" }), null);
   const group = screen.getByRole("group", { name: "Kích thước và chất liệu" });
   assert.equal(within(group).queryByLabelText(/Ngực|Eo|Mông|Size/), null);
-  assert.equal(within(group).queryByText(/người mặc|Ngực/), null);
+  await user.type(box("Chiều dài (cm)"), "abc");
+  await submit();
+  assert.match(
+    (await screen.findByRole("alert")).textContent,
+    /Có ô kích thước hoặc chất liệu chưa đúng/,
+  );
+  assert.equal(document.activeElement, box("Chiều dài (cm)"));
+  await user.clear(box("Chiều dài (cm)"));
   await user.type(box("Chiều dài (cm)"), "25");
   await submit();
   await screen.findByText("Đã lưu sản phẩm.");
+  assert.equal("sizeChart" in sent[0], false);
   assert.deepEqual(sent[0].details, {
     ...emptyProductDetails,
     bust: "82",
@@ -270,8 +381,9 @@ test("changing to an accessory hides body boxes but keeps what was saved", async
 
 test("before the migration the form says so and saves as it always did", async () => {
   const { sent, submit } = await openForm([product]);
-  assert.ok(screen.getByText(/số đo và chất liệu chưa dùng được/));
-  assert.equal(screen.queryByLabelText(/Ngực/), null);
+  assert.ok(screen.getByText(/chất liệu và kích thước chưa dùng được/));
+  assert.ok(screen.getByText(/bảng size chưa dùng được/));
+  assert.equal(screen.queryByLabelText(/Ngực|Chất liệu/), null);
   await submit();
   await screen.findByText("Đã lưu sản phẩm.");
   assert.deepEqual(sent, [product]);
@@ -287,7 +399,8 @@ test("an empty shop before the migration is told to clear the boxes", async () =
     message,
   );
   await openForm([]);
-  assert.ok(box("Ngực (cm)"));
+  assert.ok(box("Chất liệu"));
+  assert.ok(screen.getByRole("table", { name: "Bảng size mẫu" }));
 });
 
 test("the browser accepts product lists with and without details", () => {
@@ -295,4 +408,6 @@ test("the browser accepts product lists with and without details", () => {
   assert.doesNotThrow(() => check(product));
   assert.doesNotThrow(() => check(withDetails({ bust: "82" })));
   assert.throws(() => check({ ...product, details: { bust: 82 } }), ApiError);
+  assert.doesNotThrow(() => check(withDetails({}, [size("S")])));
+  assert.throws(() => check(withDetails({}, [{ size: "S" }])), ApiError);
 });

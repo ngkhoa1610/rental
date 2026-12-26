@@ -9,7 +9,7 @@ import {
   House,
   Menu,
   MessageSquare,
-  Ruler,
+  BookOpen,
   Shirt,
   ShoppingBag,
   UserRound,
@@ -31,7 +31,7 @@ import { useRentalApi } from "@/components/store/api-provider";
 const navigation = [
   { label: "Home", href: "/", icon: House },
   { label: "Rent clothing", href: "/products", icon: Shirt },
-  { label: "Size & rental guide", href: "/rental-guide", icon: Ruler },
+  { label: "Rental guide", href: "/rental-guide", icon: BookOpen },
   { label: "Feedback", href: "/feedback", icon: MessageSquare },
 ];
 

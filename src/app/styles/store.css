@@ -199,15 +199,6 @@
   & img {
     @apply object-cover;
   }
-  & figcaption {
-    @apply absolute bottom-0 w-full py-[0.65rem] px-4;
-    background: #fff3e8ef;
-    @apply text-[0.8125rem];
-  }
-  @apply relative top-auto;
-  @media (min-width: 1024px) {
-    @apply sticky top-[145px];
-  }
 }
 @utility store-bag-summary {
   @apply p-6;

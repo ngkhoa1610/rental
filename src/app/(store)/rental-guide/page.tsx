@@ -1,26 +1,18 @@
-import { ContactOptions } from "@/components/store/contact-options";
 import { rentalSteps } from "@/components/store/home-rental-policy";
 import { RentalFaq } from "@/components/store/rental-faq";
 import { publicMetadata } from "@/lib/site-metadata";
 
 export const metadata = publicMetadata({
   path: "/rental-guide",
-  title: "Size & hướng dẫn thuê — Elmee",
+  title: "Hướng dẫn thuê — Elmee",
   description:
-    "Cách đo để chọn đúng size, sáu bước thuê đồ và những mốc thời gian nàng cần nhớ.",
+    "Sáu bước thuê đồ, những mốc thời gian nàng cần nhớ và câu hỏi thường gặp.",
 });
 
 const sections = [
-  { id: "chon-size", title: "Chọn size" },
   { id: "cac-buoc-thue", title: "Các bước thuê" },
   { id: "moc-can-nho", title: "Mốc cần nhớ" },
   { id: "hoi-dap", title: "Hỏi đáp" },
-] as const;
-
-const measurements = [
-  ["Ngực", "Vòng qua phần đầy nhất của ngực"],
-  ["Eo", "Vòng quanh eo tự nhiên"],
-  ["Mông", "Vòng qua phần đầy nhất của mông"],
 ] as const;
 
 /** Same terms as the home page policy, process and FAQ. Change them together. */
@@ -47,10 +39,10 @@ export default function RentalGuidePage() {
   return (
     <div className="store-guide">
       <header className="store-page-heading">
-        <h1>Size & hướng dẫn thuê</h1>
+        <h1>Hướng dẫn thuê</h1>
         <p>
-          Cách đo để chọn đúng size, sáu bước thuê đồ và những mốc thời gian
-          nàng cần nhớ.
+          Sáu bước thuê đồ, những mốc thời gian nàng cần nhớ và câu hỏi thường
+          gặp. Bảng size nằm trong trang của từng sản phẩm.
         </p>
       </header>
 
@@ -66,36 +58,6 @@ export default function RentalGuidePage() {
         </nav>
 
         <div className="store-guide-content">
-          <section id="chon-size" aria-labelledby="chon-size-title">
-            <h2 id="chon-size-title">Chọn size</h2>
-            <p>
-              Dùng thước dây mềm, giữ ngang và vừa sát người, không kéo siết.
-            </p>
-            <table>
-              <caption className="sr-only">Cách đo ba vòng</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Số đo</th>
-                  <th scope="col">Cách đo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {measurements.map(([name, how]) => (
-                  <tr key={name}>
-                    <th scope="row">{name}</th>
-                    <td>{how}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p>
-              So ba số đo này với số đo của mẫu nàng chọn. Size thường mặc chỉ
-              để tham khảo, chưa bảo đảm độ vừa. Nếu phân vân, nàng gửi số đo để
-              Elmee tư vấn.
-            </p>
-            <ContactOptions label="Ask Elmee about fit" />
-          </section>
-
           <section id="cac-buoc-thue" aria-labelledby="cac-buoc-thue-title">
             <h2 id="cac-buoc-thue-title">Các bước thuê</h2>
             <ol className="store-guide-steps">

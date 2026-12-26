@@ -19,6 +19,7 @@ import {
   mapDetails,
   type ProductDetailField,
 } from "@/lib/product-details";
+import { cleanSizeChart, maxSizeRows } from "@/lib/size-chart";
 /** PostgreSQL text cannot hold a NUL character. */
 export const plain = (value: string) => !value.includes("\0");
 const text = (max: number) => z.string().trim().min(1).max(max).refine(plain);
@@ -67,6 +68,24 @@ const detail = (field: ProductDetailField) =>
   z.string().transform((value, context) => {
     const clean = cleanDetail(field, value);
     if (clean !== null) return clean;
+    context.addIssue({ code: "custom" });
+    return z.NEVER;
+  });
+const box = z.string().max(100);
+const sizeChart = z
+  .array(
+    z.strictObject({
+      size: box,
+      bust: box,
+      waist: box,
+      hips: box,
+      length: box,
+    }),
+  )
+  .max(maxSizeRows)
+  .transform((value, context) => {
+    const { rows, problems } = cleanSizeChart(value);
+    if (!problems.length) return rows;
     context.addIssue({ code: "custom" });
     return z.NEVER;
   });
@@ -141,6 +160,7 @@ export const inputSchemas = {
         .max(maxProductPhotos - 1)
         .optional(),
       details: z.strictObject(mapDetails(detail)).optional(),
+      sizeChart: sizeChart.optional(),
     }),
   }),
   "admin.availability.stock": z.strictObject({

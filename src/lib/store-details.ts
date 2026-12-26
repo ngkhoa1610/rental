@@ -102,7 +102,7 @@ export function chosenSizes(
   });
 }
 
-const sizeLabel = "Size thường mặc (cần shop tư vấn)";
+const sizeLabel = "Size khách chọn (cần shop xác nhận)";
 
 /** Keeps both ends, because similar names often differ only in the last word. */
 function shortName(name: string, length: number): string {

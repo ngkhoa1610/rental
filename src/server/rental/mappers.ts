@@ -1,6 +1,7 @@
 import {
   ApiError,
   type ManagedProduct,
+  type ProductPhoto,
   type Quote,
   type RentalOrder,
   type CustomerReview,
@@ -59,14 +60,20 @@ export function mapManagedProduct(record: ProductRecord): ManagedProduct {
     };
   }
 }
+/** Every photo in order, by the address that checks access. */
+export const mapProductPhotos = (record: ProductRecord): ProductPhoto[] =>
+  record.images
+    .toSorted((a, b) => a.position - b.position)
+    .map(({ url, alt }) => ({
+      url: productPhotoPathFromUrl(url, record.slug),
+      alt,
+    }));
 export function mapProduct(record: ProductRecord): ManagedProduct {
   const category = categories.find((value) => value === record.category);
   const acceptedOccasions = record.occasions.map((value) =>
     occasions.find((option) => option === value),
   );
-  const [image, ...additionalPhotos] = record.images.toSorted(
-    (a, b) => a.position - b.position,
-  );
+  const [image, ...additionalPhotos] = mapProductPhotos(record);
   if (!category || !image || acceptedOccasions.some((value) => !value))
     throw new ApiError(
       "INVALID_RESPONSE",
@@ -81,12 +88,9 @@ export function mapProduct(record: ProductRecord): ManagedProduct {
     occasions: acceptedOccasions.filter((value) => value !== undefined),
     price: record.price,
     rentalDays: record.rentalDays,
-    image: productPhotoPathFromUrl(image.url, record.slug),
+    image: image.url,
     imageAlt: image.alt,
-    additionalPhotos: additionalPhotos.map(({ url, alt }) => ({
-      url: productPhotoPathFromUrl(url, record.slug),
-      alt,
-    })),
+    additionalPhotos,
     quantity: record.quantity,
     visibility: record.visibility,
     version: record.version,
