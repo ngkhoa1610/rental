@@ -49,7 +49,7 @@ for (const [path, file, description] of [
   [
     "/rental-guide",
     "(store)/rental-guide/page",
-    /^Cách đo để chọn đúng size, sáu bước thuê đồ và những mốc thời gian nàng cần nhớ\.$/,
+    /^Sáu bước thuê đồ, những mốc thời gian nàng cần nhớ và câu hỏi thường gặp\.$/,
   ],
 ])
   test(`${path} describes itself in search results and link previews`, async () => {
@@ -145,7 +145,7 @@ test("a product describes itself with its own name, text and cover", async () =>
   });
 });
 
-test("the product page shows the details saved for that product", async () => {
+test("the product page shows the photos, size chart and details saved for that product", async () => {
   const [{ dress }, page, { ApiProvider }, catalog, { SelectionProvider }] =
     await Promise.all([
       import("./catalog-view-fixture.mjs"),
@@ -166,10 +166,14 @@ test("the product page shows the details saved for that product", async () => {
           id: "1",
           visibility: "published",
           version: 1,
-          images: [{ url: image, alt: imageAlt, position: 0 }],
+          images: [
+            { url: "/images/second.png", alt: "Ảnh sau lưng", position: 1 },
+            { url: image, alt: imageAlt, position: 0 },
+          ],
         },
       ],
     },
+    productSize: { findMany: async () => [] },
     $queryRaw: async () => [{ ready: true }],
     productDetail: {
       findFirst: async ({ where }) => saved[where.product.slug] ?? null,
@@ -195,9 +199,21 @@ test("the product page shows the details saved for that product", async () => {
   const shown = [...container.querySelectorAll(".store-pdp-accordions dt")].map(
     (term) => [term.textContent, term.nextElementSibling.textContent],
   );
+  const photos = container.querySelectorAll(".store-gallery-thumbs img");
+  const chart = container.querySelector(".store-size-chart");
+  const sizes = [...chart.querySelectorAll("tbody tr")].map(
+    (row) => row.textContent,
+  );
+  const sample = /bảng size mẫu/.test(chart.textContent);
+  const buttons = [
+    ...container.querySelectorAll(".store-size-advice button"),
+  ].map((button) => button.textContent);
   cleanup();
-  assert.deepEqual(shown, [
-    ["Ngực", "82-86 cm"],
-    ["Chất liệu", "Lụa tơ tằm"],
-  ]);
+  assert.deepEqual(shown, [["Chất liệu", "Lụa tơ tằm"]]);
+  assert.equal(photos.length, 2);
+  assert.match(photos[1].src, /second/);
+  // Measurements entered before size charts existed are that product's one size.
+  assert.deepEqual(sizes, ["Một cỡ82-86"]);
+  assert.equal(sample, false);
+  assert.deepEqual(buttons, ["Một cỡ", "Cần tư vấn"]);
 });

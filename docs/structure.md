@@ -95,10 +95,11 @@ Mỗi quy tắc có một chủ. Tìm chủ trước khi sửa, đừng viết l
 | Mời nhân viên, liên kết đặt mật khẩu                | `src/server/rental/admin-service.ts`; `src/server/auth/password-service.ts`           |
 | Tạo và thay Admin, khóa tài khoản bằng lệnh         | `src/server/auth/staff-accounts.ts`                                                   |
 | Danh mục, dịp, tìm và lọc sản phẩm                  | `src/lib/catalog.ts`                                                                  |
-| Số đo, chất liệu                                    | `src/lib/product-details.ts`; `src/server/rental/product-details.ts`                  |
+| Chất liệu, kích thước phụ kiện                      | `src/lib/product-details.ts`; `src/server/rental/product-details.ts`                  |
+| Bảng size, bảng mẫu                                 | `src/lib/size-chart.ts`; `src/server/rental/size-chart.ts`                            |
 | Mô tả có định dạng                                  | `src/lib/rich-text.ts`                                                                |
 | Số điện thoại hợp lệ, dùng ở form và server         | `src/lib/contact-details.ts`                                                          |
-| Kênh liên hệ, ghi chú giao hàng, size tư vấn        | `src/lib/store-details.ts`                                                            |
+| Kênh liên hệ, ghi chú giao hàng, size khách chọn    | `src/lib/store-details.ts`                                                            |
 | Dữ liệu này của khách nào                           | `src/lib/customer-account.ts`                                                         |
 | Giỏ và yêu thích trên thiết bị                      | `src/lib/rental-selection.ts`                                                         |
 | Nhớ lần gửi đơn chưa rõ kết quả                     | `src/lib/customer-account.ts`, `send-request.ts`                                      |
@@ -114,7 +115,7 @@ Schema đầy đủ nằm ở `prisma/schema.prisma`.
 | Nhóm           | Bảng                                                                           | Ghi nhớ                                                                         |
 | -------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | Tài khoản      | `User`, `Session`, `VerificationToken`, `StaffProfile`                         | Có `StaffProfile` là nhân viên. Phiên và liên kết chỉ lưu bản băm               |
-| Sản phẩm       | `Product`, `ProductDetail`, `ProductImage`                                     | Ảnh vị trí 0 là ảnh đại diện                                                    |
+| Sản phẩm       | `Product`, `ProductDetail`, `ProductSize`, `ProductImage`                      | Ảnh vị trí 0 là ảnh đại diện                                                    |
 | Đơn            | `RentalQuote`, `QuoteLine`, `RentalOrder`, `OrderLine`, `OrderNotification`    | Đơn chụp lại liên hệ, tên món và tiền lúc gửi                                   |
 | Kho            | `InventoryBlock`                                                               | Không có bảng tồn. Số còn lại tính từ đơn, lịch tạm ngưng và `Product.quantity` |
 | Đánh giá       | `CustomerReview`, `ReviewMedia`, `MediaAsset`                                  | Ảnh nằm trong database                                                          |
@@ -127,7 +128,7 @@ Không còn mã nào ghi vào bốn bảng cuối. `OrderChange` chỉ được 
 
 - Thêm migration mới. Không sửa migration đã chạy, không dùng `db push`: database có ràng buộc và trigger viết bằng SQL.
 - Vercel có thể chạy mã mới trước khi migration chạy. Hãy làm cho mã mới sống được với database cũ, hoặc ghi rõ thứ tự trong [setup.md](setup.md#8-migration).
-- **Không thêm cột vào `Product` cho thông tin phụ và không `include` quan hệ `detail`.** Prisma đọc mọi cột, nên database chưa migrate sẽ làm hỏng cả danh mục. `ProductDetail` là mẫu làm đúng: bảng riêng, hỏi `to_regclass` ở mỗi lần dùng, không nhớ kết quả.
+- **Không thêm cột vào `Product` cho thông tin phụ và không `include` quan hệ `detail`.** Prisma đọc mọi cột, nên database chưa migrate sẽ làm hỏng cả danh mục. `ProductDetail` và `ProductSize` là mẫu làm đúng: bảng riêng, hỏi `to_regclass` ở mỗi lần dùng, không nhớ kết quả.
 - Trong giao dịch, kiểm bảng bằng `to_regclass`. Bắt lỗi truy vấn là quá muộn vì giao dịch đã hỏng.
 
 ## 6. Đăng nhập, quyền và bảo mật
@@ -209,11 +210,13 @@ Quy tắc ở [feature.md](feature.md#nút-chưa-dùng-được). Cả hai khu d
 
 Thêm sự kiện: khai lời thư trong `order-emails.ts`, rồi gọi `queueNotifications` trong cùng giao dịch với thay đổi đơn. Thư gửi sau khi trả lời. Không đưa tên, số điện thoại, ghi chú vào thư.
 
-### Ô số đo
+### Bảng size và ô chất liệu
 
-Sửa danh sách `productDetailFields`, model `ProductDetail` và thêm migration. Form, kiểm dữ liệu và trang khách lấy từ danh sách đó.
+Cột của bảng size: sửa `sizeColumns`, model `ProductSize` và thêm migration. Ô chất liệu, kích thước: sửa `productDetailFields`, model `ProductDetail` và thêm migration. Form, kiểm dữ liệu và trang khách lấy từ hai danh sách đó. Số trong bảng mẫu nằm ở `sampleSizeChart`. Các ô `garmentOnly` của `ProductDetail` là số đo nhập trước khi có bảng size: `ownSizeChart` đổi chúng thành một dòng, form xóa chúng khi lưu bảng.
 
 ### Ảnh sản phẩm
+
+Danh mục chỉ mang ảnh đại diện. Trang chi tiết lấy đủ ảnh qua `storeProductPhotos`.
 
 Trình duyệt gửi ảnh bằng `upload-image.ts`, luôn gọi bên trong `upload` của provider từng khu, để phiên hết hạn được xử lý như mọi thao tác khác. Ảnh đi qua `media.ts` (kiểm, đổi sang WebP) → `product-photos.ts` → `file-storage.ts`. Thêm dịch vụ mới bằng cách viết thêm adapter trong `file-storage.ts`. Ảnh sản phẩm luôn đọc qua `/media/product/...` để kiểm quyền mỗi lần; đừng đưa địa chỉ kho ảnh ra trang.
 

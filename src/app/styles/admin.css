@@ -12,7 +12,7 @@
   --admin-frame-muted: #cfbcc4;
   --admin-line: #e6dfe2;
   /* Control borders need 3:1 against the page; the decorative line does not. */
-  --admin-control-line: #948a8f;
+  --admin-control-line: #8c8287;
   --admin-quiet: #f5f2f3;
   --admin-accent: #a62f58;
   --admin-accent-soft: #fbe9ef;
@@ -609,7 +609,7 @@
     & > :not(.sr-only) {
       height: 56px;
       border-radius: 12px;
-      background: color-mix(in srgb, var(--admin-frame) 7%, #fff);
+      background: color-mix(in srgb, var(--admin-frame) 16%, #fff);
       animation: admin-skeleton 1.2s ease-in-out infinite alternate;
     }
     /* Quick answers never flash it. */
@@ -869,6 +869,15 @@
       }
       & :is(.admin-badges, .admin-action-group, .admin-team-note) {
         min-width: 140px;
+      }
+      @media (max-width: 1040px) {
+        & .admin-stack,
+        & :is(.admin-badges, .admin-action-group, .admin-team-note) {
+          min-width: 0;
+        }
+        & .admin-team-email {
+          overflow-wrap: anywhere;
+        }
       }
       & :is(th, td):last-child {
         text-align: right;
@@ -1787,6 +1796,80 @@
       font-weight: 600;
     }
   }
+  .admin-size-chart {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+
+    & th {
+      color: var(--muted-foreground);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+    }
+    & :is(th, td) {
+      padding: 4px 6px 4px 0;
+    }
+    & input {
+      width: 100%;
+      min-width: 0;
+      padding-inline: 8px;
+    }
+    & :is(th, td):nth-child(6) {
+      width: 44px;
+      padding-right: 0;
+    }
+    & .ui-button {
+      width: 44px;
+      min-height: 44px;
+      padding: 0;
+    }
+    /* On a phone a range needs more room: the size name goes above its numbers. */
+    @media (max-width: 700px) {
+      &[data-editing] {
+        &,
+        & tbody {
+          display: block;
+        }
+        & thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        & tbody tr {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          align-items: end;
+          gap: 6px;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--admin-line);
+        }
+        & td {
+          padding: 0;
+        }
+        & td::before {
+          display: block;
+          color: var(--muted-foreground);
+          font-size: 13px;
+          content: attr(data-label);
+        }
+        & td:first-child {
+          grid-column: 1 / span 3;
+        }
+        & td:last-child {
+          grid-area: 1 / 4;
+          justify-self: end;
+        }
+      }
+    }
+  }
+  .admin-size-chart-error {
+    color: var(--destructive);
+    font-size: 13px;
+  }
   .admin-photo-row {
     display: grid;
     grid-template-columns: 96px minmax(0, 1fr);
@@ -1795,7 +1878,13 @@
     padding-top: 14px;
     border-top: 1px solid var(--admin-line);
 
-    & > :is(img, .admin-photo-empty) {
+    /* A photo that fails to load keeps to its own box, not the whole form. */
+    & > .image-fallback {
+      position: static !important;
+      padding: 6px;
+      font-size: 12px;
+    }
+    & > :is(img, .admin-photo-empty, .image-fallback) {
       width: 100%;
       height: auto;
       aspect-ratio: 4 / 5;

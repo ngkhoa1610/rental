@@ -90,12 +90,6 @@
 }
 
 :where(.store-theme, .store-theme-preview .store-main > :not(.admin-panel))
-  .store-detail-photo
-  figcaption {
-  background: color-mix(in srgb, var(--secondary) 94%, transparent);
-}
-
-:where(.store-theme, .store-theme-preview .store-main > :not(.admin-panel))
   .store-order-card {
   border-top-color: var(--primary);
   background: var(--card);

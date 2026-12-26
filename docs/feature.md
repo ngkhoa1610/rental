@@ -65,20 +65,20 @@ Lịch "Tạm ngưng cho thuê" do nhân viên đặt cũng trừ vào số món
 
 ## 2. Trang khách
 
-| Đường dẫn                             | Khách làm được gì                                                           |
-| ------------------------------------- | --------------------------------------------------------------------------- |
-| `/`                                   | Xem giới thiệu, chính sách 5 Không, sáu bước thuê, hỏi đáp, ưu đãi          |
-| `/products`                           | Tra lịch cả danh mục; tìm, lọc, sắp xếp sản phẩm                            |
-| `/products/<tên>`                     | Xem ảnh, mô tả, số đo, lịch từng ngày; gửi yêu cầu thuê                     |
-| `/availability`                       | Tra những món còn trống trong khoảng ngày                                   |
-| `/cart`, `/wishlist`                  | Xem giỏ thuê và gửi yêu cầu cho cả giỏ; xem đồ đã thích                     |
-| `/account`, `/account/orders`         | Đăng ký, đăng nhập, sửa liên hệ, đổi mật khẩu; xem đơn và gửi đánh giá      |
-| `/forgot-password`, `/reset-password` | Lấy lại mật khẩu                                                            |
-| `/rental-guide`, `/feedback`          | Đọc cách chọn size và quy trình thuê; xem ảnh, tin nhắn, đánh giá của khách |
+| Đường dẫn                             | Khách làm được gì                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| `/`                                   | Xem giới thiệu, chính sách 5 Không, sáu bước thuê, hỏi đáp, ưu đãi         |
+| `/products`                           | Tra lịch cả danh mục; tìm, lọc, sắp xếp sản phẩm                           |
+| `/products/<tên>`                     | Xem mọi ảnh, bảng size, mô tả, chất liệu, lịch từng ngày; gửi yêu cầu thuê |
+| `/availability`                       | Tra những món còn trống trong khoảng ngày                                  |
+| `/cart`, `/wishlist`                  | Xem giỏ thuê và gửi yêu cầu cho cả giỏ; xem đồ đã thích                    |
+| `/account`, `/account/orders`         | Đăng ký, đăng nhập, sửa liên hệ, đổi mật khẩu; xem đơn và gửi đánh giá     |
+| `/forgot-password`, `/reset-password` | Lấy lại mật khẩu                                                           |
+| `/rental-guide`, `/feedback`          | Đọc quy trình thuê; xem ảnh, tin nhắn, đánh giá của khách                  |
 
 Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quản trị.
 
-**Menu.** Menu đầu trang và bảng menu trên điện thoại có bốn mục: Nhà Elmee, Tủ đồ Elmee, Size & hướng dẫn thuê, Góc feedback. Thanh dưới trên điện thoại có Nhà Elmee, Sản phẩm và Menu. Theo yêu cầu của chủ shop (25/12/2026), menu không có mục thuê phụ kiện và tra lịch trống. Trang `/availability` vẫn hoạt động và mở được từ "Xem lịch trống" ở chân trang.
+**Menu.** Menu đầu trang và bảng menu trên điện thoại có bốn mục: Nhà Elmee, Tủ đồ Elmee, Hướng dẫn thuê, Góc feedback. Thanh dưới trên điện thoại có Nhà Elmee, Sản phẩm và Menu. Theo yêu cầu của chủ shop (25/12/2026), menu không có mục thuê phụ kiện và tra lịch trống. Trang `/availability` vẫn hoạt động và mở được từ "Xem lịch trống" ở chân trang.
 
 **UAT:** mở trang chủ trên máy tính và điện thoại, không thấy hai mục đó trong menu. Bấm "Xem lịch trống" ở chân trang: trang tra lịch mở bình thường.
 
@@ -98,6 +98,25 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 - Bấm mở một sản phẩm thì liên kết mờ đi ngay. Chờ quá 0,3 giây thì hiện "Đang mở sản phẩm…".
 - Phụ kiện là sản phẩm bình thường thuộc danh mục "Phụ kiện", cùng cách tính lịch và giá. Chữ dành cho phụ kiện không gọi món đó là trang phục và không hỏi size mặc.
 - Chỉ sản phẩm "Đang hiển thị" có trong danh mục. Danh mục trống khi shop chưa có sản phẩm là đúng.
+
+### Trang chi tiết sản phẩm và bảng size
+
+Theo yêu cầu của chủ shop (26/12/2026), web không còn phần xem size chung. Mỗi món quần áo có bảng size riêng ngay trong trang của nó.
+
+- **Ảnh.** Khách xem mọi ảnh shop đã đăng, ảnh đại diện trước. Đổi ảnh bằng ảnh nhỏ, nút mũi tên, phím mũi tên hoặc vuốt; "Xem ảnh đầy đủ" cũng lướt được. Chỉ có một ảnh thì không có các nút này.
+- **Bảng size** nằm dưới ảnh, kèm cách đo ba vòng. Nút chọn size trong khung thuê lấy đúng tên size của bảng, thêm "Cần tư vấn". Size đang chọn được tô trong bảng.
+- **Bảng mẫu.** Món chưa có bảng riêng, hoặc bảng còn y nguyên bảng mẫu, thì hiện bảng S, M, L mẫu và **luôn ghi rõ đó là bảng mẫu**, chưa phải số đo của món. Số mẫu do nhóm phát triển đặt để shop sửa.
+- Size vẫn chỉ là lời tư vấn: không đổi tồn kho, giá hay lịch. Đơn ghi "Size khách chọn (cần shop xác nhận)".
+- Số đo nhập trước khi có bảng size thành một dòng của món đó, tới khi shop lưu bảng mới.
+- Phụ kiện không có bảng size và nút chọn size; có chiều dài thì hiện ở "Kích thước".
+
+**UAT, ở 390 và 1440 px:**
+
+1. Mở món có ba ảnh: đi qua đủ ba ảnh bằng chuột, bàn phím và vuốt. Mở ảnh đầy đủ, bấm phím mũi tên: sang ảnh kế. Đóng: tiêu điểm về nút vừa bấm.
+2. Ở quản trị, bấm "Lập bảng size riêng từ bảng mẫu", bỏ S, thêm XL, sửa số, lưu. Trang khách có đúng các size đó ở bảng và ở nút chọn, không còn chữ "mẫu". Chọn XL rồi gửi yêu cầu: ghi chú đơn có XL.
+3. Bấm "Dùng bảng mẫu" rồi lưu: trang khách trở lại bảng mẫu, có ghi rõ.
+4. Nhập hai size trùng tên hoặc số đo "abc": không lưu, ô sai được đánh dấu, phần khác còn nguyên.
+5. Mở một phụ kiện: không có bảng size.
 
 ### Tra lịch
 
@@ -183,10 +202,11 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 **Tải nhẹ.** Trang quản trị chỉ tải thứ đang cần:
 
 - Ảnh trong danh sách là bản thu nhỏ, và chỉ tải khi sắp cuộn tới. Ảnh shop đã tải lên có bản rộng 160 và 480 px, thêm `?w=160` hoặc `?w=480` vào địa chỉ; cỡ khác bị từ chối. Máy chủ vẫn kiểm tra ai được xem ở mỗi lần mở, kể cả khi trình duyệt đã có sẵn ảnh.
-- Mở lại Tổng quan, Đơn thuê, Khách hàng hoặc Nhật ký thì thấy ngay nội dung lần trước, rồi tự cập nhật. Lưu một thay đổi, đăng xuất hoặc đổi người thì bỏ nội dung cũ. Nội dung này chỉ nằm trong tab đang mở.
-- Trang khác được tải trước khi rê chuột hoặc chuyển tiêu điểm tới liên kết, không tải sẵn cả menu. Đang chờ trang thì mục trong menu có vòng xoay.
-- Danh sách sản phẩm vẽ 30 dòng một, cuộn gần cuối thì vẽ tiếp; tìm và lọc vẫn trên toàn bộ. Ô soạn mô tả chỉ tải khi mở form sản phẩm.
+- Mở lại Tổng quan, Đơn thuê, Khách hàng hoặc Nhật ký thì thấy ngay nội dung lần trước, rồi tự cập nhật. Mỗi lần gửi một thay đổi, kể cả khi không nhận được trả lời, cũng như khi đăng xuất hoặc đổi người, nội dung cũ bị bỏ và danh sách đang mở tự tải lại. Nội dung này chỉ nằm trong tab đang mở.
+- Menu không tải sẵn các trang khác. Rê chuột hoặc chuyển tiêu điểm tới liên kết thì trình duyệt mới chuẩn bị trang đó. Đang chờ trang thì mục trong menu có vòng xoay.
+- Danh sách sản phẩm vẽ 30 dòng một, cuộn gần cuối thì vẽ tiếp; tìm và lọc vẫn trên toàn bộ. Ô soạn mô tả chỉ tải khi mở form sản phẩm; tải lỗi thì chỉ ô đó báo và có nút "Thử lại", phần đã nhập vẫn còn.
 - Chưa có dữ liệu thì hiện khung chờ, trang không nhảy khi dữ liệu tới.
+- Máy chủ web chạy cùng vùng với database (`vercel.json`), vì mỗi trang quản trị hỏi database hàng chục lượt, lượt này xong mới tới lượt sau.
 
 **Danh sách** đơn và khách có 20 dòng mỗi trang. Mỗi đơn có ảnh và tên món đầu tiên theo tên (tên lúc đặt, ảnh hiện tại của sản phẩm) và số món còn lại. Đơn đã xác nhận quá ngày nhận ghi "Quá ngày lấy N ngày", đơn đang thuê quá ngày trả ghi "Trả trễ N ngày". Tìm đơn theo mã, tên hoặc số điện thoại, không cần dấu. Bộ lọc, số trang và đơn đang mở nằm trong địa chỉ trang, nên nút Back và tải lại mở đúng chỗ.
 
@@ -369,22 +389,23 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 
 ## 8. Sản phẩm và ảnh
 
-| Nhóm trong form      | Quy tắc                                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Thông tin            | Tên, danh mục, bộ sưu tập, dịp, mô tả tối đa 5.000 ký tự có tiêu đề, đậm, nghiêng, danh sách                           |
-| Số đo và chất liệu   | Không bắt buộc. Size trên nhãn, ngực, eo, mông, chiều dài, chất liệu, bảo quản. Phụ kiện không có size, ngực, eo, mông |
-| Ảnh                  | Tối đa 8 ảnh, ảnh đầu là ảnh đại diện. JPEG, PNG hoặc WebP, tối đa 4 MB và 16 triệu điểm ảnh mỗi ảnh. Ảnh cần mô tả    |
-| Giá thuê và số lượng | Giá một ngày. Số lượng từ 0 đến 100, không giảm được dưới số đang giữ cho khách                                        |
-| Trang sản phẩm       | Đường dẫn tự điền theo tên và **không đổi được sau khi tạo**. Chọn "Đang ẩn" hoặc "Đang hiển thị"                      |
+| Nhóm trong form       | Quy tắc                                                                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Thông tin             | Tên, danh mục, bộ sưu tập, dịp, mô tả tối đa 5.000 ký tự có tiêu đề, đậm, nghiêng, danh sách                                                                                         |
+| Bảng size             | Không bắt buộc, chỉ có ở quần áo. Tối đa 10 size, mỗi size có tên riêng và số đo ngực, eo, mông, dài. Chưa lập thì khách thấy bảng mẫu                                               |
+| Chất liệu và bảo quản | Không bắt buộc. Phụ kiện có thêm ô chiều dài                                                                                                                                         |
+| Ảnh                   | Tối đa 8 ảnh, chọn được nhiều ảnh một lần, ảnh đầu là ảnh đại diện. JPEG, PNG hoặc WebP, tối đa 4 MB và 16 triệu điểm ảnh mỗi ảnh. Ảnh cần mô tả; ảnh phụ được điền sẵn mô tả để sửa |
+| Giá thuê và số lượng  | Giá một ngày. Số lượng từ 0 đến 100, không giảm được dưới số đang giữ cho khách                                                                                                      |
+| Trang sản phẩm        | Đường dẫn tự điền theo tên và **không đổi được sau khi tạo**. Chọn "Đang ẩn" hoặc "Đang hiển thị"                                                                                    |
 
 - Danh mục có năm loại: Váy, Đồ bộ, Áo, Áo khoác, Phụ kiện. Dịp có năm loại: Hẹn hò, Dự tiệc cưới, Dự tiệc, Du lịch, Cuối tuần.
 - App không xóa hẳn sản phẩm, vì đơn cũ còn cần. Muốn ngừng cho thuê thì chuyển sang "Đang ẩn".
-- Số đo tính bằng cm, đo trên món đồ, không phải trên người. Nhập một số như `82` hoặc một khoảng như `82-86`. Ô trống thì khách không thấy; trống cả nhóm thì trang nói shop chưa cung cấp.
+- Số đo tính bằng cm, đo trên món đồ, không phải trên người. Nhập một số như `82` hoặc một khoảng như `82-86`. Ô trống ở bảng size hiện dấu gạch; cột trống hết thì khách không thấy cột đó.
 - Mô tả chỉ nhận định dạng đơn giản. HTML và liên kết dán vào chỉ hiện thành chữ.
 - Sản phẩm thiếu dữ liệu bắt buộc bị ẩn khỏi trang khách và có nhãn "Cần bổ sung thông tin" trong quản trị.
 - Tải ảnh sản phẩm cần [kho ảnh](setup.md#kho-ảnh-sản-phẩm). Ảnh của sản phẩm đang ẩn chỉ người của shop đã đăng nhập khu quản trị xem được. Bỏ ảnh khỏi sản phẩm không xóa file trong kho ảnh.
 
-**UAT:** thêm một sản phẩm đủ thông tin và ba ảnh, đổi thứ tự, lưu, mở lại: đúng như đã nhập. Hiện sản phẩm: khách thấy số đo và mô tả đúng định dạng. Ẩn: khách không mở được trang và ảnh.
+**UAT:** thêm một sản phẩm đủ thông tin và ba ảnh, đổi thứ tự, lưu, mở lại: đúng như đã nhập. Hiện sản phẩm: khách xem được cả ba ảnh, bảng size và mô tả đúng định dạng. Ẩn: khách không mở được trang và ảnh.
 
 ## 9. Feedback
 

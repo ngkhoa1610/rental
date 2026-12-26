@@ -59,26 +59,6 @@
     @apply max-w-[62ch] leading-[1.75];
   }
 
-  & table {
-    @apply my-6 w-full border-collapse text-[1rem];
-  }
-
-  & :is(th, td) {
-    @apply border-b border-border py-3 pr-4 text-left align-top;
-  }
-
-  & thead th {
-    @apply text-[0.875rem] font-semibold text-muted-foreground;
-  }
-
-  & tbody th {
-    @apply w-28 font-semibold;
-  }
-
-  & .store-contact-trigger {
-    @apply mt-5 min-h-11;
-  }
-
   & .store-faq-list summary {
     @apply text-[1rem];
   }

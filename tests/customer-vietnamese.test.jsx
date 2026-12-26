@@ -157,11 +157,11 @@ async function openBooking(product, contactName, fill = () => {}) {
   const user = userEvent.setup();
   const { container } = render(
     <ApiProvider runtime={runtime(calendar)}>
-      <ProductBooking product={product} />
+      <ProductBooking product={product} sizes={["S", "M", "L"]} />
     </ApiProvider>,
   );
   await screen.findAllByRole("button", { name: /^\d{2}\/\d{2}\/\d{4} · / });
-  const size = screen.queryByRole("group", { name: "Size bạn thường mặc" });
+  const size = screen.queryByRole("group", { name: "Chọn size" });
   if (size) await user.click(within(size).getByRole("button", { name: "M" }));
   const page = container.textContent;
   // Dates and the request stay the same for every product.
@@ -190,7 +190,7 @@ test("clothing keeps the size choice and the size in the prepared message", asyn
       .map((button) => button.textContent),
     ["S", "M", "L", "Cần tư vấn"],
   );
-  assert.match(message, /Size thường mặc \(cần shop tư vấn\): M/);
+  assert.match(message, /Size khách chọn \(cần shop xác nhận\): M/);
   // No dates were chosen, so nothing stands in for them.
   assert.match(message, /: M$/);
   // The request form shows, and sends, the same size.
@@ -200,7 +200,7 @@ test("clothing keeps the size choice and the size in the prepared message", asyn
     await screen.findByRole("button", { name: "Gửi yêu cầu thuê" }),
   );
   within(await screen.findByRole("dialog")).getByText(
-    `${dress.name} · Size thường mặc (cần shop tư vấn): M`,
+    `${dress.name} · Size khách chọn (cần shop xác nhận): M`,
   );
 });
 

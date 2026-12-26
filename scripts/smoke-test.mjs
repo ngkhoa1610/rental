@@ -141,7 +141,7 @@ try {
   const pages = [
     ["/products", "A look for every plan."],
     ["/availability", "Lịch trống — Elmee"],
-    ["/rental-guide", "Size &amp; hướng dẫn thuê — Elmee"],
+    ["/rental-guide", "Hướng dẫn thuê — Elmee"],
     ["/wishlist", "Your favourites, together."],
     ["/cart", "Your next plans start here."],
     ["/account", "Your profile"],

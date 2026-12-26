@@ -7,6 +7,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -121,6 +122,17 @@ export function AdminMore({
 }) {
   const end = useRef<HTMLDivElement>(null);
   const more = useEffectEvent(onMore);
+  /** The last press removes the button; the keyboard goes on from the first new row. */
+  const press = () => {
+    const table = end.current?.previousElementSibling;
+    const before = table?.querySelectorAll("tbody tr").length ?? 0;
+    flushSync(onMore);
+    if (end.current?.isConnected) return;
+    table
+      ?.querySelectorAll("tbody tr")
+      [before]?.querySelector<HTMLElement>("a, button")
+      ?.focus();
+  };
   useEffect(() => {
     if (left <= 0 || !end.current || !("IntersectionObserver" in window))
       return;
@@ -137,7 +149,7 @@ export function AdminMore({
   if (left <= 0) return null;
   return (
     <div className="admin-pager" ref={end}>
-      <Button type="button" variant="outline" onClick={onMore}>
+      <Button type="button" variant="outline" onClick={press}>
         Xem thêm {left} {children}
       </Button>
     </div>

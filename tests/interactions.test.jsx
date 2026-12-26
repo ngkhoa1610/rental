@@ -229,8 +229,7 @@ test("gallery opens in place; Escape closes and returns focus", async () => {
   render(
     <App>
       <ProductGallery
-        image="/images/sakura-muse-dress.png"
-        alt="Sample dress"
+        photos={[{ url: "/images/sakura-muse-dress.png", alt: "Sample dress" }]}
         name={dress.name}
       />
     </App>,
@@ -244,6 +243,63 @@ test("gallery opens in place; Escape closes and returns focus", async () => {
   assert.equal(screen.queryByRole("dialog"), null);
   await waitFor(() => assert.equal(document.activeElement, trigger));
   assert.equal(routerCalls.length, 0);
+});
+
+test("every photo can be reached by thumbnail, arrow button, arrow key and swipe", async () => {
+  const user = userEvent.setup();
+  const names = ["Mặt trước", "Mặt sau", "Chi tiết tay áo"];
+  render(
+    <App>
+      <ProductGallery
+        photos={names.map((alt, i) => ({ url: `/images/photo-${i}.png`, alt }))}
+        name={dress.name}
+      />
+    </App>,
+  );
+  const shown = (name) => assert.ok(screen.getByRole("img", { name }));
+  shown("Mặt trước");
+  await user.click(screen.getByRole("button", { name: "Xem ảnh 3" }));
+  shown("Chi tiết tay áo");
+  assert.equal(
+    screen
+      .getByRole("button", { name: "Xem ảnh 3" })
+      .getAttribute("aria-current"),
+    "true",
+  );
+  await user.click(screen.getByRole("button", { name: "Ảnh sau" }));
+  shown("Mặt trước");
+  await user.keyboard("{ArrowLeft}");
+  shown("Chi tiết tay áo");
+  const swipe = (from, to) => {
+    const photo = screen.getByRole("img");
+    fireEvent.touchStart(photo, { touches: [from] });
+    fireEvent.touchEnd(photo, { changedTouches: [to] });
+  };
+  swipe({ clientX: 50, clientY: 10 }, { clientX: 200, clientY: 20 });
+  shown("Mặt sau");
+  // Scrolling the page down is not a swipe.
+  swipe({ clientX: 50, clientY: 10 }, { clientX: 100, clientY: 300 });
+  shown("Mặt sau");
+  await user.click(screen.getByRole("button", { name: /^Xem ảnh đầy đủ/ }));
+  await user.keyboard("{ArrowRight}");
+  assert.ok(
+    within(screen.getByRole("dialog")).getByRole("img", {
+      name: "Chi tiết tay áo",
+    }),
+  );
+});
+
+test("one photo has no arrows, counter or thumbnails", () => {
+  render(
+    <App>
+      <ProductGallery
+        photos={[{ url: "/images/photo.png", alt: "Mặt trước" }]}
+        name={dress.name}
+      />
+    </App>,
+  );
+  assert.equal(screen.getAllByRole("button").length, 1);
+  assert.equal(screen.queryByText(/\/1/), null);
 });
 
 test("image failure has an accessible fallback; changing source retries", () => {

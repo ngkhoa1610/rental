@@ -30,6 +30,7 @@ import type { RentalServices } from "./services";
 import { blockNote, productNote, staffNote } from "./activity";
 import { mutation, audit, requireVersion } from "./unit-of-work";
 import { readProductDetails, saveProductDetails } from "./product-details";
+import { readSizeCharts, saveSizeChart } from "./size-chart";
 import { allocations, blockRange, fromToday, peakOccupancy } from "./stock";
 import {
   mapProduct,
@@ -185,6 +186,10 @@ export function adminServices(
           existing &&
           value.details &&
           (await readProductDetails(tx, existing.id))?.(existing.id);
+        const oldSizeChart =
+          existing &&
+          value.sizeChart &&
+          (await readSizeCharts(tx, existing.id))?.(existing.id);
         const data = {
           slug: value.slug,
           name: value.name,
@@ -218,7 +223,10 @@ export function adminServices(
         }
         if (value.details)
           await saveProductDetails(tx, product.id, value.details);
+        if (value.sizeChart)
+          await saveSizeChart(tx, product.id, value.sizeChart);
         const details = await readProductDetails(tx, product.id);
+        const sizeCharts = await readSizeCharts(tx, product.id);
         await audit(
           tx,
           actor,
@@ -241,7 +249,11 @@ export function adminServices(
                       : existing.images.slice(0, 1),
                     storedPhotos.map(({ url, alt }) => ({ url, alt })),
                   ) ||
-                  !isDeepStrictEqual(oldDetails || undefined, value.details)),
+                  !isDeepStrictEqual(oldDetails || undefined, value.details) ||
+                  !isDeepStrictEqual(
+                    oldSizeChart || undefined,
+                    value.sizeChart,
+                  )),
             ),
           ),
         );
@@ -253,6 +265,7 @@ export function adminServices(
             }),
           ),
           ...(details && { details: details(product.id) }),
+          ...(sizeCharts && { sizeChart: sizeCharts(product.id) }),
         };
       }),
     "admin.availability.save": (input, ctx) =>

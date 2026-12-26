@@ -243,7 +243,7 @@ test("BL-69: sizes never stop a request or cut what the customer typed", () => {
       name: name(index),
       size: ["S", "M", "L", "Need advice"][index % 4],
     }));
-  const label = "Size thường mặc (cần shop tư vấn)";
+  const label = "Size khách chọn (cần shop xác nhận)";
   assert.equal(
     notesFor([{ name: "Đầm Mây", size: "S" }]),
     `Đầm Mây · ${label}: S`,

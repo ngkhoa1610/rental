@@ -72,10 +72,11 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-39 | Liên kết trong thư mở đúng đơn sau khi đăng nhập | Thư báo đơn dẫn tới `/admin/orders?order=…` (`order-emails.ts:79`) nhưng `admin-page.tsx:15` chỉ giữ đường dẫn, `admin-shell.tsx:20-26` cũng vậy. Phiên quản trị chỉ dài 8 giờ, nên nhân viên thường rơi vào danh sách đơn | `done` (PR 29) |
 | BL-80 | Admin mời nhân viên ngay trên web | Tài khoản chỉ tạo được bằng lệnh (`scripts/provision-staff.ts`); `admin.staff.*` chỉ có xem và khóa. Chủ shop đồng ý thay đổi cách tạo tài khoản ngày 25/12/2026 ("Có, làm trên web"). Làm cùng BL-82 | `done` (PR 29) |
 | BL-82 | Chỉ còn hai vai trò: Admin và Staff | Chủ shop 25/12/2026: bỏ Owner, gọi là Admin; gộp các quyền lẻ của Staff thành một; chỉ một Admin. Hiện `StaffProfile.permissions` quyết định từng quyền (`policy.ts`), `/admin/team` cho chọn quyền lẻ, lệnh có `--permissions`, có bốn tài khoản nhân viên mẫu | `done` (PR 29) |
-| BL-81 | Gỡ mã server không có đường gọi | Trên `6102757`: `orders.change`, `admin.orders.resolve`, `admin.payments.*`, `admin.content.*` có contract và xử lý nhưng không có trong `apiRoutes` (`http.ts:13-56`). Không người dùng nào gọi được. Gỡ an toàn nhưng không đổi gì cho shop và sửa cùng file với BL-35 đến BL-38, nên làm ở đợt riêng ngay sau | `awaiting-approval` |
-| BL-91 | Sửa lỗi thấy khi nghiệm thu: phiên hết hạn, tiêu điểm, tương phản | Trên `30b8392`: đánh giá đang viết mất khi phiên hết hạn lúc gửi và không có câu nào báo; tải ảnh gặp 401 không hiện form đăng nhập vì `upload-image.ts` không đi qua phần xử lý phiên của provider; tiêu điểm rơi về `body` ở đăng nhập quản trị và lưu sản phẩm bị từ chối; vài chỗ thiếu tương phản hoặc nhảy bậc tiêu đề | `awaiting-approval` |
-| BL-92 | Xếp lại danh sách ở trang Nhân viên | Chủ shop 25/12/2026: "Chỉnh lại layout các card nhân viên". Mỗi người một kiểu: nhãn của Admin ở mép phải, nhãn của nhân viên cạnh tên, email và nút không thẳng cột | `awaiting-approval` |
-| BL-93 | Trang Nhật ký nói rõ dùng để làm gì | Chủ shop 25/12/2026: "page nhật ký chưa rõ ràng ý nghĩa vai trò". Trang không có lời dẫn, mỗi dòng tách rời người, việc và món | `awaiting-approval` |
+| BL-81 | Gỡ mã server không có đường gọi | Trên `6102757`: `orders.change`, `admin.orders.resolve`, `admin.payments.*`, `admin.content.*` có contract và xử lý nhưng không có trong `apiRoutes` (`http.ts:13-56`). Không người dùng nào gọi được. Gỡ an toàn nhưng không đổi gì cho shop và sửa cùng file với BL-35 đến BL-38, nên làm ở đợt riêng ngay sau | `done` (PR 31) |
+| BL-91 | Sửa lỗi thấy khi nghiệm thu: phiên hết hạn, tiêu điểm, tương phản | Trên `30b8392`: đánh giá đang viết mất khi phiên hết hạn lúc gửi và không có câu nào báo; tải ảnh gặp 401 không hiện form đăng nhập vì `upload-image.ts` không đi qua phần xử lý phiên của provider; tiêu điểm rơi về `body` ở đăng nhập quản trị và lưu sản phẩm bị từ chối; vài chỗ thiếu tương phản hoặc nhảy bậc tiêu đề | `done` (PR 31) |
+| BL-92 | Xếp lại danh sách ở trang Nhân viên | Chủ shop 25/12/2026: "Chỉnh lại layout các card nhân viên". Mỗi người một kiểu: nhãn của Admin ở mép phải, nhãn của nhân viên cạnh tên, email và nút không thẳng cột | `done` (PR 31) |
+| BL-93 | Trang Nhật ký nói rõ dùng để làm gì | Chủ shop 25/12/2026: "page nhật ký chưa rõ ràng ý nghĩa vai trò". Trang không có lời dẫn, mỗi dòng tách rời người, việc và món | `done` (PR 31) |
+| BL-94 | Bảng size riêng từng sản phẩm, nhiều ảnh, bỏ phần xem size chung | Chủ shop 26/12/2026: "mỗi quần áo thì có 1 bộ size riêng nên size sẽ được show trong chi tiết sản phẩm luôn", thêm bảng size mẫu cho mỗi sản phẩm, sửa cả form quản trị, xem nhiều ảnh | `done` (PR 32) |
 | BL-95 | Khối thông tin rõ ràng và trang quản trị tải nhẹ | Chủ shop 27/12/2026: "cách điệu các card thông tin ra - để khơi khơi vậy khó nhìn sau đó thì lazy load hay gì đó để web không bị lag khi load admin page". Trên `06dd4aa`, ảnh 48 px tải file gốc nên Tổng quan và Đơn thuê nặng 6,2 MB ảnh; mỗi trang gọi sẵn 16 yêu cầu cho menu. Tiêu chí: `docs/feature.md`, mục 3, "Giao diện" và "Tải nhẹ" | `awaiting-approval` |
 | BL-40 | Thông báo, bước 1: email báo đơn cho khách và shop | Chủ shop yêu cầu 23/12/2026. Trên `c4692f6` không có mã gửi email, SMS hay thông báo; shop phải tự mở Admin mới biết có đơn mới | `done` (PR 15) |
 | BL-41 | Thông báo, bước 2: lịch thử lại và nhắc ngày nhận, ngày trả | Bước 1 chỉ thử lại khi có thao tác ghi kế tiếp. Nhắc lịch cần một bộ hẹn giờ, phụ thuộc nơi chạy | `needs-owner` |
@@ -1232,6 +1233,18 @@ Chỉ đổi cách trình bày. Không đổi quyền, dữ liệu ghi vào nh�
 
 - **BL-92.** Mọi dòng ở `/admin/team` có cùng các cột: tên và email, vai trò, trạng thái, thao tác. Dòng Admin ghi lý do không khóa được thay cho nút. Từ 320 px trở lên, tên và email dài không tràn, email ngắn không bị ngắt giữa chữ; viền tiêu điểm không bị cắt. Khóa, mở, gửi lại thư mời và báo lỗi như cũ.
 - **BL-93.** Đầu `/admin/activity` nói trang dùng để làm gì, ghi việc nào, và việc xử lý đơn xem ở đâu. Các dòng xếp theo ngày Việt Nam; mỗi dòng là một câu gồm giờ, ai, đã làm gì, với món, đơn hoặc người nào. Dòng cũ và việc lạ vẫn đọc được bằng tiếng Việt.
+
+### BL-94: tiêu chí nghiệm thu
+
+Không đổi giá, kho, lịch, trạng thái đơn hay quyền. Size vẫn là lời tư vấn. Quy tắc và UAT: `feature.md`, "Trang chi tiết sản phẩm và bảng size".
+
+- **AC1.** `/rental-guide` không còn phần size; menu và chân trang ghi "Hướng dẫn thuê". Phần quy trình, mốc thời gian và hỏi đáp giữ nguyên chữ.
+- **AC2.** Trang sản phẩm hiện mọi ảnh theo thứ tự shop đặt, đổi được bằng chuột, bàn phím và vuốt. Một ảnh thì không có nút thừa.
+- **AC3.** Quần áo có bảng size; nút chọn size lấy tên từ bảng. Chưa có bảng riêng thì hiện bảng mẫu có ghi rõ là mẫu. Phụ kiện không có.
+- **AC4.** Admin và Staff lập, thêm, sửa, bỏ size và quay về bảng mẫu trong form sản phẩm. Server kiểm lại tên, số đo, số dòng, `version`, quyền; lưu cùng giao dịch với sản phẩm.
+- **AC5.** Chọn được nhiều ảnh phụ một lần, đúng thứ tự, tối đa 8 ảnh mỗi sản phẩm.
+- **AC6.** Trước khi chạy migration `20261227000000_product_sizes`, danh mục, đặt thuê và lưu sản phẩm vẫn chạy. Số đo đã nhập trước đây không mất.
+- **AC7.** 320, 390, 768, 1440 px không cuộn ngang.
 
 ## Tên mục cũ trong tài liệu
 

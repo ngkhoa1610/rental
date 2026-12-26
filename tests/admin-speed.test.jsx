@@ -2,12 +2,15 @@
 import "./dom-setup.mjs";
 import React, { useState } from "react";
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import { afterEach, test } from "node:test";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { AdminData } from "../src/components/admin/admin-data.tsx";
 import { AdminOrders } from "../src/components/admin/admin-orders.tsx";
 import { ProductThumb } from "../src/components/admin/admin-order-parts.tsx";
 import { AdminProducts } from "../src/components/admin/admin-products.tsx";
+import { AdminRichText } from "../src/components/admin/admin-rich-text.tsx";
 import { useAdmin } from "../src/components/admin/admin-provider.tsx";
 import {
   AdminApp,
@@ -86,6 +89,99 @@ test("a list opened again shows its last answer at once and then the new one", a
   assert.equal(screen.queryByText("order-3"), null);
 });
 
+test("a list on screen asks again when a save finishes, even one whose answer is lost", async () => {
+  let status = "pending";
+  let finish;
+  const runtime = adminRuntime(staffProfile(["orders:manage"]), {
+    "admin.orders.list": ({ customerId }) =>
+      pageOf(customerId ? [] : [row(`order-${status}`)]),
+    "admin.products.save": () =>
+      new Promise((_, reject) => {
+        finish = () => reject(new Error("mất kết nối"));
+      }),
+  });
+  const user = userEvent.setup();
+  render(
+    <AdminApp runtime={runtime} url="/admin/orders">
+      <Pages />
+    </AdminApp>,
+  );
+  await screen.findByText("order-pending");
+  const press = (name) => user.click(screen.getByRole("button", { name }));
+  // Leaves while the save is on its way, and is back before it is answered.
+  await press("Đổi trang");
+  await press("Lưu");
+  await press("Đổi trang");
+  await screen.findByText("order-pending");
+  status = "confirmed";
+  await act(async () => finish());
+  await screen.findByText("order-confirmed");
+  assert.equal(screen.queryByText("order-pending"), null);
+});
+
+test("the orders of one customer do not replace the remembered order list", async () => {
+  const runtime = adminRuntime(staffProfile(["orders:manage"]), {
+    "admin.orders.list": ({ customerId }) =>
+      pageOf([row(customerId ? "order-khach" : "order-tat-ca")]),
+  });
+  function Lists() {
+    const [customerId, setCustomer] = useState();
+    return (
+      <>
+        <button onClick={() => setCustomer(customerId ? undefined : "khach-1")}>
+          Đổi
+        </button>
+        <AdminData
+          key={customerId ?? ""}
+          operation="admin.orders.list"
+          input={{ customerId }}
+        >
+          {({ items }) => items.map(({ id }) => <p key={id}>{id}</p>)}
+        </AdminData>
+      </>
+    );
+  }
+  const user = userEvent.setup();
+  render(
+    <AdminApp runtime={runtime} url="/admin/orders">
+      <Lists />
+    </AdminApp>,
+  );
+  await screen.findByText("order-tat-ca");
+  const change = () => user.click(screen.getByRole("button", { name: "Đổi" }));
+  await change();
+  await screen.findByText("order-khach");
+  await change();
+  assert.ok(screen.getByText("order-tat-ca"));
+});
+
+test("an editor that cannot load says so in its place and opens on another try", async (t) => {
+  let broken = true;
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      if (broken && specifier.includes("admin-rich-text-editor"))
+        throw new Error("Không tải được");
+      return next(specifier, context);
+    },
+  });
+  t.after(() => hooks.deregister());
+  const user = userEvent.setup();
+  render(
+    <>
+      <input aria-label="Tên" />
+      <AdminRichText label="Mô tả" value="" onChange={() => {}} />
+    </>,
+  );
+  await user.type(screen.getByLabelText("Tên"), "Đầm hoa");
+  await screen.findByText(/Chưa mở được ô soạn thảo/);
+  broken = false;
+  await user.click(screen.getByRole("button", { name: "Thử lại" }));
+  await waitFor(() =>
+    assert.ok(document.querySelector('[contenteditable="true"]')),
+  );
+  assert.equal(screen.getByLabelText("Tên").value, "Đầm hoa");
+});
+
 test("photos in lists use a small copy, except addresses that have none", () => {
   const digest = "a".repeat(64);
   const { container, rerender } = render(
@@ -134,6 +230,12 @@ test("a long product list is drawn in parts, and search still covers all of it",
     screen.getByRole("button", { name: "Xem thêm 40 sản phẩm" }),
   );
   assert.equal(rows(), 60);
+  await user.click(
+    screen.getByRole("button", { name: "Xem thêm 10 sản phẩm" }),
+  );
+  assert.equal(rows(), 70);
+  // The button is gone, so the keyboard goes on from the first new row.
+  assert.equal(document.activeElement.textContent, "Món 60");
   await user.type(screen.getByLabelText("Tìm sản phẩm"), "Món 69");
   await waitFor(() => assert.equal(rows(), 1));
   assert.equal(screen.queryByRole("button", { name: /^Xem thêm/ }), null);

@@ -45,6 +45,8 @@ import {
 } from "../../src/lib/product-details";
 import { adminReadServices } from "../../src/server/rental/admin-read-service";
 import { publishedProductDetails } from "../../src/server/rental/product-details";
+import { publishedSizeChart } from "../../src/server/rental/size-chart";
+import { emptySizeRow, type SizeRow } from "../../src/lib/size-chart";
 import type { ServiceContext } from "../../src/server/rental/services";
 const url = process.env.RENTAL_TEST_DATABASE_URL;
 if (!url)
@@ -527,7 +529,9 @@ test("a new product keeps every field, edits replace them, and a used slug says 
   // A retry after a lost answer is the same product, not a used slug.
   await a.call("admin.products.save", request);
   const details = emptyProductDetails;
-  assert.deepEqual(await stored(), { ...created, version: 1, details });
+  const sizeChart: SizeRow[] = [];
+  const first = { ...created, version: 1, details, sizeChart };
+  assert.deepEqual(await stored(), first);
 
   const edited = {
     ...created,
@@ -543,7 +547,8 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     version: 1,
   };
   await save(edited);
-  assert.deepEqual(await stored(), { ...edited, version: 2, details });
+  const second = { ...edited, version: 2, details, sizeChart };
+  assert.deepEqual(await stored(), second);
 
   await assert.rejects(save(created), /Đường dẫn này đã dùng/);
   await assert.rejects(save(edited), rejects("CONFLICT"));
@@ -552,7 +557,7 @@ test("a new product keeps every field, edits replace them, and a used slug says 
     save({ ...edited, version: 2, description: `${edited.description}.` }),
     rejects("VALIDATION"),
   );
-  assert.deepEqual(await stored(), { ...edited, version: 2, details });
+  assert.deepEqual(await stored(), second);
 });
 test("staff revoke enforces server permissions", async () => {
   const a = createServiceApi(db, admin);
@@ -3705,6 +3710,113 @@ test("everything works before the product details migration, and right after it"
   assert.deepEqual(after.details, emptyProductDetails);
   const details = { ...emptyProductDetails, bust: "82" };
   assert.deepEqual((await saveProduct(after, details)).details, details);
+});
+
+const sizeRow = (size: string, values: Partial<SizeRow> = {}): SizeRow => ({
+  ...emptySizeRow,
+  size,
+  ...values,
+});
+
+test("a size chart saves with the product, is replaced or emptied on request, and stays private with it", async () => {
+  await stocked("sizes");
+  const first = await managed("sizes");
+  assert.deepEqual(first.sizeChart, []);
+  const chart = [
+    sizeRow(" S ", { bust: "82 - 86" }),
+    sizeRow("Freesize", { waist: "64.5", length: "120" }),
+  ];
+  const saved = [
+    sizeRow("S", { bust: "82-86" }),
+    sizeRow("Freesize", { waist: "64,5", length: "120" }),
+  ];
+  const request = {
+    idempotencyKey: key(),
+    product: { ...first, sizeChart: chart },
+  };
+  const [once, again] = [
+    await live(admin).call("admin.products.save", request),
+    await live(admin).call("admin.products.save", request),
+  ];
+  assert.deepEqual(once.sizeChart, saved);
+  assert.deepEqual(again, once);
+  assert.deepEqual(await publishedSizeChart(db, "sizes"), saved);
+  assert.equal(await db.productSize.count(), saved.length);
+
+  // An older open page does not know the chart: it stays.
+  await saveProduct({ ...(await managed("sizes")), sizeChart: undefined });
+  const current = await managed("sizes");
+  assert.deepEqual(current.sizeChart, saved);
+  await assert.rejects(
+    saveProduct({ ...first, sizeChart: [] }),
+    rejects("CONFLICT"),
+  );
+  for (const wrong of [
+    [sizeRow("")],
+    [sizeRow("M"), sizeRow("m")],
+    [sizeRow("M", { hips: "abc" })],
+    [{ ...sizeRow("M"), price: "1" }],
+    Array.from({ length: 11 }, (_, i) => sizeRow(`${i}`)),
+  ])
+    await assert.rejects(
+      saveProduct({ ...current, sizeChart: wrong }),
+      rejects("VALIDATION"),
+      JSON.stringify(wrong),
+    );
+  await assert.rejects(
+    live(customer).call("admin.products.save", {
+      idempotencyKey: key(),
+      product: { ...current, sizeChart: [] },
+    }),
+  );
+  assert.deepEqual(await managed("sizes"), current);
+
+  const fewer = [sizeRow("đ".repeat(30), { bust: "299,5-299,9" })];
+  await saveProduct({ ...current, sizeChart: fewer });
+  assert.deepEqual((await managed("sizes")).sizeChart, fewer);
+  await saveProduct({ ...(await managed("sizes")), visibility: "draft" });
+  assert.deepEqual(await publishedSizeChart(db, "sizes"), []);
+  await saveProduct({ ...(await managed("sizes")), sizeChart: [] });
+  assert.deepEqual((await managed("sizes")).sizeChart, []);
+  assert.equal(
+    JSON.stringify(await live(customer).call("catalog.list", {})).includes(
+      "sizeChart",
+    ),
+    false,
+  );
+});
+
+test("everything works before the size chart migration, and right after it", async () => {
+  await stocked("sizes-early", 9);
+  await db.$executeRawUnsafe('DROP TABLE "ProductSize"');
+  try {
+    const before = await managed("sizes-early");
+    assert.equal("sizeChart" in before, false);
+    assert.ok((await live(customer).call("catalog.list", {})).length);
+    assert.equal((await book(customer, "sizes-early")).status, "pending");
+    assert.deepEqual(await publishedSizeChart(db, "sizes-early"), []);
+    const saved = await saveProduct({ ...before, name: "Tên mới" });
+    assert.equal(saved.name, "Tên mới");
+    await assert.rejects(
+      saveProduct({ ...saved, name: "Nửa chừng", sizeChart: [sizeRow("M")] }),
+      (error) => error instanceof ApiError && error.status === 503,
+    );
+    assert.deepEqual(await managed("sizes-early"), saved);
+  } finally {
+    for (const statement of (
+      await readFile(
+        "prisma/migrations/20261227000000_product_sizes/migration.sql",
+        "utf8",
+      )
+    ).split("-- AddForeignKey"))
+      await db.$executeRawUnsafe(statement);
+  }
+  const after = await managed("sizes-early");
+  const chart = [sizeRow("M", { bust: "82" })];
+  assert.deepEqual(
+    (await saveProduct({ ...after, sizeChart: chart })).sizeChart,
+    chart,
+  );
 });
 
 /** Everything a refused order step must leave alone. */
