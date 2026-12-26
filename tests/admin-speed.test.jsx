@@ -174,12 +174,20 @@ test("an editor that cannot load says so in its place and opens on another try",
   );
   await user.type(screen.getByLabelText("Tên"), "Đầm hoa");
   await screen.findByText(/Chưa mở được ô soạn thảo/);
+  const again = screen.getByRole("button", { name: "Thử lại" });
+  await user.click(again);
+  await screen.findByText(/Chưa mở được ô soạn thảo/);
+  assert.equal(document.activeElement, again);
   broken = false;
-  await user.click(screen.getByRole("button", { name: "Thử lại" }));
+  await user.click(again);
   await waitFor(() =>
     assert.ok(document.querySelector('[contenteditable="true"]')),
   );
   assert.equal(screen.getByLabelText("Tên").value, "Đầm hoa");
+  assert.ok(
+    document.activeElement.contains(document.querySelector(".admin-rich-text")),
+  );
+  assert.notEqual(document.activeElement, document.body);
 });
 
 test("photos in lists use a small copy, except addresses that have none", () => {
