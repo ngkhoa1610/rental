@@ -15,11 +15,11 @@ import { FashionImage } from "@/components/ui/fashion-image";
 export const orderQueues = [
   { key: "pending", label: "Chờ duyệt" },
   { key: "pickup", label: "Giao hôm nay" },
-  { key: "missed", label: "Quá ngày lấy" },
+  { key: "missed", label: "Chưa lấy" },
   { key: "return", label: "Nhận trả hôm nay" },
-  { key: "overdue", label: "Trả quá hạn" },
+  { key: "overdue", label: "Trả trễ" },
   { key: "cleaning", label: "Đang giặt/kiểm đồ" },
-  { key: "short", label: "Có thể thiếu đồ" },
+  { key: "short", label: "Thiếu đồ" },
 ] as const satisfies readonly { key: OrderQueueKey; label: string }[];
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", {

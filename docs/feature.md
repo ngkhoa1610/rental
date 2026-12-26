@@ -243,7 +243,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 
 **UAT, ở 390 và 1440 px:**
 
-1. Ở Tổng quan, ở "Việc cần làm", bấm từng loại trong bốn loại đơn: số ghi ở đó bằng số đơn của danh sách mở từ nó. Số hôm nay của "7 ngày tới" mở đúng bấy nhiêu đơn. Một món chưa về mà khách khác lấy ngày mai thì đơn của khách đó nằm trong "Có thể thiếu đồ". Mở một đơn rồi bấm Back: đúng trang và bộ lọc cũ. Admin mở Tổng quan: thấy "Tình hình shop" trước, bấm một số trong "Cần để ý" thì tới đúng loại đơn đó, tải lại vẫn ở đó. Staff vào thẳng "Việc cần làm" và không thấy nút chuyển.
+1. Ở Tổng quan, ở "Việc cần làm", bấm từng loại trong bốn loại đơn: số ghi ở đó bằng số đơn của danh sách mở từ nó. Số hôm nay của "7 ngày tới" mở đúng bấy nhiêu đơn. Một món chưa về mà khách khác lấy ngày mai thì đơn của khách đó nằm trong "Thiếu đồ". Mở một đơn rồi bấm Back: đúng trang và bộ lọc cũ. Admin mở Tổng quan: thấy "Tình hình" trước, bấm một số trong "Cần để ý" thì tới đúng loại đơn đó, tải lại vẫn ở đó. Staff vào thẳng "Việc cần làm" và không thấy nút chuyển.
 2. Đăng nhập Staff: thấy đủ trang trừ Nhân viên và Nhật ký. Mở thẳng `/admin/team`: báo không có quyền.
 3. Tạm ngưng một món rồi cho thuê lại: số còn lại ở lịch đổi đúng, trang khách cũng đổi.
 4. Mở một mục ở hai tab, lưu lần lượt: tab sau báo lỗi và giữ nội dung.

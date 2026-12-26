@@ -16,30 +16,21 @@ export function AdminTip({
 }) {
   const id = useId();
   const [hidden, setHidden] = useState(false);
-  /** Pointed at or focused; Escape then works wherever the focus is. */
-  const [active, setActive] = useState(false);
+  /* Listened for on the page: a tip opened by the pointer has no focus of its own. */
   useEffect(() => {
-    if (!active) return;
     const hide = (event: KeyboardEvent) => {
       if (event.key === "Escape") setHidden(true);
     };
     document.addEventListener("keydown", hide);
     return () => document.removeEventListener("keydown", hide);
-  }, [active]);
-  const show = () => {
-    setHidden(false);
-    setActive(true);
-  };
+  }, []);
+  const show = () => setHidden(false);
   return (
     <span
       className="admin-tip"
       data-hidden={hidden || undefined}
       onPointerEnter={show}
       onFocus={show}
-      onPointerLeave={(event) =>
-        setActive(event.currentTarget.contains(document.activeElement))
-      }
-      onBlur={() => setActive(false)}
     >
       {children(id)}
       <span role="tooltip" id={id}>
