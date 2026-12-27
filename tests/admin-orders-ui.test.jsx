@@ -319,6 +319,19 @@ test("overview: results, work, week and products on one page; Staff get only the
   fireEvent.change(chart(), { target: { value: "0" } });
   assert.equal(read(), "09/01: 2. Kỳ trước, 03/01: 1");
   assert.equal(screen.queryByText("Không phải tiền đã thu"), null);
+  // A tapped day stays when the finger is lifted, until a tap elsewhere or Escape.
+  const shown = () => Boolean(document.querySelector(".admin-plot-day"));
+  const tap = () => {
+    fireEvent.pointerDown(chart(), { pointerType: "touch" });
+    fireEvent.pointerLeave(chart(), { pointerType: "touch" });
+  };
+  tap();
+  assert.ok(shown());
+  fireEvent.pointerDown(document.body);
+  assert.ok(!shown());
+  tap();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  assert.ok(!shown());
   await user.click(screen.getByRole("button", { name: "30 ngày" }));
   assert.equal(window.location.search, "?days=30");
   assert.equal(figures()[1], "Đơn mới 32 Tăng 2");

@@ -255,7 +255,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 10. Khóa một nhân viên, đóng thông báo bằng Enter: tiêu điểm không về đầu trang.
 11. Mời một người, mở thư, đặt mật khẩu, đăng nhập: vào được với vai trò Staff. Mở lại liên kết: bị từ chối.
 12. Mời một người rồi khóa ngay: liên kết không dùng được, mở lại tài khoản cũng vậy. Bấm "Gửi lại thư mời": liên kết mới dùng được. Thao tác sau bị lỗi: chỉ còn câu lỗi, không còn câu thành công trước đó.
-13. Đi qua mọi trang: các phần cách nhau bằng đường kẻ, không tràn ngang; chú thích ở Tổng quan hiện khi rê chuột, chuyển tiêu điểm hoặc chạm, và ẩn khi bấm Esc; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm, cả trên menu sậm.
+13. Đi qua mọi trang: các phần cách nhau bằng đường kẻ, không tràn ngang; chú thích ở Tổng quan hiện khi rê chuột hoặc chuyển tiêu điểm (từ có gạch chân chấm thì chạm cũng hiện), và ẩn khi bấm Esc; chạm một ngày trên biểu đồ thì số của ngày đó hiện tới khi chạm chỗ khác; menu, nút và ô chọn dùng được bằng bàn phím và thấy rõ viền tiêu điểm, cả trên menu sậm.
 14. Mở Tổng quan, Đơn thuê, Sản phẩm với bộ nhớ đệm tắt: tổng dung lượng ảnh mỗi trang dưới 500 KB. Vào một đơn rồi về danh sách: danh sách hiện ngay. Duyệt một đơn rồi về danh sách: thấy trạng thái mới, không thấy trạng thái cũ.
 
 ## 4. Đơn thuê
