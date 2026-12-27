@@ -139,7 +139,7 @@ Lệnh in tên máy chủ và database trước khi hỏi mật khẩu mới. Sa
 
 Không đặt mật khẩu hay khóa bí mật vào biến có tên bắt đầu bằng `NEXT_PUBLIC_`: ai mở web cũng đọc được.
 
-Cột "Mở bán" cho biết có cần biến đó khi web chạy thật không.
+Cột "Mở bán" cho biết có cần biến đó khi web chạy thật không. `.env.example` chỉ có các biến thường dùng. `ALLOW_SEARCH_INDEXING`, `SEED_DATABASE_URL`, `SEED_ACCOUNT_PASSWORD`, `RENTAL_QUOTE_TTL_SECONDS`, `DATABASE_POOL_SIZE` và `RENTAL_BUILD_DIR` không có trong đó: khi cần thì tự thêm vào `.env`.
 
 | Biến                        | Lấy ở đâu, điền gì                                                                         | Thiếu hoặc sai thì sao                                                                                         | Mở bán          |
 | --------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | --------------- |
