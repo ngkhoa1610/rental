@@ -233,6 +233,7 @@ Lệnh nằm ở [setup.md](setup.md#11-test-và-cổng-chất-lượng).
 | `tests/server/`                            | Giá, câu ghi nhật ký, hạn mức, thư, kho ảnh, giao dịch, đóng mở Google, danh mục trong HTML                  |
 | `tests/integration/rental-service.test.ts` | Kho, đơn, quyền, gửi cùng lúc, email trên PostgreSQL thật                                                    |
 | `tests/integration/access.test.ts`         | Quyền của từng vai trò trên mọi API, CSRF, đơn của người khác, dữ liệu sai. Thao tác API mới phải khai ở đây |
+| `tests/integration/destructive.test.ts`    | Thử chèn SQL, nội dung độc, làm hỏng kho/tiền, lặp idempotency; database phải không đổi                      |
 | `tests/integration/passwords.test.ts`      | Đổi, đặt lại mật khẩu, mời nhân viên, thay Admin và các ca chạy đua                                          |
 | `tests/integration/seed-products.test.mjs` | Lệnh nạp sản phẩm; chạy riêng bằng `node --test`                                                             |
 | `scripts/smoke-test.mjs`                   | Các trang trên bản build                                                                                     |
