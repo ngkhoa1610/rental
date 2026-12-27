@@ -31,47 +31,49 @@ export function AdminTeam() {
               reload={reload}
               clearNotice={clearNotice}
             />
-            <div className="admin-toolbar admin-filters">
-              <label>
-                Trạng thái tài khoản
-                <select
-                  value={status}
-                  onChange={(event) => setStatus(event.target.value)}
-                >
-                  <option value="">Tất cả</option>
-                  <option value="active">Đang hoạt động</option>
-                  <option value="inactive">Đã khóa</option>
-                </select>
-              </label>
-              <AdminRefresh onClick={() => reload()} />
-            </div>
-            {shown.length ? (
-              <div className="admin-table-wrap">
-                <table className="admin-table admin-team">
-                  <thead>
-                    <tr>
-                      <th scope="col">Người dùng</th>
-                      <th scope="col">Vai trò</th>
-                      <th scope="col">Trạng thái</th>
-                      <th scope="col">Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shown.map((member) => (
-                      <Member
-                        key={`${member.id}:${member.version}`}
-                        member={member}
-                        canInvite={canInvite}
-                        reload={reload}
-                        clearNotice={clearNotice}
-                      />
-                    ))}
-                  </tbody>
-                </table>
+            <section className="admin-surface" aria-label="Danh sách nhân viên">
+              <div className="admin-toolbar admin-filters">
+                <label>
+                  Trạng thái tài khoản
+                  <select
+                    value={status}
+                    onChange={(event) => setStatus(event.target.value)}
+                  >
+                    <option value="">Tất cả</option>
+                    <option value="active">Đang hoạt động</option>
+                    <option value="inactive">Đã khóa</option>
+                  </select>
+                </label>
+                <AdminRefresh onClick={() => reload()} />
               </div>
-            ) : (
-              <AdminEmpty>Không có nhân viên phù hợp.</AdminEmpty>
-            )}
+              {shown.length ? (
+                <div className="admin-table-wrap">
+                  <table className="admin-table admin-team">
+                    <thead>
+                      <tr>
+                        <th scope="col">Người dùng</th>
+                        <th scope="col">Vai trò</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {shown.map((member) => (
+                        <Member
+                          key={`${member.id}:${member.version}`}
+                          member={member}
+                          canInvite={canInvite}
+                          reload={reload}
+                          clearNotice={clearNotice}
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <AdminEmpty>Không có nhân viên phù hợp.</AdminEmpty>
+              )}
+            </section>
           </>
         );
       }}

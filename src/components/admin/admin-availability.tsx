@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import Link from "next/link";
+import { AdminLink as Link } from "./admin-link";
 import {
   ApiError,
   type AdminStockSnapshot,

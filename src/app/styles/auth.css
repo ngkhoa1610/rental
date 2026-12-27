@@ -190,6 +190,7 @@
 
 /* Staff: the same tag motif as a small label on the photo; the form stays plain. */
 .admin-workspace[data-door] {
+  background: #fff;
   @media (min-width: 901px) {
     grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
   }

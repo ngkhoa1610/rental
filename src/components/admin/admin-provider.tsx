@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   ApiError,
@@ -23,7 +24,7 @@ import { useApiAction } from "@/components/api-actions";
 import { isUsable, NoticeFocus } from "@/components/ui/notice-focus";
 import { useLanguage } from "@/components/store/language-provider";
 import { actionSuccess } from "@/lib/action-feedback";
-import { createHttpApi } from "@/lib/api/http";
+import { apiRoutes, createHttpApi } from "@/lib/api/http";
 import { errorText } from "@/lib/language";
 
 function createRuntime() {
@@ -37,6 +38,7 @@ function createRuntime() {
 }
 type Runtime = ReturnType<typeof createRuntime>;
 const signedOut: Session = { profile: null, csrfToken: null };
+type Remembered = Map<string, { input: string; data: unknown }>;
 
 interface AdminContextValue {
   api: RentalApi;
@@ -52,6 +54,10 @@ interface AdminContextValue {
   sessionError: string;
   refreshSession: (requireProfile?: boolean) => Promise<boolean>;
   signOut: () => Promise<void>;
+  /** The last answer of each list, shown while a page that opens again reloads it. */
+  remembered: RefObject<Remembered>;
+  /** Grows whenever `remembered` is dropped, so a list on screen asks again. */
+  changes: number;
   notify: (message: string) => void;
   setUnsaved: (value: boolean) => void;
   /** True when nothing is unsaved, or staff agree to lose it. */
@@ -76,12 +82,21 @@ export function AdminProvider({
   const [sessionError, setSessionError] = useState("");
   const loadVersion = useRef(0);
   const unsaved = useRef(false);
+  const remembered = useRef<Remembered>(new Map());
+  const [changes, setChanges] = useState(0);
+  /** Who `remembered` belongs to. */
+  const readBy = useRef("");
 
   const notify = useCallback(
     (message: string) =>
       setNotice((previous) => ({ message, sequence: previous.sequence + 1 })),
     [],
   );
+  const forget = useCallback(() => {
+    // A new map: an answer still on its way is written to the old one and lost with it.
+    remembered.current = new Map();
+    setChanges((count) => count + 1);
+  }, []);
   const endSession = useCallback(() => {
     loadVersion.current += 1; // An answer still on its way is about the old session.
     runtime.setCsrf(null);
@@ -95,7 +110,15 @@ export function AdminProvider({
         if (version !== loadVersion.current) return false;
         runtime.setCsrf(value.csrfToken);
         setSession(value);
-        if (value.profile) setOwner(value.profile);
+        if (value.profile) {
+          const reader = [
+            value.profile.id,
+            ...value.profile.permissions,
+          ].join();
+          if (reader !== readBy.current) forget();
+          readBy.current = reader;
+          setOwner(value.profile);
+        }
         setSessionError("");
         setReady(true);
         return !requireProfile || Boolean(value.profile);
@@ -109,7 +132,7 @@ export function AdminProvider({
         return false;
       }
     },
-    [endSession, runtime],
+    [endSession, forget, runtime],
   );
 
   useEffect(() => {
@@ -127,7 +150,10 @@ export function AdminProvider({
   }, [refreshSession]);
 
   const [{ api, upload }] = useState(() => {
-    const request = async <T,>(send: () => Promise<T>, message?: string) => {
+    const request = async <T,>(
+      send: () => Promise<T>,
+      { reads = false, message }: { reads?: boolean; message?: string } = {},
+    ) => {
       if (message) notify("");
       try {
         const value = await send();
@@ -148,6 +174,9 @@ export function AdminProvider({
         if (error instanceof ApiError && error.code === "FORBIDDEN")
           await refreshSession();
         throw error;
+      } finally {
+        // It may have changed any list, also when its answer was lost on the way.
+        if (!reads) forget();
       }
     };
     const api: RentalApi = {
@@ -156,10 +185,10 @@ export function AdminProvider({
         input: Input<K>,
         options?: { signal?: AbortSignal },
       ): Promise<Output<K>> =>
-        request(
-          () => runtime.api.call(operation, input, options),
-          actionSuccess[operation],
-        ),
+        request(() => runtime.api.call(operation, input, options), {
+          reads: apiRoutes[operation]?.method === "GET",
+          message: actionSuccess[operation],
+        }),
     };
     return {
       api,
@@ -175,8 +204,9 @@ export function AdminProvider({
         throw error;
     }
     endSession();
+    forget();
     setOwner(null);
-  }, [api, endSession]);
+  }, [api, endSession, forget]);
   const setUnsaved = useCallback((value: boolean) => {
     unsaved.current = value;
   }, []);
@@ -198,6 +228,8 @@ export function AdminProvider({
         sessionError,
         refreshSession,
         signOut,
+        remembered,
+        changes,
         notify,
         setUnsaved,
         confirmLeave,

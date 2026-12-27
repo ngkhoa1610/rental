@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import Link from "next/link";
+import { AdminLink as Link } from "./admin-link";
 import { useRef } from "react";
 import { Star } from "lucide-react";
 import type { AdminReview, CustomerReview } from "@/lib/api/contracts";
@@ -19,6 +19,12 @@ const moderationLabels = {
   pending: "Chờ duyệt",
   approved: "Đã duyệt",
   rejected: "Đã từ chối",
+} as const;
+/** The colour a decision shares with the other states. */
+const badge = {
+  pending: "pending",
+  approved: "published",
+  rejected: "rejected",
 } as const;
 type Moderation = CustomerReview["moderation"];
 export function AdminReviews() {
@@ -163,6 +169,16 @@ function ReviewEditor({
           className="inline size-4 fill-current text-primary"
         />
       </h2>
+      <p>
+        <span className="admin-badge" data-status={badge[review.moderation]}>
+          {moderationLabels[review.moderation]}
+        </span>{" "}
+        <small>
+          {review.consentToPublish
+            ? "Khách đồng ý công khai"
+            : "Khách chưa đồng ý công khai"}
+        </small>
+      </p>
       <dl className="admin-facts admin-review-facts">
         {review.items.length > 0 && (
           <div>
@@ -182,7 +198,7 @@ function ReviewEditor({
           </dd>
         </div>
       </dl>
-      <p className="admin-order-note">{review.story}</p>
+      <blockquote className="admin-order-note">{review.story}</blockquote>
       {review.mediaIds.map((id) => (
         <Image
           key={id}
@@ -194,13 +210,6 @@ function ReviewEditor({
           className="admin-review-photo"
         />
       ))}
-      <p>
-        {review.consentToPublish
-          ? "Khách đồng ý công khai"
-          : "Khách chưa đồng ý công khai"}
-        {" · "}
-        {moderationLabels[review.moderation]}
-      </p>
       {review.moderation === "pending" ? (
         decision
       ) : (

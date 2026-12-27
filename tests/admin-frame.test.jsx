@@ -450,11 +450,17 @@ test("two saves that overlap both reload the list", async () => {
   }
   await act(async () => finish.a());
   await waitFor(() =>
-    assert.equal(screen.getAllByText(/· Đã từ chối$/).length, 1),
+    assert.equal(
+      screen.getAllByText("Đã từ chối", { selector: ".admin-badge" }).length,
+      1,
+    ),
   );
   await act(async () => finish.b());
   await waitFor(() =>
-    assert.equal(screen.getAllByText(/· Đã từ chối$/).length, 2),
+    assert.equal(
+      screen.getAllByText("Đã từ chối", { selector: ".admin-badge" }).length,
+      2,
+    ),
   );
 });
 

@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ArrowLeft, Phone, TriangleAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  History,
+  MessageSquareText,
+  Phone,
+  Shirt,
+  TriangleAlert,
+} from "lucide-react";
 import type { AuditEntry, RentalOrder } from "@/lib/api/contracts";
 import { formatPrice } from "@/lib/catalog";
 import { isSystemNote } from "@/lib/order-workflow";
@@ -100,7 +108,9 @@ function OrderContent({
       </section>
       <div className="admin-split">
         <section className="admin-surface">
-          <h3>Món thuê</h3>
+          <h3>
+            <Shirt aria-hidden="true" /> Món thuê
+          </h3>
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
@@ -137,13 +147,17 @@ function OrderContent({
               )}
             </strong>
           </p>
-          <h3>Ghi chú của khách</h3>
+          <h3>
+            <MessageSquareText aria-hidden="true" /> Ghi chú của khách
+          </h3>
           <p className="admin-order-note">
             {order.notes || "Không có ghi chú."}
           </p>
         </section>
         <section className="admin-surface">
-          <h3>Khách và lịch thuê</h3>
+          <h3>
+            <CalendarDays aria-hidden="true" /> Khách và lịch thuê
+          </h3>
           <dl className="admin-facts">
             <div>
               <dt>Người đặt</dt>
@@ -176,7 +190,9 @@ function OrderContent({
         </section>
       </div>
       <section className="admin-surface">
-        <h3>Lịch sử xử lý</h3>
+        <h3>
+          <History aria-hidden="true" /> Lịch sử xử lý
+        </h3>
         {order.history.length ? (
           <ol className="admin-history">
             {order.history.map((entry, index) => (

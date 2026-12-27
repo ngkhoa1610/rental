@@ -39,3 +39,15 @@ export function AdminRefresh({
     </Button>
   );
 }
+
+/** The shape of what is coming, so the page does not jump when it arrives. */
+export function AdminSkeleton({ children }: { children: ReactNode }) {
+  return (
+    <div className="admin-skeleton" role="status">
+      <span className="sr-only">{children}</span>
+      {[0, 1, 2, 3].map((line) => (
+        <span key={line} aria-hidden="true" />
+      ))}
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ import {
   activityKinds,
   ApiError,
   orderQueueKeys,
+  trendLengths,
   type OperationName,
 } from "./contracts";
 
@@ -99,8 +100,19 @@ const listedOrder = (value: unknown) =>
     value.products,
     (item) => record(item) && text(item.name) && typeof item.image === "string",
   );
-const trend = (value: unknown) =>
-  record(value) && money(value.recent) && money(value.before);
+const shopDay = (value: unknown) =>
+  record(value) &&
+  text(value.date) &&
+  money(value.newOrders) &&
+  money(value.endedOrders) &&
+  money(value.orderValue);
+const shopTrend = (value: unknown, days: number) =>
+  record(value) &&
+  value.days === days &&
+  [value.recent, value.before].every(
+    (part) =>
+      Array.isArray(part) && part.length === days && part.every(shopDay),
+  );
 const pictured = (value: unknown): value is RecordValue =>
   record(value) &&
   text(value.slug) &&
@@ -108,9 +120,11 @@ const pictured = (value: unknown): value is RecordValue =>
   typeof value.image === "string";
 const business = (value: unknown) =>
   record(value) &&
-  trend(value.newOrders) &&
-  trend(value.endedOrders) &&
-  trend(value.orderValue) &&
+  Array.isArray(value.trends) &&
+  value.trends.length === trendLengths.length &&
+  trendLengths.every((days, index) =>
+    shopTrend((value.trends as unknown[])[index], days),
+  ) &&
   list(value.topProducts, (item) => pictured(item) && money(item.quantity)) &&
   record(value.idle) &&
   money(value.idle.total) &&
@@ -296,8 +310,7 @@ export function assertApiOutput(
           (queue, index) =>
             record(queue) &&
             queue.key === orderQueueKeys[index] &&
-            money(queue.total) &&
-            list(queue.orders, listedOrder),
+            money(queue.total),
         ) &&
         list(
           value.week,
