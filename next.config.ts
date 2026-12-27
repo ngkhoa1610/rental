@@ -9,11 +9,9 @@ const nextConfig: NextConfig = {
   distDir: process.env.RENTAL_BUILD_DIR || ".next",
   images: {
     remotePatterns: [],
-    // The authenticated product photo proxy must check visibility on each request.
-    localPatterns: [
-      { pathname: "/images/**", search: "" },
-      { pathname: "/media/*", search: "" },
-    ],
+    // Never add /media: access to those photos is checked on each request, and the
+    // optimizer would keep handing out its own copy after a photo is taken down.
+    localPatterns: [{ pathname: "/images/**", search: "" }],
   },
   async headers() {
     return [
