@@ -16,7 +16,7 @@ Fetch `main` and check the pull request of the last increment. Its state decides
 
 ## One increment
 
-1. **business-analyst** marks the last merged item `done`, picks one item and writes its acceptance criteria. If it needs facts only the owner has, ask for them in one short list and take the next `ready` item meanwhile.
+1. **business-analyst** marks the last merged item `done`, moves its row and criteria to `.claude/workflow/done.md`, picks one item and writes its acceptance criteria. If it needs facts only the owner has, ask for them in one short list and take the next `ready` item meanwhile.
 2. **developer** implements it on a working branch.
 3. **qa** and **code-reviewer** check the same diff at the same time, without seeing each other's report.
 4. Send every defect, `blocker` and `should-fix` to **developer**, then repeat step 3 for what changed. After three rounds without a pass, stop and tell the owner what is stuck.
