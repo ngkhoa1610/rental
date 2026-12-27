@@ -1,6 +1,13 @@
 "use client";
 import { useState } from "react";
-import { MessageCircle, Phone, Copy, ArrowUpRight } from "lucide-react";
+import {
+  MessageCircle,
+  Copy,
+  ArrowUpRight,
+  Camera,
+  Music2,
+  ThumbsUp,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -10,7 +17,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { contactHref, storeDetails } from "@/lib/store-details";
+import { contactPages } from "@/lib/store-details";
 import { useLanguage } from "./language-provider";
 
 export function ContactOptions({
@@ -46,33 +53,22 @@ export function ContactOptions({
         <div className="store-contact-list">
           {(
             [
-              ["zalo", "Zalo", MessageCircle],
-              ["facebook", "Fanpage", ArrowUpRight],
-              ["phone", "Hotline", Phone],
+              ["facebook", "Facebook", ThumbsUp],
+              ["instagram", "Instagram", Camera],
+              ["tiktok", "TikTok", Music2],
             ] as const
-          ).map(([key, name, Icon]) => {
-            const href = contactHref(key, storeDetails[key]);
-            return href ? (
-              <a
-                key={key}
-                href={href}
-                target={key === "phone" ? undefined : "_blank"}
-                rel="noopener noreferrer"
-              >
-                <Icon aria-hidden="true" />
-                <span>{name}</span>
-                <ArrowUpRight aria-hidden="true" />
-              </a>
-            ) : (
-              <div key={key} className="store-contact-unavailable">
-                <Icon aria-hidden="true" />
-                <span>
-                  {name}
-                  <small>{t("Contact details are being updated.")}</small>
-                </span>
-              </div>
-            );
-          })}
+          ).map(([key, name, Icon]) => (
+            <a
+              key={key}
+              href={contactPages[key]}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon aria-hidden="true" />
+              <span>{name}</span>
+              <ArrowUpRight aria-hidden="true" />
+            </a>
+          ))}
         </div>
         {message && (
           <CopyMessage message={message} label="Copy advice request" />
