@@ -2,41 +2,12 @@ import type { RentalOrder } from "./api/contracts";
 import type { Product } from "./catalog";
 import { dateLabel } from "./rental-dates";
 
-/** Public shop content. Empty values intentionally disable unconfigured channels. */
-export const storeDetails = {
-  zalo: "",
+/** The shop's public pages, as the owner gave them. */
+export const contactPages = {
   facebook: "https://www.facebook.com/elmee.thuelame",
   instagram: "https://www.instagram.com/elmee.thuelame",
   tiktok: "https://www.tiktok.com/@elmee.thuelame",
-  phone: "",
 };
-type ContactChannel = keyof typeof storeDetails;
-
-const channelHosts: Record<Exclude<ContactChannel, "phone">, string[]> = {
-  zalo: ["zalo.me"],
-  facebook: ["facebook.com", "www.facebook.com", "m.me"],
-  instagram: ["instagram.com", "www.instagram.com"],
-  tiktok: ["tiktok.com", "www.tiktok.com"],
-};
-
-export function contactHref(
-  channel: ContactChannel,
-  value: string,
-): string | null {
-  if (channel === "phone")
-    return /^\+?[0-9]{8,15}$/.test(value) ? `tel:${value}` : null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" &&
-      channelHosts[channel].includes(url.hostname) &&
-      !url.username &&
-      !url.password
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-}
 export function bookingMessage(order: RentalOrder): string {
   return [
     `Mã hẹn: ${order.id}`,

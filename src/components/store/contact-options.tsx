@@ -2,7 +2,6 @@
 import { useState } from "react";
 import {
   MessageCircle,
-  Phone,
   Copy,
   ArrowUpRight,
   Camera,
@@ -18,7 +17,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { contactHref, storeDetails } from "@/lib/store-details";
+import { contactPages } from "@/lib/store-details";
 import { useLanguage } from "./language-provider";
 
 export function ContactOptions({
@@ -54,35 +53,22 @@ export function ContactOptions({
         <div className="store-contact-list">
           {(
             [
-              ["zalo", "Zalo", MessageCircle],
               ["facebook", "Facebook", ThumbsUp],
               ["instagram", "Instagram", Camera],
               ["tiktok", "TikTok", Music2],
-              ["phone", "Hotline", Phone],
             ] as const
-          ).map(([key, name, Icon]) => {
-            const href = contactHref(key, storeDetails[key]);
-            return href ? (
-              <a
-                key={key}
-                href={href}
-                target={key === "phone" ? undefined : "_blank"}
-                rel="noopener noreferrer"
-              >
-                <Icon aria-hidden="true" />
-                <span>{name}</span>
-                <ArrowUpRight aria-hidden="true" />
-              </a>
-            ) : (
-              <div key={key} className="store-contact-unavailable">
-                <Icon aria-hidden="true" />
-                <span>
-                  {name}
-                  <small>{t("Contact details are being updated.")}</small>
-                </span>
-              </div>
-            );
-          })}
+          ).map(([key, name, Icon]) => (
+            <a
+              key={key}
+              href={contactPages[key]}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon aria-hidden="true" />
+              <span>{name}</span>
+              <ArrowUpRight aria-hidden="true" />
+            </a>
+          ))}
         </div>
         {message && (
           <CopyMessage message={message} label="Copy advice request" />

@@ -140,10 +140,7 @@ test("the contact sheet has a Vietnamese close button and returns focus", async 
   const trigger = screen.getByRole("button", { name: "Tư vấn nhanh" });
   await user.click(trigger);
   const sheet = screen.getByRole("dialog");
-  assert.equal(
-    within(sheet).getAllByText("Thông tin liên hệ đang được cập nhật.").length,
-    2,
-  );
+  assert.doesNotMatch(sheet.textContent, /zalo|hotline|đang được cập nhật/i);
   assert.deepEqual(
     within(sheet)
       .getAllByRole("link")

@@ -16,7 +16,6 @@ import {
 } from "../src/lib/rental-calendar.ts";
 import {
   bookingMessage,
-  contactHref,
   fittingSizeAdvice,
   requestNotes,
 } from "../src/lib/store-details.ts";
@@ -203,34 +202,7 @@ test("refresh failure clears availability labels and retry restores checked date
   );
 });
 
-test("contact and delivery notes reject unsafe destinations and unbounded/empty requests", () => {
-  const withSignIn = new URL("https://zalo.me/");
-  withSignIn.username = "someone";
-  assert.match(withSignIn.href, /someone@/);
-  assert.equal(
-    contactHref("zalo", "https://zalo.me/12345678"),
-    "https://zalo.me/12345678",
-  );
-  for (const url of [
-    "javascript:alert(1)",
-    "https://zalo.me.evil.example/",
-    withSignIn.href,
-    "http://zalo.me/123",
-  ])
-    assert.equal(contactHref("zalo", url), null);
-  for (const channel of ["facebook", "instagram", "tiktok"]) {
-    assert.equal(
-      contactHref(channel, `https://www.${channel}.com/elmee`),
-      `https://www.${channel}.com/elmee`,
-    );
-    assert.equal(contactHref(channel, "https://zalo.me/12345678"), null);
-    assert.equal(
-      contactHref(channel, `https://www.${channel}.com.evil.example/`),
-      null,
-    );
-  }
-  assert.equal(contactHref("phone", "+84912345678"), "tel:+84912345678");
-  assert.equal(contactHref("phone", "123;alert(1)"), null);
+test("delivery notes reject unbounded and empty requests", () => {
   assert.throws(() => requestNotes("", "S", "shipping", ""));
   assert.throws(() => requestNotes("x".repeat(1001), "", "pickup", ""));
   assert.match(
