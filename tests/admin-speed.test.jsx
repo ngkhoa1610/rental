@@ -198,8 +198,6 @@ test("photos in lists use a small copy, except addresses that have none", () => 
   const image = () => container.querySelector("img");
   assert.ok(image().getAttribute("src").endsWith(`${digest}?w=160`));
   assert.equal(image().getAttribute("loading"), "lazy");
-  rerender(<ProductThumb src={`/media/product/dam-hoa/${digest}`} large />);
-  assert.ok(image().getAttribute("src").endsWith("?w=480"));
   rerender(<ProductThumb src="/images/sakura-luna-set.png" />);
   assert.match(image().getAttribute("src"), /^\/_next\/image\?.*w=96&/);
   rerender(<ProductThumb src="/media/anh-cu" />);

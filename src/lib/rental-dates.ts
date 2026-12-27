@@ -1,7 +1,8 @@
+export const rentalTimeZone = "Asia/Ho_Chi_Minh";
 /** Rental calendar dates use the store's Vietnam timezone, not the browser's UTC day. */
 export function rentalToday(now = Date.now()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Ho_Chi_Minh",
+    timeZone: rentalTimeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

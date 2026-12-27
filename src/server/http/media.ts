@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api/contracts";
-import { productThumbWidths } from "@/lib/api/upload-image";
+import { productThumbWidth } from "@/lib/api/upload-image";
 import { getDatabase } from "@/server/db/client";
 import { serializable } from "@/server/db/transaction";
 import { authorize, audit } from "@/server/rental/unit-of-work";
@@ -243,8 +243,8 @@ export function readProductPhoto(
       const photo = parseProductPhotoPath(`/media/product/${slug}/${digest}`);
       if (!photo) throw notFound();
       const asked = new URL(request.url).searchParams.get("w");
-      const width = productThumbWidths.find((width) => String(width) === asked);
-      if (asked !== null && !width) throw notFound();
+      const width = asked === null ? undefined : productThumbWidth;
+      if (width && asked !== String(width)) throw notFound();
       const storage = productPhotoStorage(photo);
       const db = database ?? getDatabase();
       const linked = await db.productImage.findFirst({

@@ -7,7 +7,7 @@ import type {
   OrderStatus,
   OrderSummary,
 } from "@/lib/api/contracts";
-import { isProductPhotoUrl, productThumbWidths } from "@/lib/api/upload-image";
+import { isProductPhotoUrl, productThumbWidth } from "@/lib/api/upload-image";
 import { orderStatusLabels } from "@/lib/order-workflow";
 import { useLanguage } from "@/components/store/language-provider";
 import { FashionImage } from "@/components/ui/fashion-image";
@@ -61,20 +61,15 @@ export function OrderBadge({ status }: { status: OrderStatus }) {
  * Decorative: the product's name always stands beside it. A small copy is loaded, and only
  * near the screen. Uploaded photos have their own address for it, which checks who asks.
  */
-export function ProductThumb({ src, large }: { src: string; large?: boolean }) {
+export function ProductThumb({ src }: { src: string }) {
   return (
     <span aria-hidden="true" className="admin-thumb">
       {src && (
         <FashionImage
-          src={
-            isProductPhotoUrl(src)
-              ? `${src}?w=${productThumbWidths[large ? 1 : 0]}`
-              : src
-          }
+          src={isProductPhotoUrl(src) ? `${src}?w=${productThumbWidth}` : src}
           alt=""
-          width={large ? 240 : 48}
-          height={large ? 300 : 60}
-          sizes={large ? "(max-width: 900px) 33vw, 180px" : undefined}
+          width={48}
+          height={60}
           unoptimized={!src.startsWith("/images/")}
         />
       )}

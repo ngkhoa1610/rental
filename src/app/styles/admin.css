@@ -95,7 +95,7 @@
         background: var(--admin-accent-ink);
       }
     }
-    & input:not([type="checkbox"]),
+    & input:not([type="checkbox"], [type="range"]),
     & select,
     & textarea {
       width: 100%;
@@ -1024,9 +1024,9 @@
     }
   }
   /* Beside the word, so it never covers the next one. The clear edge keeps it open while
-     the pointer crosses over. The right-hand photos have no room there. */
+     the pointer crosses over. */
   @media (min-width: 901px) {
-    .admin-hint:not(.admin-galleries *) + [role="tooltip"][role] {
+    .admin-hint + [role="tooltip"][role] {
       inset: auto auto -4px 100%;
       max-width: 400px;
       border-left: 10px solid transparent;
@@ -1041,12 +1041,12 @@
     cursor: help;
   }
 
-  /* The overview: one question at a time, chosen here. */
+  /* The overview: the days it covers are chosen on the line above it. */
   .admin-toolbar:has(> .admin-today) {
     border-bottom: 1px solid var(--admin-line);
 
     /* The line under the choices is the one above the first part. */
-    & + :is(.admin-surface, .admin-urgent) {
+    & + .admin-columns {
       margin-top: calc(var(--admin-gap) * -1);
       border-top: 0;
     }
@@ -1085,86 +1085,303 @@
       }
     }
   }
-  /* What cannot wait: four numbers in a row, a line between them. */
-  .admin-queues {
+  /* A wide part and a narrow one, a line between them. */
+  .admin-columns {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    border-top: 1px solid var(--admin-line);
+
+    &[data-reverse] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    }
+    & > * {
+      min-width: 0;
+      padding-top: 20px;
+    }
+    & h2 {
+      margin-bottom: 8px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    & > section > .admin-switch {
+      gap: 20px;
+      margin: -8px 0 4px;
+    }
+    @media (min-width: 1001px) {
+      & > :first-child {
+        padding-right: 28px;
+      }
+      & > :last-child {
+        padding-left: 28px;
+        border-left: 1px solid var(--admin-line);
+      }
+      /* These open towards the page, not over its edge. */
+      & > :last-child .admin-tip > [role="tooltip"] {
+        right: 0;
+        left: auto;
+      }
+    }
+    @media (max-width: 1000px) {
+      &,
+      &[data-reverse] {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+      }
+      & > * + * {
+        border-top: 1px solid var(--admin-line);
+      }
+    }
+  }
+  /* The numbers; the one with the line under it is drawn below. */
+  .admin-figures {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
 
     & > .admin-tip + .admin-tip {
+      padding-left: 20px;
       border-left: 1px solid var(--admin-line);
-    }
-    & > :first-child button {
-      padding-left: 0;
     }
     & button {
       display: grid;
       width: 100%;
-      padding: 8px 20px 10px;
-      border-bottom: 2px solid transparent;
+      min-width: 0;
+      padding-bottom: 8px;
       text-align: left;
-      transition: background-color 150ms;
+
+      & > span:first-child {
+        justify-self: start;
+        border-bottom: 2px solid transparent;
+        color: var(--muted-foreground);
+        font-size: 14px;
+      }
+      &:hover > span:first-child {
+        color: var(--foreground);
+      }
+      &[aria-pressed="true"] > span:first-child {
+        border-color: var(--admin-accent);
+        color: var(--admin-accent-ink);
+        font-weight: 600;
+      }
+    }
+    & strong {
+      font-size: clamp(24px, 2.4vw, 34px);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    & > :last-child > [role="tooltip"] {
+      right: 0;
+      left: auto;
+    }
+    @media (max-width: 600px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 12px;
+
+      & > :first-child {
+        grid-column: 1 / -1;
+        border-bottom: 1px solid var(--admin-line);
+      }
+      & > .admin-tip:nth-child(2) {
+        padding-left: 0;
+        border-left: 0;
+      }
+      & > :first-child strong {
+        font-size: 34px;
+      }
+    }
+  }
+  .admin-chart {
+    display: grid;
+    gap: 6px;
+    padding-top: 20px;
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+
+    & figcaption {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 20px;
+      padding-left: 48px;
+
+      & > span:nth-child(-n + 2) {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+
+        &::before {
+          width: 18px;
+          border-top: 2px solid var(--admin-accent);
+          content: "";
+        }
+        &[data-before]::before {
+          border-top: 2px dashed var(--admin-control-line);
+        }
+      }
+    }
+  }
+  .admin-plot {
+    position: relative;
+    height: 220px;
+    margin: 6px 0;
+    padding: 0 16px 0 52px;
+  }
+  .admin-plot-step {
+    position: absolute;
+    inset-inline: 0;
+    border-top: 1px solid var(--admin-line);
+
+    & > span {
+      position: absolute;
+      top: -10px;
+      padding-right: 8px;
+      background: var(--background);
+    }
+  }
+  .admin-plot-area {
+    position: relative;
+    height: 100%;
+
+    & svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    & polyline {
+      fill: none;
+      stroke: var(--admin-accent);
+      stroke-linejoin: round;
+      stroke-width: 2px;
+      vector-effect: non-scaling-stroke;
+
+      &[data-before] {
+        stroke: var(--admin-control-line);
+        stroke-dasharray: 5 5;
+        stroke-width: 1.5px;
+      }
+    }
+    /* Only its place and focus ring show; the thumb is the line through the day. */
+    & input {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      appearance: none;
+      cursor: crosshair;
+      touch-action: pan-y;
+
+      &::-webkit-slider-thumb {
+        width: 1px;
+        height: 1px;
+        appearance: none;
+      }
+      &::-moz-range-thumb {
+        width: 1px;
+        height: 1px;
+        border: 0;
+        background: none;
+      }
+    }
+  }
+  .admin-plot-day {
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--x) * 100%);
+    z-index: 2;
+    border-left: 1px solid var(--admin-control-line);
+    pointer-events: none;
+
+    & i {
+      position: absolute;
+      left: -5.5px;
+      width: 10px;
+      height: 10px;
+      border: 2px solid var(--background);
+      border-radius: 50%;
+      margin-top: -5px;
+      background: var(--admin-accent);
+    }
+    & p {
+      position: absolute;
+      top: 0;
+      left: 10px;
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 0 14px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--foreground);
+      color: var(--background);
+      white-space: nowrap;
+
+      & > :nth-child(even) {
+        text-align: right;
+      }
+    }
+    &[data-right] p {
+      right: 10px;
+      left: auto;
+    }
+  }
+  .admin-plot-dates {
+    position: relative;
+    height: 20px;
+    margin: 0 16px 0 52px;
+
+    & > span {
+      position: absolute;
+      left: calc(var(--x) * 100%);
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+  }
+  .admin-tasks {
+    & li + li {
+      border-top: 1px solid var(--admin-line);
+    }
+    & .admin-tip {
+      display: block;
+    }
+    & a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 52px;
 
       &:hover {
         background: var(--admin-quiet);
       }
+      & > span {
+        flex: 1;
+      }
       & strong {
-        color: var(--admin-accent-ink);
-        font-size: 34px;
+        font-size: 20px;
         font-variant-numeric: tabular-nums;
-        font-weight: 500;
-        line-height: 1.2;
+        font-weight: 550;
+      }
+      &[data-urgent] strong {
+        color: var(--admin-accent-ink);
       }
       &[data-empty] :is(strong, span) {
         color: var(--muted-foreground);
         font-weight: 400;
       }
-      &[aria-pressed="true"] {
-        border-color: var(--admin-accent);
-
-        & span {
-          font-weight: 650;
-        }
+      & svg {
+        width: 16px;
+        height: 16px;
+        color: var(--admin-control-line);
       }
     }
-    @media (min-width: 701px) {
-      & > :last-child > [role="tooltip"] {
-        right: 0;
-        left: auto;
-      }
-    }
-    @media (max-width: 700px) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-
-      & button {
-        padding-inline: 14px;
-      }
-      & > .admin-tip:nth-child(3) {
-        border-left: 0;
-
-        & button {
-          padding-left: 0;
-        }
-      }
-      & > :nth-child(n + 3) {
-        border-top: 1px solid var(--admin-line);
-      }
-      & > :nth-child(even) > [role="tooltip"] {
-        right: 0;
-        left: auto;
-      }
-    }
-  }
-  /* The four choices, and the orders of the chosen one under them. */
-  .admin-urgent {
-    display: grid;
-    gap: 12px;
-    padding-top: 20px;
-    border-top: 1px solid var(--admin-line);
-  }
-  .admin-urgency {
-    flex: none;
-    color: var(--admin-accent-ink);
-    font-weight: 600;
   }
   .admin-week {
     width: 100%;
@@ -1231,61 +1448,6 @@
       }
     }
   }
-  /* The shop in three numbers; the first is the one the owner looks for. */
-  .admin-figures {
-    display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
-
-    & > div {
-      display: grid;
-      align-content: start;
-      min-width: 0;
-      padding-inline: 20px;
-    }
-    & > :first-child {
-      padding-left: 0;
-    }
-    & > div + div {
-      border-left: 1px solid var(--admin-line);
-    }
-    & h3 {
-      color: var(--muted-foreground);
-      font-size: 14px;
-      font-weight: 400;
-    }
-    & strong {
-      font-size: 44px;
-      font-variant-numeric: tabular-nums;
-      font-weight: 450;
-      letter-spacing: -0.02em;
-      line-height: 76px;
-    }
-    & > :first-child strong {
-      color: var(--admin-accent-ink);
-      font-size: clamp(38px, 5vw, 60px);
-    }
-    @media (max-width: 700px) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      row-gap: 16px;
-
-      & strong {
-        line-height: 1.25;
-      }
-
-      & > div {
-        padding-inline: 14px;
-      }
-      & > :first-child {
-        grid-column: 1 / -1;
-        padding: 0 0 16px;
-        border-bottom: 1px solid var(--admin-line);
-      }
-      & > :nth-child(2) {
-        padding-left: 0;
-        border-left: 0;
-      }
-    }
-  }
   .admin-change {
     display: inline-flex;
     align-items: center;
@@ -1296,73 +1458,6 @@
     & svg {
       width: 15px;
       height: 15px;
-    }
-  }
-  .admin-galleries {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-top: 1px solid var(--admin-line);
-
-    & > .admin-surface {
-      border-top: 0;
-    }
-    @media (min-width: 901px) {
-      & > :first-child {
-        padding-right: 28px;
-      }
-      & > :last-child {
-        padding-left: 28px;
-        border-left: 1px solid var(--admin-line);
-      }
-    }
-    @media (max-width: 900px) {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--admin-gap);
-
-      & > :last-child {
-        border-top: 1px solid var(--admin-line);
-      }
-    }
-  }
-  .admin-gallery {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-
-    & a {
-      display: grid;
-      align-content: start;
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-    }
-    & a:hover span:last-of-type {
-      text-decoration: underline;
-    }
-    & .admin-thumb {
-      width: 100%;
-      height: auto;
-      margin-bottom: 8px;
-      aspect-ratio: 4 / 5;
-    }
-    @media (max-width: 700px) {
-      gap: 10px;
-      font-size: 13px;
-    }
-  }
-  .admin-also {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 36px;
-    padding-top: 12px;
-    border-top: 1px solid var(--admin-line);
-
-    & .admin-skeleton {
-      width: 200px;
-
-      & > :nth-child(n + 3) {
-        display: none;
-      }
     }
   }
   .admin-rows {
@@ -1384,7 +1479,8 @@
       &:hover {
         background: var(--admin-quiet);
       }
-      & > .admin-stack {
+      & > .admin-stack,
+      & > .admin-thumb + span {
         flex: 1;
       }
       & > .admin-badge {

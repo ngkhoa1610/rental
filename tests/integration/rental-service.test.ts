@@ -31,7 +31,6 @@ import {
   activityKinds,
   ApiError,
   orderQueueKeys,
-  urgentQueueKeys,
   type ActivityEntry,
   type ActivityKind,
   type InventoryBlock,
@@ -987,8 +986,8 @@ test("Cloudinary product photos attach only to the matching product and follow p
   assert.ok(etag);
   assert.equal((await read(adminCookie, "?w=160", etag)).status, 304);
   assert.equal((await read(undefined, "?w=160", etag)).status, 404);
-  assert.equal((await read(adminCookie, "?w=480", etag)).status, 200);
-  for (const size of ["?w=161", "?w=", "?w=99999"])
+  assert.equal((await read(adminCookie, "", etag)).status, 200);
+  for (const size of ["?w=480", "?w=", "?w=99999"])
     assert.equal((await read(adminCookie, size)).status, 404);
 
   const api = createServiceApi(db, admin);
@@ -2220,13 +2219,18 @@ test("the dashboard warns of missing items, and only the Admin sees how the shop
   await order("du", ["ranh"], [3, 4], "confirmed");
   await order("cu", ["cu"], [-60, -58], "completed");
   await order("cho-moi", ["cho"], [9, 9], "pending", {
-    created: 6.9,
+    created: 6,
     total: 5000,
   });
   await order("cho-lau", ["cho"], [10, 10], "pending", {
-    created: 7.1,
+    created: 7,
     total: 300,
   });
+  await order("chua-toi-gio", ["cho"], [10, 10], "pending", {
+    created: 6.999,
+    total: 70,
+  });
+  await order("ky-truoc", ["cho"], [10, 10], "pending", { created: 31 });
   await order("huy", ["huy"], [-20, -19], "cancelled", {
     created: 2,
     ended: 1,
@@ -2234,36 +2238,66 @@ test("the dashboard warns of missing items, and only the Admin sees how the shop
   });
   await order("tu-choi", ["huy"], [-20, -19], "rejected", {
     created: 20,
-    ended: 13.9,
+    ended: 13,
   });
   await order("qua-lau", ["huy"], [-20, -19], "cancelled", {
     created: 20,
-    ended: 14.1,
+    ended: 14,
   });
 
   const after = await read();
   const short = after.queues.find(({ key }) => key === "short");
-  const shortIds = (orders: { id: string }[] = []) =>
-    orders.map(({ id }) => id).filter((id) => id.startsWith("view-"));
-  assert.deepEqual(shortIds(short?.orders), ["view-som", "view-sau"]);
-  assert.deepEqual(
-    short?.orders.find(({ id }) => id === "view-sau")?.stockConflict,
-    ["Món tre"],
-  );
   const listed = await createServiceApi(db, admin).call("admin.orders.list", {
     queue: "short",
   });
   assert.equal(listed.total, short?.total);
-  assert.deepEqual(listed.items.slice(0, 4), short?.orders);
+  assert.deepEqual(
+    listed.items.map(({ id }) => id).filter((id) => id.startsWith("view-")),
+    ["view-som", "view-sau"],
+  );
+  assert.deepEqual(
+    listed.items.find(({ id }) => id === "view-sau")?.stockConflict,
+    ["Món tre"],
+  );
 
   assert.ok(before.business && after.business);
-  const grew = (name: "newOrders" | "endedOrders" | "orderValue") => [
-    after.business![name].recent - before.business![name].recent,
-    after.business![name].before - before.business![name].before,
-  ];
-  assert.deepEqual(grew("newOrders"), [2, 1]);
-  assert.deepEqual(grew("endedOrders"), [1, 1]);
-  assert.deepEqual(grew("orderValue"), [5000, 300]);
+  assert.deepEqual(
+    after.business.trends.map(({ days, recent, before }) => [
+      days,
+      recent.length,
+      recent[0].date,
+      recent.at(-1)?.date,
+      before.length,
+      before[0].date,
+      before.at(-1)?.date,
+    ]),
+    [
+      [7, 7, iso(-6), iso(0), 7, iso(-13), iso(-7)],
+      [30, 30, iso(-29), iso(0), 30, iso(-59), iso(-30)],
+    ],
+  );
+  const grew = (name: "newOrders" | "endedOrders" | "orderValue") =>
+    [0, 1].flatMap((length) =>
+      (["recent", "before"] as const).map((part) => {
+        const sum = (summary: typeof after) =>
+          summary.business!.trends[length][part].reduce(
+            (total, day) => total + day[name],
+            0,
+          );
+        return sum(after) - sum(before);
+      }),
+    );
+  // Last 7 days, the 7 before, last 30, the 30 before. The order sent later in the day
+  // seven days ago is in no 7-day figure: this week has not come that far yet.
+  assert.deepEqual(grew("newOrders"), [2, 1, 6, 1]);
+  assert.deepEqual(grew("endedOrders"), [1, 1, 3, 0]);
+  assert.deepEqual(grew("orderValue"), [5000, 300, 5370, 1000]);
+  assert.equal(
+    after.business.trends[0].recent[0].orderValue -
+      before.business.trends[0].recent[0].orderValue,
+    5000,
+    "on the day it was sent",
+  );
   assert.equal(
     after.business.idle.total - before.business.idle.total,
     2,
@@ -2419,6 +2453,7 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
   });
   const coverOf = (slug: string) =>
     photos.find(({ product }) => product.slug === slug)?.url ?? "";
+  const inQueues: { id: string }[] = [];
   for (const [index, key] of orderQueueKeys.entries()) {
     const expected = everything.filter(queued[key]).length;
     const queue = summary.queues[index];
@@ -2427,14 +2462,9 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
     assert.ok(expected > 0, key);
     const list = await api.call("admin.orders.list", { queue: key });
     assert.equal(list.total, expected, key);
-    if (!urgentQueueKeys.some((name) => name === key)) {
-      assert.deepEqual(queue.orders, [], key);
-      continue;
-    }
-    assert.ok(queue.orders.length === Math.min(4, expected), key);
-    assert.deepEqual(list.items.slice(0, 4), queue.orders, key);
+    inQueues.push(...list.items);
     // The first one stands for the order, so the order of the names is fixed too.
-    for (const { id, products } of queue.orders)
+    for (const { id, products } of list.items.slice(0, 4))
       assert.deepEqual(
         products,
         (
@@ -2449,16 +2479,12 @@ test("thousands of orders and customers stay paged, searchable and under 100 KB"
         id,
       );
     // Older fixtures come before the bulk ones wherever the longest wait leads.
-    for (const { id, products } of queue.orders)
+    for (const { id, products } of list.items.slice(0, 4))
       if (id.startsWith("bulk-"))
         assert.match(products[0].image, /^\/images\/bulk-1-0/, key);
   }
 
-  assert.ok(
-    summary.queues.some(({ orders }) =>
-      orders.some(({ id }) => id.startsWith("bulk-")),
-    ),
-  );
+  assert.ok(inQueues.some(({ id }) => id.startsWith("bulk-")));
 
   // The dashboard's week starts today and agrees with today's two queues.
   const totalOf = (key: string) =>

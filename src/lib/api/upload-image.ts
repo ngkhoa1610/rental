@@ -53,8 +53,8 @@ export async function uploadImage(
   return data.id;
 }
 
-/** The widths `?w=` of a product photo's address accepts, in pixels. */
-export const productThumbWidths = [160, 480] as const;
+/** The one width `?w=` of a product photo's address accepts, in pixels. */
+export const productThumbWidth = 160;
 
 export function isProductPhotoUrl(
   value: unknown,
