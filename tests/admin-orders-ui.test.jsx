@@ -17,7 +17,6 @@ import {
   adminRuntime,
   pageOf,
   staffProfile,
-  summaryOf,
   takeStep,
 } from "./admin-fixture.jsx";
 import {
@@ -29,6 +28,7 @@ import {
   AdminOrdersTable,
 } from "../src/components/admin/admin-orders.tsx";
 import { AdminOverview } from "../src/components/admin/admin-overview.tsx";
+import { axisSteps } from "../src/components/admin/admin-trend.tsx";
 import { AdminShell } from "../src/components/admin/admin-shell.tsx";
 import { ApiError } from "../src/lib/api/contracts.ts";
 import { orderTransitions } from "../src/lib/order-workflow.ts";
@@ -244,41 +244,33 @@ test("a listed order names what was ordered, its dates and how late it is", () =
   );
 });
 
-test("overview: the Admin sees the shop first, the orders are one step away", async () => {
-  const waiting = { ...order, createdAt: "2030-01-06T17:30:00.000Z" };
-  const late = {
-    ...order,
-    id: "late-1",
-    status: "renting",
-    returnDate: "2030-01-07",
-  };
-  const short = {
-    ...order,
-    id: "short-1",
-    status: "confirmed",
-    pickupDate: "2030-01-12",
-    returnDate: "2030-01-13",
-    lines: [{ name: "Áo dài" }, { name: "Đầm hoa" }],
-    stockConflict: ["Đầm hoa"],
-  };
-  const queue = (key, ...orders) => ({
-    key,
-    total: orders.length,
-    orders: orders.map(summaryOf),
+test("overview: results, work, week and products on one page; Staff get only the work", async () => {
+  const day = (date, newOrders, orderValue = 0, endedOrders = 0) => ({
+    date,
+    newOrders,
+    endedOrders,
+    orderValue,
   });
-  const queues = [
-    queue("pending", waiting),
-    { ...queue("pickup"), total: 2 },
-    queue("missed"),
-    queue("return"),
-    queue("overdue", late),
-    { ...queue("cleaning"), total: 3 },
-    queue("short", short),
-  ];
+  const trend = (days, count) => ({
+    days,
+    recent: Array.from({ length: days }, (_, index) =>
+      index === days - 1
+        ? day("2030-01-10", 3, 400000, 1)
+        : day("2030-01-09", count, 100000),
+    ),
+    before: Array.from({ length: days }, () => day("2030-01-03", 1, 250000)),
+  });
+  const queues = Object.entries({
+    pending: 1,
+    pickup: 2,
+    missed: 0,
+    return: 0,
+    overdue: 4,
+    cleaning: 3,
+    short: 1,
+  }).map(([key, total]) => ({ key, total }));
   const business = {
-    newOrders: { recent: 9, before: 5 },
-    endedOrders: { recent: 1, before: 1 },
-    orderValue: { recent: 1000000, before: 1500000 },
+    trends: [trend(7, 2), trend(30, 1)],
     topProducts: [{ slug: "dam-hoa", name: "Đầm hoa", image: "", quantity: 4 }],
     idle: {
       total: 8,
@@ -300,166 +292,155 @@ test("overview: the Admin sees the shop first, the orders are one step away", as
     "admin.reviews.list": () => pageOf([], reviews),
   });
   const user = userEvent.setup();
-  const open = () =>
-    render(
-      <AdminApp runtime={runtime}>
-        <AdminOverview />
-      </AdminApp>,
+  render(
+    <AdminApp runtime={runtime}>
+      <AdminOverview />
+    </AdminApp>,
+  );
+  const texts = (elements) =>
+    elements.map(({ textContent }) => textContent.replace(/\s/g, " ").trim());
+  const inside = (role, name) => within(screen.getByRole(role, { name }));
+  await screen.findByRole("group", { name: "Số liệu muốn xem" });
+  const figures = () =>
+    texts(inside("group", "Số liệu muốn xem").getAllByRole("button"));
+  assert.deepEqual(figures(), [
+    "Giá trị đơn 1.000.000 ₫ Giảm 750.000 ₫",
+    "Đơn mới 15 Tăng 8",
+    "Hủy, từ chối 1 Tăng 1",
+  ]);
+
+  // The chart starts on today, and the arrow keys read out the other days.
+  const chart = () => screen.getByRole("slider");
+  const read = () => chart().getAttribute("aria-valuetext").replace(/\s/g, " ");
+  assert.equal(chart().getAttribute("aria-label"), "Giá trị đơn từng ngày");
+  assert.equal(read(), "10/01: 400.000 ₫. Kỳ trước, 03/01: 250.000 ₫");
+  assert.ok(screen.getByText("Không phải tiền đã thu"));
+  await user.click(screen.getByRole("button", { name: /^Đơn mới/ }));
+  fireEvent.change(chart(), { target: { value: "0" } });
+  assert.equal(read(), "09/01: 2. Kỳ trước, 03/01: 1");
+  assert.equal(screen.queryByText("Không phải tiền đã thu"), null);
+  // A tapped day stays when the finger is lifted, until a tap elsewhere or Escape.
+  const shown = () => Boolean(document.querySelector(".admin-plot-day"));
+  chart().getBoundingClientRect = () => ({ left: 0, width: 60 });
+  const tap = () => {
+    fireEvent(
+      chart(),
+      new window.MouseEvent("pointerdown", { bubbles: true, clientX: 31 }),
     );
-  open();
-  const texts = (elements) => elements.map(({ textContent }) => textContent);
-  const queueButtons = () =>
-    within(screen.getByRole("group", { name: "Việc cần lo ngay" }));
-  await screen.findByText("7 ngày qua so với 7 ngày trước đó");
-  const figures = (name) =>
-    screen.getByRole("group", { name }).textContent.replace(/\s/g, " ");
-  assert.equal(figures("Đơn mới"), "Đơn mới Tăng 47 ngày qua9Trước đó5");
-  assert.equal(
-    figures("Giá trị đơn mới"),
-    "Giá trị đơn mới Giảm 500.000 ₫7 ngày qua1.000.000 ₫Trước đó1.500.000 ₫",
-  );
-  assert.equal(
-    figures("Đơn hủy hoặc từ chối"),
-    "Đơn hủy hoặc từ chối Không đổi7 ngày qua1Trước đó1",
-  );
-  assert.ok(screen.getByText(/không phải tiền đã thu/));
-  const idle = within(
-    screen.getByRole("region", {
-      name: "Lâu chưa ai thuê 2 trong 8 món, quá 30 ngày",
-    }),
-  );
-  assert.deepEqual(texts(idle.getAllByRole("listitem")), [
-    "Chưa lần nào Khăn",
-    "Lần cuối 05/10/2029 Nón",
-  ]);
-  assert.equal(
-    idle.getAllByRole("link")[0].getAttribute("href"),
-    "/admin/availability?product=a",
-  );
+    assert.match(read(), /^09\/01: 2\./);
+    fireEvent.pointerLeave(chart(), { pointerType: "touch" });
+  };
+  tap();
+  assert.ok(shown());
+  fireEvent.pointerDown(document.body);
+  assert.ok(!shown());
+  tap();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  assert.ok(!shown());
+  await user.click(screen.getByRole("button", { name: "30 ngày" }));
+  assert.equal(window.location.search, "?days=30");
+  assert.equal(figures()[1], "Đơn mới 32 Tăng 2");
+  assert.equal(chart().max, "29");
+  await user.click(screen.getByRole("button", { name: "7 ngày" }));
+  assert.equal(window.location.search, "");
 
-  // The same four numbers, without a chosen one: each leads to its orders.
-  assert.deepEqual(texts(queueButtons().getAllByRole("button")), [
-    "Có thể thiếu đồ 1",
-    "Trả quá hạn 1",
-    "Quá ngày lấy 0",
-    "Chờ duyệt 1",
-  ]);
-  assert.equal(
-    queueButtons().queryAllByRole("button", { pressed: true }).length,
-    0,
-  );
-  assert.equal(screen.queryByRole("table"), null);
-  const steps = window.history.length;
-  await user.click(
-    queueButtons().getByRole("button", { name: "Có thể thiếu đồ 1" }),
-  );
-  assert.equal(window.location.search, "?view=work&queue=short");
-  assert.equal(window.history.length, steps + 1);
-  await focused(
-    queueButtons().getByRole("button", { name: "Có thể thiếu đồ 1" }),
-  );
-  await screen.findByText("Lấy sau 2 ngày");
-  assert.equal(screen.queryByText(/tiền đã thu/), null);
-  assert.deepEqual(
-    texts(queueButtons().getAllByRole("button", { pressed: false })),
-    ["Trả quá hạn 1", "Quá ngày lấy 0", "Chờ duyệt 1"],
-  );
-  const pressed = () =>
-    queueButtons().getByRole("button", { pressed: true }).textContent;
-  assert.equal(pressed(), "Có thể thiếu đồ 1");
-  // Only the item that may be missing is named, not all that was ordered.
-  const orders = (name) => within(screen.getByRole("region", { name }));
-  const row = orders("Khách sắp đến lấy mà đồ có thể chưa đủ").getByRole(
-    "link",
-    { name: /Lấy sau 2 ngày/ },
-  );
-  assert.equal(row.textContent, "Đầm hoaKhách ALấy sau 2 ngày");
-  assert.equal(
-    row.getAttribute("href"),
-    "/admin/orders?queue=short&order=short-1",
-  );
-  assert.equal(
-    screen.getByRole("link", { name: "Xem cả 1 đơn" }).getAttribute("href"),
-    "/admin/orders?queue=short",
-  );
-  const choose = (name) =>
-    user.click(queueButtons().getByRole("button", { name }));
-  await choose("Trả quá hạn 1");
-  assert.ok(
-    orders("Khách chưa trả đồ dù đã quá hạn").getByRole("link", {
-      name: /Trễ 3 ngày/,
-    }),
-  );
-  // Sent after midnight in Vietnam on the 7th, still the 6th in UTC.
-  await choose("Chờ duyệt 1");
-  assert.ok(
-    orders("Khách đang đợi shop trả lời").getByRole("link", {
-      name: /Đợi 3 ngày/,
-    }),
-  );
-  await choose("Quá ngày lấy 0");
-  assert.equal(pressed(), "Quá ngày lấy 0");
-  assert.equal(window.location.search, "?view=work&queue=missed");
-  assert.ok(orders("Quá ngày lấy").getByText("Không có đơn nào ở mục này."));
-
-  const also = () =>
-    within(screen.getByRole("list", { name: "Việc khác" }))
+  // Every task opens its own list, the most pressing first.
+  await screen.findByText("Đánh giá mới");
+  const work = () =>
+    inside("region", "Cần xử lý")
       .getAllByRole("link")
-      .map((link) => [link.textContent.trim(), link.getAttribute("href")]);
-  await screen.findByText(/đánh giá chờ duyệt/);
-  assert.deepEqual(also(), [
-    ["3 đơn đang giặt/kiểm đồ", "/admin/orders?queue=cleaning"],
-    ["2 đánh giá chờ duyệt", "/admin/reviews?status=pending"],
+      .map((link) => [texts([link])[0], link.getAttribute("href")]);
+  assert.deepEqual(work(), [
+    ["Thiếu đồ 1", "/admin/orders?queue=short"],
+    ["Trả trễ 4", "/admin/orders?queue=overdue"],
+    ["Chưa lấy 0", "/admin/orders?queue=missed"],
+    ["Chờ duyệt 1", "/admin/orders?queue=pending"],
+    ["Đang giặt/kiểm 3", "/admin/orders?queue=cleaning"],
+    ["Đánh giá mới 2", "/admin/reviews?status=pending"],
   ]);
 
-  const week = within(screen.getByRole("table", { name: "7 ngày tới" }));
+  // A short word names its explanation, and Escape puts it away wherever the focus is.
+  const word = screen.getByRole("button", { name: "Lịch giao nhận" });
+  const tip = document.getElementById(word.getAttribute("aria-describedby"));
+  assert.match(tip.textContent, /Chưa gồm đơn chờ duyệt/);
+  assert.equal(tip.getAttribute("role"), "tooltip");
+  await user.hover(word);
+  word.blur();
+  assert.equal(tip.parentElement.dataset.hidden, undefined);
+  await user.keyboard("{Escape}");
+  assert.equal(tip.parentElement.dataset.hidden, "true");
+
+  const week = inside("table", "Lịch giao nhận");
   assert.deepEqual(texts(week.getAllByRole("row")), [
     "Nay 10/01",
-    " Giao đồ2",
-    " Nhận trả0",
+    "Giao2",
+    "Nhận trả0",
   ]);
   assert.ok(week.getByRole("columnheader", { name: "Nay 10/01" }));
-  assert.ok(week.getByRole("rowheader", { name: "Giao đồ" }));
+  assert.ok(week.getByRole("rowheader", { name: "Giao" }));
   // Today's number opens its orders; a zero has none to open.
   assert.deepEqual(
     week.getAllByRole("link").map((link) => link.getAttribute("href")),
     ["/admin/orders?queue=pickup"],
   );
 
-  const part = (name) => user.click(screen.getByRole("button", { name }));
-  await part("Tình hình shop");
-  assert.equal(window.location.search, "?queue=missed");
+  const products = inside("region", "Sản phẩm");
+  assert.deepEqual(texts(products.getAllByRole("listitem")), ["Đầm hoa 4 món"]);
+  await user.click(products.getByRole("button", { name: "Lâu chưa thuê" }));
+  assert.deepEqual(texts(products.getAllByRole("listitem")), [
+    "Khăn Chưa lần nào",
+    "Nón Từ 05/10/2029",
+  ]);
+  assert.equal(
+    products.getAllByRole("link")[0].getAttribute("href"),
+    "/admin/availability?product=a",
+  );
+
+  // A new shop: nothing to draw, nothing to list.
   reviews = 5;
+  const none = (days) =>
+    Array.from({ length: days }, () => day("2030-01-10", 0));
   summary = {
     ...summary,
     business: {
-      ...business,
+      trends: [7, 30].map((days) => ({
+        days,
+        recent: none(days),
+        before: none(days),
+      })),
       topProducts: [],
       idle: { total: 0, products: [] },
     },
   };
   await user.click(screen.getByRole("button", { name: "Làm mới" }));
-  await screen.findByText("Chưa có món nào được thuê trong 30 ngày qua.");
-  await screen.findByText("Không có món nào lâu chưa ai thuê.");
-  await part("Việc cần làm");
-  assert.equal(pressed(), "Quá ngày lấy 0");
-  await waitFor(() => assert.equal(also()[1][0], "5 đánh giá chờ duyệt"));
+  await screen.findByText("Không có món nào.");
+  assert.equal(figures()[1], "Đơn mới 0 Không đổi");
+  await waitFor(() => assert.equal(work()[5][0], "Đánh giá mới 5"));
   cleanup();
 
   // What Staff get: the server sends no figures about the shop.
-  summary = {
-    today: summary.today,
-    week: summary.week,
-    queues: queues.map(({ key }) => queue(key)),
-  };
+  summary = { today: summary.today, week: summary.week, queues };
   render(
-    <AdminApp runtime={runtime} url="/admin?view=shop">
+    <AdminApp runtime={runtime} url="/admin?days=30">
       <AdminOverview />
     </AdminApp>,
   );
-  await screen.findByText("Không có việc nào cần lo ngay");
-  assert.equal(screen.queryByText(/Tình hình shop|Giá trị đơn|₫/), null);
-  assert.equal(screen.queryByText("Được thuê nhiều"), null);
+  await screen.findByRole("region", { name: "Cần xử lý" });
+  assert.ok(screen.getByRole("table", { name: "Lịch giao nhận" }));
+  assert.equal(screen.queryByRole("slider"), null);
+  assert.equal(screen.queryByText(/30 ngày$|Giá trị đơn|₫|Thuê nhiều/), null);
+});
+
+test("the chart's scale is round and always holds the highest value", () => {
+  assert.deepEqual(axisSteps(0), [0, 1]);
+  assert.deepEqual(axisSteps(3), [0, 1, 2, 3]);
+  assert.deepEqual(axisSteps(9), [0, 5, 10]);
+  assert.deepEqual(axisSteps(2700000), [0, 1000000, 2000000, 3000000]);
+  for (let highest = 1; highest < 5000; highest += 7) {
+    const steps = axisSteps(highest);
+    assert.ok(steps.length <= 5 && steps.at(-1) >= highest, String(highest));
+    assert.ok(steps.every(Number.isInteger));
+  }
 });
 
 test("the menu button says if the menu is open, and Escape closes it", async () => {

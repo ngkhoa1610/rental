@@ -22,7 +22,8 @@
     .store-image-sheet,
     .store-confirm-sheet
   ),
-  .store-story
+  .store-story,
+  .admin-workspace
 ) {
   --background: var(--store-paper-background);
   --foreground: #39251e;

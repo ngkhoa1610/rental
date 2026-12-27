@@ -1,6 +1,6 @@
 "use client";
 import { useRef } from "react";
-import Link from "next/link";
+import { AdminLink as Link } from "./admin-link";
 import {
   CalendarDays,
   MessageSquareText,

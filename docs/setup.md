@@ -260,7 +260,7 @@ Làm đúng thứ tự:
 
 1. **Database.** Tạo PostgreSQL trên Render. Lấy External Database URL, thêm `?sslmode=verify-full`. Bật sao lưu.
 2. **Migration.** Chạy một trong hai cách ở [mục 8](#8-migration), **trước** khi mở web.
-3. **Tên miền.** Gắn tên miền vào dự án Vercel. Chọn Node.js 22 trở lên.
+3. **Tên miền.** Gắn tên miền vào dự án Vercel. Chọn Node.js 22 trở lên. `vercel.json` đặt máy chủ web ở Singapore (`sin1`) vì database Render ở Singapore; chuyển database sang vùng khác thì đổi theo. Đặt xa nhau, mỗi lượt hỏi mất khoảng 0,3 giây và trang quản trị chờ nhiều giây.
 4. **Biến môi trường.** Điền mọi biến "Bắt buộc" ở [mục 5](#5-biến-môi-trường) cho môi trường Production. Đừng cho bản Preview dùng chung database thật.
 5. **Triển khai lại**, rồi mở `/api/health`: phải thấy `{"status":"ok"}`.
 6. **Admin.** Trên máy, điền `DATABASE_URL` của database chạy thật vào `.env` và kiểm tra lại. Tạo [tài khoản thật](#tài-khoản-thật) `--role admin`; database còn Admin mẫu thì thêm `--replace-admin`. Rồi trả `.env` về database thử. Đăng nhập thử ở `/admin/login`. Nhân viên thì mời ở `/admin/team` sau bước 7, hoặc tạo bằng lệnh ngay lúc này.

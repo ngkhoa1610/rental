@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, type RefObject } from "react";
-import Link from "next/link";
+import { AdminLink as Link } from "./admin-link";
 import { ArrowLeft, ChevronRight, Phone } from "lucide-react";
 import type { Profile } from "@/lib/api/contracts";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,10 @@ import {
 import { OrderBadge, formatOrderDate } from "./admin-order-parts";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
+/** Vietnamese names end with the one people are called by. */
+const initial = ({ name }: Profile) =>
+  [...(name.trim().split(/\s+/).at(-1) ?? "")][0]?.toLocaleUpperCase("vi") ??
+  "?";
 const customerName = (profile: Profile) => profile.name || "Khách chưa có tên";
 
 /** The list and one opened customer share a page; the URL says which is showing. */
@@ -100,9 +104,12 @@ function CustomerList({
                 {query ? "Không tìm thấy khách hàng." : "Chưa có khách hàng."}
               </AdminEmpty>
             )}
-            <ul>
+            <ul className="admin-contacts">
               {customers.items.map((profile) => (
-                <li key={profile.id} className="admin-record pb-[14px]">
+                <li key={profile.id}>
+                  <span aria-hidden="true" className="admin-initial">
+                    {initial(profile)}
+                  </span>
                   <div className="admin-stack">
                     <h2>
                       <button
