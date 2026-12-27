@@ -321,8 +321,13 @@ test("overview: results, work, week and products on one page; Staff get only the
   assert.equal(screen.queryByText("Không phải tiền đã thu"), null);
   // A tapped day stays when the finger is lifted, until a tap elsewhere or Escape.
   const shown = () => Boolean(document.querySelector(".admin-plot-day"));
+  chart().getBoundingClientRect = () => ({ left: 0, width: 60 });
   const tap = () => {
-    fireEvent.pointerDown(chart(), { pointerType: "touch" });
+    fireEvent(
+      chart(),
+      new window.MouseEvent("pointerdown", { bubbles: true, clientX: 31 }),
+    );
+    assert.match(read(), /^09\/01: 2\./);
     fireEvent.pointerLeave(chart(), { pointerType: "touch" });
   };
   tap();

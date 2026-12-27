@@ -85,9 +85,7 @@ export function ProductBooking({
       />
       <BookingDrawer slugs={[product.slug]} sizes={sizes} />
       <ContactOptions
-        label={
-          isAccessory ? "Ask about this accessory" : "Ask about sizing on Zalo"
-        }
+        label={isAccessory ? "Ask about this accessory" : "Ask about sizing"}
         message={question}
       />
     </div>

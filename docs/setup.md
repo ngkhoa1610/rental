@@ -139,7 +139,7 @@ Lệnh in tên máy chủ và database trước khi hỏi mật khẩu mới. Sa
 
 Không đặt mật khẩu hay khóa bí mật vào biến có tên bắt đầu bằng `NEXT_PUBLIC_`: ai mở web cũng đọc được.
 
-Cột "Mở bán" cho biết có cần biến đó khi web chạy thật không.
+Cột "Mở bán" cho biết có cần biến đó khi web chạy thật không. `.env.example` chỉ có các biến thường dùng. `ALLOW_SEARCH_INDEXING`, `SEED_DATABASE_URL`, `SEED_ACCOUNT_PASSWORD`, `RENTAL_QUOTE_TTL_SECONDS`, `DATABASE_POOL_SIZE` và `RENTAL_BUILD_DIR` không có trong đó: khi cần thì tự thêm vào `.env`.
 
 | Biến                        | Lấy ở đâu, điền gì                                                                         | Thiếu hoặc sai thì sao                                                                                         | Mở bán          |
 | --------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | --------------- |
@@ -231,7 +231,7 @@ Ký tự đặc biệt trong khóa phải mã hóa kiểu URL. Khởi động l�
 
 ### Kênh liên hệ
 
-Điền Zalo, Facebook, hotline vào `src/lib/store-details.ts` rồi triển khai lại. Zalo phải là `https://zalo.me/...`. Facebook dùng `facebook.com`, `www.facebook.com` hoặc `m.me`, có `https://`. Hotline gồm 8 đến 15 chữ số, có thể có `+` ở đầu. Sai dạng thì nút vẫn báo đang cập nhật.
+Địa chỉ Facebook, Instagram và TikTok nằm ở `contactPages` trong `src/lib/store-details.ts`. Sửa ở đó rồi triển khai lại.
 
 ### Mở site cho Google
 
@@ -328,7 +328,6 @@ Không dùng `prisma db push`. Không sửa migration đã chạy.
 | Quên mật khẩu báo chưa gửi được thư                   | Các biến `EMAIL_*`; chạy `email:test`                                                                                                                              |
 | Form sản phẩm báo bảng size, chất liệu chưa dùng được | Chưa chạy [migration](#8-migration) `product_sizes`, `product_details`                                                                                             |
 | Đổi `.env` mà web không đổi                           | Khởi động lại; trên Vercel phải sửa biến ở đó và triển khai lại                                                                                                    |
-| Nút Zalo báo đang cập nhật                            | `src/lib/store-details.ts` trống hoặc sai dạng                                                                                                                     |
 
 ## 11. Test và cổng chất lượng
 

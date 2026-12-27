@@ -356,15 +356,6 @@
   & span {
     @apply flex-1 font-semibold;
   }
-  & small {
-    @apply block text-[11px] font-normal text-muted-foreground;
-  }
-}
-@utility store-contact-unavailable {
-  @apply flex items-center gap-[13px] p-[15px];
-  border: 1px solid var(--border);
-  @apply rounded-[12px];
-  background: var(--muted);
 }
 @utility store-receiving {
   @apply p-[15px];
