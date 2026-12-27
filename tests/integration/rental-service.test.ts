@@ -2227,7 +2227,8 @@ test("the dashboard warns of missing items, and only the Admin sees how the shop
     total: 300,
   });
   await order("chua-toi-gio", ["cho"], [10, 10], "pending", {
-    created: 6.999,
+    created:
+      (Date.now() - Date.parse(`${iso(-7)}T23:59:59+07:00`)) / 86_400_000,
     total: 70,
   });
   await order("ky-truoc", ["cho"], [10, 10], "pending", { created: 31 });

@@ -1,6 +1,13 @@
 "use client";
 
-import { useId, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { ShopDay, ShopTrend } from "@/lib/api/contracts";
 import { formatPrice } from "@/lib/catalog";
@@ -136,6 +143,25 @@ function TrendChart({
   const last = recent.length - 1;
   const [day, setDay] = useState(last);
   const [open, setOpen] = useState(false);
+  const slider = useRef<HTMLInputElement>(null);
+  // A tap leaves the day open without a pointer over it or focus in it.
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: Event) => {
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === "Escape"
+          : event.target !== slider.current
+      )
+        setOpen(false);
+    };
+    document.addEventListener("keydown", close);
+    document.addEventListener("pointerdown", close);
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("pointerdown", close);
+    };
+  }, [open]);
   const steps = axisSteps(
     Math.max(...[...recent, ...before].map((item) => item[name])),
   );
@@ -144,6 +170,12 @@ function TrendChart({
   const y = (value: number) => 100 - (value / top) * 100;
   const line = (days: ShopDay[]) =>
     days.map((item, index) => `${x(index)},${y(item[name])}`).join(" ");
+  const point = (event: PointerEvent<HTMLInputElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const part = (event.clientX - box.left) / box.width;
+    setDay(Math.min(last, Math.max(0, Math.round(part * last))));
+    setOpen(true);
+  };
   // A date under every point of a week; under every sixth or so of a month.
   const every = Math.max(1, Math.round(recent.length / 6));
   const at = (index: number) =>
@@ -171,6 +203,7 @@ function TrendChart({
             <polyline points={line(recent)} />
           </svg>
           <input
+            ref={slider}
             type="range"
             min={0}
             max={last}
@@ -182,18 +215,14 @@ function TrendChart({
               setDay(Number(event.target.value));
               setOpen(true);
             }}
-            onPointerMove={(event) => {
-              const box = event.currentTarget.getBoundingClientRect();
-              const part = (event.clientX - box.left) / box.width;
-              setDay(Math.min(last, Math.max(0, Math.round(part * last))));
-              setOpen(true);
+            onPointerDown={point}
+            onPointerMove={point}
+            onPointerLeave={(event) => {
+              // A finger leaves whenever it is lifted.
+              if (event.pointerType === "mouse") setOpen(false);
             }}
-            onPointerLeave={() => setOpen(false)}
             onFocus={() => setOpen(true)}
             onBlur={() => setOpen(false)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setOpen(false);
-            }}
           />
           {open && (
             <div
@@ -225,7 +254,7 @@ function TrendChart({
       </div>
       <figcaption id={note}>
         <span>{span(recent)}</span>
-        <span data-before="">{span(before)}</span>
+        <span data-before="">Kỳ trước: {span(before)}</span>
         {name === "orderValue" && <span>Không phải tiền đã thu</span>}
       </figcaption>
     </figure>
