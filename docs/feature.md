@@ -428,12 +428,12 @@ Khi duyệt, người của shop thấy tên khách, các món trong đơn và l
 
 ## 11. Còn chờ chủ shop
 
-Nhóm phát triển không tự đặt giá, chính sách hay thông tin liên hệ. Chi tiết từng mã nằm trong [backlog](../.claude/workflow/backlog.md).
+Nhóm phát triển không tự đặt giá, chính sách hay thông tin liên hệ. Chi tiết từng mã nằm trong [backlog](../.claude/workflow/backlog.md); mã đã xong phần code nằm trong [done.md](../.claude/workflow/done.md).
 
 | Việc cần trả lời hoặc cung cấp                                                                                                                                                                         | Vì sao cần                                                  | Mã           |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ------------ |
 | Sản phẩm thật: tên, ảnh, số lượng, **giá một ngày**, số đo, chất liệu                                                                                                                                  | Chưa có thì web chưa cho thuê được                          | BL-60, BL-65 |
-| Vercel có phải nơi chạy chính thức không, tên miền, database, ai giữ mật khẩu hệ thống                                                                                                                 | Cần để mở bán                                               | BL-11        |
+| Tên miền dùng lâu dài, gói database và sao lưu, ai giữ mật khẩu hệ thống                                                                                                                               | Cần để mở bán                                               | BL-11        |
 | Địa chỉ Gmail của shop và mật khẩu ứng dụng, chủ shop tự điền vào [cấu hình](setup.md#bật-email)                                                                                                       | Đã chốt dùng Gmail của shop. Chưa có thì không gửi được thư | BL-63        |
 | Nội dung hợp đồng thuê, chính sách bảo mật và bảng đền bù; hoặc đồng ý tạm gỡ hai liên kết                                                                                                             | Hai liên kết ở chân trang đang dẫn tới trang không có       | BL-06        |
 | Hỏi Sở Công Thương về thủ tục trước khi mở web; tên, địa chỉ, mã số chủ sở hữu                                                                                                                         | Thủ tục pháp lý, nhóm phát triển không tự trả lời được      | BL-66        |

@@ -18,6 +18,6 @@ When you plan an increment:
 
 When you discover new work, add it to the backlog with evidence (file and line, failing command, or missing route). Do not widen the current item.
 
-Edit only `docs/*.md` and `.claude/workflow/backlog.md`. Do not commit.
+Edit only `docs/*.md`, `.claude/workflow/backlog.md` and `.claude/workflow/done.md`. Do not commit.
 
 Return: item id and title, acceptance criteria, files likely affected, business rules that must not break, and open questions for the owner. State which questions block this item.

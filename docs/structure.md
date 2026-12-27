@@ -37,7 +37,7 @@ Trang mặc định là Server Component. Chỉ phần cần tương tác mới 
 | `prisma/`                                                | Schema và migration                                                        |
 | `scripts/`                                               | Lệnh vận hành, dữ liệu mẫu, smoke test, kiểm tra trước commit              |
 | `tests/`                                                 | Test giao diện và quy tắc; `server/`; `integration/`                       |
-| `.claude/`, `.github/`, `.githooks/`                     | Vai trò agent và backlog; CI; chặn commit có mật khẩu                      |
+| `.claude/`, `.github/`, `.githooks/`                     | Vai trò agent, việc cần làm và đã xong; CI; chặn commit có mật khẩu        |
 
 `src/generated/prisma`, `node_modules` và `.next` do máy tạo ra, không sửa tay.
 
@@ -239,7 +239,7 @@ Sửa kho, quyền, giao dịch hoặc mật khẩu thì phải chạy test inte
 
 ## 9. Vòng phát triển 5 agent
 
-Tính năng mới đi qua `/phat-trien` trong Claude Code. Quy trình nằm ở `.claude/skills/phat-trien/SKILL.md`, vai trò ở `.claude/agents/`, việc cần làm ở `.claude/workflow/backlog.md`.
+Tính năng mới đi qua `/phat-trien` trong Claude Code. Quy trình nằm ở `.claude/skills/phat-trien/SKILL.md`, vai trò ở `.claude/agents/`, việc cần làm ở `.claude/workflow/backlog.md`, việc đã xong ở `.claude/workflow/done.md`.
 
 1. **Business Analyst** chọn việc, viết quy tắc và tiêu chí nghiệm thu.
 2. **Developer** làm trên nhánh riêng, kèm test.

@@ -1,16 +1,6 @@
-node_modules
-.next
-coverage
+# Prettier also skips everything in .gitignore.
 package-lock.json
 public
 AGENTS.md
 CLAUDE.md
-IMPLEMENTATION-REVIEW.md
-
-src/generated/prisma
 prisma/migrations
-
-.next-http
-
-# Generated QA artifacts
-artifacts/

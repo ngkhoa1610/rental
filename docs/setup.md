@@ -254,7 +254,7 @@ Cụm mẫu nằm ở `src/assets/feedback/mau/` và tự ẩn khi có feedback 
 
 ## 7. Đưa lên Render và Vercel
 
-Repo đã nối với Vercel: merge vào `main` có thể tự đưa web lên, hãy coi như luôn xảy ra. Database chưa tự cập nhật. Tình trạng tài khoản Vercel, tên miền và database chạy thật do chủ shop xác nhận ([BL-11](feature.md#11-còn-chờ-chủ-shop)).
+Web đang chạy tại <https://rental-eta-blush.vercel.app>. Mỗi lần merge vào `main`, Vercel tự đưa bản mới lên; database thì không tự cập nhật. Các bước dưới đây dùng khi dựng lại từ đầu hoặc trước khi mở bán. Tên miền dùng lâu dài còn chờ chủ shop chốt ([BL-11](feature.md#11-còn-chờ-chủ-shop)).
 
 Làm đúng thứ tự:
 
@@ -348,9 +348,11 @@ Không dùng `prisma db push`. Không sửa migration đã chạy.
 
 **Test bằng trình duyệt** cần Playwright và Chromium cài riêng. Build với `RENTAL_BUILD_DIR=.next-http`, rồi chạy `npm run test:integration -- scripts/http-browser-test.mjs`. Test tự tạo dữ liệu trong database tạm. Dùng `PLAYWRIGHT_MODULE_PATH` và `CHROMIUM_EXECUTABLE_PATH` để chỉ nơi đã cài.
 
+**Prisma:** `npm ci` và `npm run build` tự tạo lại Prisma Client. Vừa sửa `prisma/schema.prisma` mà chưa build thì chạy `npm run db:generate`; `npm run db:format` định dạng file schema. `npm run db:migrate` chỉ áp dụng migration, không kiểm tra sau đó; hằng ngày dùng `db:default`.
+
 **Kiểm tra dịch:** `node scripts/check-translations.mjs <file.tsx>` tìm chữ trong `<T>` chưa có tiếng Việt.
 
-**CI.** Mỗi pull request và mỗi lần đẩy vào `main`, GitHub chạy hai job. `verify` chạy định dạng, lint, test, migration hai lần, build và smoke. `integration` chạy test nghiệp vụ. CI không chạy `npm audit` và không chạm database của shop.
+**CI.** Mỗi pull request và mỗi lần đẩy vào `main`, GitHub chạy hai job. `verify` chạy định dạng, lint, test, migration hai lần, build và smoke. `integration` chạy test nghiệp vụ. Đẩy thêm lên một pull request thì lượt CI cũ của nó tự dừng. CI không chạy `npm audit` và không chạm database của shop.
 
 **Quy tắc khi cổng đỏ:** tìm ra test cũ hay sản phẩm sai rồi sửa đúng bên. Không bỏ qua test, không nới quy tắc. Thiếu môi trường thì ghi BLOCKED, không coi kết quả cũ là kết quả mới. `npm run check` không thay cho việc xem bằng mắt ở 390 và 1440 px, bằng chuột, bàn phím và khi bật giảm chuyển động.
 
