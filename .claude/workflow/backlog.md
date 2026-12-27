@@ -18,7 +18,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | C4  | Đơn chờ và đơn đã trả không giữ tồn; đơn confirmed/renting giữ theo ngày, đơn thuê quá hạn và đơn cleaning giữ tới khi staff xử lý; phiên khách không vào được Admin; có test tự động trong CI | Đạt trên `621c52c`, job `integration` (BL-03)                                                                                                |
 | C5  | Mọi liên kết nội bộ mở được trang có nội dung, không có 404                                                                                                                                    | Chưa: BL-06                                                                                                                                  |
 | C6  | Mọi chữ khách thấy là tiếng Việt, gồm lỗi API và tiêu đề tab; không còn câu "bản trải nghiệm"                                                                                                  | Đã vào `main` (BL-05)                                                                                                                        |
-| C7  | Liên hệ, giá, chính sách và font đã được chủ shop duyệt; báo giá chạy với cấu hình đã duyệt                                                                                                    | Cách tính giá đã chốt (BL-60). Còn BL-07, BL-09, BL-66                                                                                       |
+| C7  | Liên hệ, giá, chính sách và font đã được chủ shop duyệt; báo giá chạy với cấu hình đã duyệt                                                                                                    | Cách tính giá đã chốt (BL-60). Còn BL-09, BL-66                                                                                              |
 | C8  | Bản triển khai HTTPS với DB thật qua được C2 và C3                                                                                                                                             | Chưa: BL-11                                                                                                                                  |
 
 ## 2. Hạng mục theo thứ tự ưu tiên
@@ -32,7 +32,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-04 | Nghiệm thu trình duyệt trọn luồng khách và Admin | `scripts/http-browser-test.mjs` cần Playwright nhưng `package.json` không khai báo; chưa có kết quả trên commit hiện tại. Không phải chờ chủ shop: chạy được với DB và giá thử nghiệm. Nên chạy sau khi BL-14 vào `main` để bằng chứng thuộc đúng commit cuối | `done` (chạy trọn trên trình duyệt với `af4a14f`, chạy lại các luồng đã siết với `4f9edb8`, cả hai PASS) |
 | BL-05 | Chữ tiếng Việt trong toàn khu khách | Kiểm kê lại trên `001e7f4`: 10 tiêu đề tab và mô tả gốc còn tiếng Anh hoặc "Rental Store", 7 chỗ chữ và nhãn tiếng Anh, một ghi chú tiếng Anh trong mọi đơn mới, một câu "bản trải nghiệm". Danh sách ở mục BL-05 | `done` |
 | BL-06 | Trang hợp đồng thuê và chính sách riêng tư | `site-footer.tsx:103,108` trỏ tới `/policies/contract`, `/policies/privacy`; không có route trong `src/app` | `needs-owner` |
-| BL-07 | Kênh liên hệ thật | `store-details.ts` để trống Zalo, Facebook, hotline; mọi nút liên hệ báo "đang cập nhật" | `needs-owner` |
+| BL-07 | Kênh liên hệ thật | Facebook, Instagram, TikTok đã gắn (BL-96). Chủ shop chốt 27/12/2026: bỏ Zalo và hotline | `done` (PR 34) |
 | BL-08 | Chính sách giá đã duyệt | `pricing.ts:26` chặn báo giá khi thiếu `RENTAL_PRICING_MODE`/`VERSION`, nên chưa gửi được đơn. Chủ shop chốt 24/12/2026: tính giá theo một ngày | `done` (chủ shop duyệt giá theo ngày; chỉ còn điền biến trên Vercel, xem `docs/setup.md`, mục "Bật giá thuê theo ngày") |
 | BL-09 | Giấy phép font Funky Bird | `docs/feature.md` mục 11 ghi `FunkyBird.otf` là PERSONAL USE ONLY; đang dùng ở logo, hero, FAQ. Mục này cũng yêu cầu kiểm tra quyền dùng web của `sofia-sans-vn-bold.ttf`, đang dùng ở trang chủ và `/products` | `needs-owner` |
 | BL-10 | Phụ kiện là sản phẩm trong `/products` | Chủ shop chốt 22/12/2026: bỏ trang `/accessories`, phụ kiện dùng model `Product` với danh mục `Accessories`. Tiêu chí: `docs/feature.md`, mục "Tìm và lọc sản phẩm". Sản phẩm phụ kiện thật do shop nhập trong Admin | `done` |
@@ -76,7 +76,8 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-91 | Sửa lỗi thấy khi nghiệm thu: phiên hết hạn, tiêu điểm, tương phản | Trên `30b8392`: đánh giá đang viết mất khi phiên hết hạn lúc gửi và không có câu nào báo; tải ảnh gặp 401 không hiện form đăng nhập vì `upload-image.ts` không đi qua phần xử lý phiên của provider; tiêu điểm rơi về `body` ở đăng nhập quản trị và lưu sản phẩm bị từ chối; vài chỗ thiếu tương phản hoặc nhảy bậc tiêu đề | `done` (PR 31) |
 | BL-92 | Xếp lại danh sách ở trang Nhân viên | Chủ shop 25/12/2026: "Chỉnh lại layout các card nhân viên". Mỗi người một kiểu: nhãn của Admin ở mép phải, nhãn của nhân viên cạnh tên, email và nút không thẳng cột | `done` (PR 31) |
 | BL-93 | Trang Nhật ký nói rõ dùng để làm gì | Chủ shop 25/12/2026: "page nhật ký chưa rõ ràng ý nghĩa vai trò". Trang không có lời dẫn, mỗi dòng tách rời người, việc và món | `done` (PR 31) |
-| BL-94 | Bảng size riêng từng sản phẩm, nhiều ảnh, bỏ phần xem size chung | Chủ shop 26/12/2026: "mỗi quần áo thì có 1 bộ size riêng nên size sẽ được show trong chi tiết sản phẩm luôn", thêm bảng size mẫu cho mỗi sản phẩm, sửa cả form quản trị, xem nhiều ảnh | `awaiting-approval` |
+| BL-94 | Bảng size riêng từng sản phẩm, nhiều ảnh, bỏ phần xem size chung | Chủ shop 26/12/2026: "mỗi quần áo thì có 1 bộ size riêng nên size sẽ được show trong chi tiết sản phẩm luôn", thêm bảng size mẫu cho mỗi sản phẩm, sửa cả form quản trị, xem nhiều ảnh | `done` (PR 32) |
+| BL-96 | Gắn Facebook, Instagram, TikTok, bỏ Zalo và hotline | Chủ shop gửi ba địa chỉ ngày 27/12/2026, rồi yêu cầu bỏ Zalo và hotline. Bảng liên hệ chỉ có ba trang này, mở ở tab mới | `done` (PR 34) |
 | BL-40 | Thông báo, bước 1: email báo đơn cho khách và shop | Chủ shop yêu cầu 23/12/2026. Trên `c4692f6` không có mã gửi email, SMS hay thông báo; shop phải tự mở Admin mới biết có đơn mới | `done` (PR 15) |
 | BL-41 | Thông báo, bước 2: lịch thử lại và nhắc ngày nhận, ngày trả | Bước 1 chỉ thử lại khi có thao tác ghi kế tiếp. Nhắc lịch cần một bộ hẹn giờ, phụ thuộc nơi chạy | `needs-owner` |
 | BL-33 | Câu chữ và bố cục form Admin | Chủ shop phản hồi ngày 23/12/2026 trên bản vừa merge: "Các word chưa chuẩn còn khó hiểu, mỗi block là gì? Và layout form hơi tệ". Form sản phẩm dùng "block", "slug", nút chọn tệp mặc định; Lịch kho dùng "khóa lịch". Tiêu chí: `docs/feature.md`, mục "Câu chữ và form Admin" | `done` (PR 17) |
@@ -1262,7 +1263,7 @@ Ngày 23/12/2026, ba file trong `docs/` được viết lại theo khu vực. C�
 
 ## 3. Chỉ chủ shop cung cấp được
 
-1. Zalo, Facebook, số hotline công khai (BL-07).
+1. Đã trả lời 27/12/2026: dùng Facebook, Instagram, TikTok; bỏ Zalo và hotline (BL-07).
 2. Đã trả lời 24/12/2026: giá theo một ngày (BL-60). Cách đếm cả ngày nhận và ngày trả đã chốt cùng ngày. Shop tự nhập lại giá một ngày cho sản phẩm cũ.
 3. Nội dung hợp đồng thuê và chính sách riêng tư, hoặc đồng ý tạm gỡ hai liên kết (BL-06).
 4. Giấy phép web thương mại của Funky Bird. Chủ shop chọn giữ font này ngày 24/12/2026 (BL-09).

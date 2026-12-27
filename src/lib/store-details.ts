@@ -2,35 +2,12 @@ import type { RentalOrder } from "./api/contracts";
 import type { Product } from "./catalog";
 import { dateLabel } from "./rental-dates";
 
-/** Public shop content. Empty values intentionally disable unconfigured channels. */
-export const storeDetails: {
-  zalo: string;
-  facebook: string;
-  phone: string;
-} = { zalo: "", facebook: "", phone: "" };
-
-export function contactHref(
-  channel: "zalo" | "facebook" | "phone",
-  value: string,
-): string | null {
-  if (channel === "phone")
-    return /^\+?[0-9]{8,15}$/.test(value) ? `tel:${value}` : null;
-  try {
-    const url = new URL(value);
-    const hosts =
-      channel === "zalo"
-        ? ["zalo.me"]
-        : ["facebook.com", "www.facebook.com", "m.me"];
-    return url.protocol === "https:" &&
-      hosts.includes(url.hostname) &&
-      !url.username &&
-      !url.password
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-}
+/** The shop's public pages, as the owner gave them. */
+export const contactPages = {
+  facebook: "https://www.facebook.com/elmee.thuelame",
+  instagram: "https://www.instagram.com/elmee.thuelame",
+  tiktok: "https://www.tiktok.com/@elmee.thuelame",
+};
 export function bookingMessage(order: RentalOrder): string {
   return [
     `Mã hẹn: ${order.id}`,
