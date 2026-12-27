@@ -335,6 +335,14 @@ try {
     secured.response.headers.get("content-security-policy"),
     /object-src 'none'/,
   );
+  for (const path of ["/products", "/admin/login", "/api/health"]) {
+    const { headers } = (await readPage(path)).response;
+    assert.match(
+      headers.get("content-security-policy"),
+      /frame-ancestors 'none'/,
+    );
+    assert.equal(headers.get("x-frame-options"), "DENY");
+  }
   assert.match(
     secured.response.headers.get("permissions-policy"),
     /camera=\(\)/,

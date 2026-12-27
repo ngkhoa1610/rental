@@ -143,6 +143,7 @@ Không còn mã nào ghi vào bốn bảng cuối. `OrderChange` chỉ được 
 - `lockUser` phải chạy **trước** mọi lần tạo phiên cho tài khoản có sẵn, đổi mật khẩu, tạo hoặc dùng liên kết. Quyết định dựa trên dữ liệu đọc sau khi khóa. Băm mật khẩu trước khi mở giao dịch.
 - Không đặt hạn mức chỉ theo email: người lạ sẽ khóa được tài khoản người khác. Bộ đếm chỉ lưu bản băm.
 - Tìm tài khoản và gửi thư đặt lại chạy trong `after()`, sau khi đã trả lời, để thời gian trả lời không lộ email. `after()` không tự thử lại.
+- Không trang nào được phép hiện trong khung (iframe) của web khác: `next.config.ts` gửi `frame-ancestors 'none'` và `X-Frame-Options: DENY` cho mọi đường dẫn, smoke test giữ điều này. UAT: nhúng `/admin/login` vào một trang khác thì khung trống.
 - Log lỗi đi qua `failure-log.ts`, không ghi dữ liệu khách hay địa chỉ database. Đổi cách đăng nhập cần phạm vi được duyệt riêng.
 
 | Hạn mức mỗi phút                    | Số lần                                             |
