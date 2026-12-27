@@ -37,7 +37,7 @@ Trang mặc định là Server Component. Chỉ phần cần tương tác mới 
 | `prisma/`                                                | Schema và migration                                                        |
 | `scripts/`                                               | Lệnh vận hành, dữ liệu mẫu, smoke test, kiểm tra trước commit              |
 | `tests/`                                                 | Test giao diện và quy tắc; `server/`; `integration/`                       |
-| `.claude/`, `.github/`, `.githooks/`                     | Vai trò agent và backlog; CI; chặn commit có mật khẩu                      |
+| `.claude/`, `.github/`, `.githooks/`                     | Vai trò agent, việc cần làm và đã xong; CI; chặn commit có mật khẩu        |
 
 `src/generated/prisma`, `node_modules` và `.next` do máy tạo ra, không sửa tay.
 
@@ -172,7 +172,7 @@ Người đã đăng nhập được đếm theo tài khoản, người khác th
 - `site-metadata.ts` được `next.config.ts` nạp, nên không import bằng `@/` và không dùng mã server.
 - **Không đặt `loading.tsx` ở `(store)/`, `products/` hay `products/[slug]/`.** File đó làm Next gửi mã 200 trước khi biết sản phẩm có tồn tại. Liên kết tới sản phẩm đặt `OpeningHint` bên trong để báo đang mở.
 - `/products` dựng theo từng yêu cầu. `catalogForHtml` chỉ đọc database khi trình duyệt tải cả trang; `NavLink` ở đầu trang tải trước trang này để chuyển trang vẫn tức thì.
-- Trang quản trị: thêm vào `adminNavigation`, bọc bằng `adminPage`, dùng `admin-data.tsx`, `admin-list.tsx`, `admin-ui.tsx`. Trang có bộ lọc trong địa chỉ thì khai tên tham số ở `params` của mục đó và truyền `searchParams` cho `adminPage`; thiếu một trong hai thì đăng nhập xong sẽ mất bộ lọc.
+- Trang quản trị: thêm vào `adminNavigation`, bọc bằng `adminPage`, dùng `admin-data.tsx`, `admin-list.tsx`, `admin-ui.tsx`. Trang có bộ lọc trong địa chỉ thì khai tên tham số ở `params` của mục đó và truyền `searchParams` cho `adminPage`; thiếu một trong hai thì đăng nhập xong sẽ mất bộ lọc. Liên kết giữa các trang quản trị dùng `admin-link.tsx`, ảnh nhỏ dùng `ProductThumb`, để trang không tải thừa.
 - Đổi ảnh chia sẻ chung thì đổi cả tên file, vì Zalo và Facebook nhớ ảnh cũ. Ảnh 1200 × 630, tối đa 300 KB.
 
 ### Thêm thao tác API
@@ -243,7 +243,7 @@ Sửa kho, quyền, giao dịch hoặc mật khẩu thì phải chạy test inte
 
 ## 9. Vòng phát triển 5 agent
 
-Tính năng mới đi qua `/phat-trien` trong Claude Code. Quy trình nằm ở `.claude/skills/phat-trien/SKILL.md`, vai trò ở `.claude/agents/`, việc cần làm ở `.claude/workflow/backlog.md`.
+Tính năng mới đi qua `/phat-trien` trong Claude Code. Quy trình nằm ở `.claude/skills/phat-trien/SKILL.md`, vai trò ở `.claude/agents/`, việc cần làm ở `.claude/workflow/backlog.md`, việc đã xong ở `.claude/workflow/done.md`.
 
 1. **Business Analyst** chọn việc, viết quy tắc và tiêu chí nghiệm thu.
 2. **Developer** làm trên nhánh riêng, kèm test.

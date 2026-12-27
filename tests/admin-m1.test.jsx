@@ -72,9 +72,7 @@ test("dashboard queue links preselect orders and staff can transition a pending 
         "short",
       ].map((key) => ({
         key,
-        // The count is the server's; the list below it only shows the first few.
         total: key === "pending" ? 12 : 0,
-        orders: key === "pending" ? [summaryOf(pending)] : [],
       })),
       week: [],
     }),
@@ -96,20 +94,8 @@ test("dashboard queue links preselect orders and staff can transition a pending 
       <AdminOverview />
     </AdminApp>,
   );
-  const queue = await screen.findByRole("link", {
-    name: "Xem cả 12 đơn",
-  });
+  const queue = await screen.findByRole("link", { name: "Chờ duyệt 12" });
   assert.equal(queue.getAttribute("href"), "/admin/orders?queue=pending");
-  const pendingSection = screen.getByRole("region", {
-    name: "Khách đang đợi shop trả lời",
-  });
-  const detail = within(within(pendingSection).getByRole("list")).getByRole(
-    "link",
-  );
-  assert.equal(
-    detail.getAttribute("href"),
-    "/admin/orders?queue=pending&order=sample-order-1",
-  );
   dashboard.unmount();
 
   render(

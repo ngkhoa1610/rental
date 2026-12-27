@@ -124,31 +124,35 @@ export interface OrderFilters {
   to?: string;
   customerId?: string;
 }
-/** What cannot wait, most pressing first. Only these bring their first orders along. */
-export const urgentQueueKeys = [
-  "short",
-  "overdue",
-  "missed",
-  "pending",
-] as const satisfies readonly OrderQueueKey[];
-/** A figure for the last seven days and for the seven days before them. */
-export interface WeekTrend {
-  recent: number;
-  before: number;
+/** One day of the shop, by the calendar in Asia/Ho_Chi_Minh. */
+export interface ShopDay {
+  date: string;
+  newOrders: number;
+  /** Orders cancelled or rejected that day, whenever they were sent. */
+  endedOrders: number;
+  /** VND of that day's new orders that still stand. Not money received. */
+  orderValue: number;
+}
+export const trendLengths = [7, 30] as const;
+export type TrendLength = (typeof trendLengths)[number];
+/**
+ * The last days up to now, and as many days before them. The last of those stops at the
+ * same time of day, so a day still running is not held against a whole one.
+ */
+export interface ShopTrend {
+  days: TrendLength;
+  recent: ShopDay[];
+  before: ShopDay[];
 }
 export interface OrderQueueSummary {
   /** Today in Asia/Ho_Chi_Minh, the day the queues were computed for. */
   today: string;
-  queues: { key: OrderQueueKey; total: number; orders: OrderSummary[] }[];
+  queues: { key: OrderQueueKey; total: number }[];
   /** Orders to hand over and to take back on each of the seven days from today. */
   week: { date: string; pickups: number; returns: number }[];
   /** How the shop is doing. Only for the Admin role; the server leaves it out for Staff. */
   business?: {
-    newOrders: WeekTrend;
-    /** Orders cancelled or rejected in the week, whenever they were sent. */
-    endedOrders: WeekTrend;
-    /** VND of the new orders that still stand. Not money received. */
-    orderValue: WeekTrend;
+    trends: ShopTrend[];
     /** Pieces customers took in the last 30 days, the most rented first. */
     topProducts: {
       slug: string;

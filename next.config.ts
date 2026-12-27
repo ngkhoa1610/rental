@@ -8,7 +8,6 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
   distDir: process.env.RENTAL_BUILD_DIR || ".next",
   images: {
-    remotePatterns: [],
     // Never add /media: access to those photos is checked on each request, and the
     // optimizer would keep handing out its own copy after a photo is taken down.
     localPatterns: [{ pathname: "/images/**", search: "" }],

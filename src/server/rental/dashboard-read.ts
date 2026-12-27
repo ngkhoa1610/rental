@@ -1,7 +1,13 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
+import { rentalTimeZone } from "@/lib/rental-dates";
 import { productPhotoPathFromUrl } from "@/server/storage/product-photos";
-import type { OrderQueueSummary } from "@/lib/api/contracts";
+import {
+  trendLengths,
+  type OrderQueueSummary,
+  type ShopDay,
+  type ShopTrend,
+} from "@/lib/api/contracts";
 
 /** The main photo only; a product can have several. */
 export const coverSelection = {
@@ -36,41 +42,63 @@ export function weekAhead(tx: Prisma.TransactionClient, today: string) {
   );
 }
 
+type DayFigures = Omit<ShopDay, "date">;
+
+/** Each day up to now, for the lengths the overview offers, beside the days before them. */
+async function shopTrends(
+  tx: Prisma.TransactionClient,
+  today: string,
+): Promise<ShopTrend[]> {
+  const days = 2 * Math.max(...trendLengths);
+  const local = (column: Prisma.Sql) =>
+    Prisma.sql`(${column} AT TIME ZONE ${rentalTimeZone})`;
+  const isEnded = Prisma.sql`"status" IN ('cancelled', 'rejected')`;
+  // Nothing changes an order after it was cancelled or rejected, so "updatedAt" is when.
+  const rows = await tx.$queryRaw<
+    { date: string; whole: DayFigures; soFar: DayFigures }[]
+  >(
+    Prisma.sql`WITH event AS (
+        SELECT ${local(Prisma.sql`"createdAt"`)} AS at, 1 AS sent, 0 AS ended,
+          CASE WHEN ${isEnded} THEN 0 ELSE "total" END AS value
+        FROM "RentalOrder" WHERE "createdAt" > now() - ${days + 1} * interval '1 day'
+        UNION ALL
+        SELECT ${local(Prisma.sql`"updatedAt"`)}, 0, 1, 0
+        FROM "RentalOrder" WHERE ${isEnded} AND "updatedAt" > now() - ${days + 1} * interval '1 day'
+      ), counted AS (
+        SELECT *, at::time <= ${local(Prisma.sql`now()`)}::time AS early FROM event
+      )
+      SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
+        json_build_object('newOrders', coalesce(sum(sent), 0), 'endedOrders', coalesce(sum(ended), 0),
+          'orderValue', coalesce(sum(value), 0)) AS whole,
+        json_build_object('newOrders', coalesce(sum(sent) FILTER (WHERE early), 0),
+          'endedOrders', coalesce(sum(ended) FILTER (WHERE early), 0),
+          'orderValue', coalesce(sum(value) FILTER (WHERE early), 0)) AS "soFar"
+      FROM (SELECT ${today}::date - n AS day FROM generate_series(0, ${days - 1}::int) n) d
+      LEFT JOIN counted ON at::date = d.day
+      GROUP BY d.day ORDER BY d.day`,
+  );
+  const wholeDays = rows.map(({ date, whole }) => ({ date, ...whole }));
+  return trendLengths.map((length) => {
+    const start = rows.length - length;
+    const { date, soFar } = rows[start - 1];
+    return {
+      days: length,
+      recent: wholeDays.slice(start),
+      before: [
+        ...wholeDays.slice(start - length, start - 1),
+        { date, ...soFar },
+      ],
+    };
+  });
+}
+
 /** How the shop is doing, for the Admin role only. */
 export async function businessFigures(
   tx: Prisma.TransactionClient,
   today: string,
 ): Promise<NonNullable<OrderQueueSummary["business"]>> {
   const day = Prisma.sql`${today}::date`;
-  // Seven times 24 hours up to now: a day still running would make this week look slow.
-  const within = (column: Prisma.Sql, from: number, to: number) =>
-    Prisma.sql`${column} > now() - ${from} * interval '1 day' AND ${column} <= now() - ${to} * interval '1 day'`;
-  const recent = (column: Prisma.Sql) => within(column, 7, 0);
-  const before = (column: Prisma.Sql) => within(column, 14, 7);
-  const sent = Prisma.sql`"createdAt"`;
-  // Nothing changes an order after it was cancelled or rejected, so this is when it was.
-  const ended = Prisma.sql`"updatedAt"`;
-  const isEnded = Prisma.sql`"status" IN ('cancelled', 'rejected')`;
-  const [trends] = await tx.$queryRaw<
-    Record<
-      | "newRecent"
-      | "newBefore"
-      | "endedRecent"
-      | "endedBefore"
-      | "valueRecent"
-      | "valueBefore",
-      number
-    >[]
-  >(
-    Prisma.sql`SELECT
-      (count(*) FILTER (WHERE ${recent(sent)}))::int AS "newRecent",
-      (count(*) FILTER (WHERE ${before(sent)}))::int AS "newBefore",
-      (count(*) FILTER (WHERE ${isEnded} AND ${recent(ended)}))::int AS "endedRecent",
-      (count(*) FILTER (WHERE ${isEnded} AND ${before(ended)}))::int AS "endedBefore",
-      coalesce(sum("total") FILTER (WHERE NOT ${isEnded} AND ${recent(sent)}), 0)::float8 AS "valueRecent",
-      coalesce(sum("total") FILTER (WHERE NOT ${isEnded} AND ${before(sent)}), 0)::float8 AS "valueBefore"
-      FROM "RentalOrder"`,
-  );
+  const trends = await shopTrends(tx, today);
   // Only items a customer took: a confirmed or cancelled order proves no rental.
   const taken = Prisma.sql`o."status" IN ('renting', 'cleaning', 'returned', 'completed')`;
   const top = await tx.$queryRaw<{ id: string; quantity: number }[]>(
@@ -110,9 +138,7 @@ export async function businessFigures(
     ]),
   );
   return {
-    newOrders: { recent: trends.newRecent, before: trends.newBefore },
-    endedOrders: { recent: trends.endedRecent, before: trends.endedBefore },
-    orderValue: { recent: trends.valueRecent, before: trends.valueBefore },
+    trends,
     topProducts: top.flatMap(({ id, quantity }) => {
       const product = named.get(id);
       return product ? [{ ...product, quantity }] : [];

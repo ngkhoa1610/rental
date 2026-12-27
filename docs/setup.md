@@ -139,7 +139,7 @@ Lệnh in tên máy chủ và database trước khi hỏi mật khẩu mới. Sa
 
 Không đặt mật khẩu hay khóa bí mật vào biến có tên bắt đầu bằng `NEXT_PUBLIC_`: ai mở web cũng đọc được.
 
-Cột "Mở bán" cho biết có cần biến đó khi web chạy thật không.
+Cột "Mở bán" cho biết có cần biến đó khi web chạy thật không. `.env.example` chỉ có các biến thường dùng. `ALLOW_SEARCH_INDEXING`, `SEED_DATABASE_URL`, `SEED_ACCOUNT_PASSWORD`, `RENTAL_QUOTE_TTL_SECONDS`, `DATABASE_POOL_SIZE` và `RENTAL_BUILD_DIR` không có trong đó: khi cần thì tự thêm vào `.env`.
 
 | Biến                        | Lấy ở đâu, điền gì                                                                         | Thiếu hoặc sai thì sao                                                                                         | Mở bán          |
 | --------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | --------------- |
@@ -254,13 +254,13 @@ Cụm mẫu nằm ở `src/assets/feedback/mau/` và tự ẩn khi có feedback 
 
 ## 7. Đưa lên Render và Vercel
 
-Repo đã nối với Vercel: merge vào `main` có thể tự đưa web lên, hãy coi như luôn xảy ra. Database chưa tự cập nhật. Tình trạng tài khoản Vercel, tên miền và database chạy thật do chủ shop xác nhận ([BL-11](feature.md#11-còn-chờ-chủ-shop)).
+Web đang chạy tại <https://rental-eta-blush.vercel.app>. Mỗi lần merge vào `main`, Vercel tự đưa bản mới lên; database thì không tự cập nhật. Các bước dưới đây dùng khi dựng lại từ đầu hoặc trước khi mở bán. Tên miền dùng lâu dài còn chờ chủ shop chốt ([BL-11](feature.md#11-còn-chờ-chủ-shop)).
 
 Làm đúng thứ tự:
 
 1. **Database.** Tạo PostgreSQL trên Render. Lấy External Database URL, thêm `?sslmode=verify-full`. Bật sao lưu.
 2. **Migration.** Chạy một trong hai cách ở [mục 8](#8-migration), **trước** khi mở web.
-3. **Tên miền.** Gắn tên miền vào dự án Vercel. Chọn Node.js 22 trở lên.
+3. **Tên miền.** Gắn tên miền vào dự án Vercel. Chọn Node.js 22 trở lên. `vercel.json` đặt máy chủ web ở Singapore (`sin1`) vì database Render ở Singapore; chuyển database sang vùng khác thì đổi theo. Đặt xa nhau, mỗi lượt hỏi mất khoảng 0,3 giây và trang quản trị chờ nhiều giây.
 4. **Biến môi trường.** Điền mọi biến "Bắt buộc" ở [mục 5](#5-biến-môi-trường) cho môi trường Production. Đừng cho bản Preview dùng chung database thật.
 5. **Triển khai lại**, rồi mở `/api/health`: phải thấy `{"status":"ok"}`.
 6. **Admin.** Trên máy, điền `DATABASE_URL` của database chạy thật vào `.env` và kiểm tra lại. Tạo [tài khoản thật](#tài-khoản-thật) `--role admin`; database còn Admin mẫu thì thêm `--replace-admin`. Rồi trả `.env` về database thử. Đăng nhập thử ở `/admin/login`. Nhân viên thì mời ở `/admin/team` sau bước 7, hoặc tạo bằng lệnh ngay lúc này.
@@ -348,9 +348,11 @@ Không dùng `prisma db push`. Không sửa migration đã chạy.
 
 **Test bằng trình duyệt** cần Playwright và Chromium cài riêng. Build với `RENTAL_BUILD_DIR=.next-http`, rồi chạy `npm run test:integration -- scripts/http-browser-test.mjs`. Test tự tạo dữ liệu trong database tạm. Dùng `PLAYWRIGHT_MODULE_PATH` và `CHROMIUM_EXECUTABLE_PATH` để chỉ nơi đã cài.
 
+**Prisma:** `npm ci` và `npm run build` tự tạo lại Prisma Client. Vừa sửa `prisma/schema.prisma` mà chưa build thì chạy `npm run db:generate`; `npm run db:format` định dạng file schema. `npm run db:migrate` chỉ áp dụng migration, không kiểm tra sau đó; hằng ngày dùng `db:default`.
+
 **Kiểm tra dịch:** `node scripts/check-translations.mjs <file.tsx>` tìm chữ trong `<T>` chưa có tiếng Việt.
 
-**CI.** Mỗi pull request và mỗi lần đẩy vào `main`, GitHub chạy hai job. `verify` chạy định dạng, lint, test, migration hai lần, build và smoke. `integration` chạy test nghiệp vụ. CI không chạy `npm audit` và không chạm database của shop.
+**CI.** Mỗi pull request và mỗi lần đẩy vào `main`, GitHub chạy hai job. `verify` chạy định dạng, lint, test, migration hai lần, build và smoke. `integration` chạy test nghiệp vụ. Đẩy thêm lên một pull request thì lượt CI cũ của nó tự dừng. CI không chạy `npm audit` và không chạm database của shop.
 
 **Quy tắc khi cổng đỏ:** tìm ra test cũ hay sản phẩm sai rồi sửa đúng bên. Không bỏ qua test, không nới quy tắc. Thiếu môi trường thì ghi BLOCKED, không coi kết quả cũ là kết quả mới. `npm run check` không thay cho việc xem bằng mắt ở 390 và 1440 px, bằng chuột, bàn phím và khi bật giảm chuyển động.
 

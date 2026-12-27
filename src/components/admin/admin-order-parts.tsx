@@ -7,6 +7,7 @@ import type {
   OrderStatus,
   OrderSummary,
 } from "@/lib/api/contracts";
+import { isProductPhotoUrl, productThumbWidth } from "@/lib/api/upload-image";
 import { orderStatusLabels } from "@/lib/order-workflow";
 import { useLanguage } from "@/components/store/language-provider";
 import { FashionImage } from "@/components/ui/fashion-image";
@@ -14,11 +15,11 @@ import { FashionImage } from "@/components/ui/fashion-image";
 export const orderQueues = [
   { key: "pending", label: "Chờ duyệt" },
   { key: "pickup", label: "Giao hôm nay" },
-  { key: "missed", label: "Quá ngày lấy" },
+  { key: "missed", label: "Chưa lấy" },
   { key: "return", label: "Nhận trả hôm nay" },
-  { key: "overdue", label: "Trả quá hạn" },
+  { key: "overdue", label: "Trả trễ" },
   { key: "cleaning", label: "Đang giặt/kiểm đồ" },
-  { key: "short", label: "Có thể thiếu đồ" },
+  { key: "short", label: "Thiếu đồ" },
 ] as const satisfies readonly { key: OrderQueueKey; label: string }[];
 
 const dateFormat = new Intl.DateTimeFormat("vi-VN", {
@@ -56,14 +57,23 @@ export function OrderBadge({ status }: { status: OrderStatus }) {
   );
 }
 
-/** Decorative: the product's name always stands beside it. */
+/**
+ * Decorative: the product's name always stands beside it. A small copy is loaded, and only
+ * near the screen. Uploaded photos have their own address for it, which checks who asks.
+ */
 export function ProductThumb({ src }: { src: string }) {
-  return src ? (
+  return (
     <span aria-hidden="true" className="admin-thumb">
-      <FashionImage src={src} alt="" width={48} height={60} unoptimized />
+      {src && (
+        <FashionImage
+          src={isProductPhotoUrl(src) ? `${src}?w=${productThumbWidth}` : src}
+          alt=""
+          width={48}
+          height={60}
+          unoptimized={!src.startsWith("/images/")}
+        />
+      )}
     </span>
-  ) : (
-    <span aria-hidden="true" className="admin-thumb" />
   );
 }
 

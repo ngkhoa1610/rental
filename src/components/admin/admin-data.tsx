@@ -10,14 +10,23 @@ import {
 } from "@/lib/api/contracts";
 import { errorText } from "@/lib/language";
 import { useAdmin } from "./admin-provider";
+import { AdminSkeleton } from "./admin-ui";
 
 type ReadOperation = Extract<
   keyof ApiOperations,
   `admin.${string}.${"list" | "get" | "summary"}`
 >;
+/** Lists that are only read, so an answer from a moment ago can stand in for the next. */
+const kept: readonly ReadOperation[] = [
+  "admin.orders.summary",
+  "admin.orders.list",
+  "admin.customers.list",
+  "admin.activity.list",
+];
 /**
  * Loads one admin view. What is on screen stays there while it reloads or when a reload
- * fails, so filters, focus and half-typed forms survive a save.
+ * fails, so filters, focus and half-typed forms survive a save. A list opened again shows
+ * its last answer until the new one arrives, and asks again when anything is saved.
  */
 export function AdminData<K extends ReadOperation>({
   operation,
@@ -38,7 +47,7 @@ export function AdminData<K extends ReadOperation>({
     clearNotice: () => void,
   ) => ReactNode;
 }) {
-  const { api, session } = useAdmin();
+  const { api, session, remembered, changes } = useAdmin();
   const { t } = useLanguage();
   const signedIn = Boolean(session.profile);
   const [{ revision, quiet }, setTurn] = useState({
@@ -46,12 +55,20 @@ export function AdminData<K extends ReadOperation>({
     quiet: false,
   });
   const inputKey = JSON.stringify(input ?? null);
-  const request = `${revision}:${inputKey}`;
+  // The orders on a customer page would take the place of the whole order list.
+  const keep =
+    kept.includes(operation) && !(input && "customerId" in Object(input));
+  const request = `${revision}:${keep ? changes : ""}:${inputKey}`;
   const [state, setState] = useState<{
     data?: Output<K>;
     error?: string;
     answered?: string;
-  }>({});
+  }>(() => {
+    const last = keep && remembered.current.get(operation);
+    return last && last.input === inputKey
+      ? { data: last.data as Output<K> }
+      : {};
+  });
   const [notice, setNotice] = useState("");
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const loading = state.answered !== request;
@@ -60,12 +77,14 @@ export function AdminData<K extends ReadOperation>({
     // Signing in again reloads, because the last answer may have been a refusal.
     if (!signedIn) return;
     const controller = new AbortController();
+    const answers = remembered.current;
     void api
       .call(operation, (JSON.parse(inputKey) ?? undefined) as Input<K>, {
         signal: controller.signal,
       })
       .then((data) => {
         if (controller.signal.aborted) return;
+        if (keep) answers.set(operation, { input: inputKey, data });
         setState({ data, answered: request });
       })
       .catch((error: unknown) => {
@@ -86,7 +105,17 @@ export function AdminData<K extends ReadOperation>({
         }));
       });
     return () => controller.abort();
-  }, [api, operation, inputKey, request, quiet, refused, signedIn]);
+  }, [
+    api,
+    operation,
+    inputKey,
+    keep,
+    request,
+    quiet,
+    refused,
+    remembered,
+    signedIn,
+  ]);
 
   useEffect(() => {
     // The form that was saved may be gone; keyboard users continue from the result.
@@ -120,11 +149,7 @@ export function AdminData<K extends ReadOperation>({
       )}
       {state.data !== undefined
         ? children(state.data, reload, replace, () => setNotice(""))
-        : loading && (
-            <p className="admin-loading" role="status">
-              {t("Loading…")}
-            </p>
-          )}
+        : loading && <AdminSkeleton>{t("Loading…")}</AdminSkeleton>}
     </div>
   );
 }

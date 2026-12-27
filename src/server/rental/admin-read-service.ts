@@ -8,7 +8,6 @@ import {
   activityKinds,
   ApiError,
   orderQueueKeys,
-  urgentQueueKeys,
   type ActivityEntry,
   type ActivityKind,
   type StockOrder,
@@ -55,7 +54,6 @@ type AdminReadOperation =
   | "admin.orders.summary"
   | "admin.availability.stock";
 const PAGE_SIZE = 20;
-const QUEUE_PREVIEW = 4;
 /** Names confirmed orders that current holds, such as an overdue rental, leave short. */
 async function stockConflicts(
   db: Prisma.TransactionClient,
@@ -640,30 +638,11 @@ export function adminReadServices(
             ),
           )} FROM "RentalOrder"`,
         );
-        const previews = await tx.$queryRaw<
-          { queue: OrderQueueKey; id: string }[]
-        >(
-          Prisma.join(
-            urgentQueueKeys.map(
-              (key) =>
-                Prisma.sql`(SELECT ${key}::text AS queue, "id" FROM "RentalOrder" WHERE ${queueCondition(key, today, short)} ${queueOrder(key)} LIMIT ${QUEUE_PREVIEW})`,
-            ),
-            " UNION ALL ",
-          ),
-        );
-        const orders = new Map(
-          (await summarize(tx, [...new Set(previews.map(({ id }) => id))])).map(
-            (order) => [order.id, order],
-          ),
-        );
         return {
           today,
           queues: orderQueueKeys.map((key) => ({
             key,
             total: totals[key],
-            orders: previews
-              .filter(({ queue }) => queue === key)
-              .flatMap(({ id }) => orders.get(id) ?? []),
           })),
           week: await weekAhead(tx, today),
           // The same permission that sets the Admin role apart everywhere else.
