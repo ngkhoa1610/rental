@@ -1,3 +1,4 @@
+import type { FeedbackPhotoKind } from "../feedback";
 import type { CatalogFilters, Product } from "../catalog";
 import type { ProductDetails } from "../product-details";
 import type { SizeRow } from "../size-chart";
@@ -183,16 +184,6 @@ export interface OrderMutation extends Mutation {
 type Operation<Input, Output> = { input: Input; output: Output };
 
 export interface ApiOperations {
-  "reviews.create": Operation<
-    Mutation & {
-      orderId: string;
-      rating: number;
-      story: string;
-      consentToPublish: boolean;
-      mediaIds: string[];
-    },
-    CustomerReview
-  >;
   "catalog.list": Operation<Partial<CatalogFilters>, Product[]>;
   "catalog.get": Operation<{ slug: string }, Product>;
   "session.get": Operation<void, Session>;
@@ -251,6 +242,16 @@ export interface ApiOperations {
       note: string;
     },
     CustomerReview
+  >;
+  "admin.feedback.list": Operation<{ page?: number }, Page<ManagedFeedback>>;
+  /** An empty id adds one. Photos that are left out are deleted for good. */
+  "admin.feedback.save": Operation<
+    Mutation & { feedback: Omit<ManagedFeedback, "createdAt"> },
+    { id: string; version: number }
+  >;
+  "admin.feedback.remove": Operation<
+    Mutation & { id: string; version: number },
+    void
   >;
   "admin.staff.list": Operation<void, StaffTeam>;
   "admin.staff.update": Operation<
@@ -351,6 +352,16 @@ export interface AdminReview extends CustomerReview {
   customerName?: string;
 }
 
+/** One customer's pictures on the feedback page. The label is only for the Admin. */
+export interface ManagedFeedback {
+  id: string;
+  label: string;
+  visibility: "draft" | "published";
+  photos: { id: string; kind: FeedbackPhotoKind }[];
+  createdAt: string;
+  version: number;
+}
+
 export interface InventoryBlock extends RentalDates {
   id: string;
   productSlug: string;
@@ -389,6 +400,7 @@ export const activityKinds = [
   "product",
   "availability",
   "review",
+  "feedback",
   "staff",
 ] as const;
 export type ActivityKind = (typeof activityKinds)[number];

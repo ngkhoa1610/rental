@@ -1,6 +1,5 @@
 "use client";
 import { dateLabel } from "@/lib/rental-dates";
-import { ReviewForm } from "./review-form";
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -402,8 +401,11 @@ function OrderCard({
         onUpdated={onUpdated}
         onOutdated={onOutdated}
       />
-      {order.status === "completed" && (
-        <ReviewForm order={order} onUpdated={onUpdated} />
+      {/* Only orders from before the shop took over posting feedback have one. */}
+      {order.review && (
+        <p>
+          {t("Your review")} · {t(order.review.moderation)}
+        </p>
       )}
       <details>
         <summary>

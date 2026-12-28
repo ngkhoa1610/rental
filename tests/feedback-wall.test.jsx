@@ -17,11 +17,20 @@ afterEach(cleanup);
 
 const image = (name) => ({ src: `/${name}`, width: 640, height: 800 });
 const clusters = () => screen.queryAllByRole("listitem");
-const nothing = { customers: [], reviews: [] };
-const customer = {
+const nothing = { feedback: [], reviews: [] };
+const sample = {
   id: "khach-1",
   chats: [image("chat.png")],
   photos: [image("1.jpg"), image("2.jpg")],
+};
+/** As the Admin posted it: the chat is not first here. */
+const posted = {
+  id: "f1",
+  photos: [
+    { id: "p1", kind: "outfit" },
+    { id: "c1", kind: "chat" },
+    { id: "p2", kind: "outfit" },
+  ],
 };
 const review = {
   id: "r1",
@@ -65,7 +74,7 @@ test("an empty wall says so and shows no sample feedback", () => {
 });
 
 test("one cluster holds a customer's chat and every photo", () => {
-  render(<FeedbackWall customers={[customer]} reviews={[review]} />);
+  render(<FeedbackWall feedback={[posted]} reviews={[review]} />);
   const [first, second] = clusters();
   assert.equal(within(first).getAllByRole("img").length, 3);
   assert.ok(within(second).getByText("<b>Từ đơn thuê</b>"));
@@ -75,6 +84,25 @@ test("one cluster holds a customer's chat and every photo", () => {
     "/media/photo-1",
   );
   assert.equal(screen.queryByText("Mẫu"), null);
+  // A cluster takes the small copies, the story the whole pictures.
+  assert.deepEqual(
+    within(first)
+      .getAllByRole("img")
+      .map((img) => img.getAttribute("src")),
+    ["p1", "p2", "c1"].map((id) => `/media/feedback/${id}?w=640`),
+  );
+  fireEvent.click(within(first).getByRole("button"));
+  assert.deepEqual(
+    [...screen.getByRole("dialog").querySelectorAll("img")].map((img) =>
+      img.getAttribute("src").replace("http://localhost:3000", ""),
+    ),
+    ["c1", "p1", "p2"].map((id) => `/media/feedback/${id}`),
+  );
+});
+
+test("the page no longer asks customers for a review", () => {
+  render(<FeedbackWall {...nothing} />);
+  assert.equal(screen.queryByRole("link"), null);
 });
 
 const openStory = (name) => {
@@ -87,7 +115,7 @@ const shown = (dialog) => {
 };
 
 test("a cluster opens as a story that turns through every picture, then the next customer", () => {
-  render(<FeedbackWall customers={[customer]} reviews={[review]} />);
+  render(<FeedbackWall feedback={[posted]} reviews={[review]} />);
   const dialog = openStory("Mở feedback 1");
   const next = () =>
     fireEvent.click(within(dialog).getByRole("button", { name: "Ảnh sau" }));
@@ -111,7 +139,7 @@ test("a cluster opens as a story that turns through every picture, then the next
 });
 
 test("a full progress bar turns the picture, and a hold does not", async () => {
-  render(<FeedbackWall customers={[customer]} reviews={[]} />);
+  render(<FeedbackWall feedback={[posted]} reviews={[]} />);
   const dialog = openStory("Mở feedback 1");
   const stage = dialog.querySelector(".store-story-stage");
   assert.equal(stage.dataset.paused, "true", "waits for the picture");
@@ -136,7 +164,7 @@ test("a full progress bar turns the picture, and a hold does not", async () => {
 });
 
 test("Escape and the close button leave the story", () => {
-  render(<FeedbackWall customers={[customer]} reviews={[]} />);
+  render(<FeedbackWall feedback={[posted]} reviews={[]} />);
   fireEvent.keyDown(openStory("Mở feedback 1"), { key: "Escape" });
   assert.equal(screen.queryByRole("dialog"), null);
   const dialog = openStory("Mở feedback 1");
@@ -146,13 +174,17 @@ test("Escape and the close button leave the story", () => {
 });
 
 test("reviews that cannot load do not hide the shop's feedback", () => {
-  render(<FeedbackWall customers={[customer]} reviews={[]} reviewsFailed />);
+  render(<FeedbackWall feedback={[posted]} reviews={[]} failed />);
   assert.equal(clusters().length, 1);
   assert.match(screen.getByRole("status").textContent, /Chưa tải được/);
+  cleanup();
+  // Nor may invented samples stand in for real feedback that failed to load.
+  render(<FeedbackWall {...nothing} failed samples={[sample]} />);
+  assert.equal(clusters().length, 0);
 });
 
 test("samples are labelled and disappear once there is real feedback", () => {
-  const samples = [customer, { ...customer, id: "khach-2" }];
+  const samples = [sample, { ...sample, id: "khach-2" }];
   const { rerender } = render(<FeedbackWall {...nothing} samples={samples} />);
   assert.equal(screen.getAllByText("Mẫu").length, 2);
   assert.ok(screen.getByText(/không phải lời của khách/));

@@ -23,7 +23,6 @@ import {
 import { QuickBooking } from "../src/components/store/quick-booking.tsx";
 import { RentalOrders } from "../src/components/store/rental-orders.tsx";
 import { RentalRequest } from "../src/components/store/rental-request.tsx";
-import { ReviewForm } from "../src/components/store/review-form.tsx";
 import { SelectionProvider } from "../src/components/store/selection-provider.tsx";
 import { ApiError } from "../src/lib/api/contracts.ts";
 import { createHttpApi } from "../src/lib/api/http.ts";
@@ -536,32 +535,6 @@ test("an admin version conflict is explained and keeps the staff note", async ()
   await alertText("Dữ liệu vừa thay đổi. Vui lòng làm mới trước khi thử lại.");
   assert.equal(screen.getByLabelText("Ghi chú nhân viên").value, "Đã kiểm tra");
   assert.ok(screen.getByRole("form", { name: "Duyệt đơn" }));
-});
-
-test("a network failure during photo upload keeps the review", async (context) => {
-  context.mock.method(globalThis, "fetch", async () => {
-    throw new TypeError("Failed to fetch");
-  });
-  const user = userEvent.setup();
-  render(
-    <ApiProvider runtime={httpRuntime(() => assert.fail("Unexpected request"))}>
-      <ReviewForm
-        order={{ ...order, status: "completed" }}
-        onUpdated={() => {}}
-      />
-    </ApiProvider>,
-  );
-  await waitFor(() => assert.ok(screen.getByLabelText("Trải nghiệm thuê đồ")));
-  await user.click(screen.getByText("Đánh giá lượt thuê"));
-  await user.type(screen.getByLabelText("Trải nghiệm thuê đồ"), "Váy đẹp");
-  await user.upload(
-    screen.getByLabelText(/^Ảnh thật/),
-    new File(["example"], "look.png", { type: "image/png" }),
-  );
-  await user.click(screen.getByRole("button", { name: "Gửi đánh giá" }));
-  await alertText(general);
-  assert.equal(screen.getByLabelText("Trải nghiệm thuê đồ").value, "Váy đẹp");
-  assert.doesNotMatch(document.body.textContent, /Failed to fetch/);
 });
 
 const reads = [

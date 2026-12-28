@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { AdminLink as Link } from "./admin-link";
 import {
   CalendarDays,
+  Images,
   MessageSquareText,
   Shirt,
   ShieldCheck,
@@ -22,12 +23,14 @@ const kindLabels: Record<ActivityKind, string> = {
   product: "Sản phẩm",
   availability: "Lịch tạm ngưng",
   review: "Đánh giá",
+  feedback: "Góc feedback",
   staff: "Nhân viên",
 };
 const kindIcons: Record<ActivityKind, LucideIcon> = {
   product: Shirt,
   availability: CalendarDays,
   review: MessageSquareText,
+  feedback: Images,
   staff: ShieldCheck,
 };
 /** Stored actions, which are English and stay as they are, as "<who> đã … <what>". */
@@ -39,6 +42,9 @@ const actionPhrases = new Map([
   ["Review moderated", "lưu quyết định về đánh giá của"],
   ["Review approved", "duyệt đánh giá của"],
   ["Review rejected", "từ chối đánh giá của"],
+  ["Feedback added", "thêm"],
+  ["Feedback saved", "sửa"],
+  ["Feedback removed", "xóa"],
   ["Staff access updated", "đổi tài khoản của"],
   ["Staff invited", "mời"],
   ["Staff invitation renewed", "gửi lại thư mời cho"],
@@ -62,12 +68,14 @@ const subjectNouns: Record<ActivityKind, string> = {
   product: "sản phẩm ",
   availability: "",
   review: "đơn ",
+  feedback: "feedback ",
   staff: "",
 };
 const unknownSubjects: Record<ActivityKind, string> = {
   product: "một sản phẩm không rõ tên",
   availability: "một món không rõ tên",
   review: "một đơn không rõ mã",
+  feedback: "một feedback nay đã xóa",
   staff: "một người chưa có tên",
 };
 const clock = new Intl.DateTimeFormat("vi-VN", {
@@ -108,8 +116,8 @@ export function AdminActivity() {
           khác với điều bạn nhớ.
         </p>
         <p>
-          Có ở đây: sửa sản phẩm, lịch tạm ngưng, duyệt đánh giá và tài khoản
-          nhân viên. Việc xử lý đơn nằm trong “Lịch sử xử lý” của từng{" "}
+          Có ở đây: sửa sản phẩm, lịch tạm ngưng, duyệt đánh giá, feedback và
+          tài khoản nhân viên. Việc xử lý đơn nằm trong “Lịch sử xử lý” của từng{" "}
           <Link href="/admin/orders">đơn thuê</Link>.
         </p>
       </div>

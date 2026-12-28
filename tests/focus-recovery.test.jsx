@@ -1,9 +1,7 @@
 import { dropFocus } from "./dom-setup.mjs";
 import React from "react";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
-import postcss from "postcss";
 import {
   act,
   cleanup,
@@ -29,7 +27,6 @@ import { QuickBooking } from "../src/components/store/quick-booking.tsx";
 import { RentalBag } from "../src/components/store/rental-bag.tsx";
 import { RentalRequest } from "../src/components/store/rental-request.tsx";
 import { RentalOrders } from "../src/components/store/rental-orders.tsx";
-import { ReviewForm } from "../src/components/store/review-form.tsx";
 import { SavedLooks } from "../src/components/store/saved-looks.tsx";
 import { AddToBagButton } from "../src/components/store/selection-actions.tsx";
 import {
@@ -527,25 +524,6 @@ test("failed contact details keep the input and return focus", async () => {
   assert.equal(phone.value, "0911111111");
 });
 
-test("a failed review keeps the text and returns focus", async () => {
-  const { app, settle } = store({ profile: customer });
-  render(
-    app(
-      <ReviewForm
-        order={{ ...order, status: "completed" }}
-        onUpdated={() => {}}
-      />,
-    ),
-  );
-  const story = document.querySelector("textarea");
-  story.closest("details").open = true;
-  fireEvent.change(story, { target: { value: "Váy đẹp" } });
-  await press(button("Gửi đánh giá"));
-  await settle("reviews.create", unavailable());
-  assertFocused(button("Gửi đánh giá"));
-  assert.equal(story.value, "Váy đẹp");
-});
-
 for (const reduced of [true, false])
   test(`changing the catalog page scrolls ${reduced ? "at once" : "smoothly"} with reduced motion ${reduced ? "on" : "off"}`, async (context) => {
     context.mock.method(window, "matchMedia", (media) => ({
@@ -913,29 +891,6 @@ test("BL-27 AC5: refreshing orders after the session ended leads to the orders r
   assert.match(document.activeElement.textContent, /Đăng nhập để xem/);
 });
 
-test("BL-27 AC5: a sent review leads to the review status of that order", async () => {
-  const shop = store({ profile: customer, path: "/account/orders" });
-  shop.answers["orders.list"] = async () =>
-    ["order-1", "order-2"].map((id) => ({ ...order, id, status: "completed" }));
-  render(shop.app(<RentalOrders />));
-  await finish(() => {});
-  const card = screen.getByRole("article", { name: /order-2/ });
-  const story = card.querySelector("textarea");
-  story.closest("details").open = true;
-  fireEvent.change(story, { target: { value: "Váy đẹp" } });
-  await press(within(card).getByRole("button", { name: "Gửi đánh giá" }));
-  await shop.settle("reviews.create", {
-    id: "review-1",
-    orderId: "order-2",
-    rating: 5,
-    story: "Váy đẹp",
-    moderation: "pending",
-  });
-  const status = within(card).getByRole("status");
-  assert.match(status.textContent, /Đánh giá của bạn/);
-  assertFocused(status);
-});
-
 for (const onButton of [true, false])
   test(`BL-27 AC5: a quote that expires ${onButton ? "under the send button is announced and leaves focus there" : "leaves focus elsewhere alone"}`, async (context) => {
     const { settle } = await openRequest("page");
@@ -1243,41 +1198,6 @@ test("BL-14 AC10: focus and typing elsewhere stay when the list changes", async 
   act(() => kept.focus());
   await comeBack([dearer]);
   assertFocused(kept);
-});
-
-test("BL-69: the review consent box is small and sits beside its sentence", () => {
-  const shop = store({ profile: customer });
-  render(shop.app(<ReviewForm order={order} onUpdated={() => {}} />));
-  const box = document.querySelector("[name=consent]");
-  const label = box.closest("label");
-  assert.equal(label.control, box);
-  // jsdom applies no Tailwind, so read which form rules reach these elements.
-  const applied = (element) => {
-    let found = "";
-    postcss
-      .parse(
-        readFileSync(
-          new URL("../src/app/styles/store.css", import.meta.url),
-          "utf8",
-        ),
-      )
-      .walkAtRules("utility", (utility) => {
-        if (utility.params !== "store-api-form") return;
-        utility.each((rule) => {
-          if (rule.type !== "rule" || rule.selector.includes(":focus")) return;
-          if (element.matches(rule.selector.replaceAll("&", ".store-api-form")))
-            found += rule.nodes
-              .map((node) => ` ${node.params ?? node}`)
-              .join("");
-        });
-      });
-    return found;
-  };
-  const last = (text, pattern) => text.match(pattern).at(-1).trim();
-  assert.equal(last(applied(box), / w-\S+/g), "w-[18px]");
-  assert.equal(last(applied(box), / min-h-\S+/g), "min-h-[18px]");
-  assert.equal(last(applied(label), / (?:grid|flex)(?= )/g), "flex");
-  assert.match(applied(label), / min-h-\[44px\]/);
 });
 
 /** The orders page with one pending request and the confirmation open. */

@@ -298,14 +298,6 @@ test("an early handover holds from, and is checked from, the same Vietnamese tod
 const change = { idempotencyKey: "k", orderId: "o", version: 1 };
 const dates = { pickupDate: "2030-01-01", returnDate: "2030-01-02" };
 const samples: Partial<Record<OperationName, object>> = {
-  "reviews.create": {
-    idempotencyKey: "k",
-    orderId: "o",
-    rating: 5,
-    story: "s",
-    consentToPublish: true,
-    mediaIds: ["m"],
-  },
   "catalog.list": {
     query: "q",
     category: "c",
@@ -373,6 +365,17 @@ const samples: Partial<Record<OperationName, object>> = {
   "admin.customers.list": { query: "q" },
   "admin.customers.get": { customerId: "c" },
   "admin.activity.list": { kind: "product" },
+  "admin.feedback.save": {
+    idempotencyKey: "k",
+    feedback: {
+      id: "f",
+      version: 1,
+      label: "l",
+      visibility: "draft",
+      photos: [{ id: "00000000-0000-4000-8000-000000000001", kind: "chat" }],
+    },
+  },
+  "admin.feedback.remove": { idempotencyKey: "k", id: "f", version: 1 },
   "admin.reviews.list": { moderation: "pending" },
   "admin.reviews.moderate": {
     idempotencyKey: "k",

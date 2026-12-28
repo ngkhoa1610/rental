@@ -11,6 +11,8 @@ export type StorySlide =
       key: string;
       alt: string;
       image: StaticImageData | string;
+      /** A smaller copy for the cluster. */
+      card?: string;
     }
   | { kind: "words"; key: string; text: string; rating: number };
 export type Story = { id: string; isSample: boolean; slides: StorySlide[] };
@@ -25,10 +27,12 @@ const secondsFor = (slide: StorySlide) =>
 function Slide({
   slide,
   sizes,
+  small = false,
   onReady,
 }: {
   slide: StorySlide;
   sizes: string;
+  small?: boolean;
   onReady?: () => void;
 }) {
   if (slide.kind === "words")
@@ -40,7 +44,7 @@ function Slide({
     );
   return (
     <Image
-      src={slide.image}
+      src={(small && slide.card) || slide.image}
       alt={slide.alt}
       sizes={sizes}
       draggable={false}
@@ -68,12 +72,12 @@ function Cluster({ story }: { story: Story }) {
     <div className="store-hand" data-cards={cards.length}>
       {cards.map((slide) => (
         <div className="store-hand-card" key={slide.key}>
-          <Slide slide={slide} sizes="(max-width: 1023px) 42vw, 280px" />
+          <Slide small slide={slide} sizes="(max-width: 1023px) 42vw, 280px" />
         </div>
       ))}
       {words && (
         <div className="store-hand-words">
-          <Slide slide={words} sizes="(max-width: 1023px) 48vw, 340px" />
+          <Slide small slide={words} sizes="(max-width: 1023px) 48vw, 340px" />
         </div>
       )}
       {story.isSample && <b className="store-hand-sample">Mẫu</b>}

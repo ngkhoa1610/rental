@@ -1,12 +1,5 @@
 import { maxUnansweredQuotes, type Session } from "./api/contracts";
 
-/** A review that was not sent yet. Photos stay in memory like the rest. */
-export interface ReviewDraft {
-  rating: string;
-  story: string;
-  consent: boolean;
-  files: readonly File[];
-}
 /** What a customer types for a rental. It belongs to whoever typed it. */
 export interface RentalDraft {
   pickupDate: string;
@@ -16,8 +9,6 @@ export interface RentalDraft {
   address: string;
   /** Usual size per product, for fit advice only. */
   sizes: Readonly<Record<string, string>>;
-  /** Unsent reviews, per order. */
-  reviews: Readonly<Record<string, ReviewDraft>>;
 }
 const emptyDraft: RentalDraft = {
   pickupDate: "",
@@ -26,7 +17,6 @@ const emptyDraft: RentalDraft = {
   delivery: "pickup",
   address: "",
   sizes: {},
-  reviews: {},
 };
 const noSession: Session = { profile: null, csrfToken: null };
 

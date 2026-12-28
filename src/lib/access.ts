@@ -63,6 +63,12 @@ export const adminNavigation: readonly AdminPageEntry[] = [
     permission: "reviews:moderate",
     params: ["status", "page"],
   },
+  {
+    href: "/admin/feedback",
+    label: "Feedback",
+    permission: "staff:manage",
+    params: ["page"],
+  },
   { href: "/admin/team", label: "Nhân viên", permission: "staff:manage" },
   {
     href: "/admin/activity",

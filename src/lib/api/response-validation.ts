@@ -1,5 +1,6 @@
 import { monthDates } from "../rental-calendar";
 import { permissions } from "../access";
+import { feedbackPhotoKinds, isFeedbackPhotoId } from "../feedback";
 import { productDetailFields } from "../product-details";
 import { emptySizeRow } from "../size-chart";
 import {
@@ -246,6 +247,19 @@ const adminReview = (value: unknown) =>
   review(value) &&
   list(value.items, text) &&
   (value.customerName === undefined || text(value.customerName));
+const feedback = (value: unknown) =>
+  record(value) &&
+  fields(value, ["id", "label"]) &&
+  Number.isFinite(Date.parse(String(value.createdAt))) &&
+  ["draft", "published"].includes(String(value.visibility)) &&
+  money(value.version) &&
+  list(
+    value.photos,
+    (photo) =>
+      record(photo) &&
+      isFeedbackPhotoId(photo.id) &&
+      feedbackPhotoKinds.some((kind) => kind === photo.kind),
+  );
 const activity = (value: unknown) =>
   record(value) &&
   fields(value, ["id", "at", "action", "subject", "note", "actorName"]) &&
@@ -279,6 +293,7 @@ export function assertApiOutput(
       valid = block(value);
       break;
     case "admin.availability.remove":
+    case "admin.feedback.remove":
       valid = value === undefined || value === null;
       break;
     case "admin.customers.list":
@@ -293,7 +308,6 @@ export function assertApiOutput(
     case "admin.reviews.list":
       valid = page(value, adminReview);
       break;
-    case "reviews.create":
     case "admin.reviews.moderate":
       valid = review(value);
       break;
@@ -321,6 +335,12 @@ export function assertApiOutput(
             money(day.returns),
         ) &&
         (value.business === undefined || business(value.business));
+      break;
+    case "admin.feedback.list":
+      valid = page(value, feedback);
+      break;
+    case "admin.feedback.save":
+      valid = record(value) && text(value.id) && money(value.version);
       break;
     case "admin.staff.list":
       valid =

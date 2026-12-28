@@ -9,6 +9,12 @@ import {
   type OperationName,
 } from "@/lib/api/contracts";
 import { categories, occasions } from "@/lib/catalog";
+import {
+  feedbackPhotoKinds,
+  isFeedbackPhotoId,
+  maxFeedbackLabel,
+  maxFeedbackPhotos,
+} from "@/lib/feedback";
 import { isContactPhone } from "@/lib/contact-details";
 import { isCalendarDate } from "@/lib/rental-dates";
 import { credentialEmail } from "@/server/auth/password";
@@ -90,14 +96,6 @@ const sizeChart = z
     return z.NEVER;
   });
 export const inputSchemas = {
-  "reviews.create": z.strictObject({
-    ...mutation,
-    orderId: id,
-    rating: z.number().int().min(1).max(5),
-    story: text(2000),
-    consentToPublish: z.boolean(),
-    mediaIds: z.array(id).max(3),
-  }),
   "catalog.list": z.strictObject({
     query: z.string().max(100).refine(plain).optional(),
     category: z.string().max(80).refine(plain).optional(),
@@ -195,6 +193,33 @@ export const inputSchemas = {
     version: version.min(1),
     decision: z.enum(["approved", "rejected"]),
     note,
+  }),
+  "admin.feedback.list": z.strictObject({ page }),
+  "admin.feedback.save": z.strictObject({
+    ...mutation,
+    feedback: z.strictObject({
+      id: z.string().max(128).refine(plain),
+      version,
+      label: text(maxFeedbackLabel),
+      visibility,
+      photos: z
+        .array(
+          z.strictObject({
+            id: z.string().refine(isFeedbackPhotoId),
+            kind: z.enum(feedbackPhotoKinds),
+          }),
+        )
+        .min(1)
+        .max(maxFeedbackPhotos)
+        .refine(
+          (photos) => new Set(photos.map((p) => p.id)).size === photos.length,
+        ),
+    }),
+  }),
+  "admin.feedback.remove": z.strictObject({
+    ...mutation,
+    id,
+    version: version.min(1),
   }),
   "admin.staff.list": empty,
   "admin.staff.update": z.strictObject({

@@ -161,6 +161,7 @@ const limits: Record<string, number> = {
   "auth.forgot": 5,
   "auth.reset": 10,
   "media.upload": 12,
+  "media.feedback.upload": 30,
   "availability.quote": 20,
   "admin.staff.invite": 10,
   "admin.staff.resend": 10,

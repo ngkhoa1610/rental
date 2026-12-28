@@ -21,7 +21,6 @@ import { ApiProvider } from "../src/components/store/api-provider.tsx";
 import { CatalogDataProvider } from "../src/components/store/catalog-data.tsx";
 import { QuickBooking } from "../src/components/store/quick-booking.tsx";
 import { RentalRequest } from "../src/components/store/rental-request.tsx";
-import { ReviewForm } from "../src/components/store/review-form.tsx";
 import { SelectionProvider } from "../src/components/store/selection-provider.tsx";
 import { SessionPanel } from "../src/components/store/session-panel.tsx";
 import { isContactPhone } from "../src/lib/contact-details.ts";
@@ -217,15 +216,15 @@ test("a day filled silently is kept when the other day changes", async () => {
   assert.equal(field("Ngày nhận").value, day(4));
 });
 
-test("the lock reads restored fields again when the page comes back", () => {
-  store(<ReviewForm order={{ id: "order-1" }} onUpdated={() => {}} />);
-  document.querySelector("details").open = true;
-  const send = button("Gửi đánh giá");
-  const story = field("Trải nghiệm thuê đồ");
+test("the lock reads restored fields again when the page comes back", async () => {
+  store(<SessionPanel />, { profile: { ...customer, name: "" } });
+  await screen.findByRole("heading", { name: "Hồ sơ của bạn" });
+  const send = button("Lưu liên hệ");
+  const name = field("Họ và tên");
   for (const event of ["pageshow", "focus"]) {
-    enter("Trải nghiệm thuê đồ", "");
+    enter("Họ và tên", "");
     assert.equal(send.getAttribute("aria-disabled"), "true");
-    fillSilently(story, "Đẹp");
+    fillSilently(name, "Lan");
     act(() => void window.dispatchEvent(new window.Event(event)));
     assertOpen(send);
   }
@@ -327,43 +326,6 @@ test("the contact form names the field that is missing or wrong, and reads fille
   await screen.findByRole("alert");
   assertOpen(save);
   assert.equal(save.disabled, false);
-});
-
-test("a review needs text and photos the server takes", async () => {
-  const state = store(
-    <ReviewForm order={{ id: "order-1" }} onUpdated={() => {}} />,
-    { answers: { "reviews.create": () => ({ moderation: "pending" }) } },
-  );
-  document.querySelector("details").open = true;
-  const send = button("Gửi đánh giá");
-  await assertLocked(send, "Viết vài dòng về trải nghiệm thuê của bạn.", () =>
-    assert.deepEqual(state.calls, []),
-  );
-  enter("Trải nghiệm thuê đồ", "Đẹp");
-  assertOpen(send);
-  const photos = document.querySelector("input[type=file]");
-  const file = (type, size = 1) => {
-    const value = new window.File(["x"], "a", { type });
-    Object.defineProperty(value, "size", { value: size });
-    return value;
-  };
-  const jpeg = file("image/jpeg");
-  for (const [files, reason] of [
-    [[jpeg, jpeg, jpeg, jpeg], "Chọn tối đa 3 ảnh, mỗi ảnh không quá 4 MB."],
-    [
-      [file("image/png", 4194305)],
-      "Chọn tối đa 3 ảnh, mỗi ảnh không quá 4 MB.",
-    ],
-    [[file("image/gif")], "Chọn ảnh JPEG, PNG hoặc WebP."],
-  ]) {
-    fireEvent.change(photos, { target: { files } });
-    assert.equal(send.getAttribute("aria-disabled"), "true");
-    assert.equal(screen.getByRole("alert").textContent, reason);
-    await act(async () => fireEvent.submit(send.form));
-    assert.deepEqual(state.calls, []);
-  }
-  fireEvent.change(photos, { target: { files: [jpeg] } });
-  assertOpen(send);
 });
 
 test("the reset button waits for the link in the mail, and leaves a short password to the browser", async () => {

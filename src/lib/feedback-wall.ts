@@ -1,7 +1,7 @@
 import type { StaticImageData } from "next/image";
 
-/** One customer: what they wrote, then the photos of them in the outfit. */
-export type CustomerFeedback = {
+/** One invented customer: a chat, then photos of the outfit. */
+export type SampleFeedback = {
   id: string;
   chats: StaticImageData[];
   photos: StaticImageData[];
@@ -23,8 +23,8 @@ type ContextRequire = {
 };
 
 /** Each folder is a customer. A file whose name starts with "chat" is a chat. */
-export function groupByCustomer(files: ImageContext): CustomerFeedback[] {
-  const customers = new Map<string, CustomerFeedback>();
+export function groupByCustomer(files: ImageContext): SampleFeedback[] {
+  const customers = new Map<string, SampleFeedback>();
   const keys = files
     .keys()
     .sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
@@ -39,15 +39,7 @@ export function groupByCustomer(files: ImageContext): CustomerFeedback[] {
   return [...customers.values()];
 }
 
-/** The bundler lists the folders at build time, so adding files is enough. */
-export const customerFeedback = () =>
-  groupByCustomer(
-    (require as unknown as ContextRequire).context(
-      "../assets/feedback/khach",
-      true,
-      /\.(?:jpe?g|png|webp)$/i,
-    ),
-  );
+/** The bundler lists the folders at build time. */
 export const sampleFeedback = () =>
   showSamples
     ? groupByCustomer(
