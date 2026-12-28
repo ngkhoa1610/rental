@@ -300,6 +300,7 @@ Merge là Vercel triển khai ngay. Vì vậy, migration nào **phải chạy tr
 | `20261224000000_product_details`       | Bảng số đo, chất liệu   | Trước hay sau đều được. Thiếu thì form báo phần chất liệu chưa dùng được                          |
 | `20261227000000_product_sizes`         | Bảng size từng sản phẩm | Trước hay sau đều được. Thiếu thì form báo bảng size chưa dùng được và khách thấy bảng size mẫu   |
 | `20261228000000_feedback`              | Bảng feedback và ảnh    | Trước hay sau đều được. Thiếu thì trang quản lý feedback báo chưa dùng được, `/feedback` vẫn chạy |
+| `20261229000000_categories`            | Bảng danh mục sản phẩm  | Trước hay sau đều được. Thiếu thì web dùng năm danh mục cũ, trang Danh mục chỉ xem được           |
 
 Không dùng `prisma db push`. Không sửa migration đã chạy.
 

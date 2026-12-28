@@ -1,0 +1,379 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import type { ManagedCategory } from "@/lib/api/contracts";
+import {
+  hasCategoryName,
+  maxCategoryName,
+  sameCategoryName,
+} from "@/lib/categories";
+import { useRequestKey } from "@/components/api-actions";
+import { useLanguage } from "@/components/store/language-provider";
+import { Button } from "@/components/ui/button";
+import {
+  fieldValue,
+  LockableButton,
+  useFormLock,
+} from "@/components/ui/lockable-button";
+import { AdminData } from "./admin-data";
+import { useAdmin, useAdminAction, useUnsavedChanges } from "./admin-provider";
+import { AdminEmpty, AdminRefresh } from "./admin-ui";
+
+const kindLabel = (accessory: boolean) => (accessory ? "Phụ kiện" : "Quần áo");
+
+export function AdminCategories() {
+  const [editing, setEditing] = useState<ManagedCategory | null>(null);
+  /** The button that opened the form, by its name; the list is drawn again after it. */
+  const opener = useRef("");
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (editing || !opener.current) return;
+    [...(root.current?.querySelectorAll<HTMLElement>("[data-opens]") ?? [])]
+      .find((button) => button.dataset.opens === opener.current)
+      ?.focus();
+    opener.current = "";
+  }, [editing]);
+  const open = (category: ManagedCategory) => {
+    opener.current = category.id || "new";
+    setEditing(category);
+  };
+
+  return (
+    <div ref={root}>
+      <AdminData operation="admin.categories.list" input={undefined}>
+        {({ categories, ready }, reload, _replace, clearNotice) =>
+          editing ? (
+            <CategoryEditor
+              category={editing}
+              others={categories.filter(({ id }) => id !== editing.id)}
+              onCancel={() => setEditing(null)}
+              onSaved={() => {
+                setEditing(null);
+                reload("Đã lưu danh mục.");
+              }}
+            />
+          ) : (
+            <section className="admin-surface" aria-label="Danh sách danh mục">
+              <div className="admin-page-actions">
+                <p className="admin-count" aria-live="polite">
+                  {categories.length} danh mục
+                </p>
+                <div className="admin-action-group">
+                  <AdminRefresh onClick={() => reload()} />
+                  {ready && (
+                    <Button
+                      type="button"
+                      data-opens="new"
+                      onClick={() => {
+                        clearNotice();
+                        open({
+                          id: "",
+                          name: "",
+                          accessory: false,
+                          position: categories.length,
+                          products: 0,
+                          version: 0,
+                        });
+                      }}
+                    >
+                      <Plus aria-hidden="true" /> Thêm danh mục
+                    </Button>
+                  )}
+                </div>
+              </div>
+              {ready ? (
+                <p className="admin-order-note">
+                  Khách thấy danh mục theo thứ tự này khi có sản phẩm đang hiển
+                  thị. Chỉ xóa được danh mục không còn sản phẩm.
+                </p>
+              ) : (
+                <p className="admin-warning" role="note">
+                  Chưa sửa được danh mục vì database chưa cập nhật.
+                </p>
+              )}
+              {categories.length ? (
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Danh mục</th>
+                        <th scope="col">Loại</th>
+                        <th scope="col" className="admin-number">
+                          Sản phẩm
+                        </th>
+                        {ready && <th scope="col">Thao tác</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {categories.map((category) => (
+                        <CategoryRow
+                          key={`${category.id}:${category.version}`}
+                          category={category}
+                          ready={ready}
+                          onEdit={() => {
+                            clearNotice();
+                            open(category);
+                          }}
+                          onRemoving={clearNotice}
+                          onRemoved={() => reload("Đã xóa danh mục.")}
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <AdminEmpty>
+                  Chưa có danh mục. Thêm danh mục trước khi thêm sản phẩm.
+                </AdminEmpty>
+              )}
+            </section>
+          )
+        }
+      </AdminData>
+    </div>
+  );
+}
+
+function CategoryRow({
+  category: { id, name, accessory, products, version },
+  ready,
+  onEdit,
+  onRemoving,
+  onRemoved,
+}: {
+  category: ManagedCategory;
+  ready: boolean;
+  onEdit: () => void;
+  onRemoving: () => void;
+  onRemoved: () => void;
+}) {
+  const { t } = useLanguage();
+  const { api } = useAdmin();
+  const { busy, error, run, clearError } = useAdminAction();
+  const key = useRequestKey();
+  const [confirming, setConfirming] = useState(false);
+  const removeButton = useRef<HTMLButtonElement>(null);
+  const keepButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirming) keepButton.current?.focus();
+  }, [confirming]);
+  return (
+    <tr>
+      <th scope="row">
+        {ready ? (
+          <button
+            type="button"
+            className="admin-row-link"
+            aria-label={`Sửa ${name}`}
+            data-opens={id}
+            onClick={onEdit}
+          >
+            {name}
+          </button>
+        ) : (
+          name
+        )}
+      </th>
+      <td data-label="Loại">{kindLabel(accessory)}</td>
+      <td data-label="Sản phẩm" className="admin-number">
+        {products}
+      </td>
+      {ready && (
+        <td>
+          {confirming ? (
+            <div className="admin-confirm grid gap-[12px]">
+              <p>Xóa danh mục {name}?</p>
+              <div className="admin-action-group">
+                <LockableButton
+                  locked={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await api.call("admin.categories.remove", {
+                        id,
+                        version,
+                        idempotencyKey: key({ id, version }),
+                      });
+                      onRemoved();
+                    })
+                  }
+                >
+                  {busy ? "Đang xóa…" : "Xóa hẳn"}
+                </LockableButton>
+                <Button
+                  ref={keepButton}
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setConfirming(false);
+                    requestAnimationFrame(() => removeButton.current?.focus());
+                  }}
+                >
+                  Giữ lại
+                </Button>
+              </div>
+              {error && <p role="alert">{t(error)}</p>}
+            </div>
+          ) : (
+            // The server refuses one that is in use; the page says so once, above.
+            products === 0 && (
+              <Button
+                ref={removeButton}
+                type="button"
+                variant="outline"
+                aria-label={`Xóa ${name}`}
+                onClick={() => {
+                  onRemoving();
+                  clearError();
+                  setConfirming(true);
+                }}
+              >
+                <Trash2 aria-hidden="true" /> Xóa
+              </Button>
+            )
+          )}
+        </td>
+      )}
+    </tr>
+  );
+}
+
+function CategoryEditor({
+  category,
+  others,
+  onCancel,
+  onSaved,
+}: {
+  category: ManagedCategory;
+  /** The rest of the list, in order. */
+  others: ManagedCategory[];
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useLanguage();
+  const { api } = useAdmin();
+  const { busy, error, run } = useAdminAction();
+  const requestKey = useRequestKey();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [typed, setTyped] = useState(false);
+  const [accessory, setAccessory] = useState(category.accessory);
+  const [moved, setMoved] = useState(false);
+  const confirmLeave = useUnsavedChanges(typed);
+  const [form, blocked, saveButton] = useFormLock((form) => {
+    const name = fieldValue(form, "name");
+    if (!hasCategoryName(name)) return "Nhập tên danh mục.";
+    return others.some((other) => sameCategoryName(other.name, name))
+      ? "Đã có danh mục tên này."
+      : "";
+  });
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+
+  return (
+    <section
+      className="admin-stacked"
+      aria-labelledby="admin-category-editor-title"
+    >
+      <div className="admin-page-actions">
+        <h2 ref={heading} id="admin-category-editor-title" tabIndex={-1}>
+          {category.id ? `Sửa ${category.name}` : "Thêm danh mục"}
+        </h2>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            if (confirmLeave()) onCancel();
+          }}
+        >
+          <ArrowLeft aria-hidden="true" /> Về danh sách
+        </Button>
+      </div>
+      <form
+        ref={form}
+        className="admin-form"
+        aria-busy={busy}
+        onChange={() => setTyped(true)}
+        onSubmit={(event) => {
+          if (blocked(event)) return;
+          const fields = event.currentTarget;
+          const value = {
+            id: category.id,
+            version: category.version,
+            name: fieldValue(fields, "name").trim(),
+            accessory,
+            // Only a chosen place: somebody else may have moved the list since.
+            ...(moved && { position: Number(fieldValue(fields, "position")) }),
+          };
+          void run(async () => {
+            await api.call("admin.categories.save", {
+              category: value,
+              idempotencyKey: requestKey(value),
+            });
+            onSaved();
+          });
+        }}
+      >
+        <fieldset className="admin-surface">
+          <legend>Thông tin</legend>
+          <label>
+            Tên danh mục
+            <input
+              name="name"
+              defaultValue={category.name}
+              required
+              maxLength={maxCategoryName}
+              autoComplete="off"
+              placeholder="Ví dụ: Áo dài"
+            />
+          </label>
+          <label>
+            Loại
+            <select
+              name="kind"
+              value={accessory ? "accessory" : "garment"}
+              aria-describedby="admin-category-kind-hint"
+              onChange={(event) =>
+                setAccessory(event.target.value === "accessory")
+              }
+            >
+              <option value="garment">{kindLabel(false)}</option>
+              <option value="accessory">{kindLabel(true)}</option>
+            </select>
+            <small id="admin-category-kind-hint">
+              {accessory
+                ? "Trang sản phẩm không có size và bảng size, chỉ có kích thước món đồ."
+                : "Trang sản phẩm có phần chọn size và bảng size."}
+              {category.products > 0 &&
+                accessory !== category.accessory &&
+                ` Áp dụng cho cả ${category.products} sản phẩm đang có.`}
+            </small>
+          </label>
+          <label>
+            Vị trí
+            <select
+              name="position"
+              defaultValue={Math.min(category.position, others.length)}
+              onChange={() => setMoved(true)}
+            >
+              <option value={0}>Đứng đầu</option>
+              {others.map(({ id, name }, index) => (
+                <option key={id} value={index + 1}>
+                  Sau {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </fieldset>
+        <div className="admin-form-actions">
+          {error && <p role="alert">{t(error)}</p>}
+          <LockableButton {...saveButton} disabled={busy}>
+            {busy ? "Đang xử lý…" : "Lưu danh mục"}
+          </LockableButton>
+        </div>
+      </form>
+    </section>
+  );
+}

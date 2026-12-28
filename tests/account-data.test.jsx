@@ -12,7 +12,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
-import { dress, set, top } from "./catalog-view-fixture.mjs";
+import { dress, inCategory, set, top } from "./catalog-view-fixture.mjs";
 import { SiteHeader } from "../src/components/layout/site-header.tsx";
 import {
   ApiProvider,
@@ -2167,7 +2167,10 @@ const pickSize = async (user, size) => {
   await user.click(within(group).getByRole("button", { name: size }));
 };
 test("BL-69: the bag sends the sizes chosen on product pages, for its own products only", async () => {
-  const purse = { ...top, slug: "purse", name: "Túi", category: "Accessories" };
+  const purse = inCategory(
+    { ...top, slug: "purse", name: "Túi" },
+    "Accessories",
+  );
   let products = [dress, set, top, purse];
   const user = userEvent.setup();
   function Pages() {

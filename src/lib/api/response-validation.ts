@@ -43,6 +43,18 @@ const product = (value: unknown) =>
   list(value.occasions, text) &&
   money(value.price) &&
   money(value.rentalDays);
+const categoryInfo = (value: unknown): value is RecordValue =>
+  record(value) &&
+  text(value.name) &&
+  typeof value.accessory === "boolean" &&
+  money(value.position);
+const storeProduct = (value: unknown) =>
+  record(value) && product(value) && categoryInfo(value.categoryInfo);
+const managedCategory = (value: unknown) =>
+  categoryInfo(value) &&
+  text(value.id) &&
+  money(value.products) &&
+  money(value.version);
 const line = (value: unknown) =>
   record(value) &&
   fields(value, ["productSlug", "name"]) &&
@@ -293,6 +305,7 @@ export function assertApiOutput(
       valid = block(value);
       break;
     case "admin.availability.remove":
+    case "admin.categories.remove":
     case "admin.feedback.remove":
       valid = value === undefined || value === null;
       break;
@@ -336,11 +349,18 @@ export function assertApiOutput(
         ) &&
         (value.business === undefined || business(value.business));
       break;
-    case "admin.feedback.list":
-      valid = page(value, feedback);
+    case "admin.categories.list":
+      valid =
+        record(value) &&
+        list(value.categories, managedCategory) &&
+        typeof value.ready === "boolean";
       break;
+    case "admin.categories.save":
     case "admin.feedback.save":
       valid = record(value) && text(value.id) && money(value.version);
+      break;
+    case "admin.feedback.list":
+      valid = page(value, feedback);
       break;
     case "admin.staff.list":
       valid =
@@ -374,10 +394,10 @@ export function assertApiOutput(
       valid = profile(value);
       break;
     case "catalog.list":
-      valid = list(value, product);
+      valid = list(value, storeProduct);
       break;
     case "catalog.get":
-      valid = product(value);
+      valid = storeProduct(value);
       break;
     case "availability.calendar": {
       const expected =

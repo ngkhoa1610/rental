@@ -86,6 +86,23 @@ const operations: Record<
   },
   "admin.products.list": { access: "staff", input: {} },
   "admin.products.save": { access: "staff", input: { product } },
+  "admin.categories.list": { access: "staff", input: {} },
+  "admin.categories.save": {
+    access: "staff",
+    input: {
+      category: {
+        id: "access-category",
+        version: 1,
+        name: "Access category",
+        accessory: false,
+        position: 100,
+      },
+    },
+  },
+  "admin.categories.remove": {
+    access: "staff",
+    input: { id: "access-category", version: 1 },
+  },
   "admin.availability.stock": {
     access: "staff",
     input: { month: "2031-03", productSlug: slug },
@@ -338,6 +355,9 @@ before(async () => {
       consentToPublish: true,
     },
   });
+  await db.category.create({
+    data: { id: "access-category", name: "Access category", position: 100 },
+  });
   await db.feedback.create({
     data: {
       id: "access-feedback",
@@ -350,7 +370,10 @@ before(async () => {
   staff = await signIn("access-staff", "admin");
   admin = await signIn(present?.userId ?? "access-admin", "admin");
 });
-after(() => db.$disconnect());
+after(async () => {
+  await db.category.deleteMany({ where: { id: "access-category" } });
+  await db.$disconnect();
+});
 
 /** Rows that a refused request must leave alone. */
 const state = async () =>
@@ -361,6 +384,7 @@ const state = async () =>
     await db.user.findMany({ orderBy: { id: "asc" } }),
     await db.inventoryBlock.findMany({ orderBy: { id: "asc" } }),
     await db.customerReview.findMany({ orderBy: { id: "asc" } }),
+    await db.category.findMany({ orderBy: { id: "asc" } }),
     await db.feedback.findMany({ orderBy: { id: "asc" } }),
     await db.feedbackPhoto.findMany({ orderBy: { id: "asc" } }),
     await db.auditEvent.count(),

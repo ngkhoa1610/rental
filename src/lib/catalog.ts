@@ -1,10 +1,5 @@
-export const categories = [
-  "Dresses",
-  "Sets",
-  "Tops",
-  "Outerwear",
-  "Accessories",
-] as const;
+import type { Category } from "./categories";
+
 export const occasions = [
   "Date night",
   "Wedding guest",
@@ -18,13 +13,14 @@ export const sortOptions = [
   { value: "price-desc", label: "Price: high to low" },
 ] as const;
 
-export type Category = (typeof categories)[number];
 export type Occasion = (typeof occasions)[number];
 export type SortOrder = (typeof sortOptions)[number]["value"];
 export interface Product {
   readonly slug: string;
   readonly name: string;
-  readonly category: Category;
+  /** The id of a category, never shown; `categoryInfo` has its name. */
+  readonly category: string;
+  readonly categoryInfo: Readonly<Omit<Category, "id">>;
   readonly collection: string;
   readonly occasions: readonly Occasion[];
   readonly price: number;
@@ -79,7 +75,7 @@ export function filterProducts(
   const matches = items.filter((product) => {
     const text = [
       product.name,
-      product.category,
+      product.categoryInfo.name,
       product.collection,
       ...product.occasions,
     ]

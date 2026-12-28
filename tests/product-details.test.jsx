@@ -10,7 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { AdminApp } from "./admin-fixture.jsx";
+import { AdminApp, categoryList } from "./admin-fixture.jsx";
 import { AdminProducts } from "../src/components/admin/admin-products.tsx";
 import { ProductDetailGroups } from "../src/components/store/product-details.tsx";
 import { ApiError } from "../src/lib/api/contracts.ts";
@@ -64,10 +64,10 @@ test("a measurement is one number or a range in cm, from 1 to 300", () => {
 });
 
 const noMaterial = /chưa cung cấp chất liệu và cách bảo quản/;
-const show = (category, details) =>
+const show = (accessory, details) =>
   render(
     <ProductDetailGroups
-      category={category}
+      accessory={accessory}
       details={{ ...emptyProductDetails, ...details }}
     />,
   );
@@ -77,17 +77,17 @@ const shownRows = () =>
     .map((term) => [term.textContent, term.nextElementSibling.textContent]);
 
 test("a product without details says so once per group, with no empty row", () => {
-  show("Dresses", {});
+  show(false, {});
   assert.equal(screen.getAllByText(noMaterial).length, 1);
   assert.deepEqual(shownRows(), []);
   cleanup();
-  show("Accessories", {});
+  show(true, {});
   assert.equal(screen.getAllByText(noMaterial).length, 1);
 });
 
 test("customers see exactly the boxes the shop filled in", () => {
   // The measurements of a garment are in its size chart, not here.
-  show("Dresses", { bust: "82-86", length: "120", material: "Lụa" });
+  show(false, { bust: "82-86", length: "120", material: "Lụa" });
   assert.deepEqual(shownRows(), [["Chất liệu", "Lụa"]]);
   assert.equal(screen.queryByText(noMaterial), null);
 });
@@ -155,7 +155,7 @@ test("measurements from before size charts become one size until a chart is save
 
 test("shop text is shown as typed: HTML stays text and phrases stay untranslated", () => {
   const material = '<img src=x onerror="alert(1)"> Party';
-  const { container } = show("Dresses", { material, care: "Giặt tay\nPhơi" });
+  const { container } = show(false, { material, care: "Giặt tay\nPhơi" });
   assert.deepEqual(shownRows(), [
     ["Chất liệu", material],
     ["Cách bảo quản", "Giặt tay\nPhơi"],
@@ -164,7 +164,7 @@ test("shop text is shown as typed: HTML stays text and phrases stay untranslated
 });
 
 test("an accessory never shows body measurements, even when they are saved", () => {
-  show("Accessories", { bust: "82", sizeLabel: "M", length: "25" });
+  show(true, { bust: "82", sizeLabel: "M", length: "25" });
   assert.deepEqual(shownRows(), [["Chiều dài", "25 cm"]]);
   assert.ok(screen.getByText("Kích thước"));
   assert.equal(screen.queryByText(/cơ thể|trang phục/), null);
@@ -202,6 +202,7 @@ async function openForm(products, save = () => {}) {
       async call(operation, input) {
         if (operation === "session.get") return { profile: owner, csrfToken };
         if (operation === "admin.products.list") return products;
+        if (operation === "admin.categories.list") return categoryList();
         assert.equal(operation, "admin.products.save");
         sent.push(input.product);
         return save(input);

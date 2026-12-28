@@ -1,5 +1,6 @@
 import type { FeedbackPhotoKind } from "../feedback";
 import type { CatalogFilters, Product } from "../catalog";
+import type { Category } from "../categories";
 import type { ProductDetails } from "../product-details";
 import type { SizeRow } from "../size-chart";
 
@@ -213,6 +214,20 @@ export interface ApiOperations {
     Mutation & { product: ManagedProduct },
     ManagedProduct
   >;
+  "admin.categories.list": Operation<void, CategoryList>;
+  /** An empty id adds one. Without `position`, the place in the list, it stays or goes last. */
+  "admin.categories.save": Operation<
+    Mutation & {
+      category: Omit<ManagedCategory, "products" | "position"> &
+        Partial<Pick<ManagedCategory, "position">>;
+    },
+    { id: string; version: number }
+  >;
+  /** Refused while a product still uses it. */
+  "admin.categories.remove": Operation<
+    Mutation & { id: string; version: number },
+    void
+  >;
   "admin.availability.stock": Operation<
     { month: string; productSlug?: string },
     AdminStockSnapshot
@@ -322,7 +337,17 @@ export interface ProductPhoto {
   url: string;
   alt: string;
 }
-export interface ManagedProduct extends Product {
+export interface ManagedCategory extends Category {
+  /** Products in it, hidden ones too. */
+  products: number;
+  version: number;
+}
+export interface CategoryList {
+  categories: ManagedCategory[];
+  /** False before the migration: the built-in list, which cannot be changed. */
+  ready: boolean;
+}
+export interface ManagedProduct extends Omit<Product, "categoryInfo"> {
   additionalPhotos?: ProductPhoto[];
   /** Absent when read: the database has no place for it yet. Absent when saved: keep it. */
   details?: ProductDetails;
@@ -398,6 +423,7 @@ export interface AdminStockSnapshot {
 }
 export const activityKinds = [
   "product",
+  "category",
   "availability",
   "review",
   "feedback",

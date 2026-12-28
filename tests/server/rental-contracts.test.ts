@@ -349,6 +349,17 @@ const samples: Partial<Record<OperationName, object>> = {
       },
     },
   },
+  "admin.categories.save": {
+    idempotencyKey: "k",
+    category: {
+      id: "c",
+      version: 1,
+      name: "n",
+      accessory: false,
+      position: 0,
+    },
+  },
+  "admin.categories.remove": { idempotencyKey: "k", id: "c", version: 1 },
   "admin.availability.stock": { month: "2030-01", productSlug: "s" },
   "admin.availability.save": {
     idempotencyKey: "k",

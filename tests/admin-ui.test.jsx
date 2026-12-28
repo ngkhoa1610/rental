@@ -15,6 +15,7 @@ import { ApiProvider } from "../src/components/store/api-provider.tsx";
 import {
   AdminApp,
   adminRuntime,
+  categoryList,
   pageOf,
   staffProfile,
   summaryOf,
@@ -98,6 +99,7 @@ function runtime(profile, handlers) {
     api: {
       async call(operation, input) {
         if (operation === "session.get") return { profile, csrfToken };
+        if (operation === "admin.categories.list") return categoryList();
         assert.ok(handlers[operation], `Unexpected operation ${operation}`);
         return handlers[operation](input);
       },

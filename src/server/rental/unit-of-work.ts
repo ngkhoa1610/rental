@@ -17,6 +17,9 @@ import type { ServiceContext } from "./services";
 export const operationPermission: Partial<Record<OperationName, Permission>> = {
   "admin.products.list": "catalog:manage",
   "admin.products.save": "catalog:manage",
+  "admin.categories.list": "catalog:manage",
+  "admin.categories.save": "catalog:manage",
+  "admin.categories.remove": "catalog:manage",
   "admin.availability.stock": "availability:manage",
   "admin.availability.save": "availability:manage",
   "admin.availability.remove": "availability:manage",

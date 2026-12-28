@@ -9,7 +9,8 @@ import {
   type InventoryBlock,
   type StaffMember,
 } from "@/lib/api/contracts";
-import { categories, occasions } from "@/lib/catalog";
+import { occasions, type Product } from "@/lib/catalog";
+import type { Category } from "@/lib/categories";
 import { rolePermissions } from "@/lib/access";
 import { staffRole } from "@/server/auth/policy";
 import { productPhotoPathFromUrl } from "@/server/storage/product-photos";
@@ -29,33 +30,37 @@ import type {
 export const rentalDate = (date: Date): string =>
   date.toISOString().slice(0, 10);
 /** Staff must still see a product whose stored data is incomplete, to repair it. */
-export function mapManagedProduct(record: ProductRecord): ManagedProduct {
+export function mapManagedProduct(
+  record: ProductRecord,
+  categories: readonly Category[],
+): ManagedProduct {
   try {
-    return mapProduct(record);
+    return mapProduct(record, categories);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     const photo = record.images.toSorted((a, b) => a.position - b.position)[0];
     return {
-      ...mapProduct({
-        ...record,
-        category: categories[0],
-        occasions: record.occasions.filter((value) =>
-          occasions.some((option) => option === value),
-        ),
-        images: photo
-          ? record.images
-          : [
-              {
-                id: "",
-                productId: record.id,
-                url: "",
-                alt: "",
-                position: 0,
-              },
-            ],
-      }),
-      // The raw value keeps the form from silently choosing another category.
-      category: record.category as ManagedProduct["category"],
+      // Any stored category passes, so the form does not silently choose another one.
+      ...mapProduct(
+        {
+          ...record,
+          occasions: record.occasions.filter((value) =>
+            occasions.some((option) => option === value),
+          ),
+          images: photo
+            ? record.images
+            : [
+                {
+                  id: "",
+                  productId: record.id,
+                  url: "",
+                  alt: "",
+                  position: 0,
+                },
+              ],
+        },
+        [{ id: record.category }],
+      ),
       needsRepair: true,
     };
   }
@@ -68,13 +73,16 @@ export const mapProductPhotos = (record: ProductRecord): ProductPhoto[] =>
       url: productPhotoPathFromUrl(url, record.slug),
       alt,
     }));
-export function mapProduct(record: ProductRecord): ManagedProduct {
-  const category = categories.find((value) => value === record.category);
+export function mapProduct(
+  record: ProductRecord,
+  categories: readonly Pick<Category, "id">[],
+): ManagedProduct {
+  const known = categories.some(({ id }) => id === record.category);
   const acceptedOccasions = record.occasions.map((value) =>
     occasions.find((option) => option === value),
   );
   const [image, ...additionalPhotos] = mapProductPhotos(record);
-  if (!category || !image || acceptedOccasions.some((value) => !value))
+  if (!known || !image || acceptedOccasions.some((value) => !value))
     throw new ApiError(
       "INVALID_RESPONSE",
       "Product data is not ready for the storefront.",
@@ -83,7 +91,7 @@ export function mapProduct(record: ProductRecord): ManagedProduct {
     slug: record.slug,
     name: record.name,
     description: record.description,
-    category,
+    category: record.category,
     collection: record.collection,
     occasions: acceptedOccasions.filter((value) => value !== undefined),
     price: record.price,
@@ -238,13 +246,20 @@ export function mapStaff(record: StaffRecord): StaffMember {
   };
 }
 
-export function mapCatalogProduct(record: ProductRecord) {
-  const p = mapProduct(record);
+function mapCatalogProduct(
+  record: ProductRecord,
+  categories: readonly Category[],
+): Product | null {
+  const category = categories.find(({ id }) => id === record.category);
+  if (!category) return null;
+  const p = mapProduct(record, categories);
+  const { name, accessory, position } = category;
   return {
     slug: p.slug,
     name: p.name,
     description: p.description,
     category: p.category,
+    categoryInfo: { name, accessory, position },
     collection: p.collection,
     occasions: p.occasions,
     price: p.price,
@@ -254,9 +269,9 @@ export function mapCatalogProduct(record: ProductRecord) {
   };
 }
 
-function catalogEntry(record: ProductRecord) {
+function catalogEntry(record: ProductRecord, categories: readonly Category[]) {
   try {
-    return mapCatalogProduct(record);
+    return mapCatalogProduct(record, categories);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     return null;
@@ -264,14 +279,19 @@ function catalogEntry(record: ProductRecord) {
 }
 
 /** One product with incomplete data is left out instead of failing the whole catalog. */
-export function mapCatalog(records: readonly ProductRecord[]) {
+export function mapCatalog(
+  records: readonly ProductRecord[],
+  categories: readonly Category[],
+) {
   return records.flatMap((record) => {
-    const product = catalogEntry(record);
+    const product = catalogEntry(record, categories);
     if (!product) logSkippedProduct(record.slug);
     return product ?? [];
   });
 }
 
 /** Customers can only check, quote and request what the catalog shows them. */
-export const isListed = (record: ProductRecord) =>
-  record.visibility === "published" && catalogEntry(record) !== null;
+export const isListed =
+  (categories: readonly Category[]) => (record: ProductRecord) =>
+    record.visibility === "published" &&
+    catalogEntry(record, categories) !== null;

@@ -32,6 +32,7 @@ import {
   rentalDate,
 } from "./mappers";
 import { adminOrderRelations } from "./prisma-repository";
+import { readCategories } from "./categories";
 import { readProductDetails } from "./product-details";
 import { readSizeCharts } from "./size-chart";
 import type { RentalServices } from "./services";
@@ -50,7 +51,7 @@ import { activityEntities, activityNote, blockNoteProduct } from "./activity";
 type AdminReadOperation =
   | Exclude<
       Extract<keyof RentalServices, `admin.${string}.list`>,
-      "admin.feedback.list"
+      "admin.feedback.list" | "admin.categories.list"
     >
   | "admin.customers.get"
   | "admin.orders.get"
@@ -316,15 +317,22 @@ async function describe(
       select: { id: true, name: true },
     }),
   ]);
-  // Its table exists once there is an event about it.
+  // These tables exist once there is an event about them.
   const feedback = about("feedback").id.in.length
     ? await tx.feedback.findMany({
         where: about("feedback"),
         select: { id: true, label: true },
       })
     : [];
+  const categories = about("category").id.in.length
+    ? await tx.category.findMany({
+        where: about("category"),
+        select: { id: true, name: true },
+      })
+    : [];
   const subjects: Record<ActivityKind, Map<string, string>> = {
     product: new Map(products.map(({ id, name }) => [id, name])),
+    category: new Map(categories.map(({ id, name }) => [id, name])),
     availability: new Map(blocks.map(({ id, product }) => [id, product.name])),
     review: new Map(reviews.map(({ id, orderId }) => [id, orderId])),
     feedback: new Map(feedback.map(({ id, label }) => [id, label])),
@@ -378,8 +386,9 @@ export function adminReadServices(
       // After the versions: a save in between then conflicts instead of being undone.
       const details = await readProductDetails(db);
       const sizeCharts = await readSizeCharts(db);
+      const categories = await readCategories(db);
       return products.map((product) => ({
-        ...mapManagedProduct(product),
+        ...mapManagedProduct(product, categories),
         ...(details && { details: details(product.id) }),
         ...(sizeCharts && { sizeChart: sizeCharts(product.id) }),
       }));

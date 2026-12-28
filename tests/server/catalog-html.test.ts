@@ -19,6 +19,8 @@ const read = (headers: Record<string, string> = {}) =>
       () => catalogForHtml(),
     ),
   );
+/** Before the migration the categories in the code are used. */
+const noTable = async () => [{ ready: false }];
 const row = {
   id: "internal",
   slug: "vay-do",
@@ -38,6 +40,7 @@ const row = {
 test("a page load gets the published list with card fields only", async () => {
   const queries: unknown[] = [];
   shared.rentalDatabase = {
+    $queryRaw: noTable,
     product: {
       findMany: async (query: { where: unknown }) => {
         queries.push(query.where);
@@ -49,6 +52,7 @@ test("a page load gets the published list with card fields only", async () => {
     slug: "vay-do",
     name: "Váy đỏ",
     category: "Dresses",
+    categoryInfo: { name: "Váy", accessory: false, position: 0 },
     collection: "Hè",
     occasions: ["Party"],
     price: 100000,
@@ -71,6 +75,7 @@ test("a page load gets the published list with card fields only", async () => {
 test("without the database the page is left to the browser, within 3 seconds", async (t: TestContext) => {
   const log = t.mock.method(console, "error", () => {});
   shared.rentalDatabase = {
+    $queryRaw: noTable,
     product: {
       findMany: async () => {
         throw new Error("PRIVATE host");
@@ -79,6 +84,7 @@ test("without the database the page is left to the browser, within 3 seconds", a
   };
   assert.equal(await read(), null);
   shared.rentalDatabase = {
+    $queryRaw: noTable,
     product: { findMany: () => new Promise(() => {}) },
   };
   const started = performance.now();

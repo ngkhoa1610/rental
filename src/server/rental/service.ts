@@ -17,6 +17,7 @@ import { monthDates, rangeDates } from "@/lib/rental-calendar";
 import { serializable, lockProducts } from "@/server/db/transaction";
 import { orderServices } from "./order-service";
 import { adminServices } from "./admin-service";
+import { categoryServices, readCategories } from "./categories";
 import { feedbackServices } from "./feedback";
 import { adminReadServices } from "./admin-read-service";
 import { authorize, audit } from "./unit-of-work";
@@ -39,24 +40,30 @@ export function createServiceApi(
   const handlers: RentalServices = {
     ...orderServices(db, pricing),
     ...adminServices(db),
+    ...categoryServices(db),
     ...feedbackServices(db),
-    "catalog.list": async (input) =>
-      filterProducts(
-        mapCatalog(
-          await db.product.findMany({
-            where: { visibility: "published" },
-            include: { images: true },
-            orderBy: { createdAt: "asc" },
-          }),
-        ),
+    "catalog.list": async (input) => {
+      const [products, categories] = await Promise.all([
+        db.product.findMany({
+          where: { visibility: "published" },
+          include: { images: true },
+          orderBy: { createdAt: "asc" },
+        }),
+        readCategories(db),
+      ]);
+      return filterProducts(
+        mapCatalog(products, categories),
         normalizeCatalogFilters(input),
-      ),
+      );
+    },
     "catalog.get": async ({ slug }) => {
       const product = await db.product.findFirst({
         where: { slug, visibility: "published" },
         include: { images: true },
       });
-      const [visible] = product ? mapCatalog([product]) : [];
+      const [visible] = product
+        ? mapCatalog([product], await readCategories(db))
+        : [];
       if (!visible) throw new ApiError("NOT_FOUND", "Product not found.");
       return visible;
     },
@@ -116,7 +123,7 @@ export function createServiceApi(
         where: { slug: input.productSlug, visibility: "published" },
         include: { images: true },
       });
-      if (!product || !isListed(product))
+      if (!product || !isListed(await readCategories(db))(product))
         throw new ApiError("NOT_FOUND", "Product not found.");
       if (!dates.length)
         throw new ApiError("VALIDATION", "Choose a valid calendar month.");
@@ -153,7 +160,7 @@ export function createServiceApi(
               include: { images: true },
               orderBy: { slug: "asc" },
             })
-          ).filter(isListed);
+          ).filter(isListed(await readCategories(tx)));
           const held = await allocations(
             tx,
             products.map(({ id }) => id),
@@ -194,7 +201,7 @@ export function createServiceApi(
             where: { slug: { in: slugs }, visibility: "published" },
             include: { images: true },
           })
-        ).filter(isListed);
+        ).filter(isListed(await readCategories(tx)));
         if (products.length !== slugs.length)
           throw new ApiError("NOT_FOUND", "Product not found.");
         await lockProducts(

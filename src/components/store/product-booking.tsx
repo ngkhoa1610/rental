@@ -19,7 +19,7 @@ export function ProductBooking({
 }) {
   const { t } = useLanguage();
   const { draft, setDraft } = useRentalApi();
-  const isAccessory = product.category === "Accessories";
+  const isAccessory = product.categoryInfo.accessory;
   const options = [...sizeOptions, "Need advice"];
   // The shop may have changed the chart since the customer chose.
   const saved = draft.sizes[product.slug] ?? "";

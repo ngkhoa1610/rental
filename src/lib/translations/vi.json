@@ -915,5 +915,13 @@
   "Feedback này đã bị xóa.": "Feedback này đã bị xóa.",
   "Có ảnh không còn dùng được. Bỏ ảnh bị lỗi rồi tải lại.": "Có ảnh không còn dùng được. Bỏ ảnh bị lỗi rồi tải lại.",
   "Đã lưu feedback.": "Đã lưu feedback.",
-  "Đã xóa feedback.": "Đã xóa feedback."
+  "Đã xóa feedback.": "Đã xóa feedback.",
+  "Danh mục này đã bị xóa.": "Danh mục này đã bị xóa.",
+  "Danh mục này không còn. Tải lại trang rồi chọn danh mục khác.": "Danh mục này không còn. Tải lại trang rồi chọn danh mục khác.",
+  "Đã có danh mục tên này.": "Đã có danh mục tên này.",
+  "Đã đủ số danh mục tối đa. Xóa bớt danh mục không dùng.": "Đã đủ số danh mục tối đa. Xóa bớt danh mục không dùng.",
+  "Danh mục còn sản phẩm. Chuyển sản phẩm sang danh mục khác rồi xóa.": "Danh mục còn sản phẩm. Chuyển sản phẩm sang danh mục khác rồi xóa.",
+  "Chưa sửa được danh mục vì database chưa cập nhật.": "Chưa sửa được danh mục vì database chưa cập nhật.",
+  "Đã lưu danh mục.": "Đã lưu danh mục.",
+  "Đã xóa danh mục.": "Đã xóa danh mục."
 }

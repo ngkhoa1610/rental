@@ -27,7 +27,7 @@ import { SelectionProvider } from "../src/components/store/selection-provider.ts
 import { translate } from "../src/lib/language.ts";
 import { selectionStorageKey } from "../src/lib/rental-selection.ts";
 import { monthDates } from "../src/lib/rental-calendar.ts";
-import { dress } from "./catalog-view-fixture.mjs";
+import { dress, inCategory } from "./catalog-view-fixture.mjs";
 
 const systemNote = "Pending approval; no reservation or payment.";
 const profile = {
@@ -241,7 +241,7 @@ test("BL-69: chosen dates are day first in the prepared message and on the date 
 
 test("an accessory has no size choice and is not called clothing", async () => {
   const { size, page, message } = await openBooking(
-    { ...dress, name: "Túi Mây", category: "Accessories" },
+    inCategory({ ...dress, name: "Túi Mây" }, "Accessories"),
     "Hỏi shop về phụ kiện này",
   );
   assert.equal(size, null);
@@ -252,7 +252,7 @@ test("an accessory has no size choice and is not called clothing", async () => {
 });
 
 // BL-21: the catalogue holds clothing and accessories.
-const bag = { ...dress, name: "Túi Mây", category: "Accessories" };
+const bag = inCategory({ ...dress, name: "Túi Mây" }, "Accessories");
 /** Everything the app says, seen or heard, including the open menu. */
 const said = () =>
   [

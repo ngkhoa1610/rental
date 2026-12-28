@@ -1,13 +1,26 @@
 import assert from "node:assert/strict";
 import fixtures from "../src/components/layout-preview/fixtures.json" with { type: "json" };
 
+// Written out: these files load in ways that cannot share the TypeScript module.
+const categoryInfo = {
+  Dresses: { name: "Váy", accessory: false, position: 0 },
+  Sets: { name: "Đồ bộ", accessory: false, position: 1 },
+  Tops: { name: "Áo", accessory: false, position: 2 },
+  Accessories: { name: "Phụ kiện", accessory: true, position: 4 },
+};
+/** A product as customers get it, with the name and kind of its category. */
+export const inCategory = (product, category = product.category) => {
+  assert.ok(categoryInfo[category], `Missing category: ${category}`);
+  return { ...product, category, categoryInfo: categoryInfo[category] };
+};
+
 // Keep exact catalog expectations independent of additional preview examples.
 export const catalogProducts = Object.freeze(
   ["muse-dress", "luna-set", "soleil-top"].map((slug) => {
     const product = fixtures.products.find((entry) => entry.slug === slug);
     assert.ok(product, `Missing catalog test product: ${slug}`);
     return Object.freeze({
-      ...product,
+      ...inCategory(product),
       occasions: Object.freeze(product.occasions),
     });
   }),

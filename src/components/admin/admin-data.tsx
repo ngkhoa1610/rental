@@ -21,6 +21,7 @@ const kept: readonly ReadOperation[] = [
   "admin.orders.summary",
   "admin.orders.list",
   "admin.customers.list",
+  "admin.categories.list",
   "admin.activity.list",
 ];
 /**

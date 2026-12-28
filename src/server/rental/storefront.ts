@@ -6,6 +6,7 @@ import type { ProductPhoto } from "@/lib/api/contracts";
 import type { ListedProduct, Product } from "@/lib/catalog";
 import { getDatabase } from "@/server/db/client";
 import { logFailure } from "@/server/http/failure-log";
+import { readCategories } from "./categories";
 import { mapCatalog, mapProductPhotos } from "./mappers";
 import { publishedProductDetails } from "./product-details";
 import { publishedSizeChart } from "./size-chart";
@@ -17,8 +18,13 @@ const publishedRecords = cache(async () => {
     orderBy: { createdAt: "asc" },
   });
 });
+const storeCategories = cache(async () => {
+  await connection();
+  return readCategories(getDatabase());
+});
 export const storeProducts = cache(
-  async (): Promise<readonly Product[]> => mapCatalog(await publishedRecords()),
+  async (): Promise<readonly Product[]> =>
+    mapCatalog(...(await Promise.all([publishedRecords(), storeCategories()]))),
 );
 export async function storeProduct(slug: string) {
   return (await storeProducts()).find((p) => p.slug === slug);
@@ -76,6 +82,7 @@ export async function catalogForHtml(): Promise<ListedProduct[] | null> {
       slug: product.slug,
       name: product.name,
       category: product.category,
+      categoryInfo: product.categoryInfo,
       collection: product.collection,
       occasions: product.occasions,
       price: product.price,

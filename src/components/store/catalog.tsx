@@ -24,7 +24,6 @@ import { ProductCard } from "@/components/store/product-card";
 import {
   activeCatalogFilters,
   catalogPageSize,
-  categories,
   emptyCatalogFilters,
   filterProducts,
   normalizeCatalogFilters,
@@ -34,6 +33,7 @@ import {
   type ListedProduct,
   type Product,
 } from "@/lib/catalog";
+import { listedCategories } from "@/lib/categories";
 import { plainRichText } from "@/lib/rich-text";
 
 const normalizeSearch = (value: string) =>
@@ -85,7 +85,14 @@ export function Catalog({
   );
   const [inputs, setInputs] =
     useState<Record<keyof CatalogFilters, string>>(emptyCatalogFilters);
-  const filters = useMemo(() => normalizeCatalogFilters(inputs), [inputs]);
+  const categories = useMemo(() => listedCategories(products), [products]);
+  const filters = useMemo(() => {
+    const values = normalizeCatalogFilters(inputs);
+    // The shop may have emptied the chosen category since.
+    return categories.some(({ id }) => id === values.category)
+      ? values
+      : { ...values, category: "" };
+  }, [inputs, categories]);
   const toggle = useRef<HTMLButtonElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -103,6 +110,12 @@ export function Catalog({
     () => [...new Set(products.map((p) => p.collection).filter(Boolean))],
     [products],
   );
+
+  /** A category goes by its name, which is the shop's own word. */
+  const shownValue = (key: keyof CatalogFilters, value: string) =>
+    key === "category"
+      ? (categories.find(({ id }) => id === value)?.name ?? value)
+      : t(value);
 
   const activeFilters = useMemo(() => activeCatalogFilters(filters), [filters]);
   const activeSortIndex = Math.max(
@@ -124,7 +137,7 @@ export function Catalog({
       const terms = [
         product.name,
         plainRichText(product.description),
-        product.category,
+        product.categoryInfo.name,
         product.collection,
         ...product.occasions,
       ];
@@ -159,8 +172,8 @@ export function Catalog({
     });
 
     const category: Record<string, number> = { "": forCategory.length };
-    for (const value of categories) {
-      category[value] = forCategory.filter((p) => p.category === value).length;
+    for (const { id } of categories) {
+      category[id] = forCategory.filter((p) => p.category === id).length;
     }
 
     const occasion: Record<string, number> = {};
@@ -178,10 +191,14 @@ export function Catalog({
     }
 
     return { category, occasion, collection };
-  }, [queryMatchedProducts, filters, collections]);
+  }, [queryMatchedProducts, filters, categories, collections]);
 
   const groups = [
-    { key: "category", label: "Category", values: categories },
+    {
+      key: "category",
+      label: "Category",
+      values: categories.map(({ id }) => id),
+    },
     { key: "occasion", label: "Occasion", values: occasions },
     { key: "collection", label: "Collection", values: collections },
   ] as const;
@@ -490,7 +507,9 @@ export function Catalog({
                                 aria-hidden="true"
                               />
                             )}
-                            <span className="store-chip-label">{t(value)}</span>
+                            <span className="store-chip-label">
+                              {shownValue(key, value)}
+                            </span>
                             {ready && (
                               <span className="store-chip-count">{count}</span>
                             )}
@@ -560,14 +579,16 @@ export function Catalog({
                   className="store-active-chip"
                   aria-label={t("Remove {label}: {value}", {
                     label: t(label),
-                    value: key === "query" ? value : t(value),
+                    value: key === "query" ? value : shownValue(key, value),
                   })}
                   onClick={() => {
                     updateFilter(key, emptyCatalogFilters[key]);
                     focusFilterControl();
                   }}
                 >
-                  <span>{key === "query" ? `“${value}”` : t(value)}</span>
+                  <span>
+                    {key === "query" ? `“${value}”` : shownValue(key, value)}
+                  </span>
                   <X aria-hidden="true" />
                 </button>
               ))}

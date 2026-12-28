@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { catalogProducts as products } from "./catalog-view-fixture.mjs";
 import {
-  categories,
+  catalogProducts as products,
+  inCategory,
+} from "./catalog-view-fixture.mjs";
+import {
   filterProducts,
   normalizeCatalogFilters,
   formatPrice,
@@ -34,7 +36,7 @@ test("search matches collection and category as well as names", () => {
     search({ query: "Trang phục thường ngày" })[0].slug,
     "soleil-top",
   );
-  assert.equal(search({ query: "Sets" })[0].slug, "luna-set");
+  assert.equal(search({ query: "đồ bộ" })[0].slug, "luna-set");
 });
 test("all filters combine rather than widening results", () => {
   assert.equal(
@@ -51,8 +53,7 @@ test("all filters combine rather than widening results", () => {
   );
 });
 test("accessories are a product category and filter like any other product", () => {
-  assert.ok(categories.includes("Accessories"));
-  const bag = { ...products[0], slug: "pearl-bag", category: "Accessories" };
+  const bag = inCategory({ ...products[0], slug: "pearl-bag" }, "Accessories");
   assert.deepEqual(
     filterProducts(
       [...products, bag],

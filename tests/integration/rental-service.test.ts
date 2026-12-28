@@ -1900,6 +1900,18 @@ const adminInputs: Record<
       imageAlt: "x",
     },
   },
+  "admin.categories.list": undefined,
+  "admin.categories.save": {
+    idempotencyKey: "k",
+    category: {
+      id: "x",
+      version: 1,
+      name: "x",
+      accessory: false,
+      position: 0,
+    },
+  },
+  "admin.categories.remove": mutationInput,
   "admin.availability.stock": { month: "2030-01" },
   "admin.availability.save": {
     idempotencyKey: "k",

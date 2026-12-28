@@ -42,7 +42,10 @@ const readSitemap = () =>
     ),
   );
 const useProducts = (findMany: (query: unknown) => Promise<unknown>) => {
-  shared.rentalDatabase = { product: { findMany } };
+  shared.rentalDatabase = {
+    $queryRaw: async () => [{ ready: false }],
+    product: { findMany },
+  };
 };
 const product = (slug: string, category = "Dresses") => ({
   id: slug,
