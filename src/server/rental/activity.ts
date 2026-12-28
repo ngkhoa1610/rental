@@ -10,6 +10,7 @@ export const activityEntities: Record<ActivityKind, string> = {
   product: "product",
   availability: "inventory-block",
   review: "review",
+  feedback: "feedback",
   staff: "staff",
 };
 /** `AuditEvent.note` holds no more; the database refuses a longer one. */
@@ -38,7 +39,7 @@ interface LoggedProduct {
 }
 const priceText = ({ price, rentalDays }: LoggedProduct) =>
   `${formatPrice(price)} ${rentalUnit(rentalDays)}`;
-const visibilityText = ({ visibility }: LoggedProduct) =>
+const visibilityText = ({ visibility }: Pick<LoggedProduct, "visibility">) =>
   visibility === "published" ? "Đang hiển thị" : "Đang ẩn";
 
 export function productNote(
@@ -118,6 +119,25 @@ const blockFacts = new RegExp(
 );
 /** The item a block note was written for; undefined for notes from before `blockNote`. */
 export const blockNoteProduct = (note: string) => blockFacts.exec(note)?.[1];
+
+interface LoggedFeedback {
+  visibility: "draft" | "published";
+  photos: readonly { id: string; kind: string }[];
+}
+const photosText = ({ photos }: LoggedFeedback) => {
+  const chats = photos.filter(({ kind }) => kind === "chat").length;
+  return `${chats} ảnh chat, ${photos.length - chats} ảnh mặc đồ`;
+};
+/** Never the label: it may name a customer, and this log cannot be erased. */
+export const feedbackNote = (
+  before: LoggedFeedback | null,
+  after: LoggedFeedback,
+) =>
+  join([
+    !before && "Thêm mới",
+    change(photosText(before ?? after), photosText(after)),
+    change(visibilityText(before ?? after), visibilityText(after)),
+  ]);
 
 export const staffNote = (before: boolean, after: boolean) =>
   before === after

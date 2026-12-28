@@ -24,6 +24,10 @@ export const operationPermission: Partial<Record<OperationName, Permission>> = {
   "admin.customers.get": "customers:read",
   "admin.reviews.list": "reviews:moderate",
   "admin.reviews.moderate": "reviews:moderate",
+  // The Admin's own: posting for the shop is not part of moderating reviews.
+  "admin.feedback.list": "staff:manage",
+  "admin.feedback.save": "staff:manage",
+  "admin.feedback.remove": "staff:manage",
   "admin.staff.list": "staff:manage",
   "admin.staff.update": "staff:manage",
   "admin.staff.invite": "staff:manage",

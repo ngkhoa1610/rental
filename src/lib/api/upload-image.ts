@@ -1,3 +1,4 @@
+import { isFeedbackPhotoId } from "../feedback";
 import { ApiError } from "./contracts";
 import { replyCode } from "./http";
 
@@ -33,24 +34,6 @@ async function sendImage(
       response.status,
     );
   return result?.data;
-}
-
-export async function uploadImage(
-  file: File,
-  csrfToken: string | null,
-  orderId: string,
-  signal?: AbortSignal,
-): Promise<string> {
-  const data = await sendImage(
-    "/api/v1/me/reviews/media",
-    file,
-    csrfToken,
-    { "X-Order-Id": orderId },
-    signal,
-  );
-  if (typeof data?.id !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(data.id))
-    throw new Error("The service returned an invalid response.");
-  return data.id;
 }
 
 /** The one width `?w=` of a product photo's address accepts, in pixels. */
@@ -93,4 +76,19 @@ export async function uploadProductImage(
   if (!isProductPhotoUrl(data?.url, slug))
     throw new Error("The service returned an invalid response.");
   return data.url;
+}
+
+export async function uploadFeedbackImage(
+  file: File,
+  csrfToken: string | null,
+): Promise<string> {
+  const data = await sendImage(
+    "/api/v1/admin/feedback/media",
+    file,
+    csrfToken,
+    {},
+  );
+  if (!isFeedbackPhotoId(data?.id))
+    throw new Error("The service returned an invalid response.");
+  return data.id;
 }

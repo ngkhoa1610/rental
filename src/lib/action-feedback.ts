@@ -2,7 +2,6 @@ import type { OperationName } from "./api/contracts";
 
 /** Only completed writes publish a toast. Reads/filtering never generate success noise. */
 export const actionSuccess: Partial<Record<OperationName, string>> = {
-  "reviews.create": "Review sent for store approval.",
   "profile.update": "Contact details saved.",
   "session.logout": "Signed out of this workspace.",
   "orders.create": "Request sent. The store still needs to approve it.",

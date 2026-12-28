@@ -12,17 +12,12 @@ import { monthDates, rangeDates } from "@/lib/rental-calendar";
 import { serializable, lockProducts } from "@/server/db/transaction";
 import { orderServices } from "./order-service";
 import { adminServices } from "./admin-service";
+import { feedbackServices } from "./feedback";
 import { adminReadServices } from "./admin-read-service";
-import { authorize, audit, mutation } from "./unit-of-work";
+import { authorize, audit } from "./unit-of-work";
 import { parseInput } from "./input";
 import { dateRange, allocations, peakOccupancy, requireStock } from "./stock";
-import {
-  isListed,
-  mapCatalog,
-  mapCustomerOrder,
-  mapQuote,
-  mapReview,
-} from "./mappers";
+import { isListed, mapCatalog, mapCustomerOrder, mapQuote } from "./mappers";
 import { orderRelations } from "./prisma-repository";
 import {
   pricingConfiguration,
@@ -39,66 +34,7 @@ export function createServiceApi(
   const handlers: RentalServices = {
     ...orderServices(db, pricing),
     ...adminServices(db),
-    "reviews.create": (input, ctx) =>
-      mutation(db, "reviews.create", input, ctx, async (tx, actor) => {
-        const order = await tx.rentalOrder.findFirst({
-          where: {
-            id: input.orderId,
-            customerId: actor.userId,
-            status: "completed",
-          },
-        });
-        if (!order)
-          throw new ApiError(
-            "NOT_FOUND",
-            "A completed rental of your own is required.",
-          );
-        if (await tx.customerReview.count({ where: { orderId: order.id } }))
-          throw new ApiError("CONFLICT", "You already reviewed this rental.");
-        const ids = [...new Set(input.mediaIds)];
-        if (ids.length !== input.mediaIds.length)
-          throw new ApiError("VALIDATION", "Duplicate photos are not allowed.");
-        const assets = await tx.mediaAsset.findMany({
-          where: {
-            id: { in: ids },
-            purpose: "review",
-            ownerId: actor.userId,
-            orderId: order.id,
-            reviewLinks: { none: {} },
-          },
-        });
-        if (assets.length !== ids.length)
-          throw new ApiError(
-            "FORBIDDEN",
-            "Only your uploaded photos for this rental can be attached.",
-          );
-        const review = await tx.customerReview.create({
-          data: {
-            orderId: order.id,
-            customerId: actor.userId,
-            rating: input.rating,
-            story: input.story,
-            consentToPublish: input.consentToPublish,
-            media: {
-              create: ids.map((storageKey, position) => ({
-                storageKey,
-                position,
-                alt: "Ảnh khách gửi sau thuê",
-              })),
-            },
-          },
-          include: { media: true },
-        });
-        await audit(
-          tx,
-          actor,
-          "review",
-          review.id,
-          "Review submitted",
-          "Awaiting moderation",
-        );
-        return mapReview(review);
-      }),
+    ...feedbackServices(db),
     "catalog.list": async (input) =>
       filterProducts(
         mapCatalog(

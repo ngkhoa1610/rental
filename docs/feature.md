@@ -16,7 +16,7 @@ Tài liệu này mô tả hành vi **đang chạy** của web cho thuê Elmee. C
 
 ## 1. Tổng quan trong một trang
 
-**Ai dùng?** Khách xem đồ, tra lịch và gửi yêu cầu thuê. Nhân viên duyệt đơn và quản lý sản phẩm, lịch kho, khách, đánh giá. Người của shop có đúng hai vai trò: **Admin**, mỗi shop một người, làm được mọi việc; **Staff** (nhân viên), làm mọi việc trừ quản lý nhân viên và xem Nhật ký.
+**Ai dùng?** Khách xem đồ, tra lịch và gửi yêu cầu thuê. Nhân viên duyệt đơn và quản lý sản phẩm, lịch kho, khách, đánh giá. Người của shop có đúng hai vai trò: **Admin**, mỗi shop một người, làm được mọi việc; **Staff** (nhân viên), làm mọi việc trừ quản lý nhân viên, đăng feedback và xem Nhật ký.
 
 **Hành trình thuê**
 
@@ -72,7 +72,7 @@ Lịch "Tạm ngưng cho thuê" do nhân viên đặt cũng trừ vào số món
 | `/products/<tên>`                     | Xem mọi ảnh, bảng size, mô tả, chất liệu, lịch từng ngày; gửi yêu cầu thuê |
 | `/availability`                       | Tra những món còn trống trong khoảng ngày                                  |
 | `/cart`, `/wishlist`                  | Xem giỏ thuê và gửi yêu cầu cho cả giỏ; xem đồ đã thích                    |
-| `/account`, `/account/orders`         | Đăng ký, đăng nhập, sửa liên hệ, đổi mật khẩu; xem đơn và gửi đánh giá     |
+| `/account`, `/account/orders`         | Đăng ký, đăng nhập, sửa liên hệ, đổi mật khẩu; xem đơn                     |
 | `/forgot-password`, `/reset-password` | Lấy lại mật khẩu                                                           |
 | `/rental-guide`, `/feedback`          | Đọc quy trình thuê; xem ảnh, tin nhắn, đánh giá của khách                  |
 
@@ -153,7 +153,7 @@ Theo yêu cầu của chủ shop (26/12/2026), web không còn phần xem size c
 - **Lỗi tải không được nói sai.** Chưa tải được thì báo lỗi và có nút "Thử lại", không nói "đang trống" hay "chưa có đơn".
 - **Lỗi gửi giữ nguyên nội dung đang nhập.** Mọi lỗi hiện bằng tiếng Việt, không lộ chi tiết hệ thống.
 - **Sản phẩm vừa đổi** tên, giá hoặc bị ẩn thì báo giá cũ hết dùng, cả ở server. Khách kiểm tra lịch lại.
-- **Đăng xuất** xóa ngay ghi chú, địa chỉ, size, báo giá và đơn đang hiện. **Phiên hết hạn** thì web nói rõ và giữ phần đang nhập, gồm cả đánh giá đang viết và ảnh đã chọn, cho đúng khách đó đăng nhập lại. Tải lại trang thì mất phần này. Khách khác không thấy gì của khách trước.
+- **Đăng xuất** xóa ngay ghi chú, địa chỉ, size, báo giá và đơn đang hiện. **Phiên hết hạn** thì web nói rõ và giữ phần đang nhập cho đúng khách đó đăng nhập lại. Tải lại trang thì mất phần này. Khách khác không thấy gì của khách trước.
 - **Bàn phím.** Mọi thao tác làm được bằng bàn phím. Nút vừa bấm biến mất thì tiêu điểm chuyển tới kết quả, không rơi về đầu trang. App không kéo tiêu điểm khi khách đã sang chỗ khác.
 - **Giảm chuyển động.** Khi máy khách bật chế độ này, hiệu ứng ngừng và nội dung vẫn đủ.
 
@@ -162,7 +162,7 @@ Theo yêu cầu của chủ shop (26/12/2026), web không còn phần xem size c
 1. Tìm "vay" không dấu, lọc và xếp theo giá: kết quả đúng, địa chỉ trang không đổi.
 2. Tra lịch nhận và trả cùng ngày: thấy đúng các món còn. Ngày trong quá khứ bị chặn.
 3. Thêm món vào giỏ, tải lại trang: món còn đó. Ngắt mạng, tải lại dữ liệu: thấy lỗi và "Thử lại".
-4. Nhập ghi chú và địa chỉ, đăng xuất, đăng nhập khách khác: không thấy nội dung cũ. Viết đánh giá kèm ảnh, để phiên hết hạn rồi gửi: thấy câu báo hết phiên, tiêu điểm ở ô Email. Đăng nhập lại: đánh giá và ảnh còn nguyên.
+4. Nhập ghi chú và địa chỉ, đăng xuất, đăng nhập khách khác: không thấy nội dung cũ.
 5. Làm bước 1 đến 3 bằng bàn phím và khi bật giảm chuyển động. Ở 320 px trang không cuộn ngang.
 
 ## 3. Trang quản trị
@@ -176,9 +176,10 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 | `/admin/products`     | Cả hai      | Thêm, sửa, ẩn hoặc hiện sản phẩm, ảnh, giá, số lượng                   |
 | `/admin/availability` | Cả hai      | Xem số món còn từng ngày và ai đang giữ; tạm ngưng hoặc mở lại         |
 | `/admin/customers`    | Cả hai      | Tra khách theo tên, số điện thoại; mở trang từng khách và lịch sử thuê |
-| `/admin/reviews`      | Cả hai      | Duyệt hoặc từ chối đánh giá                                            |
+| `/admin/reviews`      | Cả hai      | Duyệt hoặc gỡ đánh giá cũ                                              |
+| `/admin/feedback`     | Chỉ Admin   | Thêm, sửa, ẩn, hiện, xóa feedback ở Góc feedback                       |
 | `/admin/team`         | Chỉ Admin   | Mời nhân viên, khóa hoặc mở tài khoản                                  |
-| `/admin/activity`     | Chỉ Admin   | Xem ai đã đổi sản phẩm, lịch tạm ngưng, đánh giá, tài khoản nhân viên  |
+| `/admin/activity`     | Chỉ Admin   | Xem ai đã đổi sản phẩm, lịch tạm ngưng, đánh giá, feedback, nhân viên  |
 | `/admin/account`      | Cả hai      | Đổi mật khẩu của mình                                                  |
 
 **Tổng quan** là một trang, xếp theo thứ tự chủ shop muốn biết: shop đang thế nào, việc gì cần xử lý, mấy ngày tới có gì, món nào chạy. Bố cục theo các trang tổng quan quen dùng (Shopify, Stripe, Sapo, Booqable): hàng số chính, một biểu đồ so với kỳ trước, danh sách việc bên cạnh. Chỉ dùng số liệu có trong app. Trên trang chỉ có từ khóa và con số; rê chuột hoặc chuyển tiêu điểm tới thì hiện chú thích, phím Esc để ẩn. Từ có gạch chân chấm thì chạm cũng hiện.
@@ -201,7 +202,7 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 
 **Tải nhẹ.** Trang quản trị chỉ tải thứ đang cần:
 
-- Ảnh trong danh sách là bản thu nhỏ, và chỉ tải khi sắp cuộn tới. Ảnh shop đã tải lên có bản rộng 160 px, thêm `?w=160` vào địa chỉ; cỡ khác bị từ chối. Máy chủ vẫn kiểm tra ai được xem ở mỗi lần mở, kể cả khi trình duyệt đã có sẵn ảnh.
+- Ảnh trong danh sách là bản thu nhỏ, và chỉ tải khi sắp cuộn tới. Ảnh shop đã tải lên có bản rộng 160 px, thêm `?w=160` vào địa chỉ; ảnh feedback có thêm bản 640 px cho các cụm ở `/feedback`. Cỡ khác bị từ chối. Máy chủ vẫn kiểm tra ai được xem ở mỗi lần mở, kể cả khi trình duyệt đã có sẵn ảnh.
 - Mở lại Tổng quan, Đơn thuê, Khách hàng hoặc Nhật ký thì thấy ngay nội dung lần trước, rồi tự cập nhật. Mỗi lần gửi một thay đổi, kể cả khi không nhận được trả lời, cũng như khi đăng xuất hoặc đổi người, nội dung cũ bị bỏ và danh sách đang mở tự tải lại. Nội dung này chỉ nằm trong tab đang mở.
 - Menu không tải sẵn các trang khác. Rê chuột hoặc chuyển tiêu điểm tới liên kết thì trình duyệt mới chuẩn bị trang đó. Đang chờ trang thì mục trong menu có vòng xoay.
 - Danh sách sản phẩm vẽ 30 dòng một, cuộn gần cuối thì vẽ tiếp; tìm và lọc vẫn trên toàn bộ. Ô soạn mô tả chỉ tải khi mở form sản phẩm; tải lỗi thì chỉ ô đó báo và có nút "Thử lại", phần đã nhập vẫn còn.
@@ -221,7 +222,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 
 **Trang từng khách** mở từ danh sách và có địa chỉ riêng: tên, số điện thoại và các đơn đã gửi, 20 đơn mỗi trang, mới nhất trước. Trang không hiện email. Bấm Back về đúng trang và từ khóa đang tìm.
 
-**Nhật ký** ghi ai đã lưu sản phẩm, đặt hoặc bỏ lịch tạm ngưng, duyệt đánh giá, mời, khóa hoặc mở nhân viên, và lúc nào. Mới nhất đứng trước, 20 dòng mỗi trang, lọc được theo loại việc. Đầu trang nói nhật ký dùng để làm gì và việc xử lý đơn xem ở đâu. Các dòng xếp theo ngày, mỗi dòng là một câu: giờ, ai, đã làm gì, với món, đơn hoặc người nào.
+**Nhật ký** ghi ai đã lưu sản phẩm, đặt hoặc bỏ lịch tạm ngưng, duyệt đánh giá, lưu hoặc xóa feedback, mời, khóa hoặc mở nhân viên, và lúc nào. Mới nhất đứng trước, 20 dòng mỗi trang, lọc được theo loại việc. Đầu trang nói nhật ký dùng để làm gì và việc xử lý đơn xem ở đâu. Các dòng xếp theo ngày, mỗi dòng là một câu: giờ, ai, đã làm gì, với món, đơn hoặc người nào.
 
 - Chỉ Admin xem được. Không ai sửa hay xóa được nhật ký.
 - Mỗi dòng nói rõ đã đổi gì: giá, số món, ẩn hay hiện (cũ → mới), khóa hay mở tài khoản, tạm ngưng món nào, bao nhiêu, ngày nào. Đổi mô tả, ảnh, số đo thì chỉ ghi "đổi nội dung khác".
@@ -244,7 +245,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 **UAT, ở 390 và 1440 px:**
 
 1. Ở Tổng quan, bấm từng dòng của "Cần xử lý": số ghi ở đó bằng số đơn của danh sách mở từ nó. Số hôm nay của "Lịch giao nhận" mở đúng bấy nhiêu đơn. Một món chưa về mà khách khác lấy ngày mai thì đơn của khách đó nằm trong "Thiếu đồ". Admin bấm "30 ngày", bấm "Đơn mới": ba số và biểu đồ đổi theo, tổng các ngày trên biểu đồ bằng con số ở trên; tải lại vẫn là 30 ngày. Staff chỉ thấy "Cần xử lý" và "Lịch giao nhận", không thấy giá trị đơn.
-2. Đăng nhập Staff: thấy đủ trang trừ Nhân viên và Nhật ký. Mở thẳng `/admin/team`: báo không có quyền.
+2. Đăng nhập Staff: thấy đủ trang trừ Feedback, Nhân viên và Nhật ký. Mở thẳng `/admin/team`: báo không có quyền.
 3. Tạm ngưng một món rồi cho thuê lại: số còn lại ở lịch đổi đúng, trang khách cũng đổi.
 4. Mở một mục ở hai tab, lưu lần lượt: tab sau báo lỗi và giữ nội dung.
 5. Tài khoản khách không vào được trang quản trị nào.
@@ -411,8 +412,17 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 
 `/feedback` gộp hai nguồn:
 
-- **Shop đưa lên:** mỗi khách một bộ ảnh, gồm ảnh chụp đoạn chat và ảnh khách mặc đồ thuê. Cách thêm ở [setup.md](setup.md#thêm-feedback-của-khách). Hiện chưa có nội dung thật.
-- **Khách gửi:** đơn hoàn tất có form đánh giá gồm điểm 1 đến 5, nội dung tối đa 2.000 ký tự và tối đa 3 ảnh, cùng giới hạn như ảnh sản phẩm. Mỗi đơn một đánh giá.
+- **Admin đăng** ở `/admin/feedback`: mỗi khách một bộ ảnh, gồm ảnh chụp đoạn chat và ảnh khách mặc đồ thuê. Mới đăng đứng trước.
+- **Đánh giá cũ của khách:** từ 28/12/2026, theo quyết định của chủ shop, khách không còn gửi đánh giá từ đơn thuê; chỉ Admin đăng feedback. Đánh giá đã gửi trước đó vẫn ở `/admin/reviews`: đã duyệt thì vẫn hiện, shop vẫn duyệt hoặc gỡ được. Trong đơn, khách chỉ còn thấy trạng thái đánh giá cũ của mình.
+
+**Quản lý feedback** (BL-97), chỉ Admin:
+
+- Thêm, xem, sửa, ẩn hoặc hiện, xóa. Mỗi feedback có tên gợi nhớ, trạng thái và 1 đến 10 ảnh xếp thứ tự được. Tên gợi nhớ chỉ Admin thấy, không gửi ra trang khách.
+- Feedback mới mặc định ẩn. Chọn "Hiển thị cho khách" thì `/feedback` có ngay.
+- Ảnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 4 MB. Máy chủ vẽ lại ảnh và bỏ thông tin ẩn như vị trí chụp. Ảnh của feedback đang ẩn chỉ Admin mở được; đoán địa chỉ thì thấy 404.
+- Bỏ một ảnh rồi lưu, hoặc xóa cả feedback, là xóa hẳn ảnh khỏi database. Xóa phải xác nhận và không lấy lại được. Muốn cất tạm thì ẩn.
+- Ảnh đã tải lên nhưng không lưu vào feedback nào bị dọn sau 24 giờ, ở lần tải ảnh kế tiếp.
+- Hai tab cùng sửa thì tab lưu sau báo lỗi. Nhật ký ghi ai thêm, sửa, xóa và số ảnh, không ghi tên gợi nhớ.
 
 Trang là một card to giống tờ giấy note: mép trên răng cưa, có dòng kẻ ngang, đáy chạm footer. Bên trong mỗi khách là một cụm ảnh: ảnh mặc đồ đè lên nhau, đoạn chat ở trên cùng. Đánh giá gửi từ đơn thuê hiện bằng chữ, kèm ảnh nếu có. Rê chuột hoặc dùng phím Tab tới một cụm thì các ảnh xòe ra như tay cầm bài; màn hình cảm ứng thì ảnh xòe sẵn một chút. Máy tính có 3 cụm mỗi hàng, máy tính bảng và điện thoại 2. Các cụm nằm lệch cao thấp, nghiêng và to nhỏ khác nhau như thả ngẫu nhiên, nhưng mỗi lần mở trang vẫn giống nhau.
 
@@ -424,7 +434,9 @@ Bấm vào một cụm thì mở kiểu story: nền tối, mỗi lần một �
 
 Khi duyệt, người của shop thấy tên khách, các món trong đơn và liên kết mở đơn. `/feedback` không đổi: không có tên khách.
 
-**UAT:** gửi hai đánh giá, một có và một không đồng ý công khai. Chỉ đánh giá thứ nhất duyệt được và hiện ở `/feedback`. Từ chối nó: trang không còn hiện. Trang duyệt có tên khách và tên món. Khi chưa có feedback thật, mọi cụm đều có nhãn "Mẫu", kể cả khi phóng to; đặt `ALLOW_SEARCH_INDEXING=true` và `APP_ORIGIN` là tên miền HTTPS thì không còn cụm mẫu. Rê chuột vào một cụm: ảnh xòe ra. Mở một cụm rồi lướt tới, lùi, giữ để dừng và đóng, bằng chuột, bằng cảm ứng và bằng bàn phím: đóng xong vẫn ở đúng chỗ cũ trên trang.
+**UAT quản lý feedback, ở 390 và 1440 px:** Admin thêm một feedback có một ảnh chat và hai ảnh mặc đồ, để ẩn: `/feedback` chưa có, mở thẳng địa chỉ ảnh khi chưa đăng nhập thấy 404. Đổi sang hiển thị: trang khách có một cụm ba ảnh, không còn cụm mẫu, không có tên gợi nhớ. Bỏ một ảnh, đổi thứ tự, lưu, mở lại: đúng như đã sửa; địa chỉ ảnh đã bỏ trả 404. Xóa: phải xác nhận, trang khách không còn cụm đó. Staff không thấy mục Feedback, mở thẳng trang hay gọi API đều bị từ chối.
+
+**UAT trang khách:** đơn hoàn tất không có form đánh giá; gửi thẳng tới API đánh giá cũ thì nhận 404. Từ chối một đánh giá cũ đã duyệt: trang không còn hiện. Khi chưa có feedback thật, mọi cụm đều có nhãn "Mẫu", kể cả khi phóng to; đặt `ALLOW_SEARCH_INDEXING=true` và `APP_ORIGIN` là tên miền HTTPS thì không còn cụm mẫu. Rê chuột vào một cụm: ảnh xòe ra. Mở một cụm rồi lướt tới, lùi, giữ để dừng và đóng, bằng chuột, bằng cảm ứng và bằng bàn phím: đóng xong vẫn ở đúng chỗ cũ trên trang.
 
 ## 10. Google và chia sẻ liên kết
 

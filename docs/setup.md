@@ -93,11 +93,11 @@ Muốn chạy như bản thật trên máy: `npm run build` rồi `npm run start
 
 `npm run db:seed:accounts -- --apply` ghi vào `SEED_DATABASE_URL`:
 
-| Vai trò   | Email                  | Làm được gì                        |
-| --------- | ---------------------- | ---------------------------------- |
-| Admin     | `admin@example.com`    | Mọi việc trong khu quản trị        |
-| Nhân viên | `staff@example.com`    | Mọi việc, trừ Nhân viên và Nhật ký |
-| Khách     | `customer@example.com` | Khu khách                          |
+| Vai trò   | Email                  | Làm được gì                                  |
+| --------- | ---------------------- | -------------------------------------------- |
+| Admin     | `admin@example.com`    | Mọi việc trong khu quản trị                  |
+| Nhân viên | `staff@example.com`    | Mọi việc, trừ Feedback, Nhân viên và Nhật ký |
+| Khách     | `customer@example.com` | Khu khách                                    |
 
 - Muốn tự chọn mật khẩu chung, điền `SEED_ACCOUNT_PASSWORD`, tối đa 128 ký tự. Tài khoản mẫu được phép dùng mật khẩu ngắn, tài khoản thật vẫn cần từ 15 ký tự. Email mẫu nằm trong repo công khai, nên phải khóa các tài khoản này hoặc đổi sang mật khẩu mạnh trước khi mở web cho khách.
 - Chạy lại lệnh sẽ đặt lại mật khẩu, vai trò và đăng xuất ba tài khoản này. Database đã có Admin khác thì lệnh bỏ qua Admin mẫu.
@@ -245,10 +245,10 @@ Muốn đóng lại, xóa `ALLOW_SEARCH_INDEXING` và triển khai lại. Google
 
 ### Thêm feedback của khách
 
-1. Chỉ đăng khi khách đồng ý. Che tên, ảnh đại diện, số điện thoại, địa chỉ.
-2. Trong `src/assets/feedback/khach/`, tạo một thư mục cho mỗi khách, ví dụ `khach-01`. Đừng đặt tên thật của khách. Mỗi thư mục là một cụm ảnh trên trang, xếp theo tên thư mục.
-3. Chép ảnh của khách đó vào. Ảnh chụp đoạn chat đặt tên bắt đầu bằng `chat`, ví dụ `chat.png`. Ảnh mặc đồ đặt tên khác, ví dụ `1.jpg`, `2.jpg`. Dùng `.jpg`, `.png` hoặc `.webp`. Nên cắt ảnh chat chỉ còn vài dòng khen.
-4. Xem lại ở `/feedback`, rồi triển khai lại.
+1. Chỉ đăng khi khách đồng ý. Che tên, ảnh đại diện, số điện thoại, địa chỉ. Nên cắt ảnh chat chỉ còn vài dòng khen.
+2. Đăng nhập Admin, mở `/admin/feedback`, bấm "Thêm feedback", chọn ảnh chat và ảnh mặc đồ, đặt trạng thái rồi lưu. Không cần triển khai lại.
+
+Cần migration `20261228000000_feedback`. Ảnh nằm trong database nên không cần kho ảnh, và có trong bản sao lưu database.
 
 Cụm mẫu nằm ở `src/assets/feedback/mau/` và tự ẩn khi có feedback thật. Muốn gỡ sớm, đổi `showSamples` thành `false` trong `src/lib/feedback-wall.ts` rồi triển khai lại.
 
@@ -267,7 +267,7 @@ Làm đúng thứ tự:
 7. **Kho ảnh và email.** Bật theo [mục 6](#6-bật-từng-phần) và gửi thư thử.
 8. **Sản phẩm thật.** Nhập ảnh, số lượng, giá một ngày, rồi chuyển sang "Đang hiển thị". Không nạp dữ liệu mẫu vào database này.
 9. **Việc của chủ shop.** Xem [bảng còn chờ](feature.md#11-còn-chờ-chủ-shop): kênh liên hệ, trang chính sách, giấy phép font, thủ tục pháp lý.
-10. **Thử trọn luồng** trên điện thoại và máy tính: đăng ký, kiểm tra lịch, gửi đơn, duyệt, giao, nhận trả, đánh giá. Hủy đơn thử sau khi xong.
+10. **Thử trọn luồng** trên điện thoại và máy tính: đăng ký, kiểm tra lịch, gửi đơn, duyệt, giao, nhận trả, hoàn tất. Hủy đơn thử sau khi xong.
 11. **Mở cho khách.** Kiểm tra cửa sổ ẩn danh không bị hỏi đăng nhập Vercel.
 12. **Mở cho Google**, khi chủ shop muốn.
 
@@ -289,16 +289,17 @@ Lệnh giữa liệt kê migration còn thiếu. Chạy `db:default` lần hai k
 
 Merge là Vercel triển khai ngay. Vì vậy, migration nào **phải chạy trước mã mới** thì làm theo cách 1 trước khi merge. Danh sách hiện có:
 
-| Migration                              | Việc                    | Cần nhớ                                                                                         |
-| -------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------- |
-| `20260928000000_backend_foundation`    | Tạo các bảng gốc        |                                                                                                 |
-| `20260928010000_service_rate_limit`    | Bảng hạn mức yêu cầu    |                                                                                                 |
-| `20260929010000_media_assets`          | Bảng ảnh đánh giá       |                                                                                                 |
-| `20261121090000_credentials_auth`      | Đăng nhập bằng mật khẩu | Xóa mọi phiên đăng nhập cũ                                                                      |
-| `20261223000000_order_cleaning_status` | Trạng thái giặt/kiểm    | **Phải chạy trước mã mới.** Thiếu thì lịch, báo giá và duyệt đơn lỗi 503                        |
-| `20261223080000_order_notifications`   | Bảng thư chờ gửi        | Thiếu thì không có thư về đơn                                                                   |
-| `20261224000000_product_details`       | Bảng số đo, chất liệu   | Trước hay sau đều được. Thiếu thì form báo phần chất liệu chưa dùng được                        |
-| `20261227000000_product_sizes`         | Bảng size từng sản phẩm | Trước hay sau đều được. Thiếu thì form báo bảng size chưa dùng được và khách thấy bảng size mẫu |
+| Migration                              | Việc                    | Cần nhớ                                                                                           |
+| -------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `20260928000000_backend_foundation`    | Tạo các bảng gốc        |                                                                                                   |
+| `20260928010000_service_rate_limit`    | Bảng hạn mức yêu cầu    |                                                                                                   |
+| `20260929010000_media_assets`          | Bảng ảnh đánh giá       |                                                                                                   |
+| `20261121090000_credentials_auth`      | Đăng nhập bằng mật khẩu | Xóa mọi phiên đăng nhập cũ                                                                        |
+| `20261223000000_order_cleaning_status` | Trạng thái giặt/kiểm    | **Phải chạy trước mã mới.** Thiếu thì lịch, báo giá và duyệt đơn lỗi 503                          |
+| `20261223080000_order_notifications`   | Bảng thư chờ gửi        | Thiếu thì không có thư về đơn                                                                     |
+| `20261224000000_product_details`       | Bảng số đo, chất liệu   | Trước hay sau đều được. Thiếu thì form báo phần chất liệu chưa dùng được                          |
+| `20261227000000_product_sizes`         | Bảng size từng sản phẩm | Trước hay sau đều được. Thiếu thì form báo bảng size chưa dùng được và khách thấy bảng size mẫu   |
+| `20261228000000_feedback`              | Bảng feedback và ảnh    | Trước hay sau đều được. Thiếu thì trang quản lý feedback báo chưa dùng được, `/feedback` vẫn chạy |
 
 Không dùng `prisma db push`. Không sửa migration đã chạy.
 

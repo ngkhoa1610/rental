@@ -1,5 +1,5 @@
-import Link from "next/link";
-import type { CustomerFeedback } from "@/lib/feedback-wall";
+import { feedbackPhotoPath, type FeedbackPhotoKind } from "@/lib/feedback";
+import type { SampleFeedback } from "@/lib/feedback-wall";
 import { FeedbackStories, type Story } from "./feedback-stories";
 
 type PublishedReview = {
@@ -9,31 +9,49 @@ type PublishedReview = {
   media: { storageKey: string; alt: string }[];
 };
 
-function customerStory(
-  { id, chats, photos }: CustomerFeedback,
-  isSample: boolean,
-): Story {
-  return {
-    id,
-    isSample,
-    slides: [
-      ...chats.map((image) => ({
-        kind: "chat" as const,
-        key: image.src,
-        alt: isSample
-          ? "Đoạn chat minh họa"
-          : "Ảnh chụp đoạn chat feedback của khách",
-        image,
-      })),
-      ...photos.map((image) => ({
-        kind: "photo" as const,
-        key: image.src,
-        alt: isSample ? "Ảnh minh họa" : "Ảnh khách mặc đồ thuê tại Elmee",
-        image,
-      })),
-    ],
-  };
-}
+/** What the Admin posted for one customer. */
+type PostedFeedback = {
+  id: string;
+  photos: { id: string; kind: FeedbackPhotoKind }[];
+};
+
+const sampleStory = ({ id, chats, photos }: SampleFeedback): Story => ({
+  id,
+  isSample: true,
+  slides: [
+    ...chats.map((image) => ({
+      kind: "chat" as const,
+      key: image.src,
+      alt: "Đoạn chat minh họa",
+      image,
+    })),
+    ...photos.map((image) => ({
+      kind: "photo" as const,
+      key: image.src,
+      alt: "Ảnh minh họa",
+      image,
+    })),
+  ],
+});
+
+/** The words come first, however the photos were arranged. */
+const postedStory = ({ id, photos }: PostedFeedback): Story => ({
+  id,
+  isSample: false,
+  slides: [
+    ...photos.filter(({ kind }) => kind === "chat"),
+    ...photos.filter(({ kind }) => kind === "outfit"),
+  ].map((photo) => ({
+    kind: photo.kind === "chat" ? "chat" : "photo",
+    key: photo.id,
+    alt:
+      photo.kind === "chat"
+        ? "Ảnh chụp đoạn chat feedback của khách"
+        : "Ảnh khách mặc đồ thuê tại Elmee",
+    image: feedbackPhotoPath(photo.id),
+    card: feedbackPhotoPath(photo.id, "card"),
+  })),
+});
 
 function reviewStory({ id, story, rating, media }: PublishedReview): Story {
   return {
@@ -52,22 +70,21 @@ function reviewStory({ id, story, rating, media }: PublishedReview): Story {
 }
 
 export function FeedbackWall({
-  customers,
+  feedback,
   reviews,
-  reviewsFailed = false,
+  failed = false,
   samples = [],
 }: {
-  customers: CustomerFeedback[];
+  feedback: PostedFeedback[];
   reviews: PublishedReview[];
-  reviewsFailed?: boolean;
-  samples?: CustomerFeedback[];
+  /** Some of it could not be read, so an empty page proves nothing. */
+  failed?: boolean;
+  samples?: SampleFeedback[];
 }) {
-  const hasFeedback = customers.length + reviews.length > 0;
-  const isSample = !hasFeedback && samples.length > 0;
+  const hasFeedback = feedback.length + reviews.length > 0;
+  const isSample = !hasFeedback && !failed && samples.length > 0;
   const stories = [
-    ...(isSample ? samples : customers).map((feedback) =>
-      customerStory(feedback, isSample),
-    ),
+    ...(isSample ? samples.map(sampleStory) : feedback.map(postedStory)),
     ...reviews.map(reviewStory),
   ];
 
@@ -75,10 +92,7 @@ export function FeedbackWall({
     <section className="store-feedback">
       <header>
         <h1>Góc feedback</h1>
-        <p>
-          Mặc xong rồi, nàng thấy sao?{" "}
-          <Link href="/account/orders">Gửi cảm nhận từ đơn đã thuê</Link>
-        </p>
+        <p>Mặc xong rồi, nàng thấy sao?</p>
       </header>
 
       {isSample && (
@@ -87,17 +101,16 @@ export function FeedbackWall({
           phải lời của khách.
         </p>
       )}
-      {reviewsFailed && (
+      {failed && (
         <p role="status" className="store-feedback-notice">
-          Chưa tải được cảm nhận gửi từ đơn thuê. Nàng thử tải lại trang sau ít
-          phút nhé.
+          Chưa tải được hết feedback. Nàng thử tải lại trang sau ít phút nhé.
         </p>
       )}
       {stories.length > 0 && <FeedbackStories stories={stories} />}
-      {stories.length === 0 && !reviewsFailed && (
+      {stories.length === 0 && !failed && (
         <p role="status">
-          Chưa có feedback nào. Tin nhắn và ảnh của nàng sẽ là những mẩu đầu
-          tiên.
+          Chưa có feedback nào. Shop sẽ sớm đăng tin nhắn và ảnh lên đồ của
+          khách.
         </p>
       )}
     </section>

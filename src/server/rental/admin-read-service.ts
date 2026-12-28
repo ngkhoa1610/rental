@@ -48,12 +48,15 @@ import { authorize } from "./unit-of-work";
 import { activityEntities, activityNote, blockNoteProduct } from "./activity";
 
 type AdminReadOperation =
-  | Extract<keyof RentalServices, `admin.${string}.list`>
+  | Exclude<
+      Extract<keyof RentalServices, `admin.${string}.list`>,
+      "admin.feedback.list"
+    >
   | "admin.customers.get"
   | "admin.orders.get"
   | "admin.orders.summary"
   | "admin.availability.stock";
-const PAGE_SIZE = 20;
+export const PAGE_SIZE = 20;
 /** Names confirmed orders that current holds, such as an overdue rental, leave short. */
 async function stockConflicts(
   db: Prisma.TransactionClient,
@@ -179,7 +182,7 @@ function queueOrder(queue?: OrderQueueKey): Prisma.Sql {
   }
 }
 /** The last page answers a request past the end, for example after its rows moved on. */
-function pageAt(requested: number | undefined, total: number) {
+export function pageAt(requested: number | undefined, total: number) {
   const last = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requested ?? 1, last);
   return { page, pageSize: PAGE_SIZE, skip: (page - 1) * PAGE_SIZE };
@@ -313,10 +316,18 @@ async function describe(
       select: { id: true, name: true },
     }),
   ]);
+  // Its table exists once there is an event about it.
+  const feedback = about("feedback").id.in.length
+    ? await tx.feedback.findMany({
+        where: about("feedback"),
+        select: { id: true, label: true },
+      })
+    : [];
   const subjects: Record<ActivityKind, Map<string, string>> = {
     product: new Map(products.map(({ id, name }) => [id, name])),
     availability: new Map(blocks.map(({ id, product }) => [id, product.name])),
     review: new Map(reviews.map(({ id, orderId }) => [id, orderId])),
+    feedback: new Map(feedback.map(({ id, label }) => [id, label])),
     staff: new Map(staff.map(({ id, name }) => [id, name ?? ""])),
   };
   return events.flatMap((event) => {
@@ -349,7 +360,7 @@ const isCustomer = Prisma.sql`(NOT EXISTS (SELECT 1 FROM "StaffProfile" s WHERE 
 const selectCustomers = Prisma.sql`SELECT u."id", coalesce(u."name", '') AS name, u."phone" FROM "User" u`;
 const newestFirst = Prisma.sql`ORDER BY "createdAt" DESC, "id" DESC`;
 /** Counts and rows come from one moment, so a total never disagrees with its page. */
-const snapshot = {
+export const snapshot = {
   isolationLevel: "RepeatableRead",
   maxWait: 5000,
   timeout: 10000,

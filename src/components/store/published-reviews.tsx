@@ -1,15 +1,15 @@
-import { customerFeedback, sampleFeedback } from "@/lib/feedback-wall";
+import { sampleFeedback } from "@/lib/feedback-wall";
 import { searchOrigin } from "@/lib/site-metadata";
-import { publishedReviews } from "@/server/rental/published-reviews";
+import { feedbackWall } from "@/server/rental/published-reviews";
 import { FeedbackWall } from "./feedback-wall";
 
 export async function PublishedReviews() {
-  const reviews = await publishedReviews();
+  const { feedback, reviews } = await feedbackWall();
   return (
     <FeedbackWall
-      customers={customerFeedback()}
+      feedback={feedback ?? []}
       reviews={reviews ?? []}
-      reviewsFailed={!reviews}
+      failed={!feedback || !reviews}
       // Once the site is open to search engines, only real feedback may show.
       samples={searchOrigin() ? [] : sampleFeedback()}
     />

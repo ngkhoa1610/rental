@@ -67,13 +67,13 @@ Thao tác ghi nghiệp vụ đi qua `mutation` trong `unit-of-work.ts`, trừ t�
 
 **Địa chỉ API**
 
-| Đường dẫn                                                  | Dùng cho                                                |
-| ---------------------------------------------------------- | ------------------------------------------------------- |
-| `/api/v1/*`                                                | Nghiệp vụ hai khu; danh sách ở `apiRoutes`              |
-| `/api/auth/*`, `/api/admin/auth/*`                         | Đăng ký (chỉ khách), đăng nhập, đổi và đặt lại mật khẩu |
-| `/api/v1/me/reviews/media`, `/api/v1/admin/products/media` | Tải ảnh                                                 |
-| `/media/<id>`, `/media/product/<slug>/<mã>`                | Đọc ảnh đánh giá và ảnh sản phẩm, có kiểm quyền         |
-| `/api/health`                                              | Theo dõi web                                            |
+| Đường dẫn                                                           | Dùng cho                                                    |
+| ------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `/api/v1/*`                                                         | Nghiệp vụ hai khu; danh sách ở `apiRoutes`                  |
+| `/api/auth/*`, `/api/admin/auth/*`                                  | Đăng ký (chỉ khách), đăng nhập, đổi và đặt lại mật khẩu     |
+| `/api/v1/admin/products/media`, `/api/v1/admin/feedback/media`      | Tải ảnh                                                     |
+| `/media/<id>`, `/media/product/<slug>/<mã>`, `/media/feedback/<id>` | Đọc ảnh đánh giá, ảnh sản phẩm, ảnh feedback, có kiểm quyền |
+| `/api/health`                                                       | Theo dõi web                                                |
 
 ## 4. Ai giữ quy tắc nào
 
@@ -90,6 +90,7 @@ Mỗi quy tắc có một chủ. Tìm chủ trước khi sửa, đừng viết l
 | Danh sách, tìm, phân trang quản trị (đọc)           | `src/server/rental/admin-read-service.ts`                                             |
 | Số liệu dashboard quản trị (đọc)                    | `src/server/rental/dashboard-read.ts`                                                 |
 | Việc nào vào Nhật ký, câu ghi thay đổi              | `src/server/rental/activity.ts`                                                       |
+| Feedback do Admin đăng và ảnh của nó                | `src/lib/feedback.ts`; `src/server/rental/feedback.ts`                                |
 | Vai trò nào có quyền gì; menu quản trị              | `rolePermissions`, `adminNavigation` trong `src/lib/access.ts`                        |
 | Tài khoản này là vai trò nào; thao tác cần quyền gì | `src/server/auth/policy.ts`; `operationPermission` trong `unit-of-work.ts`            |
 | Mời nhân viên, liên kết đặt mật khẩu                | `src/server/rental/admin-service.ts`; `src/server/auth/password-service.ts`           |
@@ -112,15 +113,16 @@ Mỗi quy tắc có một chủ. Tìm chủ trước khi sửa, đừng viết l
 
 Schema đầy đủ nằm ở `prisma/schema.prisma`.
 
-| Nhóm           | Bảng                                                                           | Ghi nhớ                                                                         |
-| -------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| Tài khoản      | `User`, `Session`, `VerificationToken`, `StaffProfile`                         | Có `StaffProfile` là nhân viên. Phiên và liên kết chỉ lưu bản băm               |
-| Sản phẩm       | `Product`, `ProductDetail`, `ProductSize`, `ProductImage`                      | Ảnh vị trí 0 là ảnh đại diện                                                    |
-| Đơn            | `RentalQuote`, `QuoteLine`, `RentalOrder`, `OrderLine`, `OrderNotification`    | Đơn chụp lại liên hệ, tên món và tiền lúc gửi                                   |
-| Kho            | `InventoryBlock`                                                               | Không có bảng tồn. Số còn lại tính từ đơn, lịch tạm ngưng và `Product.quantity` |
-| Đánh giá       | `CustomerReview`, `ReviewMedia`, `MediaAsset`                                  | Ảnh nằm trong database                                                          |
-| Hệ thống       | `AuditEvent`, `IdempotencyRecord`, `RateLimitBucket`                           | `AuditEvent` chỉ thêm, database chặn sửa và xóa                                 |
-| Không còn dùng | `Account`, `OrderChange`, `PaymentEntry`, `EditorialContent`, `ContentProduct` | Giữ lại vì có thể còn dữ liệu cũ. Đừng xóa hay dùng lại mà chưa có phạm vi mới  |
+| Nhóm           | Bảng                                                                           | Ghi nhớ                                                                                      |
+| -------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Tài khoản      | `User`, `Session`, `VerificationToken`, `StaffProfile`                         | Có `StaffProfile` là nhân viên. Phiên và liên kết chỉ lưu bản băm                            |
+| Sản phẩm       | `Product`, `ProductDetail`, `ProductSize`, `ProductImage`                      | Ảnh vị trí 0 là ảnh đại diện                                                                 |
+| Đơn            | `RentalQuote`, `QuoteLine`, `RentalOrder`, `OrderLine`, `OrderNotification`    | Đơn chụp lại liên hệ, tên món và tiền lúc gửi                                                |
+| Kho            | `InventoryBlock`                                                               | Không có bảng tồn. Số còn lại tính từ đơn, lịch tạm ngưng và `Product.quantity`              |
+| Đánh giá       | `CustomerReview`, `ReviewMedia`, `MediaAsset`                                  | Ảnh nằm trong database                                                                       |
+| Feedback       | `Feedback`, `FeedbackPhoto`                                                    | Ảnh nằm trong database, xóa theo feedback. Ảnh chưa thuộc feedback nào có `feedbackId` trống |
+| Hệ thống       | `AuditEvent`, `IdempotencyRecord`, `RateLimitBucket`                           | `AuditEvent` chỉ thêm, database chặn sửa và xóa                                              |
+| Không còn dùng | `Account`, `OrderChange`, `PaymentEntry`, `EditorialContent`, `ContentProduct` | Giữ lại vì có thể còn dữ liệu cũ. Đừng xóa hay dùng lại mà chưa có phạm vi mới               |
 
 Không còn mã nào ghi vào bốn bảng cuối. `OrderChange` chỉ được đọc để chặn chuyển bước đơn cũ còn yêu cầu thay đổi đang chờ; nhân viên chưa có cách gỡ trên web; khách vẫn hủy được khi đơn còn chờ duyệt. Hai quyền cũ `payments:write` và `content:manage` không vai trò nào có.
 
@@ -152,7 +154,7 @@ Không còn mã nào ghi vào bốn bảng cuối. `OrderChange` chỉ được 
 | Đăng nhập, đăng ký                  | 5 theo địa chỉ mạng và email; 20 theo địa chỉ mạng |
 | Đổi mật khẩu; xin liên kết; đặt lại | 5; 5; 10                                           |
 | Mời nhân viên; gửi lại thư mời      | 10; 10                                             |
-| Báo giá; tải ảnh                    | 20; 12                                             |
+| Báo giá; tải ảnh; tải ảnh feedback  | 20; 12; 30                                         |
 | Đọc khác; ghi khác                  | 120; 60                                            |
 
 Người đã đăng nhập được đếm theo tài khoản, người khác theo địa chỉ mạng. IPv6 gộp theo dải `/64`.
@@ -180,7 +182,7 @@ Người đã đăng nhập được đếm theo tài khoản, người khác th
 Khai trong `contracts.ts`, `apiRoutes`, phần kiểm phản hồi, `input.ts`, service và `operationPermission`. Thao tác ghi dùng `mutation`, `requireVersion` và `audit`. Thêm test quyền cho đúng và sai vai trò.
 
 - Trường chỉ dành cho một số quyền (`orders` ở lịch kho, `customerName` ở đánh giá) thì hàm đọc gọi lại `authorize` trong giao dịch và **bỏ hẳn trường đó** khi thiếu quyền. Hiện hai vai trò đều có các quyền này; giữ điều kiện để phòng khi vai trò đổi.
-- `staff:manage` là quyền riêng của Admin: `admin.staff.*` và `admin.activity.list`. Thao tác mới chỉ dành cho Admin thì khai quyền này và thêm vào bảng trong test "BL-82 AC1, AC7".
+- `staff:manage` là quyền riêng của Admin: `admin.staff.*`, `admin.feedback.*` và `admin.activity.list`. Thao tác mới chỉ dành cho Admin thì khai quyền này và thêm vào bảng trong test "BL-82 AC1, AC7".
 - Bảng `AuditEvent` không sửa được, nên ghi chú phải đúng ngay từ đầu: tối đa 1.000 ký tự, không chứa liên kết, email, số điện thoại hay mật khẩu do mã tự thêm vào. Đổi mẫu câu trong `blockNote` thì giữ `blockNoteProduct` đọc được mẫu cũ, vì lịch tạm ngưng đã xóa chỉ còn tên món ở đó.
 
 ### Dữ liệu của khách trên trang

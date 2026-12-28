@@ -102,8 +102,6 @@ export function useApiAction(landing?: () => HTMLElement | null) {
 type Runtime = ReturnType<typeof createRuntime>;
 interface ApiContextValue extends AccountSnapshot {
   api: RentalApi;
-  /** Sends a photo with the same session handling as `api`. */
-  upload: <T>(send: (signal?: AbortSignal) => Promise<T>) => Promise<T>;
   refreshSession: (requireProfile?: boolean) => Promise<boolean>;
   /** The sign-in request succeeded, or ended without a clear answer. */
   signedIn: (certain: boolean) => void;
@@ -247,14 +245,13 @@ export function ApiProvider({
   const signOut = useRef<Promise<unknown>>(Promise.resolve());
   const signOutSettled = useCallback(() => signOut.current, []);
   const [accountApi] = useState(() => {
-    /** `operation` is null for a photo, which has no operation of its own. */
     const request = async <T,>(
-      operation: OperationName | null,
+      operation: OperationName,
       send: (signal?: AbortSignal) => Promise<T>,
       cancel?: AbortSignal,
     ): Promise<T> => {
       const { visit, session } = account.getSnapshot();
-      const personal = !operation || !publicOperations.includes(operation);
+      const personal = !publicOperations.includes(operation);
       const outdated = () => {
         const now = account.getSnapshot();
         // A check may end the visit before the sign-out is answered. The sign-out
@@ -269,7 +266,7 @@ export function ApiProvider({
       const signals = cancel ? [cancel] : [];
       if (personal && operation !== "session.logout")
         signals.push(account.signal());
-      const message = operation && actionSuccess[operation];
+      const message = actionSuccess[operation];
       if (message) notify("");
       try {
         const value = await send(
@@ -291,7 +288,6 @@ export function ApiProvider({
           account.signedOut();
         }
         if (
-          operation &&
           customerIds(operation, value as Output<OperationName>).some(
             (id) => id !== session.profile?.id,
           )
@@ -343,8 +339,6 @@ export function ApiProvider({
           (signal) => runtime.api.call(operation, input, { signal }),
           options?.signal,
         ),
-      upload: <T,>(send: (signal?: AbortSignal) => Promise<T>) =>
-        request(null, send),
     };
   });
   const [api] = useState<RentalApi>(() => ({
@@ -360,7 +354,6 @@ export function ApiProvider({
       value={{
         ...snapshot,
         api,
-        upload: accountApi.upload,
         refreshSession,
         signedIn,
         notify,

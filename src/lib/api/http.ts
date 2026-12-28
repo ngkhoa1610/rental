@@ -13,7 +13,6 @@ import { assertApiOutput } from "./response-validation";
 export const apiRoutes: Partial<
   Record<OperationName, { method: "GET" | "POST" | "PATCH"; path: string }>
 > = {
-  "reviews.create": { method: "POST", path: "/me/reviews" },
   "catalog.list": { method: "GET", path: "/products" },
   "catalog.get": { method: "GET", path: "/products/detail" },
   "session.get": { method: "GET", path: "/session" },
@@ -44,6 +43,9 @@ export const apiRoutes: Partial<
   "admin.customers.get": { method: "GET", path: "/admin/customers/detail" },
   "admin.reviews.list": { method: "GET", path: "/admin/reviews" },
   "admin.reviews.moderate": { method: "POST", path: "/admin/reviews/moderate" },
+  "admin.feedback.list": { method: "GET", path: "/admin/feedback" },
+  "admin.feedback.save": { method: "POST", path: "/admin/feedback/save" },
+  "admin.feedback.remove": { method: "POST", path: "/admin/feedback/remove" },
   "admin.staff.list": { method: "GET", path: "/admin/staff" },
   "admin.staff.update": { method: "PATCH", path: "/admin/staff" },
   "admin.staff.invite": { method: "POST", path: "/admin/staff/invite" },
@@ -162,7 +164,8 @@ export function createHttpApi(config: {
         if (
           response.status === 204 &&
           (operation === "session.logout" ||
-            operation === "admin.availability.remove")
+            operation === "admin.availability.remove" ||
+            operation === "admin.feedback.remove")
         )
           return undefined as Output<K>;
         const payload: unknown = await response.json().catch(() => null);

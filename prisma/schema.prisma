@@ -404,6 +404,32 @@ model ReviewMedia {
   @@unique([reviewId, position])
 }
 
+/// Posted by the Admin on the public feedback page. `label` is never public.
+model Feedback {
+  id         String          @id @default(cuid())
+  label      String          @db.VarChar(100)
+  visibility Visibility      @default(draft)
+  version    Int             @default(1)
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @db.Timestamptz(3)
+  photos     FeedbackPhoto[]
+
+  @@index([visibility, createdAt])
+}
+
+/// Without `feedbackId` it was uploaded but not saved yet; a later upload clears old ones.
+model FeedbackPhoto {
+  id         String    @id @default(uuid())
+  feedbackId String?
+  kind       String    @default("outfit") @db.VarChar(10)
+  position   Int       @default(0)
+  data       Bytes
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  feedback   Feedback? @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  @@index([feedbackId, position])
+}
+
 model AuditEvent {
   id        String       @id @default(cuid())
   actorId   String

@@ -36,6 +36,7 @@ let owner: Visitor, stranger: Visitor, staff: Visitor, admin: Visitor;
 
 const range = { pickupDate: "2031-03-01", returnDate: "2031-03-02" };
 const slug = "access-dress";
+const feedbackPhoto = "00000000-0000-4000-8000-000000000001";
 const product = {
   slug,
   version: 1,
@@ -82,16 +83,6 @@ const operations: Record<
   "orders.cancel": {
     access: "customer",
     input: { orderId: "access-order", version: 1 },
-  },
-  "reviews.create": {
-    access: "customer",
-    input: {
-      orderId: "access-done",
-      rating: 5,
-      story: "Fixture",
-      consentToPublish: false,
-      mediaIds: [],
-    },
   },
   "admin.products.list": { access: "staff", input: {} },
   "admin.products.save": { access: "staff", input: { product } },
@@ -148,6 +139,23 @@ const operations: Record<
       status: "rejected",
       note: "Fixture",
     },
+  },
+  "admin.feedback.list": { access: "admin", input: { page: "1" } },
+  "admin.feedback.save": {
+    access: "admin",
+    input: {
+      feedback: {
+        id: "access-feedback",
+        version: 1,
+        label: "Fixture",
+        visibility: "draft",
+        photos: [{ id: feedbackPhoto, kind: "chat" }],
+      },
+    },
+  },
+  "admin.feedback.remove": {
+    access: "admin",
+    input: { id: "access-feedback", version: 1 },
   },
   "admin.staff.list": { access: "admin", input: {} },
   "admin.staff.update": {
@@ -330,6 +338,13 @@ before(async () => {
       consentToPublish: true,
     },
   });
+  await db.feedback.create({
+    data: {
+      id: "access-feedback",
+      label: "Fixture",
+      photos: { create: { id: feedbackPhoto, data: new Uint8Array([1]) } },
+    },
+  });
   owner = await signIn("access-owner", "customer");
   stranger = await signIn("access-other", "customer");
   staff = await signIn("access-staff", "admin");
@@ -346,6 +361,8 @@ const state = async () =>
     await db.user.findMany({ orderBy: { id: "asc" } }),
     await db.inventoryBlock.findMany({ orderBy: { id: "asc" } }),
     await db.customerReview.findMany({ orderBy: { id: "asc" } }),
+    await db.feedback.findMany({ orderBy: { id: "asc" } }),
+    await db.feedbackPhoto.findMany({ orderBy: { id: "asc" } }),
     await db.auditEvent.count(),
   ]);
 
@@ -447,7 +464,6 @@ test("a customer cannot see or use what belongs to another customer", async () =
     "orders.get",
     "orders.cancel",
     "orders.create",
-    "reviews.create",
   ] as const) {
     const { status, text } = await send(name, stranger);
     assert.equal(status, 404, name);

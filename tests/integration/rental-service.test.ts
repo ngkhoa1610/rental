@@ -12,7 +12,7 @@ import type { StaffPermission } from "../../src/generated/prisma/enums";
 import { handleAuth } from "../../src/server/auth/handler";
 import { hashPassword } from "../../src/server/auth/password";
 import {
-  uploadMedia,
+  uploadProductMedia,
   readMedia,
   readProductPhoto,
 } from "../../src/server/http/media";
@@ -657,7 +657,7 @@ test("HTTP validates sessions/CSRF/origin/method and rate-limits without leaking
   assert.equal(context.principal?.scope, "customer");
 });
 
-test("review photos stay private until completed owner review, consent and moderation", async () => {
+test("photos of an old review follow its consent and moderation", async () => {
   let order = await book(customer, "p", {
     pickupDate: "2030-11-01",
     returnDate: "2030-11-02",
@@ -671,86 +671,48 @@ test("review photos stay private until completed owner review, consent and moder
     order = await transition(order, status);
   const origin = process.env.APP_ORIGIN ?? "";
   const cookie = `${tokenCookie("customer")}=${customerSessionToken}`;
-  const session = await handleRentalRequest(
-    new Request(origin + "/api/v1/session", { headers: { cookie } }),
-    ["session"],
-    db,
-  );
-  const csrf = (await session.json()).data.csrfToken as string;
-  const bytes = await sharp({
-    create: { width: 12, height: 12, channels: 3, background: "#e7adc2" },
-  })
-    .png()
-    .toBuffer();
-  const uploaded = await uploadMedia(
-    new Request(origin + "/api/v1/me/reviews/media", {
-      method: "POST",
-      headers: {
-        cookie,
-        origin,
-        "x-csrf-token": csrf,
-        "x-order-id": order.id,
-        "content-type": "image/png",
-      },
-      body: bytes,
-    }),
-    db,
-  );
-  assert.equal(uploaded.status, 201);
-  const id = (await uploaded.json()).data.id as string;
-  assert.equal(
-    (await readMedia(new Request(origin + "/media/" + id), id, db)).status,
-    404,
-  );
-  assert.equal(
-    (
-      await readMedia(
-        new Request(origin + "/media/" + id, { headers: { cookie } }),
-        id,
-        db,
-      )
-    ).status,
-    200,
-  );
-  const review = await createServiceApi(db, customer).call("reviews.create", {
-    idempotencyKey: key(),
-    orderId: order.id,
-    rating: 5,
-    story: "Ảnh thực tế",
-    consentToPublish: true,
-    mediaIds: [id],
-  });
-  assert.equal(review.moderation, "pending");
-  assert.equal(
-    (await readMedia(new Request(origin + "/media/" + id), id, db)).status,
-    404,
-  );
-  await assert.rejects(
-    createServiceApi(db, other).call("reviews.create", {
-      idempotencyKey: key(),
+  const id = "old-review-photo";
+  const data = new Uint8Array([1, 2, 3]);
+  await db.mediaAsset.create({
+    data: {
+      id,
+      ownerId: order.customerId,
       orderId: order.id,
-      rating: 5,
-      story: "Foreign",
-      consentToPublish: true,
-      mediaIds: [],
-    }),
-    rejects("NOT_FOUND"),
-  );
-  await createServiceApi(db, admin).call("admin.reviews.moderate", {
-    idempotencyKey: key(),
-    id: review.id,
-    version: review.version,
-    decision: "approved",
-    note: "Verified fixture",
+      data,
+      byteLength: data.length,
+    },
   });
-  const publicPhoto = await readMedia(
-    new Request(origin + "/media/" + id),
-    id,
-    db,
-  );
+  const read = (headers: Record<string, string> = {}) =>
+    readMedia(new Request(origin + "/media/" + id, { headers }), id, db);
+  assert.equal((await read()).status, 404);
+  assert.equal((await read({ cookie })).status, 200);
+  await db.customerReview.create({
+    data: {
+      id: "old-review",
+      orderId: order.id,
+      customerId: order.customerId,
+      rating: 5,
+      story: "Ảnh thực tế",
+      consentToPublish: true,
+      media: { create: { storageKey: id, alt: "", position: 0 } },
+    },
+  });
+  assert.equal((await read()).status, 404);
+  const decide = (version: number, decision: "approved" | "rejected") =>
+    createServiceApi(db, admin).call("admin.reviews.moderate", {
+      idempotencyKey: key(),
+      id: "old-review",
+      version,
+      decision,
+      note: "Verified fixture",
+    });
+  await decide(1, "approved");
+  const publicPhoto = await read();
   assert.equal(publicPhoto.status, 200);
   assert.equal(publicPhoto.headers.get("content-type"), "image/webp");
   assert.match(publicPhoto.headers.get("cache-control") ?? "", /no-store/);
+  await decide(2, "rejected");
+  assert.equal((await read()).status, 404);
 });
 
 test("published catalog projects customer fields and media ownership remains isolated", async () => {
@@ -887,7 +849,7 @@ test("Cloudinary product photos attach only to the matching product and follow p
     .png()
     .toBuffer();
   const upload = (overrides: Record<string, string> = {}) =>
-    uploadMedia(
+    uploadProductMedia(
       new Request(origin + "/api/v1/admin/products/media", {
         method: "POST",
         headers: {
@@ -901,7 +863,6 @@ test("Cloudinary product photos attach only to the matching product and follow p
         body: bytes,
       }),
       db,
-      "product",
     );
   const customerCookie = `${tokenCookie("customer")}=${customerSessionToken}`;
   assert.equal((await upload({ cookie: customerCookie })).status, 401);
@@ -1960,6 +1921,18 @@ const adminInputs: Record<
     decision: "rejected",
     note: "n",
   },
+  "admin.feedback.list": {},
+  "admin.feedback.save": {
+    idempotencyKey: "k",
+    feedback: {
+      id: "x",
+      version: 1,
+      label: "x",
+      visibility: "draft",
+      photos: [{ id: "00000000-0000-4000-8000-000000000009", kind: "chat" }],
+    },
+  },
+  "admin.feedback.remove": mutationInput,
   "admin.staff.list": undefined,
   "admin.staff.update": { ...mutationInput, active: true },
   "admin.staff.invite": {
@@ -1978,6 +1951,9 @@ const adminInputs: Record<
 /** Every operation not listed is for both roles. */
 const forAdminOnly: OperationName[] = [
   "admin.activity.list",
+  "admin.feedback.list",
+  "admin.feedback.save",
+  "admin.feedback.remove",
   "admin.staff.invite",
   "admin.staff.list",
   "admin.staff.resend",
@@ -4537,13 +4513,14 @@ test("BL-37: staff see the items and the name on the order", async () => {
     where: { id: "reviewed" },
     data: { name: "Tên mới" },
   });
-  const created = await live(customer).call("reviews.create", {
-    idempotencyKey: key(),
-    orderId: order.id,
-    rating: 5,
-    story: "Đẹp",
-    consentToPublish: true,
-    mediaIds: [],
+  const created = await db.customerReview.create({
+    data: {
+      orderId: order.id,
+      customerId: order.customerId,
+      rating: 5,
+      story: "Đẹp",
+      consentToPublish: true,
+    },
   });
   const read = async (context: ServiceContext) => {
     const { items } = await live(context).call("admin.reviews.list", {
@@ -4565,7 +4542,7 @@ test("BL-37: staff see the items and the name on the order", async () => {
     note: "Ảnh rõ",
   });
   const own = await live(customer).call("orders.get", { orderId: order.id });
-  for (const review of [created, decided, own.review!])
+  for (const review of [decided, own.review!])
     assert.ok(!("items" in review) && !("customerName" in review));
 });
 

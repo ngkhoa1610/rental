@@ -1956,6 +1956,36 @@
       }
     }
   }
+  .admin-feedback-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+    gap: 18px 14px;
+
+    & li {
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      min-width: 0;
+    }
+    /* Whole, so that what still has to be covered up is seen. */
+    & img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      border-radius: 8px;
+      background: var(--secondary);
+      object-fit: contain;
+    }
+    & .admin-action-group {
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    & .ui-button {
+      flex: 1;
+      min-width: 0;
+      padding-inline: 0;
+    }
+  }
   .admin-photo-row .ui-button {
     flex-shrink: 1;
     height: auto;
