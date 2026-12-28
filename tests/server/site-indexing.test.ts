@@ -65,6 +65,7 @@ const fixedPages = [
   `${origin}/availability`,
   `${origin}/rental-guide`,
   `${origin}/feedback`,
+  `${origin}/policies/privacy`,
 ];
 
 const closed: Record<string, Record<string, string>> = {
@@ -170,7 +171,7 @@ test("the sitemap keeps the fixed pages when the database fails", async (t) => {
     })),
   );
   useProducts(async () => [product("ao")]);
-  assert.equal((await readSitemap()).length, 6);
+  assert.equal((await readSitemap()).length, fixedPages.length + 1);
 });
 
 const page = { title: "Áo — Elmee", description: "Mô tả", path: "/products/a" };

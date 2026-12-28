@@ -51,6 +51,11 @@ for (const [path, file, description] of [
     "(store)/rental-guide/page",
     /^Sáu bước thuê đồ, những mốc thời gian nàng cần nhớ và câu hỏi thường gặp\.$/,
   ],
+  [
+    "/policies/privacy",
+    "(store)/policies/privacy/page",
+    /^Elmee thu thập thông tin nào, dùng vào việc gì, giữ bao lâu/,
+  ],
 ])
   test(`${path} describes itself in search results and link previews`, async () => {
     const { metadata } = await load(file);
