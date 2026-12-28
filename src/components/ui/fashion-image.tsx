@@ -2,7 +2,6 @@
 
 import Image, { type ImageProps } from "next/image";
 import { useLanguage } from "@/components/store/language-provider";
-import { isProductPhotoUrl } from "@/lib/api/upload-image";
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
 
@@ -28,7 +27,11 @@ export function FashionImage(props: ImageProps) {
     <Image
       {...props}
       alt={t(props.alt)}
-      unoptimized={props.unoptimized || isProductPhotoUrl(props.src)}
+      // The optimizer refuses these: access is checked each time they are read.
+      unoptimized={
+        props.unoptimized ||
+        (typeof props.src === "string" && props.src.startsWith("/media/"))
+      }
       onError={() => setFailedSource(props.src)}
     />
   );

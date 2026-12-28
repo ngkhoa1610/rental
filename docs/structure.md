@@ -143,6 +143,8 @@ Không còn mã nào ghi vào bốn bảng cuối. `OrderChange` chỉ được 
 - `lockUser` phải chạy **trước** mọi lần tạo phiên cho tài khoản có sẵn, đổi mật khẩu, tạo hoặc dùng liên kết. Quyết định dựa trên dữ liệu đọc sau khi khóa. Băm mật khẩu trước khi mở giao dịch.
 - Không đặt hạn mức chỉ theo email: người lạ sẽ khóa được tài khoản người khác. Bộ đếm chỉ lưu bản băm.
 - Tìm tài khoản và gửi thư đặt lại chạy trong `after()`, sau khi đã trả lời, để thời gian trả lời không lộ email. `after()` không tự thử lại.
+- Không trang nào được phép hiện trong khung (iframe) của web khác: `next.config.ts` gửi `frame-ancestors 'none'` và `X-Frame-Options: DENY` cho mọi đường dẫn, smoke test giữ điều này. UAT: nhúng `/admin/login` vào một trang khác thì khung trống.
+- Ảnh dưới `/media/` không được đi qua bộ tối ưu ảnh của Next.js, vì bộ này giữ bản lưu tới 4 giờ và vẫn đưa ảnh ra sau khi shop gỡ. UAT: duyệt một đánh giá có ảnh, mở ảnh, từ chối đánh giá, mở lại thì ảnh trả 404.
 - Log lỗi đi qua `failure-log.ts`, không ghi dữ liệu khách hay địa chỉ database. Đổi cách đăng nhập cần phạm vi được duyệt riêng.
 
 | Hạn mức mỗi phút                    | Số lần                                             |
@@ -224,16 +226,18 @@ Trình duyệt gửi ảnh bằng `upload-image.ts`, luôn gọi bên trong `upl
 
 Lệnh nằm ở [setup.md](setup.md#11-test-và-cổng-chất-lượng).
 
-| Nơi                                        | Kiểm gì                                                                                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `tests/*.test.mjs`                         | Quy tắc thuần: ngày, danh mục, bản dịch, chặn mật khẩu                                      |
-| `tests/*.test.jsx`                         | Giao diện trong jsdom: form, tiêu điểm, đổi tài khoản, quản trị                             |
-| `tests/server/`                            | Giá, câu ghi nhật ký, hạn mức, thư, kho ảnh, giao dịch, đóng mở Google, danh mục trong HTML |
-| `tests/integration/rental-service.test.ts` | Kho, đơn, quyền, gửi cùng lúc, email trên PostgreSQL thật                                   |
-| `tests/integration/passwords.test.ts`      | Đổi, đặt lại mật khẩu, mời nhân viên, thay Admin và các ca chạy đua                         |
-| `tests/integration/seed-products.test.mjs` | Lệnh nạp sản phẩm; chạy riêng bằng `node --test`                                            |
-| `scripts/smoke-test.mjs`                   | Các trang trên bản build                                                                    |
-| `scripts/http-browser-test.mjs`            | HTTP và trình duyệt với database tạm; cần Playwright                                        |
+| Nơi                                        | Kiểm gì                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `tests/*.test.mjs`                         | Quy tắc thuần: ngày, danh mục, bản dịch, chặn mật khẩu                                                       |
+| `tests/*.test.jsx`                         | Giao diện trong jsdom: form, tiêu điểm, đổi tài khoản, quản trị                                              |
+| `tests/server/`                            | Giá, câu ghi nhật ký, hạn mức, thư, kho ảnh, giao dịch, đóng mở Google, danh mục trong HTML                  |
+| `tests/integration/rental-service.test.ts` | Kho, đơn, quyền, gửi cùng lúc, email trên PostgreSQL thật                                                    |
+| `tests/integration/access.test.ts`         | Quyền của từng vai trò trên mọi API, CSRF, đơn của người khác, dữ liệu sai. Thao tác API mới phải khai ở đây |
+| `tests/integration/destructive.test.ts`    | Thử chèn SQL, nội dung độc, làm hỏng kho/tiền, lặp idempotency; database phải không đổi                      |
+| `tests/integration/passwords.test.ts`      | Đổi, đặt lại mật khẩu, mời nhân viên, thay Admin và các ca chạy đua                                          |
+| `tests/integration/seed-products.test.mjs` | Lệnh nạp sản phẩm; chạy riêng bằng `node --test`                                                             |
+| `scripts/smoke-test.mjs`                   | Các trang trên bản build                                                                                     |
+| `scripts/http-browser-test.mjs`            | HTTP và trình duyệt với database tạm; cần Playwright                                                         |
 
 Sửa kho, quyền, giao dịch hoặc mật khẩu thì phải chạy test integration. Test giả lập không thay được PostgreSQL ở các phần này.
 

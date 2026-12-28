@@ -8,11 +8,9 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
   distDir: process.env.RENTAL_BUILD_DIR || ".next",
   images: {
-    // The authenticated product photo proxy must check visibility on each request.
-    localPatterns: [
-      { pathname: "/images/**", search: "" },
-      { pathname: "/media/*", search: "" },
-    ],
+    // Never add /media: access to those photos is checked on each request, and the
+    // optimizer would keep handing out its own copy after a photo is taken down.
+    localPatterns: [{ pathname: "/images/**", search: "" }],
   },
   async headers() {
     return [
@@ -29,8 +27,13 @@ const nextConfig: NextConfig = {
           // require a separate rendering/deployment decision before a strict CSP.
           {
             key: "Content-Security-Policy",
-            value: "base-uri 'self'; object-src 'none'; form-action 'self'",
+            value:
+              "base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'",
           },
+          // For browsers that do not know frame-ancestors: no other site may show a
+          // page in a hidden frame and trick somebody into clicking in it.
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         ],
       },
       ...indexingHeaders(),
