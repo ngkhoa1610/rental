@@ -88,7 +88,7 @@ const operations: Record<
   "admin.products.save": { access: "staff", input: { product } },
   "admin.categories.list": { access: "staff", input: {} },
   "admin.categories.save": {
-    access: "staff",
+    access: "admin",
     input: {
       category: {
         id: "access-category",
@@ -100,8 +100,8 @@ const operations: Record<
     },
   },
   "admin.categories.remove": {
-    access: "staff",
-    input: { id: "access-category", version: 1 },
+    access: "admin",
+    input: { id: "access-category", version: 1, moves: [] },
   },
   "admin.availability.stock": {
     access: "staff",

@@ -223,9 +223,13 @@ export interface ApiOperations {
     },
     { id: string; version: number }
   >;
-  /** Refused while a product still uses it. */
+  /** `moves` gives every product that uses it, by slug, another category. */
   "admin.categories.remove": Operation<
-    Mutation & { id: string; version: number },
+    Mutation & {
+      id: string;
+      version: number;
+      moves: { category: string; products: string[] }[];
+    },
     void
   >;
   "admin.availability.stock": Operation<

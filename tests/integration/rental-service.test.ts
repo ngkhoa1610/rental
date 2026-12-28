@@ -1911,7 +1911,7 @@ const adminInputs: Record<
       position: 0,
     },
   },
-  "admin.categories.remove": mutationInput,
+  "admin.categories.remove": { ...mutationInput, moves: [] },
   "admin.availability.stock": { month: "2030-01" },
   "admin.availability.save": {
     idempotencyKey: "k",
@@ -1963,6 +1963,8 @@ const adminInputs: Record<
 /** Every operation not listed is for both roles. */
 const forAdminOnly: OperationName[] = [
   "admin.activity.list",
+  "admin.categories.remove",
+  "admin.categories.save",
   "admin.feedback.list",
   "admin.feedback.save",
   "admin.feedback.remove",

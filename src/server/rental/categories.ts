@@ -7,8 +7,9 @@ import {
   sameCategoryName,
   type Category,
 } from "@/lib/categories";
-import { categoryNote } from "./activity";
+import { categoryNote, productMoveNote } from "./activity";
 import type { RentalServices } from "./services";
+import { lockProducts } from "@/server/db/transaction";
 import { audit, mutation, requireVersion } from "./unit-of-work";
 
 type Database = PrismaClient | Prisma.TransactionClient;
@@ -148,16 +149,60 @@ export function categoryServices(
       }),
     "admin.categories.remove": (input, ctx) =>
       mutation(db, "admin.categories.remove", input, ctx, async (tx, actor) => {
-        const record =
-          (await requireStored(tx)).find(({ id }) => id === input.id) ?? null;
+        const all = await requireStored(tx);
+        const record = all.find(({ id }) => id === input.id) ?? null;
         if (!record) throw new ApiError("NOT_FOUND", "Danh mục này đã bị xóa.");
         requireVersion(record, input.version);
         // Serializable: a product saved into it at the same time makes one of them retry.
-        if (await tx.product.count({ where: { category: record.id } }))
+        const products = await tx.product.findMany({
+          where: { category: record.id },
+          select: { id: true, slug: true },
+        });
+        const targets = new Map(
+          input.moves.flatMap(({ category, products: slugs }) =>
+            slugs.map((slug) => [slug, category]),
+          ),
+        );
+        const given = input.moves.flatMap((move) => move.products).length;
+        if (
+          given !== products.length ||
+          targets.size !== given ||
+          products.some(({ slug }) => !targets.has(slug))
+        )
           throw new ApiError(
             "CONFLICT",
-            "Danh mục còn sản phẩm. Chuyển sản phẩm sang danh mục khác rồi xóa.",
+            "Sản phẩm trong danh mục này vừa thay đổi. Làm mới danh sách rồi chọn lại.",
           );
+        await lockProducts(
+          tx,
+          products.map(({ id }) => id),
+        );
+        for (const target of new Set(targets.values())) {
+          const category = all.find(({ id }) => id === target);
+          if (!category || category === record)
+            throw new ApiError(
+              "VALIDATION",
+              "Danh mục chuyển sang không còn. Làm mới danh sách rồi chọn lại.",
+            );
+          const moved = products.filter(
+            ({ slug }) => targets.get(slug) === target,
+          );
+          // A new version, so a product form that is open elsewhere cannot undo the move.
+          await tx.product.updateMany({
+            where: { id: { in: moved.map(({ id }) => id) } },
+            data: { category: target, version: { increment: 1 } },
+          });
+          await tx.auditEvent.createMany({
+            data: moved.map(({ id }) => ({
+              actorId: actor.userId,
+              scope: actor.scope,
+              entity: "product",
+              entityId: id,
+              action: "Product saved",
+              note: productMoveNote(record.name, category.name),
+            })),
+          });
+        }
         await tx.category.delete({
           where: { id: record.id, version: input.version },
         });

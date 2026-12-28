@@ -89,6 +89,10 @@ export function categoryNote(
   ]);
 }
 
+/** A product that moved because its category was deleted. */
+export const productMoveNote = (from: string, to: string) =>
+  join([`Danh mục: ${change(from, to)}`]);
+
 interface LoggedBlock extends DateRange {
   productName: string;
   quantity: number;

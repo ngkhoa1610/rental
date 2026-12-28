@@ -48,7 +48,7 @@ export const adminNavigation: readonly AdminPageEntry[] = [
   {
     href: "/admin/categories",
     label: "Category",
-    permission: "catalog:manage",
+    permission: "staff:manage",
   },
   {
     href: "/admin/availability",

@@ -93,11 +93,11 @@ Muốn chạy như bản thật trên máy: `npm run build` rồi `npm run start
 
 `npm run db:seed:accounts -- --apply` ghi vào `SEED_DATABASE_URL`:
 
-| Vai trò   | Email                  | Làm được gì                                  |
-| --------- | ---------------------- | -------------------------------------------- |
-| Admin     | `admin@example.com`    | Mọi việc trong khu quản trị                  |
-| Nhân viên | `staff@example.com`    | Mọi việc, trừ Feedback, Nhân viên và Nhật ký |
-| Khách     | `customer@example.com` | Khu khách                                    |
+| Vai trò   | Email                  | Làm được gì                                            |
+| --------- | ---------------------- | ------------------------------------------------------ |
+| Admin     | `admin@example.com`    | Mọi việc trong khu quản trị                            |
+| Nhân viên | `staff@example.com`    | Mọi việc, trừ Danh mục, Feedback, Nhân viên và Nhật ký |
+| Khách     | `customer@example.com` | Khu khách                                              |
 
 - Muốn tự chọn mật khẩu chung, điền `SEED_ACCOUNT_PASSWORD`, tối đa 128 ký tự. Tài khoản mẫu được phép dùng mật khẩu ngắn, tài khoản thật vẫn cần từ 15 ký tự. Email mẫu nằm trong repo công khai, nên phải khóa các tài khoản này hoặc đổi sang mật khẩu mạnh trước khi mở web cho khách.
 - Chạy lại lệnh sẽ đặt lại mật khẩu, vai trò và đăng xuất ba tài khoản này. Database đã có Admin khác thì lệnh bỏ qua Admin mẫu.

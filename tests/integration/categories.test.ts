@@ -35,12 +35,12 @@ interface Visitor {
   csrf: string;
 }
 const nobody: Visitor = { cookie: "", csrf: "" };
-let staff: Visitor;
+let admin: Visitor;
 
 async function send<T = unknown>(
   name: OperationName,
   input: Record<string, unknown> = {},
-  who = staff,
+  who = admin,
 ): Promise<{ status: number; data: T; message?: string }> {
   await db.rateLimitBucket.deleteMany();
   const { method, path } = apiRoutes[name]!;
@@ -88,8 +88,11 @@ const save = (category: Record<string, unknown>) =>
       ...category,
     },
   });
-const remove = (id: string, version: number) =>
-  send("admin.categories.remove", { id, version });
+const remove = (
+  id: string,
+  version: number,
+  moves: { category: string; products: string[] }[] = [],
+) => send("admin.categories.remove", { id, version, moves });
 const product = (category: string, changes: Partial<ManagedProduct> = {}) => ({
   slug: "cat-shoe",
   version: 0,
@@ -117,15 +120,15 @@ const listed = async () =>
 
 before(async () => {
   await db.user.create({
-    data: { id: "cat-staff", name: "Lan", email: "cat-staff@test.invalid" },
+    data: { id: "cat-admin", name: "Lan", email: "cat-admin@test.invalid" },
   });
   await db.staffProfile.create({
-    data: { userId: "cat-staff", ...storedRole("staff") },
+    data: { userId: "cat-admin", ...storedRole("admin") },
   });
   const token = randomBytes(32).toString("base64url");
   await db.session.create({
     data: {
-      userId: "cat-staff",
+      userId: "cat-admin",
       scope: "admin",
       sessionToken: hashSessionToken(token),
       expires: new Date(Date.now() + 3_600_000),
@@ -137,7 +140,7 @@ before(async () => {
     ["admin", "session"],
     db,
   );
-  staff = { cookie, csrf: (await reply.json()).data.csrfToken };
+  admin = { cookie, csrf: (await reply.json()).data.csrfToken };
 });
 /** Other files of this run share the database: leave it as the migration made it. */
 async function restore() {
@@ -214,7 +217,7 @@ test("BL-99: add, use, rename, move and delete a category", async () => {
   assert.equal((await list()).find(({ id }) => id === data.id)?.products, 1);
   const refused = await remove(data.id, 2);
   assert.equal(refused.status, 409);
-  assert.match(refused.message ?? "", /còn sản phẩm/);
+  assert.match(refused.message ?? "", /vừa thay đổi/);
   await saveProduct("Dresses", { version: 2 });
   assert.equal((await remove(data.id, 2)).status, 204);
   assert.deepEqual(
@@ -275,6 +278,98 @@ test("BL-99: what cannot be saved changes nothing", async () => {
   assert.deepEqual(await list(), before);
 });
 
+test("BL-99: deleting a category in use moves every product, or nothing", async () => {
+  const { id } = (await save({ name: "Giày" })).data;
+  for (const slug of ["cat-one", "cat-two", "cat-three"])
+    await saveProduct(id, {
+      slug,
+      visibility: slug === "cat-three" ? "draft" : "published",
+    });
+  const stored = () =>
+    db.product.findMany({
+      where: { slug: { startsWith: "cat-" } },
+      select: { id: true, slug: true, category: true, version: true },
+      orderBy: { createdAt: "asc" },
+    });
+  const before = await stored();
+  const all = ["cat-one", "cat-two", "cat-three"];
+  for (const [status, moves] of [
+    [409, []],
+    [409, [{ category: "Tops", products: all.slice(1) }]],
+    [
+      409,
+      [
+        { category: "Tops", products: all },
+        { category: "Sets", products: all.slice(2) },
+      ],
+    ],
+    [409, [{ category: "Tops", products: [...all, "cat-gone"] }]],
+    [400, [{ category: id, products: all }]],
+    [400, [{ category: "missing", products: all }]],
+    // The first half is right: it must not stay behind.
+    [
+      400,
+      [
+        { category: "Tops", products: all.slice(0, 2) },
+        { category: "missing", products: all.slice(2) },
+      ],
+    ],
+    [400, [{ category: "Tops", products: [] }]],
+  ] as const)
+    assert.equal(
+      (
+        await remove(
+          id,
+          1,
+          moves.map((move) => ({ ...move, products: [...move.products] })),
+        )
+      ).status,
+      status,
+      JSON.stringify(moves),
+    );
+  assert.deepEqual(await stored(), before);
+  assert.equal((await list()).length, 6);
+
+  const done = await remove(id, 1, [
+    { category: "Tops", products: ["cat-one", "cat-three"] },
+    { category: "Dresses", products: ["cat-two"] },
+  ]);
+  assert.equal(done.status, 204, done.message);
+  assert.deepEqual(
+    (await stored()).map(({ slug, category, version }) => [
+      slug,
+      category,
+      version,
+    ]),
+    [
+      ["cat-one", "Tops", 2],
+      ["cat-two", "Dresses", 2],
+      ["cat-three", "Tops", 2],
+    ],
+  );
+  assert.equal((await list()).length, 5);
+  const notes = await db.auditEvent.findMany({
+    where: {
+      entityId: { in: before.map((item) => item.id) },
+      note: { startsWith: "Danh mục: " },
+    },
+    select: { note: true },
+  });
+  assert.deepEqual(
+    notes.map(({ note }) => note).sort(),
+    [
+      "Danh mục: Giày → Váy",
+      "Danh mục: Giày → Áo",
+      "Danh mục: Giày → Áo",
+    ].sort(),
+  );
+  // A form that was open since before the move cannot bring the old category back.
+  assert.equal(
+    (await saveProduct("Sets", { slug: "cat-one", version: 1 })).status,
+    409,
+  );
+});
+
 test("BL-99: the same request twice adds one category", async () => {
   const request = {
     idempotencyKey: crypto.randomUUID(),
@@ -309,6 +404,21 @@ test("BL-99: collisions never leave two equal names or a product without a categ
     ]);
     const outcome = `${removed.status} ${saved.status}`;
     assert.ok(["204 400", "409 200"].includes(outcome), outcome);
+  }
+  // Products move to a category that is deleted at the same moment.
+  for (let round = 0; round < 5; round++) {
+    await restore();
+    assert.equal((await saveProduct("Tops")).status, 200);
+    const [moved, target] = await Promise.all([
+      remove("Tops", 1, [{ category: "Sets", products: ["cat-shoe"] }]),
+      remove("Sets", 1),
+    ]);
+    const outcome = `${moved.status} ${target.status}`;
+    assert.ok(["204 409", "400 204"].includes(outcome), outcome);
+    const { category } = await db.product.findUniqueOrThrow({
+      where: { slug: "cat-shoe" },
+    });
+    assert.ok((await list()).some(({ id }) => id === category));
   }
 });
 

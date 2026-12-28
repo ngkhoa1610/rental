@@ -2,10 +2,17 @@ import "./dom-setup.mjs";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import React from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AdminCategories } from "../src/components/admin/admin-categories.tsx";
 import { AdminProducts } from "../src/components/admin/admin-products.tsx";
+import { AdminShell } from "../src/components/admin/admin-shell.tsx";
 import { rolePermissions } from "../src/lib/access.ts";
 import { ApiError } from "../src/lib/api/contracts.ts";
 import {
@@ -24,8 +31,9 @@ async function open(list, handlers = {}) {
     sent.push([name, input]);
     return handlers[name] ? handlers[name](input) : value;
   };
-  const runtime = adminRuntime(staffProfile(rolePermissions.staff), {
+  const runtime = adminRuntime(staffProfile(rolePermissions.admin), {
     "admin.categories.list": handlers.list ?? (() => list),
+    "admin.products.list": handlers.products ?? (() => []),
     "admin.categories.save": answer("save", { id: "Tops", version: 2 }),
     "admin.categories.remove": answer("remove"),
   });
@@ -38,6 +46,21 @@ async function open(list, handlers = {}) {
   await screen.findByText(`${list.categories.length} danh mục`);
   return { sent, user };
 }
+const shoe = {
+  slug: "shoe",
+  name: "Giày cao gót",
+  category: "c9",
+  collection: "",
+  description: "x",
+  occasions: [],
+  price: 1,
+  rentalDays: 1,
+  quantity: 1,
+  visibility: "published",
+  image: "/images/a.png",
+  imageAlt: "x",
+  version: 1,
+};
 const button = (name) => screen.getByRole("button", { name });
 
 test("BL-99: a new category needs a name nobody uses and goes last by default", async () => {
@@ -63,6 +86,24 @@ test("BL-99: a new category needs a name nobody uses and goes last by default", 
     name: "Giày",
     accessory: true,
   });
+});
+
+test("BL-99: only the Admin manages categories, by menu and by address", async () => {
+  const runtime = adminRuntime(staffProfile(rolePermissions.staff), {});
+  render(
+    <AdminApp runtime={runtime} url="/admin/categories">
+      <AdminShell>
+        <AdminCategories />
+      </AdminShell>
+    </AdminApp>,
+  );
+  await screen.findByRole("heading", { name: "Không có quyền truy cập" });
+  assert.ok(screen.getAllByRole("link", { name: "Sản phẩm" }).length);
+  assert.equal(screen.queryByRole("link", { name: "Danh mục" }), null);
+  assert.deepEqual(
+    runtime.state.calls.filter(([name]) => name.startsWith("admin.categories")),
+    [],
+  );
 });
 
 test("BL-99: editing keeps the id, sends the version and the new place", async () => {
@@ -136,21 +177,6 @@ test("BL-99: a list that arrives in a new order while editing moves nothing", as
 
 test("BL-99: refreshing the products also brings a category added elsewhere", async () => {
   const user = userEvent.setup();
-  const shoe = {
-    slug: "shoe",
-    name: "Giày cao gót",
-    category: "c9",
-    collection: "",
-    description: "x",
-    occasions: [],
-    price: 1,
-    rentalDays: 1,
-    quantity: 1,
-    visibility: "published",
-    image: "/images/a.png",
-    imageAlt: "x",
-    version: 1,
-  };
   let added = false;
   render(
     <AdminApp
@@ -196,10 +222,148 @@ test("BL-99: a refused save keeps what was typed", async () => {
   assert.equal(screen.getByLabelText("Tên danh mục").value, "Áo len");
 });
 
-test("BL-99: only a category without products can be deleted, and the page says so", async () => {
-  await open(categoryList(2));
-  screen.getByText(/Chỉ xóa được danh mục không còn sản phẩm/);
-  assert.equal(screen.queryByRole("button", { name: /^Xóa/ }), null);
+/** The page to delete "Áo", which these products use. */
+async function openRemoval(slugs, handlers = {}) {
+  const page = await open(categoryList(slugs.length), {
+    products: () => [
+      ...slugs.map((slug) => ({ ...shoe, slug, name: slug, category: "Tops" })),
+      { ...shoe, slug: "other", name: "Món khác", category: "Sets" },
+    ],
+    ...handlers,
+  });
+  await page.user.click(button("Xóa Áo"));
+  await screen.findByRole("heading", { name: "Xóa Áo" });
+  return page;
+}
+const target = (name) => screen.getByLabelText(`Danh mục mới của ${name}`);
+const finish = () => button("Chuyển và xóa danh mục");
+
+test("BL-99: products of a deleted category move one by one or together", async () => {
+  const { sent, user } = await openRemoval(["Một", "Hai", "Ba"]);
+  assert.equal(screen.queryByText("Món khác"), null);
+  assert.ok(
+    !within(target("Một")).queryByRole("option", { name: "Áo" }),
+    "not to the category that goes away",
+  );
+  screen.getByText("Còn 3 sản phẩm chưa có danh mục mới.");
+  await user.click(finish());
+  assert.equal(sent.length, 0);
+
+  const all = screen.getByLabelText("Chọn tất cả");
+  await user.click(all);
+  await user.click(screen.getByLabelText("Chọn Ba"));
+  assert.ok(all.indeterminate && !all.checked);
+  await user.click(all);
+  await user.selectOptions(
+    screen.getByLabelText("Chuyển các món đã chọn sang"),
+    "Váy",
+  );
+  assert.equal(target("Một").value, "");
+  await user.click(button("Áp dụng cho 3 món"));
+  assert.equal(target("Ba").value, "Dresses");
+  assert.equal(all.checked, false);
+  await user.selectOptions(target("Hai"), "Phụ kiện");
+  assert.equal(screen.queryByText(/chưa có danh mục mới/), null);
+  await user.click(finish());
+  await screen.findByText("Đã xóa danh mục.");
+  const [[name, { idempotencyKey, ...input }]] = sent;
+  assert.equal(name, "remove");
+  assert.ok(idempotencyKey);
+  assert.deepEqual(input, {
+    id: "Tops",
+    version: 1,
+    moves: [
+      { category: "Dresses", products: ["Một", "Ba"] },
+      { category: "Accessories", products: ["Hai"] },
+    ],
+  });
+});
+
+test("BL-99: a product added meanwhile is refused, and a refresh keeps the choices", async () => {
+  const changed =
+    "Sản phẩm trong danh mục này vừa thay đổi. Làm mới danh sách rồi chọn lại.";
+  let slugs = ["Một"];
+  const { user } = await openRemoval(slugs, {
+    products: () =>
+      slugs.map((slug) => ({ ...shoe, slug, name: slug, category: "Tops" })),
+    remove: () => {
+      throw new ApiError("CONFLICT", changed, {}, 409);
+    },
+  });
+  await user.selectOptions(target("Một"), "Váy");
+  slugs = ["Một", "Hai"];
+  await user.click(finish());
+  await screen.findByText(changed);
+  await user.click(button("Làm mới"));
+  await screen.findByText("Còn 1 sản phẩm chưa có danh mục mới.");
+  assert.equal(target("Một").value, "Dresses");
+  assert.equal(target("Hai").value, "");
+  assert.equal(screen.queryByText(changed), null);
+});
+
+test("BL-99: a product that appears while confirming opens the page to move it", async () => {
+  let count = 0;
+  const { user } = await open(categoryList(), {
+    list: () => categoryList(count),
+    products: () => [{ ...shoe, category: "Tops" }],
+    remove: () => {
+      count = 1;
+      throw new ApiError("CONFLICT", "x", {}, 409);
+    },
+  });
+  await user.click(button("Xóa Áo"));
+  await user.click(button("Xóa hẳn"));
+  await screen.findByRole("heading", { name: "Xóa Áo" });
+  await screen.findByText("Còn 1 sản phẩm chưa có danh mục mới.");
+});
+
+test("BL-99: a category somebody else deleted cannot be deleted again", async () => {
+  let gone = false;
+  const { user } = await openRemoval(["Một"], {
+    list: () => {
+      const list = categoryList(1);
+      if (gone)
+        list.categories = list.categories.filter(({ id }) => id !== "Tops");
+      return list;
+    },
+  });
+  gone = true;
+  await user.click(button("Làm mới"));
+  await screen.findByText("Danh mục này đã bị xóa.");
+  assert.equal(screen.queryByRole("button", { name: /xóa danh mục/i }), null);
+  await user.click(button("Về danh sách"));
+  await screen.findByText("4 danh mục");
+});
+
+test("BL-99: nobody can leave the page while the deletion runs", async () => {
+  let finishRequest;
+  const { user } = await openRemoval(["Một"], {
+    remove: () => new Promise((resolve) => (finishRequest = resolve)),
+  });
+  await user.selectOptions(target("Một"), "Váy");
+  await user.click(finish());
+  assert.ok(button("Về danh sách").disabled);
+  finishRequest();
+  await screen.findByText("Đã xóa danh mục.");
+});
+
+test("BL-99: products that cannot be loaded still leave a way back", async () => {
+  const { user } = await open(categoryList(1), {
+    products: () => {
+      throw new ApiError("INTERNAL", "x", {}, 500);
+    },
+  });
+  await user.click(button("Xóa Áo"));
+  await screen.findByRole("alert");
+  await user.click(button("Về danh sách"));
+  await screen.findByText("5 danh mục");
+});
+
+test("BL-99: leaving the page to move products goes back to the button that opened it", async () => {
+  const { sent, user } = await openRemoval(["Một"]);
+  await user.click(button("Về danh sách"));
+  await waitFor(() => assert.ok(document.activeElement === button("Xóa Áo")));
+  assert.equal(sent.length, 0);
 });
 
 test("BL-99: deleting an empty category asks first, on the safe button", async () => {

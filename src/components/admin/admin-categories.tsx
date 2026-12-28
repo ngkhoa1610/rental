@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import type { ManagedCategory } from "@/lib/api/contracts";
 import {
@@ -16,6 +16,7 @@ import {
   LockableButton,
   useFormLock,
 } from "@/components/ui/lockable-button";
+import { CategoryRemoval } from "./admin-category-removal";
 import { AdminData } from "./admin-data";
 import { useAdmin, useAdminAction, useUnsavedChanges } from "./admin-provider";
 import { AdminEmpty, AdminRefresh } from "./admin-ui";
@@ -24,16 +25,17 @@ const kindLabel = (accessory: boolean) => (accessory ? "Phụ kiện" : "Quần 
 
 export function AdminCategories() {
   const [editing, setEditing] = useState<ManagedCategory | null>(null);
-  /** The button that opened the form, by its name; the list is drawn again after it. */
+  const [removing, setRemoving] = useState<ManagedCategory | null>(null);
+  /** The button that left the list, by its name; the list is drawn again after it. */
   const opener = useRef("");
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (editing || !opener.current) return;
+    if (editing || removing || !opener.current) return;
     [...(root.current?.querySelectorAll<HTMLElement>("[data-opens]") ?? [])]
       .find((button) => button.dataset.opens === opener.current)
       ?.focus();
     opener.current = "";
-  }, [editing]);
+  }, [editing, removing]);
   const open = (category: ManagedCategory) => {
     opener.current = category.id || "new";
     setEditing(category);
@@ -51,6 +53,20 @@ export function AdminCategories() {
               onSaved={() => {
                 setEditing(null);
                 reload("Đã lưu danh mục.");
+              }}
+            />
+          ) : removing ? (
+            <CategoryRemoval
+              category={
+                categories.find(({ id }) => id === removing.id) ?? removing
+              }
+              others={categories.filter(({ id }) => id !== removing.id)}
+              gone={!categories.some(({ id }) => id === removing.id)}
+              onRefresh={() => reload()}
+              onCancel={() => setRemoving(null)}
+              onRemoved={() => {
+                setRemoving(null);
+                reload("Đã xóa danh mục.");
               }}
             />
           ) : (
@@ -85,7 +101,7 @@ export function AdminCategories() {
               {ready ? (
                 <p className="admin-order-note">
                   Khách thấy danh mục theo thứ tự này khi có sản phẩm đang hiển
-                  thị. Chỉ xóa được danh mục không còn sản phẩm.
+                  thị.
                 </p>
               ) : (
                 <p className="admin-warning" role="note">
@@ -116,6 +132,10 @@ export function AdminCategories() {
                             open(category);
                           }}
                           onRemoving={clearNotice}
+                          onMove={() => {
+                            opener.current = `remove:${category.id}`;
+                            setRemoving(category);
+                          }}
                           onRemoved={() => reload("Đã xóa danh mục.")}
                         />
                       ))}
@@ -140,12 +160,15 @@ function CategoryRow({
   ready,
   onEdit,
   onRemoving,
+  onMove,
   onRemoved,
 }: {
   category: ManagedCategory;
   ready: boolean;
   onEdit: () => void;
   onRemoving: () => void;
+  /** Its products need another category first. */
+  onMove: () => void;
   onRemoved: () => void;
 }) {
   const { t } = useLanguage();
@@ -158,6 +181,11 @@ function CategoryRow({
   useEffect(() => {
     if (confirming) keepButton.current?.focus();
   }, [confirming]);
+  // Somebody just put a product in it: go where that can be solved.
+  const surprised = useEffectEvent(onMove);
+  useEffect(() => {
+    if (confirming && products) surprised();
+  }, [confirming, products]);
   return (
     <tr>
       <th scope="row">
@@ -181,7 +209,7 @@ function CategoryRow({
       </td>
       {ready && (
         <td>
-          {confirming ? (
+          {confirming && !products ? (
             <div className="admin-confirm grid gap-[12px]">
               <p>Xóa danh mục {name}?</p>
               <div className="admin-action-group">
@@ -192,6 +220,7 @@ function CategoryRow({
                       await api.call("admin.categories.remove", {
                         id,
                         version,
+                        moves: [],
                         idempotencyKey: key({ id, version }),
                       });
                       onRemoved();
@@ -216,22 +245,21 @@ function CategoryRow({
               {error && <p role="alert">{t(error)}</p>}
             </div>
           ) : (
-            // The server refuses one that is in use; the page says so once, above.
-            products === 0 && (
-              <Button
-                ref={removeButton}
-                type="button"
-                variant="outline"
-                aria-label={`Xóa ${name}`}
-                onClick={() => {
-                  onRemoving();
-                  clearError();
-                  setConfirming(true);
-                }}
-              >
-                <Trash2 aria-hidden="true" /> Xóa
-              </Button>
-            )
+            <Button
+              ref={removeButton}
+              type="button"
+              variant="outline"
+              aria-label={`Xóa ${name}`}
+              data-opens={`remove:${id}`}
+              onClick={() => {
+                onRemoving();
+                clearError();
+                if (products) onMove();
+                else setConfirming(true);
+              }}
+            >
+              <Trash2 aria-hidden="true" /> Xóa
+            </Button>
           )}
         </td>
       )}

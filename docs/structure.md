@@ -132,7 +132,7 @@ Không còn mã nào ghi vào bốn bảng cuối. `OrderChange` chỉ được 
 - Thêm migration mới. Không sửa migration đã chạy, không dùng `db push`: database có ràng buộc và trigger viết bằng SQL.
 - Vercel có thể chạy mã mới trước khi migration chạy. Hãy làm cho mã mới sống được với database cũ, hoặc ghi rõ thứ tự trong [setup.md](setup.md#8-migration).
 - **Không thêm cột vào `Product` cho thông tin phụ và không `include` quan hệ `detail`.** Prisma đọc mọi cột, nên database chưa migrate sẽ làm hỏng cả danh mục. `ProductDetail` và `ProductSize` là mẫu làm đúng: bảng riêng, hỏi `to_regclass` ở mỗi lần dùng, không nhớ kết quả. `Category` cũng vậy; khi chưa có bảng thì dùng `defaultCategories`.
-- Không xóa được danh mục còn sản phẩm, và không lưu được sản phẩm vào danh mục đã xóa. `categories.ts` giữ điều này trong giao dịch serializable. Đừng ghi `Product.category` ở nơi khác mà không gọi `requireCategory`.
+- Xóa danh mục phải kèm `moves` cho đúng mọi sản phẩm đang dùng nó, và không lưu được sản phẩm vào danh mục đã xóa. `categories.ts` giữ điều này trong giao dịch serializable. Chuyển sản phẩm tăng `version` để form sản phẩm đang mở ở nơi khác không ghi đè lại. Đừng ghi `Product.category` ở nơi khác mà không gọi `requireCategory`.
 - Mã quyết định theo `accessory` của danh mục, không theo id hay tên. Tên là chữ của shop nên hiện nguyên văn, không đưa qua `t()`.
 - Trong giao dịch, kiểm bảng bằng `to_regclass`. Bắt lỗi truy vấn là quá muộn vì giao dịch đã hỏng.
 
@@ -185,7 +185,7 @@ Người đã đăng nhập được đếm theo tài khoản, người khác th
 Khai trong `contracts.ts`, `apiRoutes`, phần kiểm phản hồi, `input.ts`, service và `operationPermission`. Thao tác ghi dùng `mutation`, `requireVersion` và `audit`. Thêm test quyền cho đúng và sai vai trò.
 
 - Trường chỉ dành cho một số quyền (`orders` ở lịch kho, `customerName` ở đánh giá) thì hàm đọc gọi lại `authorize` trong giao dịch và **bỏ hẳn trường đó** khi thiếu quyền. Hiện hai vai trò đều có các quyền này; giữ điều kiện để phòng khi vai trò đổi.
-- `staff:manage` là quyền riêng của Admin: `admin.staff.*`, `admin.feedback.*` và `admin.activity.list`. Thao tác mới chỉ dành cho Admin thì khai quyền này và thêm vào bảng trong test "BL-82 AC1, AC7".
+- `staff:manage` là quyền riêng của Admin: `admin.staff.*`, `admin.feedback.*`, `admin.activity.list`, `admin.categories.save` và `admin.categories.remove`. `admin.categories.list` vẫn là `catalog:manage` vì form sản phẩm cần. Thao tác mới chỉ dành cho Admin thì khai quyền này và thêm vào bảng trong test "BL-82 AC1, AC7".
 - Bảng `AuditEvent` không sửa được, nên ghi chú phải đúng ngay từ đầu: tối đa 1.000 ký tự, không chứa liên kết, email, số điện thoại hay mật khẩu do mã tự thêm vào. Đổi mẫu câu trong `blockNote` thì giữ `blockNoteProduct` đọc được mẫu cũ, vì lịch tạm ngưng đã xóa chỉ còn tên món ở đó.
 
 ### Dữ liệu của khách trên trang

@@ -12,6 +12,7 @@ import { occasions } from "@/lib/catalog";
 import {
   cleanCategoryName,
   hasCategoryName,
+  maxCategories,
   maxCategoryName,
 } from "@/lib/categories";
 import {
@@ -185,6 +186,14 @@ export const inputSchemas = {
     ...mutation,
     id,
     version: version.min(1),
+    moves: z
+      .array(
+        z.strictObject({
+          category: id,
+          products: z.array(slug).min(1).max(1000),
+        }),
+      )
+      .max(maxCategories),
   }),
   "admin.availability.stock": z.strictObject({
     month,

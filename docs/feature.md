@@ -16,7 +16,7 @@ Tài liệu này mô tả hành vi **đang chạy** của web cho thuê Elmee. C
 
 ## 1. Tổng quan trong một trang
 
-**Ai dùng?** Khách xem đồ, tra lịch và gửi yêu cầu thuê. Nhân viên duyệt đơn và quản lý sản phẩm, lịch kho, khách, đánh giá. Người của shop có đúng hai vai trò: **Admin**, mỗi shop một người, làm được mọi việc; **Staff** (nhân viên), làm mọi việc trừ quản lý nhân viên, đăng feedback và xem Nhật ký.
+**Ai dùng?** Khách xem đồ, tra lịch và gửi yêu cầu thuê. Nhân viên duyệt đơn và quản lý sản phẩm, lịch kho, khách, đánh giá. Người của shop có đúng hai vai trò: **Admin**, mỗi shop một người, làm được mọi việc; **Staff** (nhân viên), làm mọi việc trừ quản lý nhân viên và danh mục, đăng feedback và xem Nhật ký.
 
 **Hành trình thuê**
 
@@ -175,7 +175,7 @@ Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ 
 | `/admin`              | Cả hai      | Dashboard: cần lo ngay, lịch 7 ngày; Admin thấy thêm tình hình shop             |
 | `/admin/orders`       | Cả hai      | Tìm, lọc, xem và chuyển bước đơn                                                |
 | `/admin/products`     | Cả hai      | Thêm, sửa, ẩn hoặc hiện sản phẩm, ảnh, giá, số lượng                            |
-| `/admin/categories`   | Cả hai      | Thêm, sửa, xếp thứ tự, xóa danh mục sản phẩm                                    |
+| `/admin/categories`   | Chỉ Admin   | Thêm, sửa, xếp thứ tự, xóa danh mục sản phẩm                                    |
 | `/admin/availability` | Cả hai      | Xem số món còn từng ngày và ai đang giữ; tạm ngưng hoặc mở lại                  |
 | `/admin/customers`    | Cả hai      | Tra khách theo tên, số điện thoại; mở trang từng khách và lịch sử thuê          |
 | `/admin/reviews`      | Cả hai      | Duyệt hoặc gỡ đánh giá cũ                                                       |
@@ -247,7 +247,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 **UAT, ở 390 và 1440 px:**
 
 1. Ở Tổng quan, bấm từng dòng của "Cần xử lý": số ghi ở đó bằng số đơn của danh sách mở từ nó. Số hôm nay của "Lịch giao nhận" mở đúng bấy nhiêu đơn. Một món chưa về mà khách khác lấy ngày mai thì đơn của khách đó nằm trong "Thiếu đồ". Admin bấm "30 ngày", bấm "Đơn mới": ba số và biểu đồ đổi theo, tổng các ngày trên biểu đồ bằng con số ở trên; tải lại vẫn là 30 ngày. Staff chỉ thấy "Cần xử lý" và "Lịch giao nhận", không thấy giá trị đơn.
-2. Đăng nhập Staff: thấy đủ trang trừ Feedback, Nhân viên và Nhật ký. Mở thẳng `/admin/team`: báo không có quyền.
+2. Đăng nhập Staff: thấy đủ trang trừ Danh mục, Feedback, Nhân viên và Nhật ký. Mở thẳng `/admin/team`: báo không có quyền.
 3. Tạm ngưng một món rồi cho thuê lại: số còn lại ở lịch đổi đúng, trang khách cũng đổi.
 4. Mở một mục ở hai tab, lưu lần lượt: tab sau báo lỗi và giữ nội dung.
 5. Tài khoản khách không vào được trang quản trị nào.
@@ -417,11 +417,11 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 - Mỗi danh mục có **tên** (tối đa 40 ký tự, có ít nhất một chữ hoặc số, không trùng, không phân biệt hoa thường), **loại** và **vị trí**. Tối đa 50 danh mục.
 - **Loại "Quần áo"**: trang sản phẩm có phần chọn size và bảng size. **Loại "Phụ kiện"**: không có size, chỉ có kích thước món đồ. Đổi loại áp dụng cho mọi sản phẩm trong danh mục; bảng size đã nhập vẫn được giữ.
 - Đổi tên hoặc vị trí thì trang khách đổi theo, không cần sửa từng sản phẩm. Khách chỉ thấy danh mục có ít nhất một sản phẩm đang hiển thị.
-- Không xóa được danh mục còn sản phẩm, kể cả sản phẩm đang ẩn: chuyển sản phẩm sang danh mục khác trước. Xóa phải xác nhận.
-- Ai sửa được sản phẩm thì quản lý được danh mục. Hai người cùng sửa thì người lưu sau thấy lỗi. Nhật ký ghi tên và loại, cũ → mới.
+- Xóa danh mục trống thì chỉ cần xác nhận. Còn sản phẩm, kể cả đang ẩn, thì mở trang chuyển sản phẩm: chọn danh mục mới cho từng món, hoặc chọn nhiều món hay tất cả rồi áp dụng một lượt. Đủ mọi món mới bấm được "Chuyển và xóa danh mục"; chuyển và xóa cùng xong hoặc cùng không. Nhật ký ghi từng sản phẩm đã chuyển.
+- Chỉ Admin quản lý danh mục, theo quyết định của chủ shop 28/12/2026. Nhân viên vẫn chọn danh mục cho sản phẩm. Hai người cùng sửa thì người lưu sau thấy lỗi. Nhật ký ghi tên và loại, cũ → mới.
 - Năm danh mục cũ (Váy, Đồ bộ, Áo, Áo khoác, Phụ kiện) có sẵn sau khi cập nhật database và sửa, xóa được như mọi danh mục.
 
-**UAT danh mục, ở 390 và 1440 px:** thêm "Giày", loại Phụ kiện, đứng đầu. `/products` chưa có "Giày". Thêm một sản phẩm vào "Giày" và cho hiển thị: bộ lọc có "Giày" ở đầu, trang sản phẩm không có size. Đổi tên thành "Giày dép": trang khách đổi theo. Dòng "Giày dép" không có nút Xóa. Chuyển sản phẩm sang Váy, xóa "Giày dép": được. Thêm "VÁY": báo đã có danh mục tên này.
+**UAT danh mục, ở 390 và 1440 px:** thêm "Giày", loại Phụ kiện, đứng đầu. `/products` chưa có "Giày". Thêm một sản phẩm vào "Giày" và cho hiển thị: bộ lọc có "Giày" ở đầu, trang sản phẩm không có size. Đổi tên thành "Giày dép": trang khách đổi theo. Xóa "Giày dép": trang chuyển sản phẩm mở ra, nút cuối trang còn khóa. Chọn tất cả, chọn Váy, áp dụng, đổi riêng một món sang Áo rồi bấm nút: danh mục mất, từng món ở đúng danh mục mới. Thêm "VÁY": báo đã có danh mục tên này.
 
 ## 9. Feedback
 
