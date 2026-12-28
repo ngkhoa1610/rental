@@ -8,12 +8,10 @@ async function sendImage(
   file: File,
   csrfToken: string | null,
   scopeHeader: Record<string, string>,
-  signal?: AbortSignal,
 ) {
   if (!csrfToken)
     throw new ApiError("UNAUTHENTICATED", "Please sign in again.");
   if (file.size > 4194304) throw new Error("Each photo must be at most 4 MB.");
-  const timeout = AbortSignal.timeout(20000);
   const response = await fetch(path, {
       method: "POST",
       credentials: "same-origin",
@@ -23,7 +21,7 @@ async function sendImage(
         ...scopeHeader,
       },
       body: file,
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: AbortSignal.timeout(20000),
     }),
     result = await response.json().catch(() => null);
   if (!response.ok)
