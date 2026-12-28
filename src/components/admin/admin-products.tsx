@@ -10,7 +10,14 @@ import {
   Trash2,
 } from "lucide-react";
 import { maxProductPhotos, type ManagedProduct } from "@/lib/api/contracts";
-import { categories, formatPrice, occasions, rentalUnit } from "@/lib/catalog";
+import {
+  categories,
+  extraDayNote,
+  formatPrice,
+  occasions,
+  rentalAmount,
+  rentalUnit,
+} from "@/lib/catalog";
 import { emptyProductDetails } from "@/lib/product-details";
 import {
   cleanSizeChart,
@@ -77,12 +84,14 @@ const pathFrom = (name: string) =>
     .slice(0, 80)
     .replace(/^-+|-+$/g, "");
 
-/** What a customer pays for one item, in the same steps as the server's quote. */
-function priceExample(price: number, days: number) {
+/** What a customer pays for one item, by the same rule as the server's quote. */
+function priceExample(price: number, rentalDays: number) {
   if (!(price > 0)) return "Nhập giá để xem khách trả bao nhiêu.";
-  if (days === 1)
-    return `Khách thuê một món: 1 ngày (nhận và trả cùng ngày) ${formatPrice(price)}, 2 ngày (trả hôm sau) ${formatPrice(price * 2)}.`;
-  return `Thuê một món từ 1 đến ${days} ngày: ${formatPrice(price)}. Từ ${days + 1} đến ${days * 2} ngày: ${formatPrice(price * 2)}.`;
+  const paid = (days: number) =>
+    formatPrice(rentalAmount({ price, rentalDays }, days));
+  if (rentalDays === 1)
+    return `Khách thuê một món: 1 ngày (nhận và trả cùng ngày) ${paid(1)}, 2 ngày (trả hôm sau) ${paid(2)}. ${extraDayNote}`;
+  return `Thuê một món từ 1 đến ${rentalDays} ngày: ${paid(1)}, ${rentalDays + 1} ngày: ${paid(rentalDays + 1)}. ${extraDayNote}`;
 }
 
 export function AdminProducts() {

@@ -22,7 +22,7 @@ import {
 } from "@/components/store/selection-actions";
 import { ProductCard } from "@/components/store/product-card";
 import { RichText } from "@/components/store/rich-text";
-import { formatPrice, rentalUnit } from "@/lib/catalog";
+import { extraDayNote, formatPrice, rentalUnit } from "@/lib/catalog";
 import { translate } from "@/lib/language";
 import { ownSizeChart, shownSizeChart } from "@/lib/size-chart";
 import { plainRichText } from "@/lib/rich-text";
@@ -120,6 +120,7 @@ export default async function ProductPage({
               {formatPrice(product.price)}
               <span>{rentalUnit(product.rentalDays)}</span>
             </p>
+            <p>{extraDayNote}</p>
           </header>
 
           {/* Primary job of the page: size and dates → send a request */}

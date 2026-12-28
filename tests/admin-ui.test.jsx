@@ -537,7 +537,7 @@ test("a new product's path follows its name until staff edit it, and the price i
       .textContent.replace(/\s/g, " ");
   assert.equal(screen.queryByLabelText(/mấy ngày/), null);
   await user.type(price, "350000");
-  assert.match(example(), /1 ngày .*350\.000.*2 ngày .*700\.000/);
+  assert.match(example(), /1 ngày .*350\.000.*2 ngày .*380\.000.*\+30\.000/);
 });
 
 /** Opens the list with one product and records what is saved. */
@@ -597,7 +597,7 @@ test("editing a three-day product keeps its price and days", async () => {
     document
       .getElementById(price.getAttribute("aria-describedby"))
       .textContent.replace(/\s/g, " "),
-    /1 đến 3 ngày: 280\.000.*Từ 4 đến 6 ngày: 560\.000/,
+    /1 đến 3 ngày: 280\.000.*4 ngày: 310\.000/,
   );
   await user.type(screen.getByLabelText("Tên sản phẩm"), " mới");
   await user.click(screen.getByRole("button", { name: "Lưu sản phẩm" }));

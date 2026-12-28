@@ -385,4 +385,7 @@
   & li span {
     @apply text-muted-foreground;
   }
+  & > p {
+    @apply mt-[6px] text-[12px] text-muted-foreground;
+  }
 }

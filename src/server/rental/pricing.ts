@@ -1,5 +1,6 @@
 import "server-only";
 import { ApiError } from "@/lib/api/contracts";
+import { rentalAmount } from "@/lib/catalog";
 import type { DateRange } from "./models";
 export interface PricingConfiguration {
   mode: "per-block" | null;
@@ -7,12 +8,12 @@ export interface PricingConfiguration {
   quoteTtlMs: number;
 }
 export function pricingConfiguration(): PricingConfiguration {
-  const ttl = Number(process.env.RENTAL_QUOTE_TTL_SECONDS ?? 300);
+  const ttl = Number(process.env.RENTAL_QUOTE_TTL_SECONDS ?? 3600);
   return {
     mode: process.env.RENTAL_PRICING_MODE === "per-block" ? "per-block" : null,
     version: process.env.RENTAL_PRICING_VERSION ?? "",
     quoteTtlMs:
-      Number.isInteger(ttl) && ttl >= 30 && ttl <= 3600 ? ttl * 1000 : 300000,
+      Number.isInteger(ttl) && ttl >= 30 && ttl <= 3600 ? ttl * 1000 : 3600000,
   };
 }
 export function priceLines<
@@ -29,9 +30,7 @@ export function priceLines<
     );
   const days =
     (range.returnDate.getTime() - range.pickupDate.getTime()) / 86400000 + 1;
-  const amounts = lines.map(
-    (l) => Math.ceil(days / l.rentalDays) * l.price * l.quantity,
-  );
+  const amounts = lines.map((l) => rentalAmount(l, days) * l.quantity);
   if (
     amounts.some((n) => !Number.isSafeInteger(n) || n < 0) ||
     amounts.reduce((a, b) => a + b, 0) > 2147483647

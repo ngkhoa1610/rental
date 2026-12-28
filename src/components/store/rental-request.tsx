@@ -11,7 +11,7 @@ import {
   LockableButton,
   useFormLock,
 } from "@/components/ui/lockable-button";
-import { formatPrice, rentalUnit } from "@/lib/catalog";
+import { extraDayNote, formatPrice, rentalUnit } from "@/lib/catalog";
 import { ApiError, type Quote, type RentalDates } from "@/lib/api/contracts";
 import {
   useAccountState,
@@ -153,6 +153,7 @@ export function RentalRequest({
               </li>
             ))}
           </ul>
+          <p>{extraDayNote}</p>
         </div>
       )}
       <SessionPanel />

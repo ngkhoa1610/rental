@@ -264,7 +264,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 ### Khách gửi yêu cầu
 
 - Khách chưa đăng nhập vẫn kiểm tra lịch được. Muốn gửi yêu cầu thì phải đăng nhập và có tên, số điện thoại. Báo giá lấy lúc chưa đăng nhập không dùng để gửi: đăng nhập xong, khách kiểm tra lịch lại.
-- Báo giá có hạn, mặc định 5 phút. Hết hạn thì kiểm tra lịch lại.
+- Báo giá có hạn, mặc định 1 giờ. Hết hạn thì kiểm tra lịch lại.
 - Khách chọn thử và lấy tại shop, hoặc đề nghị giao kèm địa chỉ. Đề nghị giao và size đã chọn của từng món, kể cả khi gửi từ giỏ, được ghi vào ghi chú của đơn. Ghi chú, size và địa chỉ cộng lại tối đa 1.000 ký tự; quá dài thì tên món được rút ngắn, hoặc đơn ghi rõ để shop hỏi lại size. Shop xác nhận khu vực và phí ở ngoài app.
 - Đơn lưu tên, số điện thoại, tên món và tiền tại lúc gửi. Sửa hồ sơ hay giá sau đó không đổi đơn cũ.
 - Nhiều khách có thể cùng gửi yêu cầu cho món cuối, vì đơn chờ duyệt không giữ đồ. Khi duyệt, chỉ duyệt được trong số còn lại.
@@ -318,18 +318,18 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 
 ## 5. Giá thuê theo ngày
 
-Tiền = giá một ngày × số ngày × số lượng. Ngày nhận và ngày trả đều tính. Chủ shop đã chốt cách đếm này ngày 24/12/2026.
+Tiền một món = giá một ngày + 30.000đ × số ngày thuê thêm, rồi nhân số lượng. Ngày nhận và ngày trả đều tính. Chủ shop chốt cách đếm ngày 24/12/2026 và mức 30.000đ ngày 28/12/2026.
 
 | Nhận và trả              | Số ngày | Giá 100.000đ một ngày |
 | ------------------------ | ------- | --------------------- |
 | Cùng ngày                | 1       | 100.000đ              |
-| Nhận hôm nay, trả mai    | 2       | 200.000đ              |
-| Nhận thứ Hai, trả thứ Tư | 3       | 300.000đ              |
+| Nhận hôm nay, trả mai    | 2       | 130.000đ              |
+| Nhận thứ Hai, trả thứ Tư | 3       | 160.000đ              |
 
-Số 100.000đ chỉ là ví dụ, không phải giá của shop.
+Số 100.000đ chỉ là ví dụ, không phải giá của shop. Mức 30.000đ như nhau cho mọi món, nằm ở `extraDayPrice` trong `src/lib/catalog.ts`. Trang sản phẩm và form gửi yêu cầu đều ghi mức này.
 
 - Sản phẩm mới luôn dùng giá một ngày. Server cũng từ chối giá nhiều ngày cho sản phẩm mới, và không cho đổi giá một ngày sang nhiều ngày.
-- Sản phẩm cũ có thể còn giá cho nhiều ngày, ví dụ "/ 3 ngày". App tính theo từng nhóm 3 ngày và làm tròn lên. Trang Sản phẩm báo còn bao nhiêu món như vậy. Muốn đổi, bấm "Đổi sang giá một ngày" rồi nhập giá mới. App không tự chia giá cũ; chủ shop đã chốt shop tự nhập lại.
+- Sản phẩm cũ có thể còn giá cho nhiều ngày, ví dụ "/ 3 ngày". Giá đó trả cho cả 3 ngày đầu, từ ngày thứ tư cộng 30.000đ mỗi ngày. Trang Sản phẩm báo còn bao nhiêu món như vậy. Muốn đổi, bấm "Đổi sang giá một ngày" rồi nhập giá mới. App không tự chia giá cũ; chủ shop đã chốt shop tự nhập lại.
 - Báo giá ghi rõ: "Chưa gồm tiền cọc và phí giao hàng." App không cộng cọc, ship, phí trễ và không trừ ưu đãi.
 - Giỏ chỉ cộng tiền một ngày khi mọi món đều có giá một ngày.
 - Chưa [bật giá](setup.md#bật-giá-thuê-theo-ngày) thì khách xem được đồ và tra lịch, nhưng không có báo giá và không gửi được đơn.

@@ -111,6 +111,17 @@ export function rentalUnit(rentalDays: number): string {
   return rentalDays === 1 ? "/ ngày" : `/ ${rentalDays} ngày`;
 }
 
+/** What the shop adds, for one item, for each day after the days its price covers. */
+export const extraDayPrice = 30000;
+/** Pickup and return days both count. The quote and every example use this. */
+export function rentalAmount(
+  { price, rentalDays }: Pick<Product, "price" | "rentalDays">,
+  days: number,
+): number {
+  return price + Math.max(0, days - rentalDays) * extraDayPrice;
+}
+export const extraDayNote = `Thuê thêm ngày: +${formatPrice(extraDayPrice)} mỗi ngày cho mỗi món.`;
+
 const filterLabels = {
   query: "Search",
   category: "Category",

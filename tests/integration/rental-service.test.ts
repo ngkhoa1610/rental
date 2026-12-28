@@ -326,7 +326,7 @@ test("owned quote creates a pending order snapshot; replay and foreign access ar
 });
 test("a one-day price is quoted per day, and later price changes leave the order alone", async () => {
   const quoteLabel = (days: number) =>
-    `Thuê ${days} ngày, tính cả ngày nhận và ngày trả, theo giá niêm yết. Chưa gồm tiền cọc và phí giao hàng.`;
+    `Thuê ${days} ngày, tính cả ngày nhận và ngày trả. Giá niêm yết, cộng 30.000\u00a0₫ mỗi món cho mỗi ngày thuê thêm. Chưa gồm tiền cọc và phí giao hàng.`;
   await db.product.create({
     data: {
       id: "daily",
@@ -362,8 +362,8 @@ test("a one-day price is quoted per day, and later price changes leave the order
     });
   for (const [date, days, one, two] of [
     ["2030-12-25", 1, 100000, 200000],
-    ["2030-12-26", 2, 200000, 400000],
-    ["2030-12-27", 3, 300000, 600000],
+    ["2030-12-26", 2, 130000, 260000],
+    ["2030-12-27", 3, 160000, 320000],
   ] as const) {
     const single = await quote("daily", date);
     assert.equal(single.total, one);
@@ -371,10 +371,10 @@ test("a one-day price is quoted per day, and later price changes leave the order
     assert.doesNotMatch(JSON.stringify(single), /secret-version|block|gói/i);
     assert.equal((await quote("daily", date, 2)).total, two);
   }
-  // A price for three days still covers three days, then counts again.
+  // A price for three days covers three days, then each day adds 30,000.
   for (const [date, days, total] of [
     ["2030-12-27", 3, 100000],
-    ["2030-12-28", 4, 200000],
+    ["2030-12-28", 4, 130000],
   ] as const) {
     const block = await quote("p", date);
     assert.deepEqual(
@@ -401,10 +401,10 @@ test("a one-day price is quoted per day, and later price changes leave the order
   });
   const later = createServiceApi(db, customer, pricing("secret-version-2"));
   const stored = await later.call("orders.get", { orderId: order.id });
-  assert.equal(stored.lines[0].amount, 600000);
+  assert.equal(stored.lines[0].amount, 320000);
   assert.equal(
     (await db.rentalOrder.findUniqueOrThrow({ where: { id: order.id } })).total,
-    600000,
+    320000,
   );
   await assert.rejects(
     later.call("orders.create", {

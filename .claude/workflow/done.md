@@ -68,6 +68,11 @@ Kho lưu của [backlog](backlog.md): bằng chứng và tiêu chí nghiệm thu
 | BL-71 | Server kiểm lại đủ như giao diện | Rà soát `df80d10`: sáu chỗ server nhận điều giao diện không cho. Chi tiết và bằng chứng ở mục BL-71 | `done` (PR 23) |
 | BL-72 | Khóa nút khi chưa dùng được, kèm lý do | Chủ shop yêu cầu 24/12/2026. Trên `df80d10` nhiều nút vẫn bật rồi mới báo lỗi, nút gửi đơn bị khóa mà không nói thiếu gì. Bảng ở mục BL-72 | `done` (PR 23) |
 | BL-73 | Bỏ "số lượng" ở bước 1 trang chủ | Chủ shop chốt 24/12/2026. `home-rental-policy.tsx:24` và `vi.json:15` bảo khách chọn số lượng, form luôn gửi một món mỗi mẫu | `done` (PR 23) |
+| BL-93 | Trang Nhật ký nói rõ dùng để làm gì | Chủ shop 25/12/2026: "page nhật ký chưa rõ ràng ý nghĩa vai trò". Trang không có lời dẫn, mỗi dòng tách rời người, việc và món | `done` (PR 31) |
+| BL-94 | Bảng size riêng từng sản phẩm, nhiều ảnh, bỏ phần xem size chung | Chủ shop 26/12/2026: "mỗi quần áo thì có 1 bộ size riêng nên size sẽ được show trong chi tiết sản phẩm luôn", thêm bảng size mẫu cho mỗi sản phẩm, sửa cả form quản trị, xem nhiều ảnh | `done` (PR 32) |
+| BL-95 | Khối thông tin rõ ràng và trang quản trị tải nhẹ | Chủ shop 27/12/2026: "cách điệu các card thông tin ra - để khơi khơi vậy khó nhìn sau đó thì lazy load hay gì đó để web không bị lag khi load admin page". Chủ shop 27/12/2026, 01:31: "phân tách thông tin bằng line đơn giản và giảm thiểu chữ lại […] đừng dùng nhiều màu quá - cứ sử dụng nguyên tắc bảng màu và cách điệu dựa trên theme màu ở các page customer". Chủ shop 27/12/2026, 14:20: "tôi nghĩ bạn cần đi tham khảo 1 số page overview admin ở trên mạng". Trên `06dd4aa`, ảnh 48 px tải file gốc nên Tổng quan và Đơn thuê nặng 6,2 MB ảnh; mỗi trang gọi sẵn 16 yêu cầu cho menu. Tiêu chí: `docs/feature.md`, mục 3, "Giao diện" và "Tải nhẹ" | `done` (PR 33) |
+| BL-96 | Gắn Facebook, Instagram, TikTok, bỏ Zalo và hotline | Chủ shop gửi ba địa chỉ ngày 27/12/2026, rồi yêu cầu bỏ Zalo và hotline. Bảng liên hệ chỉ có ba trang này, mở ở tab mới | `done` (PR 34) |
+| BL-97 | Admin quản lý feedback | Chủ shop 28/12/2026: "từ bây giờ feedback sẽ do Admin/Owner upload lên, hãy tạo tính năng CRUD cho feedback đi, nhớ pentest luôn nhé". Trước đây phải chép ảnh vào mã nguồn. Tiêu chí: `docs/feature.md`, mục 9 | `done` (PR 39) |
 
 ## Mốc đã qua
 
