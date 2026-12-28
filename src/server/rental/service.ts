@@ -7,7 +7,12 @@ import {
   type Input,
   type Output,
 } from "@/lib/api/contracts";
-import { filterProducts, normalizeCatalogFilters } from "@/lib/catalog";
+import {
+  extraDayPrice,
+  filterProducts,
+  formatPrice,
+  normalizeCatalogFilters,
+} from "@/lib/catalog";
 import { monthDates, rangeDates } from "@/lib/rental-calendar";
 import { serializable, lockProducts } from "@/server/db/transaction";
 import { orderServices } from "./order-service";
@@ -220,7 +225,7 @@ export function createServiceApi(
               ...range,
               total: amounts.reduce((a, b) => a + b, 0),
               policyVersion: pricing.version,
-              policyLabel: `Thuê ${rangeDates(input.pickupDate, input.returnDate).length} ngày, tính cả ngày nhận và ngày trả, theo giá niêm yết. Chưa gồm tiền cọc và phí giao hàng.`,
+              policyLabel: `Thuê ${rangeDates(input.pickupDate, input.returnDate).length} ngày, tính cả ngày nhận và ngày trả. Giá niêm yết, cộng ${formatPrice(extraDayPrice)} mỗi món cho mỗi ngày thuê thêm. Chưa gồm tiền cọc và phí giao hàng.`,
               expiresAt: new Date(ctx.now.getTime() + pricing.quoteTtlMs),
               lines: {
                 create: lines.map((l, i) => ({

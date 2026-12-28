@@ -157,7 +157,7 @@ Cột "Mở bán" cho biết có cần biến đó khi web chạy thật không.
 | `EMAIL_FROM`                | Người gửi đã xác minh, ví dụ `Elmee <shop@example.com>`                                    | Tắt email, hoặc dịch vụ từ chối                                                                                | Nên có          |
 | `NOTIFICATION_STAFF_EMAILS` | Email shop nhận báo đơn mới, cách nhau bằng dấu phẩy                                       | Shop không nhận thư, khách vẫn nhận                                                                            | Nên có          |
 | `ALLOW_SEARCH_INDEXING`     | `true` khi muốn lên Google                                                                 | Khác `true`: đóng với Google                                                                                   | Khi sẵn sàng    |
-| `RENTAL_QUOTE_TTL_SECONDS`  | Số giây báo giá có hạn, từ 30 đến 3600                                                     | Trống hoặc sai: 300 giây                                                                                       | Không           |
+| `RENTAL_QUOTE_TTL_SECONDS`  | Số giây báo giá có hạn, từ 30 đến 3600                                                     | Trống hoặc sai: 3600 giây                                                                                      | Không           |
 | `DATABASE_POOL_SIZE`        | Chỉ giá trị `1` có tác dụng: một kết nối mỗi tiến trình                                    | Giá trị khác hoặc trống: tối đa 10 kết nối                                                                     | Không           |
 | `RENTAL_BUILD_DIR`          | Thư mục build thay cho `.next`                                                             | Build và start phải dùng cùng giá trị                                                                          | Không           |
 | `SEED_DATABASE_URL`         | Database thử để nạp dữ liệu mẫu                                                            | Lệnh nạp dừng                                                                                                  | Không đặt       |
@@ -177,7 +177,7 @@ Cách tính nằm ở [feature.md](feature.md#5-giá-thuê-theo-ngày).
 
 1. Mở `/admin/products`. Món nào còn ghi "/ 3 ngày" thì bấm "Đổi sang giá một ngày" và nhập giá mới.
 2. Đặt `RENTAL_PRICING_MODE` và `RENTAL_PRICING_VERSION` như [bảng ở mục 5](#5-biến-môi-trường), rồi triển khai lại.
-3. Kiểm tra lịch một món giá một ngày, nhận hôm nay và trả ngày mai. Tiền phải bằng hai lần giá.
+3. Kiểm tra lịch một món giá một ngày, nhận hôm nay và trả ngày mai. Tiền phải bằng giá cộng 30.000đ.
 
 Muốn ngừng nhận đơn, xóa `RENTAL_PRICING_MODE` rồi triển khai lại. Khách vẫn xem được đồ.
 

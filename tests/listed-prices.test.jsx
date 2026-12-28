@@ -87,6 +87,11 @@ test("a listed price says how many days it covers, the same way everywhere", asy
   assert.equal(text().match(/100\.000 ₫ ?\/ ngày/g)?.length, 3);
   assert.equal(text().match(/330\.000 ₫ ?\/ 3 ngày/g)?.length, 3);
   assert.doesNotMatch(text(), /\/ 1 ngày|gói|block/i);
+  // Said once, next to the items in the request form.
+  assert.equal(
+    text().match(/Thuê thêm ngày: \+30\.000 ₫ mỗi ngày cho mỗi món/g)?.length,
+    1,
+  );
 });
 
 test("both prices on the product page name their unit", () => {
@@ -99,6 +104,7 @@ test("both prices on the product page name their unit", () => {
   );
   assert.equal(priced?.length, 2);
   assert.equal(page.match(/formatPrice\(/g).length, 2);
+  assert.equal(page.match(/\{extraDayNote\}/g)?.length, 1);
 });
 
 test("the bag adds up listed prices only when all are for one day", async () => {
