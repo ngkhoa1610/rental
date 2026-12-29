@@ -1,32 +1,22 @@
-export const categories = [
-  "Dresses",
-  "Sets",
-  "Tops",
-  "Outerwear",
-  "Accessories",
-] as const;
-export const occasions = [
-  "Date night",
-  "Wedding guest",
-  "Party",
-  "Vacation",
-  "Weekend",
-] as const;
+import type { CategoryInfo, OccasionInfo } from "./categories";
+
 export const sortOptions = [
   { value: "featured", label: "Featured" },
   { value: "price-asc", label: "Price: low to high" },
   { value: "price-desc", label: "Price: high to low" },
 ] as const;
 
-export type Category = (typeof categories)[number];
-export type Occasion = (typeof occasions)[number];
 export type SortOrder = (typeof sortOptions)[number]["value"];
 export interface Product {
   readonly slug: string;
   readonly name: string;
-  readonly category: Category;
+  /** The id of a category, never shown; `categoryInfo` has its name. */
+  readonly category: string;
+  readonly categoryInfo: Readonly<CategoryInfo>;
   readonly collection: string;
-  readonly occasions: readonly Occasion[];
+  /** Ids as well; `occasionInfo` has the names, in the shop's order. */
+  readonly occasions: readonly string[];
+  readonly occasionInfo: readonly OccasionInfo[];
   readonly price: number;
   readonly rentalDays: number;
   readonly image: string;
@@ -79,17 +69,16 @@ export function filterProducts(
   const matches = items.filter((product) => {
     const text = [
       product.name,
-      product.category,
+      product.categoryInfo.name,
       product.collection,
-      ...product.occasions,
+      ...product.occasionInfo.map(({ name }) => name),
     ]
       .join(" ")
       .toLocaleLowerCase();
     return (
       words.every((word) => text.includes(word)) &&
       (!filters.category || product.category === filters.category) &&
-      (!filters.occasion ||
-        product.occasions.some((occasion) => occasion === filters.occasion)) &&
+      (!filters.occasion || product.occasions.includes(filters.occasion)) &&
       (!filters.collection || product.collection === filters.collection)
     );
   });

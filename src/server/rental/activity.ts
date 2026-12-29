@@ -1,5 +1,6 @@
 import "server-only";
 import type { ActivityKind } from "@/lib/api/contracts";
+import type { CategoryKind } from "@/lib/categories";
 import { formatPrice, rentalUnit } from "@/lib/catalog";
 import { dateLabel } from "@/lib/rental-dates";
 import { rentalDate } from "./mappers";
@@ -8,6 +9,8 @@ import type { DateRange } from "./models";
 /** What the Admin reads in the activity log, by the entity stored with each event. */
 export const activityEntities: Record<ActivityKind, string> = {
   product: "product",
+  category: "category",
+  occasion: "occasion",
   availability: "inventory-block",
   review: "review",
   feedback: "feedback",
@@ -25,7 +28,7 @@ const clip = (value: string, max: number) =>
         .slice(0, Math.max(0, max - 1))
         .replace(/[\uD800-\uDBFF]$/, "")
         .trimEnd()}…`;
-const join = (parts: readonly (string | false | undefined)[]) =>
+const join = (parts: readonly (string | false | null | undefined)[]) =>
   clip(parts.filter(Boolean).join(separator), maxNoteLength);
 const change = (before: string | number, after: string | number) =>
   before === after ? `${after}` : `${before} → ${after}`;
@@ -67,6 +70,40 @@ export function productNote(
     ]) || "Lưu lại, không đổi nội dung"
   );
 }
+
+interface LoggedCategory {
+  kind: CategoryKind;
+  name: string;
+  accessory: boolean;
+  position: number;
+}
+/** Always the name: after a removal, only the log still knows it. */
+export function categoryNote(
+  before: LoggedCategory | null,
+  after: LoggedCategory,
+): string {
+  const sort = ({ accessory }: LoggedCategory) =>
+    accessory ? "Phụ kiện" : "Quần áo";
+  return join([
+    !before && "Thêm mới",
+    `Tên: ${change((before ?? after).name, after.name)}`,
+    after.kind === "category" &&
+      `Loại: ${change(sort(before ?? after), sort(after))}`,
+    before && before.position !== after.position && "đổi thứ tự",
+  ]);
+}
+
+/** A product that changed because its category or occasion was deleted. */
+export const productMoveNote = (
+  kind: CategoryKind,
+  from: string,
+  to: string | undefined,
+) =>
+  join([
+    `${kind === "category" ? "Danh mục" : "Dịp mặc"}: ${
+      to === undefined ? `bỏ ${from}` : change(from, to)
+    }`,
+  ]);
 
 interface LoggedBlock extends DateRange {
   productName: string;

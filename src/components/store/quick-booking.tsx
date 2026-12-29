@@ -8,7 +8,8 @@ import {
   LockableButton,
   useFormLock,
 } from "@/components/ui/lockable-button";
-import { categories, type Product } from "@/lib/catalog";
+import type { Product } from "@/lib/catalog";
+import { listedCategories } from "@/lib/categories";
 import { dateLabel, rentalDateError } from "@/lib/rental-dates";
 import { chosenSizes } from "@/lib/store-details";
 import { ApiError, type RentalDates } from "@/lib/api/contracts";
@@ -34,7 +35,10 @@ export function QuickBooking({
   const { products, ready, error: listError } = useCatalogData();
   const { api, draft, setDraft } = useRentalApi();
   const { busy, error, run, clearError, outcomeRef } = useApiAction();
-  const [category, setCategory] = useState("");
+  const categories = listedCategories(products);
+  const [chosen, setCategory] = useState("");
+  // The shop may have emptied the chosen one since.
+  const category = categories.some(({ id }) => id === chosen) ? chosen : "";
   const [listNeeded, setListNeeded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [checked, setChecked] = useState<{
@@ -182,9 +186,9 @@ export function QuickBooking({
               onChange={(e) => setCategory(e.target.value)}
             >
               <option value="">{t("All categories")}</option>
-              {categories.map((value) => (
-                <option key={value} value={value}>
-                  {t(value)}
+              {categories.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </select>

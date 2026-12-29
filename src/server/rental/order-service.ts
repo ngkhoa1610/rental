@@ -1,5 +1,6 @@
 import "server-only";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import { readCategories } from "./categories";
 import {
   ApiError,
   type OrderMutation,
@@ -154,11 +155,10 @@ export function orderServices(
             where: { id: { in: quote.lines.map((l) => l.productId) } },
             include: { images: true },
           });
+          const listed = isListed(await readCategories(tx));
           const current = quote.lines.flatMap(({ productId, quantity }) => {
             const product = products.find(({ id }) => id === productId);
-            return product && isListed(product)
-              ? [{ ...product, quantity }]
-              : [];
+            return product && listed(product) ? [{ ...product, quantity }] : [];
           });
           if (current.length !== quote.lines.length)
             throw new ApiError(

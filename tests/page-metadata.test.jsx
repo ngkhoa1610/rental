@@ -111,6 +111,7 @@ test("a product describes itself with its own name, text and cover", async () =>
     images: [{ url: cover, alt: "Váy đỏ nhìn từ trước", position: 0 }],
   };
   globalThis.rentalDatabase = {
+    $queryRaw: async () => [{ ready: false }],
     product: { findMany: async () => [row] },
   };
   const { generateMetadata } = await load("(store)/products/[slug]/page");
@@ -174,6 +175,17 @@ test("the product page shows the photos, size chart and details saved for that p
       ],
     },
     productSize: { findMany: async () => [] },
+    category: {
+      findMany: async () => [
+        {
+          id: dress.category,
+          kind: "category",
+          version: 1,
+          ...dress.categoryInfo,
+        },
+        ...dress.occasionInfo.map((item) => ({ ...item, kind: "occasion" })),
+      ],
+    },
     $queryRaw: async () => [{ ready: true }],
     productDetail: {
       findFirst: async ({ where }) => saved[where.product.slug] ?? null,

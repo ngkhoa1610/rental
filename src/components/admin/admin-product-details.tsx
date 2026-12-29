@@ -15,12 +15,12 @@ export const detailInputName = (name: ProductDetailField["name"]) =>
  * `details` is undefined when nothing changed, so the server keeps what it has.
  */
 export function checkDetails(
-  category: string,
+  accessory: boolean,
   saved: ProductDetails,
   typed: ProductDetails,
   replacedByChart = false,
 ): { details?: ProductDetails; invalid: ProductDetailField["name"][] } {
-  const shown = new Set(detailFieldsFor(category).map(({ name }) => name));
+  const shown = new Set(detailFieldsFor(accessory).map(({ name }) => name));
   const cleaned = mapDetails((field) =>
     shown.has(field.name)
       ? cleanDetail(field, typed[field.name])
@@ -40,21 +40,20 @@ export function checkDetails(
 
 /** Optional boxes about the item itself. */
 export function ProductDetailFields({
-  category,
+  accessory,
   ready,
   value,
   invalid,
   onChange,
 }: {
-  category: string;
+  accessory: boolean;
   /** False until the database has a place for these boxes. */
   ready: boolean;
   value: ProductDetails;
   invalid: readonly ProductDetailField["name"][];
   onChange: (value: ProductDetails) => void;
 }) {
-  const isAccessory = category === "Accessories";
-  const fields = detailFieldsFor(category);
+  const fields = detailFieldsFor(accessory);
   const box = ({ name, label, max, measured, long }: ProductDetailField) => {
     const wrong = invalid.includes(name);
     const input = {
@@ -86,16 +85,16 @@ export function ProductDetailFields({
   return (
     <fieldset className="admin-surface">
       <legend>
-        {isAccessory ? "Kích thước và chất liệu" : "Chất liệu và bảo quản"}
+        {accessory ? "Kích thước và chất liệu" : "Chất liệu và bảo quản"}
       </legend>
       {ready ? (
         <>
           <small id="admin-product-details-hint">
             Không bắt buộc. Ô trống thì khách không thấy.{" "}
-            {isAccessory &&
+            {accessory &&
               "Đo món đồ bằng cm. Ghi một số như 82, hoặc một khoảng như 82-86."}
           </small>
-          {isAccessory && (
+          {accessory && (
             <div className="admin-field-row">
               {fields.filter(({ text }) => !text).map(box)}
             </div>

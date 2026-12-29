@@ -27,6 +27,12 @@ export const apiRoutes: Partial<
   "orders.cancel": { method: "POST", path: "/me/orders/cancel" },
   "admin.products.list": { method: "GET", path: "/admin/products" },
   "admin.products.save": { method: "POST", path: "/admin/products/save" },
+  "admin.categories.list": { method: "GET", path: "/admin/categories" },
+  "admin.categories.save": { method: "POST", path: "/admin/categories/save" },
+  "admin.categories.remove": {
+    method: "POST",
+    path: "/admin/categories/remove",
+  },
   "admin.availability.stock": {
     method: "GET",
     path: "/admin/availability/stock",
@@ -165,6 +171,7 @@ export function createHttpApi(config: {
           response.status === 204 &&
           (operation === "session.logout" ||
             operation === "admin.availability.remove" ||
+            operation === "admin.categories.remove" ||
             operation === "admin.feedback.remove")
         )
           return undefined as Output<K>;

@@ -9,12 +9,14 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { maxProductPhotos, type ManagedProduct } from "@/lib/api/contracts";
 import {
-  categories,
+  maxProductPhotos,
+  type ManagedCategory,
+  type ManagedProduct,
+} from "@/lib/api/contracts";
+import {
   extraDayNote,
   formatPrice,
-  occasions,
   rentalAmount,
   rentalUnit,
 } from "@/lib/catalog";
@@ -58,7 +60,7 @@ const emptyProduct: ManagedProduct = {
   price: 1,
   rentalDays: 1,
   quantity: 0,
-  category: "Dresses",
+  category: "",
   collection: "",
   occasions: [],
   image: "",
@@ -96,9 +98,22 @@ function priceExample(price: number, rentalDays: number) {
 
 export function AdminProducts() {
   return (
-    <AdminData operation="admin.products.list" input={undefined}>
-      {(products, reload) => (
-        <ProductWorkspace products={products} reload={reload} />
+    <AdminData operation="admin.categories.list" input={undefined}>
+      {({ categories, occasions }, reloadCategories) => (
+        <AdminData operation="admin.products.list" input={undefined}>
+          {(products, reload) => (
+            <ProductWorkspace
+              products={products}
+              categories={categories}
+              occasions={occasions}
+              reload={reload}
+              refresh={() => {
+                reloadCategories();
+                reload();
+              }}
+            />
+          )}
+        </AdminData>
       )}
     </AdminData>
   );
@@ -106,14 +121,25 @@ export function AdminProducts() {
 
 function ProductWorkspace({
   products,
+  categories,
+  occasions,
   reload,
+  refresh,
 }: {
   products: ManagedProduct[];
+  categories: ManagedCategory[];
+  occasions: ManagedCategory[];
   reload: (notice?: string) => void;
+  /** Categories too: a product may be in one that was just added elsewhere. */
+  refresh: () => void;
 }) {
   const { t } = useLanguage();
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
+  const [chosenCategory, setCategory] = useState("");
+  // It may have been deleted since it was chosen.
+  const category = categories.some(({ id }) => id === chosenCategory)
+    ? chosenCategory
+    : "";
   const [visibility, setVisibility] = useState("");
   const [editing, setEditing] = useState<ManagedProduct | null>(null);
   const actionToRestore = useRef<string | null>(null);
@@ -139,6 +165,8 @@ function ProductWorkspace({
     return (
       <ProductEditor
         product={editing}
+        categories={categories}
+        occasions={occasions}
         // An empty shop cannot tell; saving without these boxes works either way.
         detailsReady={!products.length || products.some((p) => p.details)}
         sizesReady={!products.length || products.some((p) => p.sizeChart)}
@@ -176,13 +204,16 @@ function ProductWorkspace({
           {filtered.length} / {products.length} sản phẩm
         </p>
         <div className="admin-action-group">
-          <AdminRefresh onClick={() => reload()} />
+          <AdminRefresh onClick={refresh} />
           <Button
             type="button"
             data-product-action="new"
             onClick={() => {
               actionToRestore.current = "new";
-              setEditing(emptyProduct);
+              setEditing({
+                ...emptyProduct,
+                category: categories[0]?.id ?? "",
+              });
             }}
           >
             <Plus aria-hidden="true" />
@@ -208,9 +239,9 @@ function ProductWorkspace({
             onChange={(event) => setCategory(event.target.value)}
           >
             <option value="">Tất cả danh mục</option>
-            {categories.map((value) => (
-              <option key={value} value={value}>
-                {t(value)}
+            {categories.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
               </option>
             ))}
           </select>
@@ -274,7 +305,10 @@ function ProductWorkspace({
                       </span>
                     </div>
                   </th>
-                  <td data-label="Danh mục">{t(product.category)}</td>
+                  <td data-label="Danh mục">
+                    {categories.find(({ id }) => id === product.category)
+                      ?.name ?? "Chưa có danh mục"}
+                  </td>
                   <td data-label="Giá thuê" className="admin-number">
                     {formatPrice(product.price)}{" "}
                     {rentalUnit(product.rentalDays)}
@@ -322,12 +356,16 @@ function ProductWorkspace({
 
 function ProductEditor({
   product,
+  categories,
+  occasions,
   detailsReady,
   sizesReady,
   onCancel,
   onSaved,
 }: {
   product: ManagedProduct;
+  categories: ManagedCategory[];
+  occasions: ManagedCategory[];
   detailsReady: boolean;
   sizesReady: boolean;
   onCancel: () => void;
@@ -355,7 +393,10 @@ function ProductEditor({
   const confirmLeave = useUnsavedChanges(
     typed || coverImage !== product.image || additionalPhotos !== savedPhotos,
   );
-  const [category, setCategory] = useState<string>(product.category);
+  const [category, setCategory] = useState(product.category);
+  const accessory = Boolean(
+    categories.find(({ id }) => id === category)?.accessory,
+  );
   const savedDetails = product.details ?? emptyProductDetails;
   const [details, setDetails] = useState(savedDetails);
   const [invalidDetails, setInvalidDetails] = useState<
@@ -506,9 +547,7 @@ function ProductEditor({
             const collection = formValue("collection");
             const alt = formValue("imageAlt");
 
-            const chart = cleanSizeChart(
-              category === "Accessories" ? savedSizes : sizes,
-            );
+            const chart = cleanSizeChart(accessory ? savedSizes : sizes);
             setSizeProblems(chart.problems);
             if (chart.problems.length) {
               const input = form.elements.namedItem(
@@ -526,7 +565,7 @@ function ProductEditor({
             const sizesChanged = !sameSizeCharts(sizeChart, savedSizes);
 
             const checked = checkDetails(
-              category,
+              accessory,
               savedDetails,
               details,
               sizesChanged,
@@ -587,13 +626,20 @@ function ProductEditor({
               price: Number(data.get("price")),
               rentalDays,
               quantity: Number(data.get("quantity")),
-              category: formValue("category") as ManagedProduct["category"],
+              category: formValue("category"),
               visibility: formValue(
                 "visibility",
               ) as ManagedProduct["visibility"],
-              occasions: data.getAll(
-                "occasions",
-              ) as ManagedProduct["occasions"],
+              // An occasion newer than the loaded list has no box here. Keep it
+              // rather than drop it unseen; a damaged product is cleaned up.
+              occasions: [
+                ...(data.getAll("occasions") as string[]),
+                ...product.occasions.filter(
+                  (id) =>
+                    !product.needsRepair &&
+                    !occasions.some((occasion) => occasion.id === id),
+                ),
+              ],
               version: product.version,
               ...(checked.details && { details: checked.details }),
               ...(sizesChanged && { sizeChart }),
@@ -646,7 +692,7 @@ function ProductEditor({
                   name="category"
                   onChange={(event) => setCategory(event.target.value)}
                   defaultValue={
-                    categories.includes(product.category)
+                    categories.some(({ id }) => id === product.category)
                       ? product.category
                       : ""
                   }
@@ -655,9 +701,9 @@ function ProductEditor({
                   <option value="" disabled>
                     Chọn danh mục
                   </option>
-                  {categories.map((value) => (
-                    <option key={value} value={value}>
-                      {t(value)}
+                  {categories.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name}
                     </option>
                   ))}
                 </select>
@@ -677,21 +723,22 @@ function ProductEditor({
                 Phù hợp với dịp
               </p>
               <div className="admin-choices">
-                {occasions.map((value) => (
-                  <label key={value} className="admin-check">
+                {occasions.map(({ id, name }) => (
+                  <label key={id} className="admin-check">
                     <input
                       name="occasions"
-                      value={value}
+                      value={id}
                       type="checkbox"
-                      defaultChecked={product.occasions.includes(value)}
+                      defaultChecked={product.occasions.includes(id)}
                     />
-                    {t(value)}
+                    {name}
                   </label>
                 ))}
+                {!occasions.length && "Chưa có dịp mặc."}
               </div>
             </div>
           </fieldset>
-          {category !== "Accessories" && (
+          {!accessory && (
             <AdminSizeChart
               ready={sizesReady}
               rows={sizes}
@@ -711,7 +758,7 @@ function ProductEditor({
             />
           )}
           <ProductDetailFields
-            category={category}
+            accessory={accessory}
             ready={detailsReady}
             value={details}
             invalid={invalidDetails}

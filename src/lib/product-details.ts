@@ -50,10 +50,10 @@ export function mapDetails<T>(
 }
 export const emptyProductDetails: ProductDetails = mapDetails(() => "");
 
-/** The boxes that make sense for this category. */
-export const detailFieldsFor = (category: string): ProductDetailField[] =>
+/** The boxes that make sense for clothing or for accessories. */
+export const detailFieldsFor = (accessory: boolean): ProductDetailField[] =>
   productDetailFields.filter((field: ProductDetailField) =>
-    category === "Accessories" ? !field.garmentOnly : field.text,
+    accessory ? !field.garmentOnly : field.text,
   );
 
 const measurement =

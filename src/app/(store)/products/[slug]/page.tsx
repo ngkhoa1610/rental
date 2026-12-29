@@ -82,7 +82,7 @@ export default async function ProductPage({
 }: PageProps<"/products/[slug]">) {
   const product = await storeProduct((await params).slug);
   if (!product) notFound();
-  const isAccessory = product.category === "Accessories";
+  const isAccessory = product.categoryInfo.accessory;
   const [details, savedSizes, photos, products] = await Promise.all([
     storeProductDetails(product.slug),
     storeSizeChart(product.slug),
@@ -154,20 +154,19 @@ export default async function ProductPage({
             >
               <li className="is-category">
                 <span>
-                  <T>{product.category}</T>
+                  {/* The shop's own word, never translated. */}
+                  {product.categoryInfo.name}
                 </span>
               </li>
-              {product.occasions.map((occasion) => (
-                <li key={occasion}>
-                  <span>
-                    <T>{occasion}</T>
-                  </span>
+              {product.occasionInfo.map(({ id, name }) => (
+                <li key={id}>
+                  <span>{name}</span>
                 </li>
               ))}
             </ul>
           </section>
 
-          <ProductDetailGroups category={product.category} details={details} />
+          <ProductDetailGroups accessory={isAccessory} details={details} />
 
           <aside
             className="store-pdp-help"

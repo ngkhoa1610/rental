@@ -21,6 +21,7 @@ test("catalog and session report one sanitized failure line in every environment
         return { count: 1 };
       },
     },
+    $queryRaw: async () => [{ ready: false }],
     product: { findMany: async () => [] },
   } as unknown as PrismaClient;
   for (const [path, operation] of [

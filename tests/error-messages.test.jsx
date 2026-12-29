@@ -329,17 +329,14 @@ test("a rental form opened from the results still reports a missing pricing poli
   assert.equal(answers.length, 0);
 });
 
-test("quick check says a category without products has no match, not sold out", async () => {
-  const user = userEvent.setup();
-  const requests = await quickCheck(soldOut);
-  await screen.findByText("0 mẫu còn trống theo ngày đã chọn");
-  await user.selectOptions(screen.getByRole("combobox"), "Accessories");
-  await user.click(screen.getByRole("button", { name: "Kiểm tra lịch thuê" }));
-  await screen.findByText("Chưa tìm thấy món phù hợp.");
-  assert.equal(requests.length, 1);
-  assert.equal(screen.queryByRole("alert"), null);
-  assert.doesNotMatch(document.body.textContent, /còn trống|Thử ngày khác/);
-  quickDatesKept();
+test("quick check offers only categories that have products, by the shop's names", async () => {
+  await quickCheck(soldOut);
+  assert.deepEqual(
+    within(screen.getByRole("combobox"))
+      .getAllByRole("option")
+      .map((option) => option.textContent),
+    ["Tất cả danh mục", "Váy", "Đồ bộ"],
+  );
 });
 
 test("quick check covers more than 20 products with one request per check", async () => {

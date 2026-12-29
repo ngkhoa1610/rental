@@ -131,6 +131,7 @@ try {
         // These files share one database.
         "--test-concurrency=1",
         "tests/integration/access.test.ts",
+        "tests/integration/categories.test.ts",
         "tests/integration/feedback.test.ts",
         "tests/integration/destructive.test.ts",
         "tests/integration/rental-service.test.ts",

@@ -33,14 +33,13 @@ function Rows({
  * measurements in the size chart instead.
  */
 export function ProductDetailGroups({
-  category,
+  accessory,
   details,
 }: {
-  category: string;
+  accessory: boolean;
   details: ProductDetails;
 }) {
-  const isAccessory = category === "Accessories";
-  const filled = detailFieldsFor(category).filter(({ name }) => details[name]);
+  const filled = detailFieldsFor(accessory).filter(({ name }) => details[name]);
   const size = filled.filter(({ text }) => !text);
   const material = filled.filter(({ text }) => text);
   return (
@@ -60,7 +59,7 @@ export function ProductDetailGroups({
       )}
       <details
         className="store-pdp-acc"
-        open={isAccessory || material.length > 0}
+        open={accessory || material.length > 0}
       >
         <summary>
           <T>{"Material & care"}</T>
