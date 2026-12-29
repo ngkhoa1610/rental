@@ -6,6 +6,7 @@ import {
   maxCategories,
   sameCategoryName,
   type Category,
+  type CategoryKind,
 } from "@/lib/categories";
 import { categoryNote, productMoveNote } from "./activity";
 import type { RentalServices } from "./services";
@@ -19,6 +20,7 @@ type CategoryOperation = Extract<
 >;
 const select = {
   id: true,
+  kind: true,
   name: true,
   accessory: true,
   position: true,
@@ -36,22 +38,29 @@ async function storedCategories(db: Database) {
   );
   return table?.ready ? db.category.findMany({ select, orderBy }) : null;
 }
-/** Every category in the shop's order; the ones from before the migration until it ran. */
+/** Every category and occasion in the shop's order; the ones from before the migration until it ran. */
 export const readCategories = async (
   db: Database,
 ): Promise<readonly Category[]> =>
   (await storedCategories(db)) ?? defaultCategories;
 
-/** Inside a product's transaction, so the category cannot be deleted meanwhile. */
-export async function requireCategory(
+/** Inside a product's transaction, so none of them can be deleted meanwhile. */
+export async function requireCategories(
   tx: Prisma.TransactionClient,
-  id: string,
+  product: { category: string; occasions: readonly string[] },
 ): Promise<readonly Category[]> {
   const categories = await readCategories(tx);
-  if (!categories.some((category) => category.id === id))
+  const known = (kind: CategoryKind, value: string) =>
+    categories.some((item) => item.kind === kind && item.id === value);
+  if (!known("category", product.category))
     throw new ApiError(
       "VALIDATION",
       "Danh mục này không còn. Tải lại trang rồi chọn danh mục khác.",
+    );
+  if (!product.occasions.every((value) => known("occasion", value)))
+    throw new ApiError(
+      "VALIDATION",
+      "Có dịp mặc không còn nữa. Tải lại trang rồi chọn lại.",
     );
   return categories;
 }
@@ -61,7 +70,7 @@ async function requireStored(tx: Prisma.TransactionClient) {
   if (!categories)
     throw new ApiError(
       "POLICY_REQUIRED",
-      "Chưa sửa được danh mục vì database chưa cập nhật.",
+      "Chưa sửa được danh sách này vì database chưa cập nhật.",
       {},
       503,
     );
@@ -73,40 +82,58 @@ export function categoryServices(
 ): Pick<RentalServices, CategoryOperation> {
   return {
     "admin.categories.list": async () => {
-      const [stored, counts] = await Promise.all([
+      const [stored, products] = await Promise.all([
         storedCategories(db),
-        db.product.groupBy({ by: ["category"], _count: true }),
+        db.product.findMany({ select: { category: true, occasions: true } }),
       ]);
-      const products = new Map(
-        counts.map(({ category, _count }) => [category, _count]),
-      );
+      const uses = new Map<string, number>();
+      for (const { category, occasions } of products)
+        for (const id of [category, ...occasions])
+          uses.set(id, (uses.get(id) ?? 0) + 1);
+      const all = (
+        stored ??
+        defaultCategories.map((category) => ({ ...category, version: 1 }))
+      ).map((category) => ({
+        ...category,
+        products: uses.get(category.id) ?? 0,
+      }));
       return {
         ready: stored !== null,
-        categories: (
-          stored ??
-          defaultCategories.map((category) => ({ ...category, version: 1 }))
-        ).map((category) => ({
-          ...category,
-          products: products.get(category.id) ?? 0,
-        })),
+        categories: all.filter(({ kind }) => kind === "category"),
+        occasions: all.filter(({ kind }) => kind === "occasion"),
       };
     },
     "admin.categories.save": (input, ctx) =>
       mutation(db, "admin.categories.save", input, ctx, async (tx, actor) => {
-        const { id, version, name, accessory, position } = input.category;
+        const { id, kind, version, name, position } = input.category;
+        const accessory = kind === "category" && input.category.accessory;
         // The whole list: serializable, so a name or place cannot be taken meanwhile.
-        const all = await requireStored(tx);
+        const all = (await requireStored(tx)).filter(
+          (category) => category.kind === kind,
+        );
         const existing = all.find((category) => category.id === id) ?? null;
         if (id && !existing)
-          throw new ApiError("NOT_FOUND", "Danh mục này đã bị xóa.");
+          throw new ApiError(
+            "NOT_FOUND",
+            kind === "category"
+              ? "Danh mục này đã bị xóa."
+              : "Dịp mặc này đã bị xóa.",
+          );
         requireVersion(existing, version);
         const others = all.filter((category) => category !== existing);
         if (others.some((other) => sameCategoryName(other.name, name)))
-          throw new ApiError("CONFLICT", "Đã có danh mục tên này.");
+          throw new ApiError(
+            "CONFLICT",
+            kind === "category"
+              ? "Đã có danh mục tên này."
+              : "Đã có dịp mặc tên này.",
+          );
         if (!existing && others.length >= maxCategories)
           throw new ApiError(
             "VALIDATION",
-            "Đã đủ số danh mục tối đa. Xóa bớt danh mục không dùng.",
+            kind === "category"
+              ? "Đã đủ số danh mục tối đa. Xóa bớt danh mục không dùng."
+              : "Đã đủ số dịp mặc tối đa. Xóa bớt dịp không dùng.",
           );
         const place = Math.min(
           position ?? existing?.position ?? others.length,
@@ -124,7 +151,7 @@ export function categoryServices(
               select,
             })
           : await tx.category.create({
-              data: { name, accessory, position: place },
+              data: { kind, name, accessory, position: place },
               select,
             });
         // A new place for the others is not an edit of them: their version stays.
@@ -140,7 +167,7 @@ export function categoryServices(
         await audit(
           tx,
           actor,
-          "category",
+          kind,
           saved.id,
           existing ? "Category saved" : "Category added",
           categoryNote(existing, saved),
@@ -150,12 +177,24 @@ export function categoryServices(
     "admin.categories.remove": (input, ctx) =>
       mutation(db, "admin.categories.remove", input, ctx, async (tx, actor) => {
         const all = await requireStored(tx);
-        const record = all.find(({ id }) => id === input.id) ?? null;
-        if (!record) throw new ApiError("NOT_FOUND", "Danh mục này đã bị xóa.");
+        const record =
+          all.find(({ id, kind }) => id === input.id && kind === input.kind) ??
+          null;
+        if (!record)
+          throw new ApiError(
+            "NOT_FOUND",
+            input.kind === "category"
+              ? "Danh mục này đã bị xóa."
+              : "Dịp mặc này đã bị xóa.",
+          );
+        const { kind } = record;
         requireVersion(record, input.version);
-        // Serializable: a product saved into it at the same time makes one of them retry.
+        // Serializable: a product saved with it at the same time makes one of them retry.
         const products = await tx.product.findMany({
-          where: { category: record.id },
+          where:
+            kind === "category"
+              ? { category: record.id }
+              : { occasions: { has: record.id } },
           select: { id: true, slug: true },
         });
         const targets = new Map(
@@ -171,35 +210,55 @@ export function categoryServices(
         )
           throw new ApiError(
             "CONFLICT",
-            "Sản phẩm trong danh mục này vừa thay đổi. Làm mới danh sách rồi chọn lại.",
+            kind === "category"
+              ? "Sản phẩm trong danh mục này vừa thay đổi. Làm mới danh sách rồi chọn lại."
+              : "Sản phẩm có dịp mặc này vừa thay đổi. Làm mới danh sách rồi chọn lại.",
           );
         await lockProducts(
           tx,
           products.map(({ id }) => id),
         );
         for (const target of new Set(targets.values())) {
-          const category = all.find(({ id }) => id === target);
-          if (!category || category === record)
+          const next = all.find((item) => item.id === target);
+          // A product always has a category; an occasion can simply go.
+          const valid = next
+            ? next !== record && next.kind === kind
+            : kind === "occasion" && target === "";
+          if (!valid)
             throw new ApiError(
               "VALIDATION",
-              "Danh mục chuyển sang không còn. Làm mới danh sách rồi chọn lại.",
+              kind === "category"
+                ? "Danh mục chuyển sang không còn. Làm mới danh sách rồi chọn lại."
+                : "Dịp mặc thay thế không còn. Làm mới danh sách rồi chọn lại.",
             );
-          const moved = products.filter(
-            ({ slug }) => targets.get(slug) === target,
+          const ids = products.flatMap(({ id, slug }) =>
+            targets.get(slug) === target ? id : [],
           );
-          // A new version, so a product form that is open elsewhere cannot undo the move.
-          await tx.product.updateMany({
-            where: { id: { in: moved.map(({ id }) => id) } },
-            data: { category: target, version: { increment: 1 } },
-          });
+          // A new version, so a product form that is open elsewhere cannot undo this.
+          if (kind === "category")
+            await tx.product.updateMany({
+              where: { id: { in: ids } },
+              data: { category: target, version: { increment: 1 } },
+            });
+          else
+            await tx.$executeRaw(Prisma.sql`
+              UPDATE "Product" SET
+                "occasions" = CASE
+                  WHEN ${target}::text = '' OR ${target}::text = ANY("occasions")
+                  THEN array_remove("occasions", ${record.id}::text)
+                  ELSE array_replace("occasions", ${record.id}::text, ${target}::text)
+                END,
+                "version" = "version" + 1,
+                "updatedAt" = CURRENT_TIMESTAMP
+              WHERE "id" IN (${Prisma.join(ids)})`);
           await tx.auditEvent.createMany({
-            data: moved.map(({ id }) => ({
+            data: ids.map((entityId) => ({
               actorId: actor.userId,
               scope: actor.scope,
               entity: "product",
-              entityId: id,
+              entityId,
               action: "Product saved",
-              note: productMoveNote(record.name, category.name),
+              note: productMoveNote(kind, record.name, next?.name),
             })),
           });
         }
@@ -208,13 +267,13 @@ export function categoryServices(
         });
         // No gaps: the form takes `position` as the place in the list.
         await tx.category.updateMany({
-          where: { position: { gt: record.position } },
+          where: { kind, position: { gt: record.position } },
           data: { position: { decrement: 1 } },
         });
         await audit(
           tx,
           actor,
-          "category",
+          kind,
           record.id,
           "Category removed",
           categoryNote(record, record),

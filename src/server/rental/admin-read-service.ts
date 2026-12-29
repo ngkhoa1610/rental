@@ -324,15 +324,18 @@ async function describe(
         select: { id: true, label: true },
       })
     : [];
-  const categories = about("category").id.in.length
+  const categoryIds = [...about("category").id.in, ...about("occasion").id.in];
+  const categories = categoryIds.length
     ? await tx.category.findMany({
-        where: about("category"),
+        where: { id: { in: categoryIds } },
         select: { id: true, name: true },
       })
     : [];
+  const categoryNames = new Map(categories.map(({ id, name }) => [id, name]));
   const subjects: Record<ActivityKind, Map<string, string>> = {
     product: new Map(products.map(({ id, name }) => [id, name])),
-    category: new Map(categories.map(({ id, name }) => [id, name])),
+    category: categoryNames,
+    occasion: categoryNames,
     availability: new Map(blocks.map(({ id, product }) => [id, product.name])),
     review: new Map(reviews.map(({ id, orderId }) => [id, orderId])),
     feedback: new Map(feedback.map(({ id, label }) => [id, label])),

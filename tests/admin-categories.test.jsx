@@ -25,7 +25,7 @@ import {
 afterEach(cleanup);
 
 /** The page with this list; what is saved or removed is kept in `sent`. */
-async function open(list, handlers = {}) {
+async function open(list, { kind = "category", ...handlers } = {}) {
   const sent = [];
   const answer = (name, value) => (input) => {
     sent.push([name, input]);
@@ -40,10 +40,14 @@ async function open(list, handlers = {}) {
   const user = userEvent.setup();
   render(
     <AdminApp runtime={runtime} url="/admin/categories">
-      <AdminCategories />
+      <AdminCategories kind={kind} />
     </AdminApp>,
   );
-  await screen.findByText(`${list.categories.length} danh mục`);
+  await screen.findByText(
+    kind === "category"
+      ? `${list.categories.length} danh mục`
+      : `${list.occasions.length} dịp mặc`,
+  );
   return { sent, user };
 }
 const shoe = {
@@ -82,6 +86,7 @@ test("BL-99: a new category needs a name nobody uses and goes last by default", 
   assert.ok(idempotencyKey);
   assert.deepEqual(category, {
     id: "",
+    kind: "category",
     version: 0,
     name: "Giày",
     accessory: true,
@@ -93,7 +98,7 @@ test("BL-99: only the Admin manages categories, by menu and by address", async (
   render(
     <AdminApp runtime={runtime} url="/admin/categories">
       <AdminShell>
-        <AdminCategories />
+        <AdminCategories kind="category" />
       </AdminShell>
     </AdminApp>,
   );
@@ -120,6 +125,7 @@ test("BL-99: editing keeps the id, sends the version and the new place", async (
   await screen.findByText("Đã lưu danh mục.");
   assert.deepEqual(sent[0][1].category, {
     id: "Tops",
+    kind: "category",
     version: 1,
     name: "Áo",
     accessory: true,
@@ -135,6 +141,7 @@ test("BL-99: a new name alone says nothing about the place", async () => {
   await screen.findByText("Đã lưu danh mục.");
   assert.deepEqual(sent[0][1].category, {
     id: "Tops",
+    kind: "category",
     version: 1,
     name: "Áo len",
     accessory: false,
@@ -271,6 +278,7 @@ test("BL-99: products of a deleted category move one by one or together", async 
   assert.ok(idempotencyKey);
   assert.deepEqual(input, {
     id: "Tops",
+    kind: "category",
     version: 1,
     moves: [
       { category: "Dresses", products: ["Một", "Ba"] },
@@ -396,6 +404,7 @@ test("BL-99: the product form offers the shop's categories and follows their kin
     ["c2", "Giày", true],
   ].map(([id, name, accessory], position) => ({
     id,
+    kind: "category",
     name,
     accessory,
     position,
@@ -406,7 +415,11 @@ test("BL-99: the product form offers the shop's categories and follows their kin
     <AdminApp
       runtime={adminRuntime(staffProfile(rolePermissions.staff), {
         "admin.products.list": () => [],
-        "admin.categories.list": () => ({ ready: true, categories }),
+        "admin.categories.list": () => ({
+          ready: true,
+          categories,
+          occasions: [],
+        }),
       })}
     >
       <AdminProducts />
@@ -421,4 +434,120 @@ test("BL-99: the product form offers the shop's categories and follows their kin
   await user.selectOptions(field, "Giày");
   assert.equal(screen.queryByRole("group", { name: /Bảng size/ }), null);
   screen.getByRole("group", { name: "Kích thước và chất liệu" });
+});
+
+test("BL-100: occasions use the same page, without a type", async () => {
+  const { sent, user } = await open(categoryList(), { kind: "occasion" });
+  screen.getByRole("columnheader", { name: "Dịp mặc" });
+  assert.equal(screen.queryByRole("columnheader", { name: "Loại" }), null);
+  await user.click(button("Thêm dịp mặc"));
+  const name = screen.getByLabelText("Tên dịp mặc");
+  assert.equal(screen.queryByLabelText(/^Loại/), null);
+  await user.type(name, "du lịch");
+  screen.getByText("Đã có dịp mặc tên này.");
+  await user.clear(name);
+  await user.type(name, "Kỷ yếu");
+  await user.click(button("Lưu dịp mặc"));
+  await screen.findByText("Đã lưu dịp mặc.");
+  assert.deepEqual(sent[0][1].category, {
+    id: "",
+    kind: "occasion",
+    version: 0,
+    name: "Kỷ yếu",
+    accessory: false,
+  });
+});
+
+test("BL-100: a deleted occasion can be replaced or only taken away", async () => {
+  const { sent, user } = await open(categoryList(2), {
+    kind: "occasion",
+    products: () =>
+      ["Một", "Hai"].map((slug) => ({
+        ...shoe,
+        slug,
+        name: slug,
+        occasions: ["Party", "Weekend"],
+      })),
+  });
+  await user.click(button("Xóa Dự tiệc"));
+  await screen.findByText("Còn 2 sản phẩm chưa chọn cách xử lý.");
+  await user.click(screen.getByLabelText("Chọn tất cả"));
+  await user.selectOptions(
+    screen.getByLabelText("Thay cho các món đã chọn bằng"),
+    "Không thay, chỉ bỏ dịp này",
+  );
+  await user.click(button("Áp dụng cho 2 món"));
+  await user.selectOptions(
+    screen.getByLabelText("Dịp mặc thay thế của Hai"),
+    "Hẹn hò",
+  );
+  await user.click(button("Áp dụng và xóa dịp mặc"));
+  await screen.findByText("Đã xóa dịp mặc.");
+  const { idempotencyKey, ...input } = sent[0][1];
+  assert.ok(idempotencyKey);
+  assert.deepEqual(input, {
+    id: "Party",
+    kind: "occasion",
+    version: 1,
+    moves: [
+      { category: "", products: ["Một"] },
+      { category: "Date night", products: ["Hai"] },
+    ],
+  });
+});
+
+test("BL-100: the product form offers the shop's occasions", async () => {
+  const list = categoryList();
+  list.occasions[0].name = "Kỷ yếu";
+  const user = userEvent.setup();
+  render(
+    <AdminApp
+      runtime={adminRuntime(staffProfile(rolePermissions.staff), {
+        "admin.products.list": () => [
+          { ...shoe, category: "Tops", occasions: ["Date night"] },
+        ],
+        "admin.categories.list": () => list,
+      })}
+    >
+      <AdminProducts />
+    </AdminApp>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: /^Chỉnh sửa Giày/ }),
+  );
+  const boxes = within(screen.getByRole("group", { name: "Phù hợp với dịp" }));
+  assert.equal(boxes.getAllByRole("checkbox").length, 5);
+  assert.ok(boxes.getByLabelText("Kỷ yếu").checked);
+  assert.ok(!boxes.getByLabelText("Dự tiệc").checked);
+});
+
+test("BL-100: saving keeps an occasion the form has no box for", async () => {
+  const sent = [];
+  const user = userEvent.setup();
+  render(
+    <AdminApp
+      runtime={adminRuntime(staffProfile(rolePermissions.staff), {
+        "admin.products.list": () => [
+          {
+            ...shoe,
+            collection: "x",
+            category: "Tops",
+            occasions: ["Party", "newer"],
+          },
+        ],
+        "admin.categories.list": () => categoryList(),
+        "admin.products.save": (input) => {
+          sent.push(input.product.occasions);
+          return {};
+        },
+      })}
+    >
+      <AdminProducts />
+    </AdminApp>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: /^Chỉnh sửa Giày/ }),
+  );
+  await user.click(button("Lưu sản phẩm"));
+  await waitFor(() => assert.deepEqual(sent, [["Party", "newer"]]));
 });

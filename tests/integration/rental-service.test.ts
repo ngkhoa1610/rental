@@ -1905,13 +1905,14 @@ const adminInputs: Record<
     idempotencyKey: "k",
     category: {
       id: "x",
+      kind: "category",
       version: 1,
       name: "x",
       accessory: false,
       position: 0,
     },
   },
-  "admin.categories.remove": { ...mutationInput, moves: [] },
+  "admin.categories.remove": { ...mutationInput, kind: "category", moves: [] },
   "admin.availability.stock": { month: "2030-01" },
   "admin.availability.save": {
     idempotencyKey: "k",

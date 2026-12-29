@@ -158,11 +158,9 @@ export default async function ProductPage({
                   {product.categoryInfo.name}
                 </span>
               </li>
-              {product.occasions.map((occasion) => (
-                <li key={occasion}>
-                  <span>
-                    <T>{occasion}</T>
-                  </span>
+              {product.occasionInfo.map(({ id, name }) => (
+                <li key={id}>
+                  <span>{name}</span>
                 </li>
               ))}
             </ul>

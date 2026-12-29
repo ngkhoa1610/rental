@@ -26,7 +26,7 @@ test("blank query returns the original featured order", () => {
 });
 test("search is case insensitive and matches multiple words", () => {
   assert.ok(
-    search({ query: "  WEDDING  guest " }).some(
+    search({ query: "  TIỆC  cưới " }).some(
       (item) => item.slug === "muse-dress",
     ),
   );

@@ -9,8 +9,8 @@ import {
   type InventoryBlock,
   type StaffMember,
 } from "@/lib/api/contracts";
-import { occasions, type Product } from "@/lib/catalog";
-import type { Category } from "@/lib/categories";
+import type { Product } from "@/lib/catalog";
+import type { Category, CategoryKind } from "@/lib/categories";
 import { rolePermissions } from "@/lib/access";
 import { staffRole } from "@/server/auth/policy";
 import { productPhotoPathFromUrl } from "@/server/storage/product-photos";
@@ -29,6 +29,12 @@ import type {
 
 export const rentalDate = (date: Date): string =>
   date.toISOString().slice(0, 10);
+type KnownCategories = readonly Pick<Category, "id" | "kind">[];
+const isKnown = (
+  categories: KnownCategories,
+  kind: CategoryKind,
+  value: string,
+) => categories.some((item) => item.kind === kind && item.id === value);
 /** Staff must still see a product whose stored data is incomplete, to repair it. */
 export function mapManagedProduct(
   record: ProductRecord,
@@ -45,7 +51,7 @@ export function mapManagedProduct(
         {
           ...record,
           occasions: record.occasions.filter((value) =>
-            occasions.some((option) => option === value),
+            isKnown(categories, "occasion", value),
           ),
           images: photo
             ? record.images
@@ -59,7 +65,7 @@ export function mapManagedProduct(
                 },
               ],
         },
-        [{ id: record.category }],
+        [...categories, { id: record.category, kind: "category" }],
       ),
       needsRepair: true,
     };
@@ -75,14 +81,13 @@ export const mapProductPhotos = (record: ProductRecord): ProductPhoto[] =>
     }));
 export function mapProduct(
   record: ProductRecord,
-  categories: readonly Pick<Category, "id">[],
+  categories: KnownCategories,
 ): ManagedProduct {
-  const known = categories.some(({ id }) => id === record.category);
-  const acceptedOccasions = record.occasions.map((value) =>
-    occasions.find((option) => option === value),
-  );
+  const known =
+    isKnown(categories, "category", record.category) &&
+    record.occasions.every((value) => isKnown(categories, "occasion", value));
   const [image, ...additionalPhotos] = mapProductPhotos(record);
-  if (!known || !image || acceptedOccasions.some((value) => !value))
+  if (!known || !image)
     throw new ApiError(
       "INVALID_RESPONSE",
       "Product data is not ready for the storefront.",
@@ -93,7 +98,7 @@ export function mapProduct(
     description: record.description,
     category: record.category,
     collection: record.collection,
-    occasions: acceptedOccasions.filter((value) => value !== undefined),
+    occasions: record.occasions,
     price: record.price,
     rentalDays: record.rentalDays,
     image: image.url,
@@ -250,7 +255,9 @@ function mapCatalogProduct(
   record: ProductRecord,
   categories: readonly Category[],
 ): Product | null {
-  const category = categories.find(({ id }) => id === record.category);
+  const category = categories.find(
+    ({ id, kind }) => kind === "category" && id === record.category,
+  );
   if (!category) return null;
   const p = mapProduct(record, categories);
   const { name, accessory, position } = category;
@@ -262,6 +269,12 @@ function mapCatalogProduct(
     categoryInfo: { name, accessory, position },
     collection: p.collection,
     occasions: p.occasions,
+    // `categories` is in the shop's order.
+    occasionInfo: categories.flatMap(({ id, kind, name, position }) =>
+      kind === "occasion" && p.occasions.includes(id)
+        ? { id, name, position }
+        : [],
+    ),
     price: p.price,
     rentalDays: p.rentalDays,
     image: p.image,

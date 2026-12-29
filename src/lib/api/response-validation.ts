@@ -49,10 +49,18 @@ const categoryInfo = (value: unknown): value is RecordValue =>
   typeof value.accessory === "boolean" &&
   money(value.position);
 const storeProduct = (value: unknown) =>
-  record(value) && product(value) && categoryInfo(value.categoryInfo);
+  record(value) &&
+  product(value) &&
+  categoryInfo(value.categoryInfo) &&
+  list(
+    value.occasionInfo,
+    (item) =>
+      record(item) && fields(item, ["id", "name"]) && money(item.position),
+  );
 const managedCategory = (value: unknown) =>
   categoryInfo(value) &&
   text(value.id) &&
+  text(value.kind) &&
   money(value.products) &&
   money(value.version);
 const line = (value: unknown) =>
@@ -353,6 +361,7 @@ export function assertApiOutput(
       valid =
         record(value) &&
         list(value.categories, managedCategory) &&
+        list(value.occasions, managedCategory) &&
         typeof value.ready === "boolean";
       break;
     case "admin.categories.save":

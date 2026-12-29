@@ -76,12 +76,15 @@ async function send<T = unknown>(
     message: body.error?.message,
   };
 }
+const builtIn = (kind: string) =>
+  defaultCategories.filter((category) => category.kind === kind);
 const list = async () =>
   (await send<CategoryList>("admin.categories.list")).data.categories;
 const save = (category: Record<string, unknown>) =>
   send<{ id: string; version: number }>("admin.categories.save", {
     category: {
       id: "",
+      kind: "category",
       version: 0,
       accessory: false,
       position: 99,
@@ -92,7 +95,7 @@ const remove = (
   id: string,
   version: number,
   moves: { category: string; products: string[] }[] = [],
-) => send("admin.categories.remove", { id, version, moves });
+) => send("admin.categories.remove", { id, kind: "category", version, moves });
 const product = (category: string, changes: Partial<ManagedProduct> = {}) => ({
   slug: "cat-shoe",
   version: 0,
@@ -161,9 +164,12 @@ test("BL-99: the migration holds the same list as the code", async () => {
     "utf8",
   );
   const rows = [
-    ...sql.matchAll(/\('(\w+)', '([^']+)', (true|false), (\d+), CURRENT/g),
-  ].map(([, id, name, accessory, position]) => ({
+    ...sql.matchAll(
+      /\('([\w ]+)', '(\w+)', '([^']+)', (true|false), (\d+), CURRENT/g,
+    ),
+  ].map(([, id, kind, name, accessory, position]) => ({
     id,
+    kind,
     name,
     accessory: accessory === "true",
     position: Number(position),
@@ -370,11 +376,138 @@ test("BL-99: deleting a category in use moves every product, or nothing", async 
   );
 });
 
+test("BL-100: occasions are a list of their own, with names customers see", async () => {
+  const occasion = (changes: Record<string, unknown>) =>
+    save({ kind: "occasion", ...changes });
+  const occasions = async () =>
+    (await send<CategoryList>("admin.categories.list")).data.occasions;
+  // The same name may be a category too, and each list has its own places.
+  const added = await occasion({ name: "Váy", accessory: true, position: 0 });
+  assert.equal(added.status, 200, added.message);
+  assert.deepEqual(
+    (await occasions()).map(({ name, position }) => [name, position]),
+    [
+      ["Váy", 0],
+      ["Hẹn hò", 1],
+      ["Dự tiệc cưới", 2],
+      ["Dự tiệc", 3],
+      ["Du lịch", 4],
+      ["Cuối tuần", 5],
+    ],
+  );
+  assert.equal((await occasions())[0].accessory, false);
+  assert.equal((await list()).length, 5);
+  assert.equal((await occasion({ name: "du  LỊCH" })).status, 409);
+  // An id only works in its own list.
+  const { id } = added.data;
+  assert.equal((await save({ id, version: 1, name: "Áo len" })).status, 404);
+  assert.equal((await remove(id, 1)).status, 404);
+  assert.equal((await saveProduct(id)).status, 400);
+  assert.equal(
+    (await saveProduct("Tops", { occasions: ["Dresses"] })).status,
+    400,
+  );
+
+  const saved = await saveProduct("Tops", { occasions: ["Party", id] });
+  assert.equal(saved.status, 200, saved.message);
+  assert.deepEqual((await listed())?.occasionInfo, [
+    { id, name: "Váy", position: 0 },
+    { id: "Party", name: "Dự tiệc", position: 3 },
+  ]);
+  await occasion({ id, version: 1, name: "Kỷ yếu", position: 0 });
+  assert.equal((await listed())?.occasionInfo[0].name, "Kỷ yếu");
+  assert.equal((await occasions())[0].products, 1);
+});
+
+test("BL-100: a deleted occasion is replaced or dropped for each product", async () => {
+  const wear = {
+    "cat-one": ["Party", "Weekend"],
+    "cat-two": ["Vacation", "Party"],
+    "cat-three": ["Party", "Weekend"],
+  };
+  for (const [slug, occasions] of Object.entries(wear))
+    assert.equal((await saveProduct("Tops", { slug, occasions })).status, 200);
+  const stored = async () =>
+    Object.fromEntries(
+      (
+        await db.product.findMany({
+          where: { slug: { startsWith: "cat-" } },
+          select: { slug: true, occasions: true, version: true },
+        })
+      ).map(({ slug, occasions, version }) => [slug, [version, occasions]]),
+    );
+  const before = await stored();
+  const drop = (moves: { category: string; products: string[] }[]) =>
+    send("admin.categories.remove", {
+      id: "Party",
+      kind: "occasion",
+      version: 1,
+      moves,
+    });
+  assert.equal((await drop([])).status, 409);
+  for (const category of ["Party", "Tops", "missing"])
+    assert.equal(
+      (await drop([{ category, products: Object.keys(wear) }])).status,
+      400,
+      category,
+    );
+  assert.deepEqual(await stored(), before);
+  const done = await drop([
+    { category: "Weekend", products: ["cat-one", "cat-two"] },
+    { category: "", products: ["cat-three"] },
+  ]);
+  assert.equal(done.status, 204, done.message);
+  assert.deepEqual(await stored(), {
+    // It already had the other one: once is enough.
+    "cat-one": [2, ["Weekend"]],
+    "cat-two": [2, ["Vacation", "Weekend"]],
+    "cat-three": [2, ["Weekend"]],
+  });
+  assert.equal((await list()).length, 5);
+  const events = await db.auditEvent.findMany({
+    where: { note: { startsWith: "Dịp mặc: " } },
+    select: { note: true },
+  });
+  assert.deepEqual(
+    events.map(({ note }) => note).sort(),
+    [
+      "Dịp mặc: Dự tiệc → Cuối tuần",
+      "Dịp mặc: Dự tiệc → Cuối tuần",
+      "Dịp mặc: bỏ Dự tiệc",
+    ].sort(),
+  );
+  // A category cannot be dropped like that.
+  await saveProduct("Tops", { slug: "cat-one", version: 2, occasions: [] });
+  assert.equal(
+    (await remove("Tops", 1, [{ category: "", products: Object.keys(wear) }]))
+      .status,
+    400,
+  );
+});
+
+test("BL-100: a product cannot keep an occasion that is deleted meanwhile", async () => {
+  for (let round = 0; round < 5; round++) {
+    await restore();
+    const [removed, saved] = await Promise.all([
+      send("admin.categories.remove", {
+        id: "Party",
+        kind: "occasion",
+        version: 1,
+        moves: [],
+      }),
+      saveProduct("Tops", { occasions: ["Party"] }),
+    ]);
+    const outcome = `${removed.status} ${saved.status}`;
+    assert.ok(["204 400", "409 200"].includes(outcome), outcome);
+  }
+});
+
 test("BL-99: the same request twice adds one category", async () => {
   const request = {
     idempotencyKey: crypto.randomUUID(),
     category: {
       id: "",
+      kind: "category",
       version: 0,
       name: "Giày",
       accessory: true,
@@ -433,7 +566,25 @@ test("BL-99: without the table the shop works as before and only editing is refu
     assert.equal(data.ready, false);
     assert.deepEqual(
       data.categories.map(({ id }) => id),
-      defaultCategories.map(({ id }) => id),
+      builtIn("category").map(({ id }) => id),
+    );
+    assert.deepEqual(
+      data.occasions.map(({ id }) => id),
+      builtIn("occasion").map(({ id }) => id),
+    );
+    assert.equal(
+      (await saveProduct("Tops", { slug: "cat-one", occasions: ["missing"] }))
+        .status,
+      400,
+    );
+    assert.equal(
+      (await saveProduct("Tops", { slug: "cat-one", occasions: ["Party"] }))
+        .status,
+      200,
+    );
+    assert.equal(
+      (await save({ kind: "occasion", name: "Kỷ yếu" })).status,
+      503,
     );
     assert.equal((await save({ name: "Giày" })).status, 503);
     assert.equal((await remove("Sets", 1)).status, 503);

@@ -151,9 +151,9 @@ test("a loading catalog makes no claim, also with a search and a filter", async 
   render(app(<Catalog />));
   assertLoading();
   await user.type(search(), dress.name);
-  // The categories come with the products.
-  assert.equal(screen.queryByRole("button", { name: /Váy/ }), null);
-  await user.click(screen.getByRole("button", { name: "Dự tiệc cưới" }));
+  // The categories and occasions come with the products.
+  assert.equal(screen.queryByRole("button", { name: /Váy|Dự tiệc/ }), null);
+  await user.click(screen.getByRole("button", { name: /^Giá: thấp/ }));
   assertLoading();
   await settle(0, list(dress, set, top));
   assert.equal(results().getAttribute("aria-busy"), "false");

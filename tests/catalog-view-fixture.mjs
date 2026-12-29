@@ -8,10 +8,24 @@ const categoryInfo = {
   Tops: { name: "Áo", accessory: false, position: 2 },
   Accessories: { name: "Phụ kiện", accessory: true, position: 4 },
 };
-/** A product as customers get it, with the name and kind of its category. */
+const occasionInfo = [
+  ["Date night", "Hẹn hò"],
+  ["Wedding guest", "Dự tiệc cưới"],
+  ["Party", "Dự tiệc"],
+  ["Vacation", "Du lịch"],
+  ["Weekend", "Cuối tuần"],
+].map(([id, name], position) => ({ id, name, position }));
+/** A product as customers get it, with the names of its category and occasions. */
 export const inCategory = (product, category = product.category) => {
   assert.ok(categoryInfo[category], `Missing category: ${category}`);
-  return { ...product, category, categoryInfo: categoryInfo[category] };
+  return {
+    ...product,
+    category,
+    categoryInfo: categoryInfo[category],
+    occasionInfo: occasionInfo.filter(({ id }) =>
+      product.occasions.includes(id),
+    ),
+  };
 };
 
 // Keep exact catalog expectations independent of additional preview examples.

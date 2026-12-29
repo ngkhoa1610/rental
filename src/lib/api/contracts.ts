@@ -1,6 +1,6 @@
 import type { FeedbackPhotoKind } from "../feedback";
 import type { CatalogFilters, Product } from "../catalog";
-import type { Category } from "../categories";
+import type { Category, CategoryKind } from "../categories";
 import type { ProductDetails } from "../product-details";
 import type { SizeRow } from "../size-chart";
 
@@ -223,10 +223,14 @@ export interface ApiOperations {
     },
     { id: string; version: number }
   >;
-  /** `moves` gives every product that uses it, by slug, another category. */
+  /**
+   * `moves` gives every product that uses it, by slug, another one of the same kind. An
+   * empty `category` only takes an occasion away.
+   */
   "admin.categories.remove": Operation<
     Mutation & {
       id: string;
+      kind: CategoryKind;
       version: number;
       moves: { category: string; products: string[] }[];
     },
@@ -342,16 +346,18 @@ export interface ProductPhoto {
   alt: string;
 }
 export interface ManagedCategory extends Category {
-  /** Products in it, hidden ones too. */
+  /** Products that use it, hidden ones too. */
   products: number;
   version: number;
 }
 export interface CategoryList {
   categories: ManagedCategory[];
-  /** False before the migration: the built-in list, which cannot be changed. */
+  occasions: ManagedCategory[];
+  /** False before the migration: the built-in lists, which cannot be changed. */
   ready: boolean;
 }
-export interface ManagedProduct extends Omit<Product, "categoryInfo"> {
+export interface ManagedProduct
+  extends Omit<Product, "categoryInfo" | "occasionInfo"> {
   additionalPhotos?: ProductPhoto[];
   /** Absent when read: the database has no place for it yet. Absent when saved: keep it. */
   details?: ProductDetails;
@@ -428,6 +434,7 @@ export interface AdminStockSnapshot {
 export const activityKinds = [
   "product",
   "category",
+  "occasion",
   "availability",
   "review",
   "feedback",

@@ -7,6 +7,7 @@ import {
   hasCategoryName,
   maxCategoryName,
   sameCategoryName,
+  type CategoryKind,
 } from "@/lib/categories";
 import { useRequestKey } from "@/components/api-actions";
 import { useLanguage } from "@/components/store/language-provider";
@@ -23,7 +24,31 @@ import { AdminEmpty, AdminRefresh } from "./admin-ui";
 
 const kindLabel = (accessory: boolean) => (accessory ? "Phụ kiện" : "Quần áo");
 
-export function AdminCategories() {
+const words: Record<
+  CategoryKind,
+  { one: string; title: string; example: string; order: string; empty: string }
+> = {
+  category: {
+    one: "danh mục",
+    title: "Danh mục",
+    example: "Ví dụ: Áo dài",
+    order: "Khách thấy danh mục theo thứ tự này khi có sản phẩm đang hiển thị.",
+    empty: "Chưa có danh mục. Thêm danh mục trước khi thêm sản phẩm.",
+  },
+  occasion: {
+    one: "dịp mặc",
+    title: "Dịp mặc",
+    example: "Ví dụ: Chụp kỷ yếu",
+    order: "Khách thấy dịp mặc theo thứ tự này khi có sản phẩm đang hiển thị.",
+    empty: "Chưa có dịp mặc. Khách chỉ lọc được theo danh mục.",
+  },
+};
+
+/** The page for categories, and the one for occasions: the same work on another list. */
+export function AdminCategories({ kind }: { kind: CategoryKind }) {
+  const { one, title, order, empty } = words[kind];
+  const saved = kind === "category" ? "Đã lưu danh mục." : "Đã lưu dịp mặc.";
+  const removed = kind === "category" ? "Đã xóa danh mục." : "Đã xóa dịp mặc.";
   const [editing, setEditing] = useState<ManagedCategory | null>(null);
   const [removing, setRemoving] = useState<ManagedCategory | null>(null);
   /** The button that left the list, by its name; the list is drawn again after it. */
@@ -44,15 +69,21 @@ export function AdminCategories() {
   return (
     <div ref={root}>
       <AdminData operation="admin.categories.list" input={undefined}>
-        {({ categories, ready }, reload, _replace, clearNotice) =>
-          editing ? (
+        {(
+          { categories: byCategory, occasions, ready },
+          reload,
+          _replace,
+          clearNotice,
+        ) => {
+          const categories = kind === "category" ? byCategory : occasions;
+          return editing ? (
             <CategoryEditor
               category={editing}
               others={categories.filter(({ id }) => id !== editing.id)}
               onCancel={() => setEditing(null)}
               onSaved={() => {
                 setEditing(null);
-                reload("Đã lưu danh mục.");
+                reload(saved);
               }}
             />
           ) : removing ? (
@@ -66,14 +97,14 @@ export function AdminCategories() {
               onCancel={() => setRemoving(null)}
               onRemoved={() => {
                 setRemoving(null);
-                reload("Đã xóa danh mục.");
+                reload(removed);
               }}
             />
           ) : (
-            <section className="admin-surface" aria-label="Danh sách danh mục">
+            <section className="admin-surface" aria-label={`Danh sách ${one}`}>
               <div className="admin-page-actions">
                 <p className="admin-count" aria-live="polite">
-                  {categories.length} danh mục
+                  {categories.length} {one}
                 </p>
                 <div className="admin-action-group">
                   <AdminRefresh onClick={() => reload()} />
@@ -85,6 +116,7 @@ export function AdminCategories() {
                         clearNotice();
                         open({
                           id: "",
+                          kind,
                           name: "",
                           accessory: false,
                           position: categories.length,
@@ -93,19 +125,16 @@ export function AdminCategories() {
                         });
                       }}
                     >
-                      <Plus aria-hidden="true" /> Thêm danh mục
+                      <Plus aria-hidden="true" /> Thêm {one}
                     </Button>
                   )}
                 </div>
               </div>
               {ready ? (
-                <p className="admin-order-note">
-                  Khách thấy danh mục theo thứ tự này khi có sản phẩm đang hiển
-                  thị.
-                </p>
+                <p className="admin-order-note">{order}</p>
               ) : (
                 <p className="admin-warning" role="note">
-                  Chưa sửa được danh mục vì database chưa cập nhật.
+                  Chưa sửa được {one} vì database chưa cập nhật.
                 </p>
               )}
               {categories.length ? (
@@ -113,8 +142,8 @@ export function AdminCategories() {
                   <table className="admin-table">
                     <thead>
                       <tr>
-                        <th scope="col">Danh mục</th>
-                        <th scope="col">Loại</th>
+                        <th scope="col">{title}</th>
+                        {kind === "category" && <th scope="col">Loại</th>}
                         <th scope="col" className="admin-number">
                           Sản phẩm
                         </th>
@@ -136,27 +165,25 @@ export function AdminCategories() {
                             opener.current = `remove:${category.id}`;
                             setRemoving(category);
                           }}
-                          onRemoved={() => reload("Đã xóa danh mục.")}
+                          onRemoved={() => reload(removed)}
                         />
                       ))}
                     </tbody>
                   </table>
                 </div>
               ) : (
-                <AdminEmpty>
-                  Chưa có danh mục. Thêm danh mục trước khi thêm sản phẩm.
-                </AdminEmpty>
+                <AdminEmpty>{empty}</AdminEmpty>
               )}
             </section>
-          )
-        }
+          );
+        }}
       </AdminData>
     </div>
   );
 }
 
 function CategoryRow({
-  category: { id, name, accessory, products, version },
+  category: { id, kind, name, accessory, products, version },
   ready,
   onEdit,
   onRemoving,
@@ -203,7 +230,7 @@ function CategoryRow({
           name
         )}
       </th>
-      <td data-label="Loại">{kindLabel(accessory)}</td>
+      {kind === "category" && <td data-label="Loại">{kindLabel(accessory)}</td>}
       <td data-label="Sản phẩm" className="admin-number">
         {products}
       </td>
@@ -211,7 +238,9 @@ function CategoryRow({
         <td>
           {confirming && !products ? (
             <div className="admin-confirm grid gap-[12px]">
-              <p>Xóa danh mục {name}?</p>
+              <p>
+                Xóa {words[kind].one} {name}?
+              </p>
               <div className="admin-action-group">
                 <LockableButton
                   locked={busy}
@@ -221,6 +250,7 @@ function CategoryRow({
                         id,
                         version,
                         moves: [],
+                        kind,
                         idempotencyKey: key({ id, version }),
                       });
                       onRemoved();
@@ -281,6 +311,7 @@ function CategoryEditor({
 }) {
   const { t } = useLanguage();
   const { api } = useAdmin();
+  const { one, example } = words[category.kind];
   const { busy, error, run } = useAdminAction();
   const requestKey = useRequestKey();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -290,9 +321,9 @@ function CategoryEditor({
   const confirmLeave = useUnsavedChanges(typed);
   const [form, blocked, saveButton] = useFormLock((form) => {
     const name = fieldValue(form, "name");
-    if (!hasCategoryName(name)) return "Nhập tên danh mục.";
+    if (!hasCategoryName(name)) return `Nhập tên ${one}.`;
     return others.some((other) => sameCategoryName(other.name, name))
-      ? "Đã có danh mục tên này."
+      ? `Đã có ${one} tên này.`
       : "";
   });
   useEffect(() => {
@@ -306,7 +337,7 @@ function CategoryEditor({
     >
       <div className="admin-page-actions">
         <h2 ref={heading} id="admin-category-editor-title" tabIndex={-1}>
-          {category.id ? `Sửa ${category.name}` : "Thêm danh mục"}
+          {category.id ? `Sửa ${category.name}` : `Thêm ${one}`}
         </h2>
         <Button
           type="button"
@@ -329,6 +360,7 @@ function CategoryEditor({
           const fields = event.currentTarget;
           const value = {
             id: category.id,
+            kind: category.kind,
             version: category.version,
             name: fieldValue(fields, "name").trim(),
             accessory,
@@ -347,38 +379,40 @@ function CategoryEditor({
         <fieldset className="admin-surface">
           <legend>Thông tin</legend>
           <label>
-            Tên danh mục
+            Tên {one}
             <input
               name="name"
               defaultValue={category.name}
               required
               maxLength={maxCategoryName}
               autoComplete="off"
-              placeholder="Ví dụ: Áo dài"
+              placeholder={example}
             />
           </label>
-          <label>
-            Loại
-            <select
-              name="kind"
-              value={accessory ? "accessory" : "garment"}
-              aria-describedby="admin-category-kind-hint"
-              onChange={(event) =>
-                setAccessory(event.target.value === "accessory")
-              }
-            >
-              <option value="garment">{kindLabel(false)}</option>
-              <option value="accessory">{kindLabel(true)}</option>
-            </select>
-            <small id="admin-category-kind-hint">
-              {accessory
-                ? "Trang sản phẩm không có size và bảng size, chỉ có kích thước món đồ."
-                : "Trang sản phẩm có phần chọn size và bảng size."}
-              {category.products > 0 &&
-                accessory !== category.accessory &&
-                ` Áp dụng cho cả ${category.products} sản phẩm đang có.`}
-            </small>
-          </label>
+          {category.kind === "category" && (
+            <label>
+              Loại
+              <select
+                name="kind"
+                value={accessory ? "accessory" : "garment"}
+                aria-describedby="admin-category-kind-hint"
+                onChange={(event) =>
+                  setAccessory(event.target.value === "accessory")
+                }
+              >
+                <option value="garment">{kindLabel(false)}</option>
+                <option value="accessory">{kindLabel(true)}</option>
+              </select>
+              <small id="admin-category-kind-hint">
+                {accessory
+                  ? "Trang sản phẩm không có size và bảng size, chỉ có kích thước món đồ."
+                  : "Trang sản phẩm có phần chọn size và bảng size."}
+                {category.products > 0 &&
+                  accessory !== category.accessory &&
+                  ` Áp dụng cho cả ${category.products} sản phẩm đang có.`}
+              </small>
+            </label>
+          )}
           <label>
             Vị trí
             <select
@@ -398,7 +432,7 @@ function CategoryEditor({
         <div className="admin-form-actions">
           {error && <p role="alert">{t(error)}</p>}
           <LockableButton {...saveButton} disabled={busy}>
-            {busy ? "Đang xử lý…" : "Lưu danh mục"}
+            {busy ? "Đang xử lý…" : `Lưu ${one}`}
           </LockableButton>
         </div>
       </form>

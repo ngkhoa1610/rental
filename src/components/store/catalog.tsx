@@ -27,13 +27,12 @@ import {
   emptyCatalogFilters,
   filterProducts,
   normalizeCatalogFilters,
-  occasions,
   sortOptions,
   type CatalogFilters,
   type ListedProduct,
   type Product,
 } from "@/lib/catalog";
-import { listedCategories } from "@/lib/categories";
+import { listedCategories, listedOccasions } from "@/lib/categories";
 import { plainRichText } from "@/lib/rich-text";
 
 const normalizeSearch = (value: string) =>
@@ -86,13 +85,18 @@ export function Catalog({
   const [inputs, setInputs] =
     useState<Record<keyof CatalogFilters, string>>(emptyCatalogFilters);
   const categories = useMemo(() => listedCategories(products), [products]);
+  const occasions = useMemo(() => listedOccasions(products), [products]);
   const filters = useMemo(() => {
     const values = normalizeCatalogFilters(inputs);
-    // The shop may have emptied the chosen category since.
-    return categories.some(({ id }) => id === values.category)
-      ? values
-      : { ...values, category: "" };
-  }, [inputs, categories]);
+    // The shop may have emptied what was chosen since.
+    const still = (list: readonly { id: string }[], value: string) =>
+      list.some(({ id }) => id === value) ? value : "";
+    return {
+      ...values,
+      category: still(categories, values.category),
+      occasion: still(occasions, values.occasion),
+    };
+  }, [inputs, categories, occasions]);
   const toggle = useRef<HTMLButtonElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -111,10 +115,12 @@ export function Catalog({
     [products],
   );
 
-  /** A category goes by its name, which is the shop's own word. */
+  /** Categories and occasions go by their names, which are the shop's own words. */
   const shownValue = (key: keyof CatalogFilters, value: string) =>
-    key === "category"
-      ? (categories.find(({ id }) => id === value)?.name ?? value)
+    key === "category" || key === "occasion"
+      ? ((key === "category" ? categories : occasions).find(
+          ({ id }) => id === value,
+        )?.name ?? value)
       : t(value);
 
   const activeFilters = useMemo(() => activeCatalogFilters(filters), [filters]);
@@ -139,7 +145,7 @@ export function Catalog({
         plainRichText(product.description),
         product.categoryInfo.name,
         product.collection,
-        ...product.occasions,
+        ...product.occasionInfo.map(({ name }) => name),
       ];
       const searchText = normalizeSearch(
         terms.flatMap((term) => [term, translate(term)]).join(" "),
@@ -177,10 +183,8 @@ export function Catalog({
     }
 
     const occasion: Record<string, number> = {};
-    for (const value of occasions) {
-      occasion[value] = forOccasion.filter((p) =>
-        p.occasions.includes(value),
-      ).length;
+    for (const { id } of occasions) {
+      occasion[id] = forOccasion.filter((p) => p.occasions.includes(id)).length;
     }
 
     const collection: Record<string, number> = { "": forCollection.length };
@@ -191,7 +195,7 @@ export function Catalog({
     }
 
     return { category, occasion, collection };
-  }, [queryMatchedProducts, filters, categories, collections]);
+  }, [queryMatchedProducts, filters, categories, occasions, collections]);
 
   const groups = [
     {
@@ -199,7 +203,11 @@ export function Catalog({
       label: "Category",
       values: categories.map(({ id }) => id),
     },
-    { key: "occasion", label: "Occasion", values: occasions },
+    {
+      key: "occasion",
+      label: "Occasion",
+      values: occasions.map(({ id }) => id),
+    },
     { key: "collection", label: "Collection", values: collections },
   ] as const;
 

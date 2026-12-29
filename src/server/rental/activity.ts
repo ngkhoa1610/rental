@@ -1,5 +1,6 @@
 import "server-only";
 import type { ActivityKind } from "@/lib/api/contracts";
+import type { CategoryKind } from "@/lib/categories";
 import { formatPrice, rentalUnit } from "@/lib/catalog";
 import { dateLabel } from "@/lib/rental-dates";
 import { rentalDate } from "./mappers";
@@ -9,6 +10,7 @@ import type { DateRange } from "./models";
 export const activityEntities: Record<ActivityKind, string> = {
   product: "product",
   category: "category",
+  occasion: "occasion",
   availability: "inventory-block",
   review: "review",
   feedback: "feedback",
@@ -70,6 +72,7 @@ export function productNote(
 }
 
 interface LoggedCategory {
+  kind: CategoryKind;
   name: string;
   accessory: boolean;
   position: number;
@@ -79,19 +82,28 @@ export function categoryNote(
   before: LoggedCategory | null,
   after: LoggedCategory,
 ): string {
-  const kind = ({ accessory }: LoggedCategory) =>
+  const sort = ({ accessory }: LoggedCategory) =>
     accessory ? "Phụ kiện" : "Quần áo";
   return join([
     !before && "Thêm mới",
     `Tên: ${change((before ?? after).name, after.name)}`,
-    `Loại: ${change(kind(before ?? after), kind(after))}`,
+    after.kind === "category" &&
+      `Loại: ${change(sort(before ?? after), sort(after))}`,
     before && before.position !== after.position && "đổi thứ tự",
   ]);
 }
 
-/** A product that moved because its category was deleted. */
-export const productMoveNote = (from: string, to: string) =>
-  join([`Danh mục: ${change(from, to)}`]);
+/** A product that changed because its category or occasion was deleted. */
+export const productMoveNote = (
+  kind: CategoryKind,
+  from: string,
+  to: string | undefined,
+) =>
+  join([
+    `${kind === "category" ? "Danh mục" : "Dịp mặc"}: ${
+      to === undefined ? `bỏ ${from}` : change(from, to)
+    }`,
+  ]);
 
 interface LoggedBlock extends DateRange {
   productName: string;

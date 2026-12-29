@@ -6,5 +6,5 @@ export const metadata: Metadata = {
   title: "Danh mục — Quản trị Elmee",
 };
 export default function Page() {
-  return adminPage("/admin/categories", <AdminCategories />);
+  return adminPage("/admin/categories", <AdminCategories kind="category" />);
 }

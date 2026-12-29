@@ -92,6 +92,7 @@ const operations: Record<
     input: {
       category: {
         id: "access-category",
+        kind: "category",
         version: 1,
         name: "Access category",
         accessory: false,
@@ -101,7 +102,7 @@ const operations: Record<
   },
   "admin.categories.remove": {
     access: "admin",
-    input: { id: "access-category", version: 1, moves: [] },
+    input: { id: "access-category", kind: "category", version: 1, moves: [] },
   },
   "admin.availability.stock": {
     access: "staff",
@@ -356,7 +357,12 @@ before(async () => {
     },
   });
   await db.category.create({
-    data: { id: "access-category", name: "Access category", position: 100 },
+    data: {
+      kind: "category",
+      id: "access-category",
+      name: "Access category",
+      position: 100,
+    },
   });
   await db.feedback.create({
     data: {

@@ -8,7 +8,6 @@ import {
   orderQueueKeys,
   type OperationName,
 } from "@/lib/api/contracts";
-import { occasions } from "@/lib/catalog";
 import {
   cleanCategoryName,
   hasCategoryName,
@@ -152,7 +151,7 @@ export const inputSchemas = {
       description: text(maxDescriptionLength),
       category: text(80),
       collection: text(100),
-      occasions: z.array(z.enum(occasions)).max(5),
+      occasions: z.array(id).max(maxCategories),
       price: money,
       rentalDays: z.number().int().min(1).max(366),
       quantity: z.number().int().min(0).max(100),
@@ -172,6 +171,7 @@ export const inputSchemas = {
     ...mutation,
     category: z.strictObject({
       id: z.string().max(80).refine(plain),
+      kind: z.enum(["category", "occasion"]),
       version,
       name: z
         .string()
@@ -185,11 +185,12 @@ export const inputSchemas = {
   "admin.categories.remove": z.strictObject({
     ...mutation,
     id,
+    kind: z.enum(["category", "occasion"]),
     version: version.min(1),
     moves: z
       .array(
         z.strictObject({
-          category: id,
+          category: z.string().max(80).refine(plain),
           products: z.array(slug).min(1).max(1000),
         }),
       )

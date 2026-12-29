@@ -353,6 +353,7 @@ const samples: Partial<Record<OperationName, object>> = {
     idempotencyKey: "k",
     category: {
       id: "c",
+      kind: "category",
       version: 1,
       name: "n",
       accessory: false,
@@ -362,6 +363,7 @@ const samples: Partial<Record<OperationName, object>> = {
   "admin.categories.remove": {
     idempotencyKey: "k",
     id: "c",
+    kind: "category",
     version: 1,
     moves: [{ category: "d", products: ["a-dress"] }],
   },

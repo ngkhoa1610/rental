@@ -55,6 +55,7 @@ test("a page load gets the published list with card fields only", async () => {
     categoryInfo: { name: "Váy", accessory: false, position: 0 },
     collection: "Hè",
     occasions: ["Party"],
+    occasionInfo: [{ id: "Party", name: "Dự tiệc", position: 2 }],
     price: 100000,
     rentalDays: 1,
     image: "/images/a.png",

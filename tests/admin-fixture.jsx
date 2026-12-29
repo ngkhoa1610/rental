@@ -10,14 +10,18 @@ import { defaultCategories } from "../src/lib/categories.ts";
 import { ApiError } from "../src/lib/api/contracts.ts";
 
 /** The list the server sends before the shop changed anything. */
-export const categoryList = (products = 0, ready = true) => ({
-  ready,
-  categories: defaultCategories.map((category) => ({
+export const categoryList = (products = 0, ready = true) => {
+  const all = defaultCategories.map((category) => ({
     ...category,
     products,
     version: 1,
-  })),
-});
+  }));
+  return {
+    ready,
+    categories: all.filter(({ kind }) => kind === "category"),
+    occasions: all.filter(({ kind }) => kind === "occasion"),
+  };
+};
 export const staffProfile = (permissions, id = "staff-1") => ({
   id,
   name: "Staff",

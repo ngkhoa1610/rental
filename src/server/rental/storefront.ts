@@ -85,6 +85,7 @@ export async function catalogForHtml(): Promise<ListedProduct[] | null> {
       categoryInfo: product.categoryInfo,
       collection: product.collection,
       occasions: product.occasions,
+      occasionInfo: product.occasionInfo,
       price: product.price,
       rentalDays: product.rentalDays,
       image: product.image,

@@ -922,7 +922,15 @@
   "Đã đủ số danh mục tối đa. Xóa bớt danh mục không dùng.": "Đã đủ số danh mục tối đa. Xóa bớt danh mục không dùng.",
   "Sản phẩm trong danh mục này vừa thay đổi. Làm mới danh sách rồi chọn lại.": "Sản phẩm trong danh mục này vừa thay đổi. Làm mới danh sách rồi chọn lại.",
   "Danh mục chuyển sang không còn. Làm mới danh sách rồi chọn lại.": "Danh mục chuyển sang không còn. Làm mới danh sách rồi chọn lại.",
-  "Chưa sửa được danh mục vì database chưa cập nhật.": "Chưa sửa được danh mục vì database chưa cập nhật.",
+  "Chưa sửa được danh sách này vì database chưa cập nhật.": "Chưa sửa được danh sách này vì database chưa cập nhật.",
   "Đã lưu danh mục.": "Đã lưu danh mục.",
-  "Đã xóa danh mục.": "Đã xóa danh mục."
+  "Đã xóa danh mục.": "Đã xóa danh mục.",
+  "Dịp mặc này đã bị xóa.": "Dịp mặc này đã bị xóa.",
+  "Đã có dịp mặc tên này.": "Đã có dịp mặc tên này.",
+  "Đã đủ số dịp mặc tối đa. Xóa bớt dịp không dùng.": "Đã đủ số dịp mặc tối đa. Xóa bớt dịp không dùng.",
+  "Sản phẩm có dịp mặc này vừa thay đổi. Làm mới danh sách rồi chọn lại.": "Sản phẩm có dịp mặc này vừa thay đổi. Làm mới danh sách rồi chọn lại.",
+  "Dịp mặc thay thế không còn. Làm mới danh sách rồi chọn lại.": "Dịp mặc thay thế không còn. Làm mới danh sách rồi chọn lại.",
+  "Có dịp mặc không còn nữa. Tải lại trang rồi chọn lại.": "Có dịp mặc không còn nữa. Tải lại trang rồi chọn lại.",
+  "Đã lưu dịp mặc.": "Đã lưu dịp mặc.",
+  "Đã xóa dịp mặc.": "Đã xóa dịp mặc."
 }

@@ -50,6 +50,7 @@ export const adminNavigation: readonly AdminPageEntry[] = [
     label: "Category",
     permission: "staff:manage",
   },
+  { href: "/admin/occasions", label: "Occasion", permission: "staff:manage" },
   {
     href: "/admin/availability",
     label: "Stock calendar",

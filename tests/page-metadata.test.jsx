@@ -177,7 +177,13 @@ test("the product page shows the photos, size chart and details saved for that p
     productSize: { findMany: async () => [] },
     category: {
       findMany: async () => [
-        { id: dress.category, version: 1, ...dress.categoryInfo },
+        {
+          id: dress.category,
+          kind: "category",
+          version: 1,
+          ...dress.categoryInfo,
+        },
+        ...dress.occasionInfo.map((item) => ({ ...item, kind: "occasion" })),
       ],
     },
     $queryRaw: async () => [{ ready: true }],

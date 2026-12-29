@@ -174,17 +174,26 @@ model Product {
   @@index([visibility, category])
 }
 
-/// The shop's product categories. `Product.category` holds the id without a relation:
+enum CategoryKind {
+  category
+  occasion
+}
+
+/// What the shop sorts products by: categories, one for each product, and occasions, any
+/// number. `Product.category` and `Product.occasions` hold the id without a relation:
 /// the code must also run before this table exists. Read it only through
 /// src/server/rental/categories.ts, which also refuses to delete one that is in use.
 model Category {
   id        String   @id @default(cuid()) @db.VarChar(80)
-  name      String   @unique @db.VarChar(40)
+  kind      CategoryKind
+  name      String   @db.VarChar(40)
   accessory Boolean  @default(false)
   position  Int
   version   Int      @default(1)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([kind, name])
 }
 
 /// Advice for customers. Kept out of Product: the code must also run before this table exists.

@@ -4,6 +4,7 @@ import { AdminLink as Link } from "./admin-link";
 import {
   CalendarDays,
   Images,
+  PartyPopper,
   MessageSquareText,
   Shirt,
   ShieldCheck,
@@ -23,6 +24,7 @@ import { AdminEmpty, AdminRefresh } from "./admin-ui";
 const kindLabels: Record<ActivityKind, string> = {
   product: "Sản phẩm",
   category: "Danh mục",
+  occasion: "Dịp mặc",
   availability: "Lịch tạm ngưng",
   review: "Đánh giá",
   feedback: "Góc feedback",
@@ -31,6 +33,7 @@ const kindLabels: Record<ActivityKind, string> = {
 const kindIcons: Record<ActivityKind, LucideIcon> = {
   product: Shirt,
   category: Tags,
+  occasion: PartyPopper,
   availability: CalendarDays,
   review: MessageSquareText,
   feedback: Images,
@@ -73,6 +76,7 @@ const operatorActions = [
 const subjectNouns: Record<ActivityKind, string> = {
   product: "sản phẩm ",
   category: "danh mục ",
+  occasion: "dịp mặc ",
   availability: "",
   review: "đơn ",
   feedback: "feedback ",
@@ -81,6 +85,7 @@ const subjectNouns: Record<ActivityKind, string> = {
 const unknownSubjects: Record<ActivityKind, string> = {
   product: "một sản phẩm không rõ tên",
   category: "một danh mục nay đã xóa",
+  occasion: "một dịp mặc nay đã xóa",
   availability: "một món không rõ tên",
   review: "một đơn không rõ mã",
   feedback: "một feedback nay đã xóa",
@@ -124,9 +129,9 @@ export function AdminActivity() {
           khác với điều bạn nhớ.
         </p>
         <p>
-          Có ở đây: sửa sản phẩm, danh mục, lịch tạm ngưng, duyệt đánh giá,
-          feedback và tài khoản nhân viên. Việc xử lý đơn nằm trong “Lịch sử xử
-          lý” của từng <Link href="/admin/orders">đơn thuê</Link>.
+          Có ở đây: sửa sản phẩm, danh mục, dịp mặc, lịch tạm ngưng, duyệt đánh
+          giá, feedback và tài khoản nhân viên. Việc xử lý đơn nằm trong “Lịch
+          sử xử lý” của từng <Link href="/admin/orders">đơn thuê</Link>.
         </p>
       </div>
       <div className="admin-filters">

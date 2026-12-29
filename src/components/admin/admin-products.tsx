@@ -17,7 +17,6 @@ import {
 import {
   extraDayNote,
   formatPrice,
-  occasions,
   rentalAmount,
   rentalUnit,
 } from "@/lib/catalog";
@@ -100,12 +99,13 @@ function priceExample(price: number, rentalDays: number) {
 export function AdminProducts() {
   return (
     <AdminData operation="admin.categories.list" input={undefined}>
-      {({ categories }, reloadCategories) => (
+      {({ categories, occasions }, reloadCategories) => (
         <AdminData operation="admin.products.list" input={undefined}>
           {(products, reload) => (
             <ProductWorkspace
               products={products}
               categories={categories}
+              occasions={occasions}
               reload={reload}
               refresh={() => {
                 reloadCategories();
@@ -122,11 +122,13 @@ export function AdminProducts() {
 function ProductWorkspace({
   products,
   categories,
+  occasions,
   reload,
   refresh,
 }: {
   products: ManagedProduct[];
   categories: ManagedCategory[];
+  occasions: ManagedCategory[];
   reload: (notice?: string) => void;
   /** Categories too: a product may be in one that was just added elsewhere. */
   refresh: () => void;
@@ -164,6 +166,7 @@ function ProductWorkspace({
       <ProductEditor
         product={editing}
         categories={categories}
+        occasions={occasions}
         // An empty shop cannot tell; saving without these boxes works either way.
         detailsReady={!products.length || products.some((p) => p.details)}
         sizesReady={!products.length || products.some((p) => p.sizeChart)}
@@ -354,6 +357,7 @@ function ProductWorkspace({
 function ProductEditor({
   product,
   categories,
+  occasions,
   detailsReady,
   sizesReady,
   onCancel,
@@ -361,6 +365,7 @@ function ProductEditor({
 }: {
   product: ManagedProduct;
   categories: ManagedCategory[];
+  occasions: ManagedCategory[];
   detailsReady: boolean;
   sizesReady: boolean;
   onCancel: () => void;
@@ -625,9 +630,16 @@ function ProductEditor({
               visibility: formValue(
                 "visibility",
               ) as ManagedProduct["visibility"],
-              occasions: data.getAll(
-                "occasions",
-              ) as ManagedProduct["occasions"],
+              // An occasion newer than the loaded list has no box here. Keep it
+              // rather than drop it unseen; a damaged product is cleaned up.
+              occasions: [
+                ...(data.getAll("occasions") as string[]),
+                ...product.occasions.filter(
+                  (id) =>
+                    !product.needsRepair &&
+                    !occasions.some((occasion) => occasion.id === id),
+                ),
+              ],
               version: product.version,
               ...(checked.details && { details: checked.details }),
               ...(sizesChanged && { sizeChart }),
@@ -711,17 +723,18 @@ function ProductEditor({
                 Phù hợp với dịp
               </p>
               <div className="admin-choices">
-                {occasions.map((value) => (
-                  <label key={value} className="admin-check">
+                {occasions.map(({ id, name }) => (
+                  <label key={id} className="admin-check">
                     <input
                       name="occasions"
-                      value={value}
+                      value={id}
                       type="checkbox"
-                      defaultChecked={product.occasions.includes(value)}
+                      defaultChecked={product.occasions.includes(id)}
                     />
-                    {t(value)}
+                    {name}
                   </label>
                 ))}
+                {!occasions.length && "Chưa có dịp mặc."}
               </div>
             </div>
           </fieldset>

@@ -339,11 +339,11 @@ test("catalog applies combined local filters and chips without URL or history ch
     </App>,
   );
   await screen.findByRole("heading", { name: dress.name });
-  await user.type(screen.getByRole("searchbox"), "  date night  ");
+  await user.type(screen.getByRole("searchbox"), "  hẹn hò  ");
   assert.deepEqual(productNames(container), [dress.name, top.name]);
   await user.click(filterChip("Category", "Dresses"));
   assert.deepEqual(productNames(container), [dress.name]);
-  removeChip("Search", "date night").focus();
+  removeChip("Search", "hẹn hò").focus();
   await user.keyboard("{Enter}");
   assert.equal(
     filterChip("Category", "Dresses").getAttribute("aria-pressed"),
