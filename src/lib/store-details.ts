@@ -69,7 +69,7 @@ export function chosenSizes(
   return slugs.flatMap((slug) => {
     const product = products.find((item) => item.slug === slug);
     const size = sizes[slug];
-    return product && size && product.category !== "Accessories"
+    return product && size && !product.categoryInfo.accessory
       ? // The store reads these lines in Vietnamese.
         {
           name: product.name,

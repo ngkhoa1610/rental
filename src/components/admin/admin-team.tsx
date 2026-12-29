@@ -118,7 +118,7 @@ function InviteForm({
       <h2 id="admin-invite-title">Mời nhân viên</h2>
       <p className="text-muted-foreground">
         Người được mời nhận thư có liên kết để tự đặt mật khẩu. Nhân viên dùng
-        được mọi trang trừ Nhân viên và Nhật ký.
+        được mọi trang trừ Danh mục, Dịp mặc, Feedback, Nhân viên và Nhật ký.
       </p>
       <form
         ref={form}

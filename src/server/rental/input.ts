@@ -8,7 +8,12 @@ import {
   orderQueueKeys,
   type OperationName,
 } from "@/lib/api/contracts";
-import { categories, occasions } from "@/lib/catalog";
+import {
+  cleanCategoryName,
+  hasCategoryName,
+  maxCategories,
+  maxCategoryName,
+} from "@/lib/categories";
 import {
   feedbackPhotoKinds,
   isFeedbackPhotoId,
@@ -144,9 +149,9 @@ export const inputSchemas = {
       version,
       name: text(100),
       description: text(maxDescriptionLength),
-      category: z.enum(categories),
+      category: text(80),
       collection: text(100),
-      occasions: z.array(z.enum(occasions)).max(5),
+      occasions: z.array(id).max(maxCategories),
       price: money,
       rentalDays: z.number().int().min(1).max(366),
       quantity: z.number().int().min(0).max(100),
@@ -160,6 +165,36 @@ export const inputSchemas = {
       details: z.strictObject(mapDetails(detail)).optional(),
       sizeChart: sizeChart.optional(),
     }),
+  }),
+  "admin.categories.list": empty,
+  "admin.categories.save": z.strictObject({
+    ...mutation,
+    category: z.strictObject({
+      id: z.string().max(80).refine(plain),
+      kind: z.enum(["category", "occasion"]),
+      version,
+      name: z
+        .string()
+        .max(200)
+        .transform(cleanCategoryName)
+        .pipe(text(maxCategoryName).refine(hasCategoryName)),
+      accessory: z.boolean(),
+      position: z.number().int().min(0).max(1000).optional(),
+    }),
+  }),
+  "admin.categories.remove": z.strictObject({
+    ...mutation,
+    id,
+    kind: z.enum(["category", "occasion"]),
+    version: version.min(1),
+    moves: z
+      .array(
+        z.strictObject({
+          category: z.string().max(80).refine(plain),
+          products: z.array(slug).min(1).max(1000),
+        }),
+      )
+      .max(maxCategories),
   }),
   "admin.availability.stock": z.strictObject({
     month,

@@ -24,16 +24,15 @@ import { ProductCard } from "@/components/store/product-card";
 import {
   activeCatalogFilters,
   catalogPageSize,
-  categories,
   emptyCatalogFilters,
   filterProducts,
   normalizeCatalogFilters,
-  occasions,
   sortOptions,
   type CatalogFilters,
   type ListedProduct,
   type Product,
 } from "@/lib/catalog";
+import { listedCategories, listedOccasions } from "@/lib/categories";
 import { plainRichText } from "@/lib/rich-text";
 
 const normalizeSearch = (value: string) =>
@@ -85,7 +84,19 @@ export function Catalog({
   );
   const [inputs, setInputs] =
     useState<Record<keyof CatalogFilters, string>>(emptyCatalogFilters);
-  const filters = useMemo(() => normalizeCatalogFilters(inputs), [inputs]);
+  const categories = useMemo(() => listedCategories(products), [products]);
+  const occasions = useMemo(() => listedOccasions(products), [products]);
+  const filters = useMemo(() => {
+    const values = normalizeCatalogFilters(inputs);
+    // The shop may have emptied what was chosen since.
+    const still = (list: readonly { id: string }[], value: string) =>
+      list.some(({ id }) => id === value) ? value : "";
+    return {
+      ...values,
+      category: still(categories, values.category),
+      occasion: still(occasions, values.occasion),
+    };
+  }, [inputs, categories, occasions]);
   const toggle = useRef<HTMLButtonElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -103,6 +114,14 @@ export function Catalog({
     () => [...new Set(products.map((p) => p.collection).filter(Boolean))],
     [products],
   );
+
+  /** Categories and occasions go by their names, which are the shop's own words. */
+  const shownValue = (key: keyof CatalogFilters, value: string) =>
+    key === "category" || key === "occasion"
+      ? ((key === "category" ? categories : occasions).find(
+          ({ id }) => id === value,
+        )?.name ?? value)
+      : t(value);
 
   const activeFilters = useMemo(() => activeCatalogFilters(filters), [filters]);
   const activeSortIndex = Math.max(
@@ -124,9 +143,9 @@ export function Catalog({
       const terms = [
         product.name,
         plainRichText(product.description),
-        product.category,
+        product.categoryInfo.name,
         product.collection,
-        ...product.occasions,
+        ...product.occasionInfo.map(({ name }) => name),
       ];
       const searchText = normalizeSearch(
         terms.flatMap((term) => [term, translate(term)]).join(" "),
@@ -159,15 +178,13 @@ export function Catalog({
     });
 
     const category: Record<string, number> = { "": forCategory.length };
-    for (const value of categories) {
-      category[value] = forCategory.filter((p) => p.category === value).length;
+    for (const { id } of categories) {
+      category[id] = forCategory.filter((p) => p.category === id).length;
     }
 
     const occasion: Record<string, number> = {};
-    for (const value of occasions) {
-      occasion[value] = forOccasion.filter((p) =>
-        p.occasions.includes(value),
-      ).length;
+    for (const { id } of occasions) {
+      occasion[id] = forOccasion.filter((p) => p.occasions.includes(id)).length;
     }
 
     const collection: Record<string, number> = { "": forCollection.length };
@@ -178,11 +195,19 @@ export function Catalog({
     }
 
     return { category, occasion, collection };
-  }, [queryMatchedProducts, filters, collections]);
+  }, [queryMatchedProducts, filters, categories, occasions, collections]);
 
   const groups = [
-    { key: "category", label: "Category", values: categories },
-    { key: "occasion", label: "Occasion", values: occasions },
+    {
+      key: "category",
+      label: "Category",
+      values: categories.map(({ id }) => id),
+    },
+    {
+      key: "occasion",
+      label: "Occasion",
+      values: occasions.map(({ id }) => id),
+    },
     { key: "collection", label: "Collection", values: collections },
   ] as const;
 
@@ -490,7 +515,9 @@ export function Catalog({
                                 aria-hidden="true"
                               />
                             )}
-                            <span className="store-chip-label">{t(value)}</span>
+                            <span className="store-chip-label">
+                              {shownValue(key, value)}
+                            </span>
                             {ready && (
                               <span className="store-chip-count">{count}</span>
                             )}
@@ -560,14 +587,16 @@ export function Catalog({
                   className="store-active-chip"
                   aria-label={t("Remove {label}: {value}", {
                     label: t(label),
-                    value: key === "query" ? value : t(value),
+                    value: key === "query" ? value : shownValue(key, value),
                   })}
                   onClick={() => {
                     updateFilter(key, emptyCatalogFilters[key]);
                     focusFilterControl();
                   }}
                 >
-                  <span>{key === "query" ? `“${value}”` : t(value)}</span>
+                  <span>
+                    {key === "query" ? `“${value}”` : shownValue(key, value)}
+                  </span>
                   <X aria-hidden="true" />
                 </button>
               ))}

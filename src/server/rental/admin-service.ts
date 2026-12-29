@@ -27,6 +27,7 @@ import {
   productPhotoPathFromUrl,
 } from "@/server/storage/product-photos";
 import type { RentalServices } from "./services";
+import { requireCategories } from "./categories";
 import { blockNote, productNote, staffNote } from "./activity";
 import { mutation, audit, requireVersion } from "./unit-of-work";
 import { readProductDetails, saveProductDetails } from "./product-details";
@@ -125,6 +126,7 @@ export function adminServices(
         requireVersion(existing, value.version);
         if (value.rentalDays !== 1 && value.rentalDays !== existing?.rentalDays)
           throw new ApiError("VALIDATION", "Nhập giá thuê cho một ngày.");
+        const categories = await requireCategories(tx, value);
         const remote = new Map<string, { active?: string; bound?: string }>();
         for (const path of urls) {
           const reference = parseProductPhotoPath(path);
@@ -263,6 +265,7 @@ export function adminServices(
               where: { id: product.id },
               include: { images: true },
             }),
+            categories,
           ),
           ...(details && { details: details(product.id) }),
           ...(sizeCharts && { sizeChart: sizeCharts(product.id) }),

@@ -16,7 +16,7 @@ Tài liệu này mô tả hành vi **đang chạy** của web cho thuê Elmee. C
 
 ## 1. Tổng quan trong một trang
 
-**Ai dùng?** Khách xem đồ, tra lịch và gửi yêu cầu thuê. Nhân viên duyệt đơn và quản lý sản phẩm, lịch kho, khách, đánh giá. Người của shop có đúng hai vai trò: **Admin**, mỗi shop một người, làm được mọi việc; **Staff** (nhân viên), làm mọi việc trừ quản lý nhân viên, đăng feedback và xem Nhật ký.
+**Ai dùng?** Khách xem đồ, tra lịch và gửi yêu cầu thuê. Nhân viên duyệt đơn và quản lý sản phẩm, lịch kho, khách, đánh giá. Người của shop có đúng hai vai trò: **Admin**, mỗi shop một người, làm được mọi việc; **Staff** (nhân viên), làm mọi việc trừ quản lý nhân viên, danh mục và dịp mặc, đăng feedback và xem Nhật ký.
 
 **Hành trình thuê**
 
@@ -96,7 +96,8 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 - Tìm, lọc và chuyển trang diễn ra tại chỗ, không đổi địa chỉ trang.
 - Danh sách có ngay khi trang mở, rồi trình duyệt tải lại để lấy giá mới nhất. Tìm theo chữ chờ lần tải này xong.
 - Bấm mở một sản phẩm thì liên kết mờ đi ngay. Chờ quá 0,3 giây thì hiện "Đang mở sản phẩm…".
-- Phụ kiện là sản phẩm bình thường thuộc danh mục "Phụ kiện", cùng cách tính lịch và giá. Chữ dành cho phụ kiện không gọi món đó là trang phục và không hỏi size mặc.
+- Bộ lọc danh mục và dịp mặc chỉ có những mục đang có sản phẩm hiển thị, theo tên và thứ tự shop đặt ở trang [Danh mục](#danh-mục) và [Dịp mặc](#dịp-mặc). Danh sách này đến cùng sản phẩm.
+- Phụ kiện là sản phẩm bình thường thuộc một danh mục loại "Phụ kiện", cùng cách tính lịch và giá. Chữ dành cho phụ kiện không gọi món đó là trang phục và không hỏi size mặc.
 - Chỉ sản phẩm "Đang hiển thị" có trong danh mục. Danh mục trống khi shop chưa có sản phẩm là đúng.
 
 ### Trang chi tiết sản phẩm và bảng size
@@ -169,18 +170,20 @@ Theo yêu cầu của chủ shop (26/12/2026), web không còn phần xem size c
 
 Admin và Staff vào bằng `/admin/login`. Không có quyền thì trang chỉ báo không có quyền, và API cũng từ chối.
 
-| Trang                 | Ai vào được | Làm được gì                                                            |
-| --------------------- | ----------- | ---------------------------------------------------------------------- |
-| `/admin`              | Cả hai      | Dashboard: cần lo ngay, lịch 7 ngày; Admin thấy thêm tình hình shop    |
-| `/admin/orders`       | Cả hai      | Tìm, lọc, xem và chuyển bước đơn                                       |
-| `/admin/products`     | Cả hai      | Thêm, sửa, ẩn hoặc hiện sản phẩm, ảnh, giá, số lượng                   |
-| `/admin/availability` | Cả hai      | Xem số món còn từng ngày và ai đang giữ; tạm ngưng hoặc mở lại         |
-| `/admin/customers`    | Cả hai      | Tra khách theo tên, số điện thoại; mở trang từng khách và lịch sử thuê |
-| `/admin/reviews`      | Cả hai      | Duyệt hoặc gỡ đánh giá cũ                                              |
-| `/admin/feedback`     | Chỉ Admin   | Thêm, sửa, ẩn, hiện, xóa feedback ở Góc feedback                       |
-| `/admin/team`         | Chỉ Admin   | Mời nhân viên, khóa hoặc mở tài khoản                                  |
-| `/admin/activity`     | Chỉ Admin   | Xem ai đã đổi sản phẩm, lịch tạm ngưng, đánh giá, feedback, nhân viên  |
-| `/admin/account`      | Cả hai      | Đổi mật khẩu của mình                                                  |
+| Trang                 | Ai vào được | Làm được gì                                                                              |
+| --------------------- | ----------- | ---------------------------------------------------------------------------------------- |
+| `/admin`              | Cả hai      | Dashboard: cần lo ngay, lịch 7 ngày; Admin thấy thêm tình hình shop                      |
+| `/admin/orders`       | Cả hai      | Tìm, lọc, xem và chuyển bước đơn                                                         |
+| `/admin/products`     | Cả hai      | Thêm, sửa, ẩn hoặc hiện sản phẩm, ảnh, giá, số lượng                                     |
+| `/admin/categories`   | Chỉ Admin   | Thêm, sửa, xếp thứ tự, xóa danh mục sản phẩm                                             |
+| `/admin/occasions`    | Chỉ Admin   | Thêm, sửa, xếp thứ tự, xóa dịp mặc                                                       |
+| `/admin/availability` | Cả hai      | Xem số món còn từng ngày và ai đang giữ; tạm ngưng hoặc mở lại                           |
+| `/admin/customers`    | Cả hai      | Tra khách theo tên, số điện thoại; mở trang từng khách và lịch sử thuê                   |
+| `/admin/reviews`      | Cả hai      | Duyệt hoặc gỡ đánh giá cũ                                                                |
+| `/admin/feedback`     | Chỉ Admin   | Thêm, sửa, ẩn, hiện, xóa feedback ở Góc feedback                                         |
+| `/admin/team`         | Chỉ Admin   | Mời nhân viên, khóa hoặc mở tài khoản                                                    |
+| `/admin/activity`     | Chỉ Admin   | Xem ai đã đổi sản phẩm, danh mục, dịp mặc, lịch tạm ngưng, đánh giá, feedback, nhân viên |
+| `/admin/account`      | Cả hai      | Đổi mật khẩu của mình                                                                    |
 
 **Tổng quan** là một trang, xếp theo thứ tự chủ shop muốn biết: shop đang thế nào, việc gì cần xử lý, mấy ngày tới có gì, món nào chạy. Bố cục theo các trang tổng quan quen dùng (Shopify, Stripe, Sapo, Booqable): hàng số chính, một biểu đồ so với kỳ trước, danh sách việc bên cạnh. Chỉ dùng số liệu có trong app. Trên trang chỉ có từ khóa và con số; rê chuột hoặc chuyển tiêu điểm tới thì hiện chú thích, phím Esc để ẩn. Từ có gạch chân chấm thì chạm cũng hiện.
 
@@ -222,7 +225,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 
 **Trang từng khách** mở từ danh sách và có địa chỉ riêng: tên, số điện thoại và các đơn đã gửi, 20 đơn mỗi trang, mới nhất trước. Trang không hiện email. Bấm Back về đúng trang và từ khóa đang tìm.
 
-**Nhật ký** ghi ai đã lưu sản phẩm, đặt hoặc bỏ lịch tạm ngưng, duyệt đánh giá, lưu hoặc xóa feedback, mời, khóa hoặc mở nhân viên, và lúc nào. Mới nhất đứng trước, 20 dòng mỗi trang, lọc được theo loại việc. Đầu trang nói nhật ký dùng để làm gì và việc xử lý đơn xem ở đâu. Các dòng xếp theo ngày, mỗi dòng là một câu: giờ, ai, đã làm gì, với món, đơn hoặc người nào.
+**Nhật ký** ghi ai đã lưu sản phẩm, thêm, sửa hoặc xóa danh mục và dịp mặc, đặt hoặc bỏ lịch tạm ngưng, duyệt đánh giá, lưu hoặc xóa feedback, mời, khóa hoặc mở nhân viên, và lúc nào. Mới nhất đứng trước, 20 dòng mỗi trang, lọc được theo loại việc. Đầu trang nói nhật ký dùng để làm gì và việc xử lý đơn xem ở đâu. Các dòng xếp theo ngày, mỗi dòng là một câu: giờ, ai, đã làm gì, với món, đơn hoặc người nào.
 
 - Chỉ Admin xem được. Không ai sửa hay xóa được nhật ký.
 - Mỗi dòng nói rõ đã đổi gì: giá, số món, ẩn hay hiện (cũ → mới), khóa hay mở tài khoản, tạm ngưng món nào, bao nhiêu, ngày nào. Đổi mô tả, ảnh, số đo thì chỉ ghi "đổi nội dung khác".
@@ -245,7 +248,7 @@ Lịch tạm ngưng cần sản phẩm, số món, khoảng ngày và lý do. Kh
 **UAT, ở 390 và 1440 px:**
 
 1. Ở Tổng quan, bấm từng dòng của "Cần xử lý": số ghi ở đó bằng số đơn của danh sách mở từ nó. Số hôm nay của "Lịch giao nhận" mở đúng bấy nhiêu đơn. Một món chưa về mà khách khác lấy ngày mai thì đơn của khách đó nằm trong "Thiếu đồ". Admin bấm "30 ngày", bấm "Đơn mới": ba số và biểu đồ đổi theo, tổng các ngày trên biểu đồ bằng con số ở trên; tải lại vẫn là 30 ngày. Staff chỉ thấy "Cần xử lý" và "Lịch giao nhận", không thấy giá trị đơn.
-2. Đăng nhập Staff: thấy đủ trang trừ Feedback, Nhân viên và Nhật ký. Mở thẳng `/admin/team`: báo không có quyền.
+2. Đăng nhập Staff: thấy đủ trang trừ Danh mục, Dịp mặc, Feedback, Nhân viên và Nhật ký. Mở thẳng `/admin/team`: báo không có quyền.
 3. Tạm ngưng một món rồi cho thuê lại: số còn lại ở lịch đổi đúng, trang khách cũng đổi.
 4. Mở một mục ở hai tab, lưu lần lượt: tab sau báo lỗi và giữ nội dung.
 5. Tài khoản khách không vào được trang quản trị nào.
@@ -399,7 +402,7 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 | Giá thuê và số lượng  | Giá một ngày. Số lượng từ 0 đến 100, không giảm được dưới số đang giữ cho khách                                                                                                      |
 | Trang sản phẩm        | Đường dẫn tự điền theo tên và **không đổi được sau khi tạo**. Chọn "Đang ẩn" hoặc "Đang hiển thị"                                                                                    |
 
-- Danh mục có năm loại: Váy, Đồ bộ, Áo, Áo khoác, Phụ kiện. Dịp có năm loại: Hẹn hò, Dự tiệc cưới, Dự tiệc, Du lịch, Cuối tuần.
+- Danh mục do shop quản lý, xem [bên dưới](#danh-mục). Dịp cũng do shop quản lý, xem [Dịp mặc](#dịp-mặc); một sản phẩm có thể thuộc nhiều dịp hoặc không dịp nào.
 - App không xóa hẳn sản phẩm, vì đơn cũ còn cần. Muốn ngừng cho thuê thì chuyển sang "Đang ẩn".
 - Số đo tính bằng cm, đo trên món đồ, không phải trên người. Nhập một số như `82` hoặc một khoảng như `82-86`. Ô trống ở bảng size hiện dấu gạch; cột trống hết thì khách không thấy cột đó.
 - Mô tả chỉ nhận định dạng đơn giản. HTML và liên kết dán vào chỉ hiện thành chữ.
@@ -407,6 +410,30 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 - Tải ảnh sản phẩm cần [kho ảnh](setup.md#kho-ảnh-sản-phẩm). Ảnh của sản phẩm đang ẩn chỉ người của shop đã đăng nhập khu quản trị xem được. Bỏ ảnh khỏi sản phẩm không xóa file trong kho ảnh.
 
 **UAT:** thêm một sản phẩm đủ thông tin và ba ảnh, đổi thứ tự, lưu, mở lại: đúng như đã nhập. Hiện sản phẩm: khách xem được cả ba ảnh, bảng size và mô tả đúng định dạng. Ẩn: khách không mở được trang và ảnh.
+
+### Danh mục
+
+`/admin/categories` (BL-99). Trước đây năm danh mục nằm cố định trong mã.
+
+- Mỗi danh mục có **tên** (tối đa 40 ký tự, có ít nhất một chữ hoặc số, không trùng, không phân biệt hoa thường), **loại** và **vị trí**. Tối đa 50 danh mục.
+- **Loại "Quần áo"**: trang sản phẩm có phần chọn size và bảng size. **Loại "Phụ kiện"**: không có size, chỉ có kích thước món đồ. Đổi loại áp dụng cho mọi sản phẩm trong danh mục; bảng size đã nhập vẫn được giữ.
+- Đổi tên hoặc vị trí thì trang khách đổi theo, không cần sửa từng sản phẩm. Khách chỉ thấy danh mục có ít nhất một sản phẩm đang hiển thị.
+- Xóa danh mục trống thì chỉ cần xác nhận. Còn sản phẩm, kể cả đang ẩn, thì mở trang chuyển sản phẩm: chọn danh mục mới cho từng món, hoặc chọn nhiều món hay tất cả rồi áp dụng một lượt. Đủ mọi món mới bấm được "Chuyển và xóa danh mục"; chuyển và xóa cùng xong hoặc cùng không. Nhật ký ghi từng sản phẩm đã chuyển.
+- Chỉ Admin quản lý danh mục, theo quyết định của chủ shop 28/12/2026. Nhân viên vẫn chọn danh mục cho sản phẩm. Hai người cùng sửa thì người lưu sau thấy lỗi. Nhật ký ghi tên và loại, cũ → mới.
+- Năm danh mục cũ (Váy, Đồ bộ, Áo, Áo khoác, Phụ kiện) có sẵn sau khi cập nhật database và sửa, xóa được như mọi danh mục.
+
+**UAT danh mục, ở 390 và 1440 px:** thêm "Giày", loại Phụ kiện, đứng đầu. `/products` chưa có "Giày". Thêm một sản phẩm vào "Giày" và cho hiển thị: bộ lọc có "Giày" ở đầu, trang sản phẩm không có size. Đổi tên thành "Giày dép": trang khách đổi theo. Xóa "Giày dép": trang chuyển sản phẩm mở ra, nút cuối trang còn khóa. Chọn tất cả, chọn Váy, áp dụng, đổi riêng một món sang Áo rồi bấm nút: danh mục mất, từng món ở đúng danh mục mới. Thêm "VÁY": báo đã có danh mục tên này.
+
+### Dịp mặc
+
+`/admin/occasions` (BL-100), chỉ Admin. Trước đây năm dịp nằm cố định trong mã.
+
+- Cùng cách làm với danh mục: tên tối đa 40 ký tự, không trùng trong các dịp, xếp thứ tự được, tối đa 50 dịp. Dịp không có loại.
+- Trong form sản phẩm, đánh dấu các dịp phù hợp. Bộ lọc của khách chỉ có dịp đang có sản phẩm hiển thị, theo tên và thứ tự shop đặt.
+- Xóa dịp đang có sản phẩm thì mở trang chọn cho từng món hoặc nhiều món một lượt: thay bằng dịp khác, hoặc chỉ bỏ dịp này. Món đã có sẵn dịp thay thế thì chỉ bỏ dịp cũ.
+- Năm dịp cũ (Hẹn hò, Dự tiệc cưới, Dự tiệc, Du lịch, Cuối tuần) có sẵn sau khi cập nhật database. Trước đó trang chỉ xem được.
+
+**UAT dịp mặc, ở 390 và 1440 px:** thêm "Kỷ yếu", đứng đầu, đánh dấu cho hai sản phẩm: bộ lọc của khách có "Kỷ yếu" ở đầu với số 2. Xóa "Kỷ yếu": thay một món bằng "Du lịch", món kia chỉ bỏ: bộ lọc hết "Kỷ yếu", món đầu có "Du lịch".
 
 ## 9. Feedback
 

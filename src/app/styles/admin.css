@@ -894,6 +894,38 @@
     gap: 10px;
     font-variant-numeric: tabular-nums;
   }
+  .admin-category-removal {
+    & .admin-page-actions:has(> .admin-order-note) {
+      flex-wrap: nowrap;
+      align-items: start;
+    }
+    & .admin-form {
+      padding: 0;
+      border: 0;
+    }
+    & th .admin-item {
+      display: flex;
+      flex-direction: row;
+      gap: 14px;
+      min-height: var(--admin-control);
+      font-weight: 500;
+    }
+    @media (max-width: 700px) {
+      & tbody td {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  .admin-moves-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 12px 20px;
+
+    @media (max-width: 700px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .admin-item {
     display: flex;
     align-items: center;

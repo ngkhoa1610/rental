@@ -1900,6 +1900,19 @@ const adminInputs: Record<
       imageAlt: "x",
     },
   },
+  "admin.categories.list": undefined,
+  "admin.categories.save": {
+    idempotencyKey: "k",
+    category: {
+      id: "x",
+      kind: "category",
+      version: 1,
+      name: "x",
+      accessory: false,
+      position: 0,
+    },
+  },
+  "admin.categories.remove": { ...mutationInput, kind: "category", moves: [] },
   "admin.availability.stock": { month: "2030-01" },
   "admin.availability.save": {
     idempotencyKey: "k",
@@ -1951,6 +1964,8 @@ const adminInputs: Record<
 /** Every operation not listed is for both roles. */
 const forAdminOnly: OperationName[] = [
   "admin.activity.list",
+  "admin.categories.remove",
+  "admin.categories.save",
   "admin.feedback.list",
   "admin.feedback.save",
   "admin.feedback.remove",

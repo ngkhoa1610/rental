@@ -156,6 +156,8 @@ try {
     ["/admin/availability", 'admin-brand">ELMEE'],
     ["/admin/customers", 'admin-brand">ELMEE'],
     ["/admin/reviews", 'admin-brand">ELMEE'],
+    ["/admin/categories", 'admin-brand">ELMEE'],
+    ["/admin/occasions", 'admin-brand">ELMEE'],
     ["/admin/feedback", 'admin-brand">ELMEE'],
     ["/admin/team", 'admin-brand">ELMEE'],
     ["/admin/activity", 'admin-brand">ELMEE'],

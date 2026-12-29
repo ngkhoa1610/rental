@@ -95,7 +95,8 @@ Mỗi quy tắc có một chủ. Tìm chủ trước khi sửa, đừng viết l
 | Tài khoản này là vai trò nào; thao tác cần quyền gì | `src/server/auth/policy.ts`; `operationPermission` trong `unit-of-work.ts`            |
 | Mời nhân viên, liên kết đặt mật khẩu                | `src/server/rental/admin-service.ts`; `src/server/auth/password-service.ts`           |
 | Tạo và thay Admin, khóa tài khoản bằng lệnh         | `src/server/auth/staff-accounts.ts`                                                   |
-| Danh mục, dịp, tìm và lọc sản phẩm                  | `src/lib/catalog.ts`                                                                  |
+| Danh mục và dịp mặc: tên, loại, thứ tự, xóa         | `src/lib/categories.ts`; `src/server/rental/categories.ts`                            |
+| Tìm và lọc sản phẩm                                 | `src/lib/catalog.ts`                                                                  |
 | Chất liệu, kích thước phụ kiện                      | `src/lib/product-details.ts`; `src/server/rental/product-details.ts`                  |
 | Bảng size, bảng mẫu                                 | `src/lib/size-chart.ts`; `src/server/rental/size-chart.ts`                            |
 | Mô tả có định dạng                                  | `src/lib/rich-text.ts`                                                                |
@@ -116,7 +117,7 @@ Schema đầy đủ nằm ở `prisma/schema.prisma`.
 | Nhóm           | Bảng                                                                           | Ghi nhớ                                                                                      |
 | -------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | Tài khoản      | `User`, `Session`, `VerificationToken`, `StaffProfile`                         | Có `StaffProfile` là nhân viên. Phiên và liên kết chỉ lưu bản băm                            |
-| Sản phẩm       | `Product`, `ProductDetail`, `ProductSize`, `ProductImage`                      | Ảnh vị trí 0 là ảnh đại diện                                                                 |
+| Sản phẩm       | `Product`, `Category`, `ProductDetail`, `ProductSize`, `ProductImage`          | Ảnh vị trí 0 là ảnh đại diện. `Product.category` giữ id của `Category`, không có khóa ngoại  |
 | Đơn            | `RentalQuote`, `QuoteLine`, `RentalOrder`, `OrderLine`, `OrderNotification`    | Đơn chụp lại liên hệ, tên món và tiền lúc gửi                                                |
 | Kho            | `InventoryBlock`                                                               | Không có bảng tồn. Số còn lại tính từ đơn, lịch tạm ngưng và `Product.quantity`              |
 | Đánh giá       | `CustomerReview`, `ReviewMedia`, `MediaAsset`                                  | Ảnh nằm trong database                                                                       |
@@ -130,7 +131,10 @@ Không còn mã nào ghi vào bốn bảng cuối. `OrderChange` chỉ được 
 
 - Thêm migration mới. Không sửa migration đã chạy, không dùng `db push`: database có ràng buộc và trigger viết bằng SQL.
 - Vercel có thể chạy mã mới trước khi migration chạy. Hãy làm cho mã mới sống được với database cũ, hoặc ghi rõ thứ tự trong [setup.md](setup.md#8-migration).
-- **Không thêm cột vào `Product` cho thông tin phụ và không `include` quan hệ `detail`.** Prisma đọc mọi cột, nên database chưa migrate sẽ làm hỏng cả danh mục. `ProductDetail` và `ProductSize` là mẫu làm đúng: bảng riêng, hỏi `to_regclass` ở mỗi lần dùng, không nhớ kết quả.
+- **Không thêm cột vào `Product` cho thông tin phụ và không `include` quan hệ `detail`.** Prisma đọc mọi cột, nên database chưa migrate sẽ làm hỏng cả danh mục. `ProductDetail` và `ProductSize` là mẫu làm đúng: bảng riêng, hỏi `to_regclass` ở mỗi lần dùng, không nhớ kết quả. `Category` cũng vậy; khi chưa có bảng thì dùng `defaultCategories`.
+- Xóa danh mục phải kèm `moves` cho đúng mọi sản phẩm đang dùng nó, và không lưu được sản phẩm vào danh mục đã xóa. `categories.ts` giữ điều này trong giao dịch serializable. Chuyển sản phẩm tăng `version` để form sản phẩm đang mở ở nơi khác không ghi đè lại. Đừng ghi `Product.category` hay `Product.occasions` ở nơi khác mà không gọi `requireCategories`.
+- `Category.kind` tách hai danh sách: `category` (mỗi sản phẩm một) và `occasion` (sản phẩm có nhiều hoặc không). Cùng bảng, API và trang; tên và vị trí tính riêng từng danh sách. Khi xóa dịp, `moves` có `category` rỗng nghĩa là chỉ bỏ dịp.
+- Mã quyết định theo `accessory` của danh mục, không theo id hay tên. Tên là chữ của shop nên hiện nguyên văn, không đưa qua `t()`.
 - Trong giao dịch, kiểm bảng bằng `to_regclass`. Bắt lỗi truy vấn là quá muộn vì giao dịch đã hỏng.
 
 ## 6. Đăng nhập, quyền và bảo mật
@@ -182,7 +186,7 @@ Người đã đăng nhập được đếm theo tài khoản, người khác th
 Khai trong `contracts.ts`, `apiRoutes`, phần kiểm phản hồi, `input.ts`, service và `operationPermission`. Thao tác ghi dùng `mutation`, `requireVersion` và `audit`. Thêm test quyền cho đúng và sai vai trò.
 
 - Trường chỉ dành cho một số quyền (`orders` ở lịch kho, `customerName` ở đánh giá) thì hàm đọc gọi lại `authorize` trong giao dịch và **bỏ hẳn trường đó** khi thiếu quyền. Hiện hai vai trò đều có các quyền này; giữ điều kiện để phòng khi vai trò đổi.
-- `staff:manage` là quyền riêng của Admin: `admin.staff.*`, `admin.feedback.*` và `admin.activity.list`. Thao tác mới chỉ dành cho Admin thì khai quyền này và thêm vào bảng trong test "BL-82 AC1, AC7".
+- `staff:manage` là quyền riêng của Admin: `admin.staff.*`, `admin.feedback.*`, `admin.activity.list`, `admin.categories.save` và `admin.categories.remove`. `admin.categories.list` vẫn là `catalog:manage` vì form sản phẩm cần. Thao tác mới chỉ dành cho Admin thì khai quyền này và thêm vào bảng trong test "BL-82 AC1, AC7".
 - Bảng `AuditEvent` không sửa được, nên ghi chú phải đúng ngay từ đầu: tối đa 1.000 ký tự, không chứa liên kết, email, số điện thoại hay mật khẩu do mã tự thêm vào. Đổi mẫu câu trong `blockNote` thì giữ `blockNoteProduct` đọc được mẫu cũ, vì lịch tạm ngưng đã xóa chỉ còn tên món ở đó.
 
 ### Dữ liệu của khách trên trang
@@ -236,6 +240,7 @@ Lệnh nằm ở [setup.md](setup.md#11-test-và-cổng-chất-lượng).
 | `tests/integration/rental-service.test.ts` | Kho, đơn, quyền, gửi cùng lúc, email trên PostgreSQL thật                                                    |
 | `tests/integration/access.test.ts`         | Quyền của từng vai trò trên mọi API, CSRF, đơn của người khác, dữ liệu sai. Thao tác API mới phải khai ở đây |
 | `tests/integration/destructive.test.ts`    | Thử chèn SQL, nội dung độc, làm hỏng kho/tiền, lặp idempotency; database phải không đổi                      |
+| `tests/integration/categories.test.ts`     | Danh mục: thêm, sửa, xóa, trùng tên, chạy đua, database chưa cập nhật                                        |
 | `tests/integration/passwords.test.ts`      | Đổi, đặt lại mật khẩu, mời nhân viên, thay Admin và các ca chạy đua                                          |
 | `tests/integration/seed-products.test.mjs` | Lệnh nạp sản phẩm; chạy riêng bằng `node --test`                                                             |
 | `scripts/smoke-test.mjs`                   | Các trang trên bản build                                                                                     |
