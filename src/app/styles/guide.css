@@ -120,3 +120,19 @@
     @apply leading-[1.7];
   }
 }
+
+@utility store-policy-content {
+  & section > ul {
+    @apply grid max-w-[62ch] list-disc gap-2 pl-5 leading-[1.7];
+  }
+
+  & section > * + p,
+  & section > p + ul,
+  & section > p + dl {
+    @apply mt-4;
+  }
+
+  & section > p a {
+    @apply font-semibold text-primary underline underline-offset-4;
+  }
+}

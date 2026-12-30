@@ -170,7 +170,7 @@ Người đã đăng nhập được đếm theo tài khoản, người khác th
 - Chữ tiếng Anh trong `<T>` hoặc `t()` phải có bản dịch trong `vi.json`. Chữ Admin và nhiều trang khách viết thẳng tiếng Việt.
 - Lỗi hiện cho người dùng đi qua `errorText`. Câu chưa có trong `vi.json`, kể cả câu tiếng Việt, sẽ thành "Có lỗi xảy ra. Vui lòng thử lại."
 - `tests/translations.test.mjs` tìm chữ sót. Từ được giữ thêm vào `keptPhrases`; câu nội bộ vào `exemptions`; prop mới có hiện chữ vào `translatedProps` hoặc `writtenProps`.
-- Sáu bước thuê ở `home-rental-policy.tsx`, hỏi đáp ở `rental-faq.tsx`, 5 Không ở `five-no-policy.tsx`, mốc thời gian ở `keyTerms` trong trang hướng dẫn. Sửa một nơi thì đối chiếu các nơi kia. Nội dung chính sách phải do chủ shop duyệt.
+- Sáu bước thuê ở `home-rental-policy.tsx`, hỏi đáp ở `rental-faq.tsx`, 5 Không ở `five-no-policy.tsx`, mốc thời gian ở `keyTerms` trong trang hướng dẫn, chính sách bảo mật ở `policies/privacy/page.tsx`. Sửa một nơi thì đối chiếu các nơi kia. Nội dung chính sách phải do chủ shop duyệt.
 
 ### Thêm trang
 

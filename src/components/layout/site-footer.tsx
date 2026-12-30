@@ -100,11 +100,6 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link href="/policies/contract">
-                <T>{"Rental agreement"}</T>
-              </Link>
-            </li>
-            <li>
               <Link href="/policies/privacy">
                 <T>{"Privacy policy"}</T>
               </Link>
