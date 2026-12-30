@@ -142,6 +142,7 @@ try {
     ["/products", "A look for every plan."],
     ["/availability", "Lịch trống — Elmee"],
     ["/rental-guide", "Hướng dẫn thuê — Elmee"],
+    ["/policies/privacy", "Chính sách bảo mật — Elmee"],
     ["/wishlist", "Your favourites, together."],
     ["/cart", "Your next plans start here."],
     ["/account", "Your profile"],
@@ -196,6 +197,7 @@ try {
     "/availability",
     "/rental-guide",
     "/feedback",
+    "/policies/privacy",
   ]) {
     const { html } = await readPage(path);
     const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
@@ -266,6 +268,7 @@ try {
     "/accessories",
     "/collections",
     "/lookbook",
+    "/policies/contract",
     "/account/history",
     "/admin/payments",
     "/admin/content",

@@ -45,6 +45,7 @@ export const publicPaths = [
   "/availability",
   "/rental-guide",
   "/feedback",
+  "/policies/privacy",
 ] as const;
 
 export const productPath = (slug: string) =>

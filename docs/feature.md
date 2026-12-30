@@ -75,6 +75,7 @@ Lịch "Tạm ngưng cho thuê" do nhân viên đặt cũng trừ vào số món
 | `/account`, `/account/orders`         | Đăng ký, đăng nhập, sửa liên hệ, đổi mật khẩu; xem đơn                     |
 | `/forgot-password`, `/reset-password` | Lấy lại mật khẩu                                                           |
 | `/rental-guide`, `/feedback`          | Đọc quy trình thuê; xem ảnh, tin nhắn, đánh giá của khách                  |
+| `/policies/privacy`                   | Đọc chính sách bảo mật                                                     |
 
 Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quản trị.
 
@@ -89,6 +90,16 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 - **App không tự áp dụng ưu đãi nào.** Chủ shop chốt 24/12/2026: giữ nguyên câu "giảm 20%" và cách tính giá. Báo giá vì vậy không trừ 20%, dù câu ưu đãi ghi áp dụng tự động.
 - Bước 1 trên trang chủ không nhắc "số lượng", vì form luôn gửi một món mỗi mẫu.
 - Nút liên hệ mở Facebook, Instagram và TikTok của shop. Chủ shop chốt 27/12/2026: không dùng Zalo và hotline.
+
+### Chính sách bảo mật và hợp đồng thuê
+
+- `/policies/privacy` mở từ chân trang. Nội dung là **bản mẫu** do nhóm phát triển viết theo đúng dữ liệu web đang lưu và tám mục mà Điều 5 Nghị định 248/2026/NĐ-CP yêu cầu; thời hạn trả lời khách lấy theo Điều 5 Nghị định 356/2025/NĐ-CP. Đây không phải tư vấn pháp lý.
+- Trang ghi rõ là bản mẫu. Chỉ bỏ dòng đó khi chủ shop đã duyệt nội dung.
+- Đổi dữ liệu lưu, cookie, nơi đặt máy chủ hay dịch vụ email thì sửa trang này cùng lúc, kèm ngày cập nhật.
+- Web chưa có nút xóa tài khoản. Khách nhắn shop, và việc xóa hiện phải làm trực tiếp trên database.
+- Theo quyết định của chủ shop (28/12/2026), web chỉ nhận đơn. Hợp đồng thuê, nếu có, ký trực tiếp bên ngoài; web không có trang hay liên kết hợp đồng.
+
+**UAT, ở 390 và 1440 px:** bấm "Chính sách bảo mật" ở chân trang: trang mở, có dòng ghi bản mẫu và tám mục. Bấm một mục trong danh sách: tới đúng phần. Chân trang không còn "Hợp đồng thuê đồ"; `/policies/contract` trả 404. Ở 320 px trang không cuộn ngang.
 
 ### Tìm và lọc sản phẩm
 
@@ -468,7 +479,7 @@ Khi duyệt, người của shop thấy tên khách, các món trong đơn và l
 ## 10. Google và chia sẻ liên kết
 
 - Mặc định web **đóng** với Google. Chủ shop [mở khi sẵn sàng](setup.md#mở-site-cho-google). Bản xem trước trên Vercel luôn đóng.
-- Khi mở, Google thấy trang chủ, sản phẩm, lịch trống, hướng dẫn, feedback và từng sản phẩm đang hiển thị. Giỏ, yêu thích, tài khoản, đặt lại mật khẩu và quản trị luôn đóng.
+- Khi mở, Google thấy trang chủ, sản phẩm, lịch trống, hướng dẫn, feedback, chính sách bảo mật và từng sản phẩm đang hiển thị. Giỏ, yêu thích, tài khoản, đặt lại mật khẩu và quản trị luôn đóng.
 - Gửi liên kết sản phẩm qua Zalo hay Facebook sẽ hiện tên, mô tả và ảnh của món đó. Trang khác dùng ảnh chung. Ảnh, tiêu đề chia sẻ hoạt động kể cả khi đóng với Google.
 - Sản phẩm không có hoặc đang ẩn trả mã HTTP 404 kèm lệnh không cho Google ghi nhận. Mất database thì trang sản phẩm trả 500, để Google quay lại sau thay vì gỡ trang.
 - Trang `/products` có sẵn liên kết tới mọi sản phẩm đang hiển thị, kể cả khi trình duyệt tắt JavaScript.
@@ -484,7 +495,7 @@ Nhóm phát triển không tự đặt giá, chính sách hay thông tin liên h
 | Sản phẩm thật: tên, ảnh, số lượng, **giá một ngày**, số đo, chất liệu                                                                                                                                  | Chưa có thì web chưa cho thuê được                          | BL-60, BL-65 |
 | Tên miền dùng lâu dài, gói database và sao lưu, ai giữ mật khẩu hệ thống                                                                                                                               | Cần để mở bán                                               | BL-11        |
 | Địa chỉ Gmail của shop và mật khẩu ứng dụng, chủ shop tự điền vào [cấu hình](setup.md#bật-email)                                                                                                       | Đã chốt dùng Gmail của shop. Chưa có thì không gửi được thư | BL-63        |
-| Nội dung hợp đồng thuê, chính sách bảo mật và bảng đền bù; hoặc đồng ý tạm gỡ hai liên kết                                                                                                             | Hai liên kết ở chân trang đang dẫn tới trang không có       | BL-06        |
+| Duyệt nội dung mẫu ở `/policies/privacy`; bảng đền bù mà trang chủ nói đã công khai                                                                                                                    | Trang đang ghi là bản mẫu; web chưa có bảng đền bù          | BL-06, BL-66 |
 | Hỏi Sở Công Thương về thủ tục trước khi mở web; tên, địa chỉ, mã số chủ sở hữu                                                                                                                         | Thủ tục pháp lý, nhóm phát triển không tự trả lời được      | BL-66        |
 | Chính sách 5 Không nói ship 3 mẫu thử tận nơi cho khách; trang hướng dẫn nói chỉ dành cho khách thuê lần đầu. Câu nào đúng?                                                                            | Hai trang nói khác nhau                                     | Chưa có mã   |
 | Trang chủ ghi "không cọc giữ giấy tờ cá nhân", nhưng một ưu đãi cùng trang yêu cầu thẻ sinh viên và CCCD. Có đúng ý shop không?                                                                        | Hai câu dễ bị hiểu là trái nhau                             | Chưa có mã   |

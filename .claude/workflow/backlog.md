@@ -26,7 +26,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 <!-- prettier-ignore -->
 | ID | Hạng mục | Bằng chứng | Trạng thái |
 | --- | --- | --- | --- |
-| BL-06 | Trang hợp đồng thuê và chính sách riêng tư | `site-footer.tsx:103,108` trỏ tới `/policies/contract`, `/policies/privacy`; không có route trong `src/app` | `needs-owner` |
+| BL-06 | Trang chính sách bảo mật, bỏ hợp đồng thuê khỏi web | Chủ shop 28/12/2026: "tạo trang mẫu chính sách bảo mật và bỏ qua hợp đồng thuê vì chỉ đặt đơn trên web còn hợp đồng hay không thì gặp trực tiếp ở ngoài". Trước đó hai liên kết ở chân trang trả 404. Tiêu chí: `docs/feature.md`, mục "Chính sách bảo mật và hợp đồng thuê" | `awaiting-approval` |
 | BL-09 | Giấy phép font Funky Bird | `docs/feature.md` mục 11 ghi `FunkyBird.otf` là PERSONAL USE ONLY; đang dùng ở logo, hero, FAQ. Mục này cũng yêu cầu kiểm tra quyền dùng web của `sofia-sans-vn-bold.ttf`, đang dùng ở trang chủ và `/products` | `needs-owner` |
 | BL-11 | Triển khai và DB vận hành | Địa chỉ web đang chạy, chủ shop xác nhận 27/12/2026: https://rental-eta-blush.vercel.app, mở được không cần đăng nhập Vercel. Repo đã nối Vercel; Vercel dựng preview cho mỗi pull request và báo "Deployment has completed" trên commit `c6a5d40` của `main`. Merge vào `main` thì Vercel tự triển khai. Chưa xác nhận tên miền dùng lâu dài và biến môi trường trên Vercel. `database.yml` chỉ migrate Render thủ công, nên code mới có thể lên trước migration. | `needs-owner` |
 | BL-17 | Khách vãng lai dùng chung một hạn mức yêu cầu | `security.ts:130-138`: khi `TRUST_PROXY_IP` không phải `true` (mặc định), mọi khách chưa đăng nhập có chung định danh `anonymous`. Cả cửa hàng cộng lại chỉ được 20 báo giá mỗi phút và 120 lần cho mỗi thao tác đọc. Bật biến này chỉ an toàn khi proxy đáng tin ghi đè `x-forwarded-for`, nên phụ thuộc nơi chạy ở BL-11. Cách đặt: `docs/setup.md`, mục "Bật giá thuê theo ngày" | `needs-owner` (đặt biến trên Vercel) |
@@ -48,15 +48,16 @@ Bảng hạng mục có `prettier-ignore` để sửa một hàng chỉ đổi m
 
 1. Hỏi Sở Công Thương xem web có phải thông báo trước khi mở theo Điều 23 Nghị định 248/2026/NĐ-CP không, hồ sơ gồm gì, làm ở đâu. Web cho khách gửi yêu cầu thuê nhưng không thanh toán trên web; nói rõ điều này khi hỏi.
 2. Cung cấp tên cá nhân hoặc đơn vị chủ sở hữu, địa chỉ, cách liên hệ và mã số nếu có, để đăng công khai.
-3. Duyệt nội dung chính sách riêng tư và điều khoản thuê, gồm bảng đền bù mà trang chủ nói đã công khai. Liên quan BL-06: hai liên kết ở chân trang đang dẫn tới trang không có.
+3. Duyệt nội dung mẫu ở `/policies/privacy` (BL-06), rồi mới bỏ dòng ghi bản mẫu. Cung cấp bảng đền bù mà trang chủ nói đã công khai.
+4. Máy chủ và database đang ở Singapore. Hỏi xem shop có phải lập hồ sơ chuyển dữ liệu cá nhân ra nước ngoài theo Điều 20 Luật 91/2025/QH15 không.
 
-Nhóm phát triển không tự viết nội dung pháp lý. Khi có đủ nội dung thì làm trang ở BL-06.
+Theo yêu cầu của chủ shop, nhóm phát triển viết bản mẫu chính sách bảo mật; chủ shop chịu trách nhiệm duyệt nội dung chính thức.
 
 ## 3. Chỉ chủ shop cung cấp được
 
 1. Đã trả lời 27/12/2026: dùng Facebook, Instagram, TikTok; bỏ Zalo và hotline (BL-07).
 2. Đã trả lời 24/12/2026: giá theo một ngày (BL-60). Cách đếm cả ngày nhận và ngày trả đã chốt cùng ngày. Shop tự nhập lại giá một ngày cho sản phẩm cũ.
-3. Nội dung hợp đồng thuê và chính sách riêng tư, hoặc đồng ý tạm gỡ hai liên kết (BL-06).
+3. Đã trả lời 28/12/2026: web không xử lý hợp đồng thuê. Còn duyệt nội dung mẫu của chính sách bảo mật (BL-06).
 4. Giấy phép web thương mại của Funky Bird. Chủ shop chọn giữ font này ngày 24/12/2026 (BL-09).
 5. Đã trả lời 22/12/2026: phụ kiện là sản phẩm thường (BL-10). Còn cần danh sách, ảnh, giá.
 6. Tên miền dùng lâu dài, PostgreSQL vận hành, kho ảnh và người giữ secret (BL-11).
@@ -65,5 +66,5 @@ Nhóm phát triển không tự viết nội dung pháp lý. Khi có đủ nội
 9. Ngày mở site cho Google và địa chỉ dùng lâu dài (BL-14, không chặn hạng mục).
 10. Có bật bắt buộc CI xanh (`verify`, `integration`) trước khi merge vào `main` trong cài đặt GitHub không (BL-03, không chặn hạng mục).
 11. Đã trả lời 24/12/2026: khách tự hủy khi đơn chờ duyệt (BL-67). Cách xử lý tiền cọc khi hủy chưa chốt; web không nói gì về việc này.
-12. Kết quả hỏi Sở Công Thương, thông tin chủ sở hữu, nội dung chính sách riêng tư và điều khoản (BL-66).
+12. Kết quả hỏi Sở Công Thương, thông tin chủ sở hữu, bảng đền bù (BL-66).
 13. Số đo, chất liệu và cách bảo quản của từng sản phẩm (BL-65, không chặn phần code).
