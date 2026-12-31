@@ -14,6 +14,7 @@ Tài liệu này đi từ máy trống tới web chạy thật. Web làm đượ
 - [10. Lỗi thường gặp](#10-lỗi-thường-gặp)
 - [11. Test và cổng chất lượng](#11-test-và-cổng-chất-lượng)
 - [12. Git và Claude Code](#12-git-và-claude-code)
+- [13. Tự vận hành trên một VPS (bản thử)](#13-tự-vận-hành-trên-một-vps-bản-thử)
 
 Trên Windows, dùng PowerShell và gõ `npm.cmd` thay cho `npm`.
 
@@ -388,3 +389,32 @@ claude plugin list
 - Phiên cloud không đọc hai nguồn khai trong repo. Thêm chúng tại [claude.ai/customize/plugins](https://claude.ai/customize/plugins).
 - `ECC_HOOK_PROFILE=minimal` tắt các hook chặn lần sửa đầu và hook tự định dạng. Muốn tắt một plugin trên máy mình, đặt nó thành `false` trong `.claude/settings.local.json`.
 - Cách làm tính năng bằng 5 agent nằm ở [structure.md](structure.md#9-vòng-phát-triển-5-agent).
+
+## 13. Tự vận hành trên một VPS (bản thử)
+
+Bộ này **chưa dùng cho web thật**: chủ shop chưa chọn nơi đặt web. Nó đã được diễn tập bằng Docker trên một máy thử, chưa chạy trên VPS thật. Web thật vẫn theo [mục 7](#7-đưa-lên-render-và-vercel).
+
+Một máy chạy ba phần: Caddy (HTTPS), web và PostgreSQL 17. Database không mở ra Internet. Mọi việc đi qua `deploy/elmee.sh`.
+
+**Quy tắc phải giữ:**
+
+- Không đổi bản khi sao lưu, migration hoặc bản mới lỗi. Bản mới phải trả `/api/health` 200 bên cạnh bản cũ rồi mới được thay.
+- Migration phải để bản web trước vẫn chạy được, vì quay lại bản cũ không quay lại database.
+- Bản sao lưu chỉ được tính khi đã khôi phục thử, đủ số đơn, và bản tải lên khớp bản gốc.
+- Máy chủ chỉ giữ nửa công khai của khóa `age`. Nửa bí mật và một bản `backup.env` do chủ shop giữ ngoài máy. Mất khóa là mất mọi bản sao lưu.
+- `rebuild` chỉ chạy trên máy trống.
+
+| Lệnh                | Việc                                                                              | Khi nào               |
+| ------------------- | --------------------------------------------------------------------------------- | --------------------- |
+| `deploy BẢN`        | Sao lưu, migration, thử bản mới, đổi bản, tự quay lại nếu lỗi                     | Khi có bản được duyệt |
+| `backup`            | Xuất, khôi phục thử, mã hóa, gửi sang kho khác, xóa bản quá `KEEP_DAYS`           | Mỗi 6 giờ             |
+| `watch`             | Bật lại phần dừng hoặc treo; báo khi đĩa đầy trên 80% hoặc quá 7 giờ chưa sao lưu | Mỗi phút              |
+| `maintenance`       | Dọn phiên và liên kết hết hạn                                                     | Mỗi ngày              |
+| `rebuild FILE_KHÓA` | Dựng lại shop từ bản sao lưu mới nhất                                             | Khi mất máy           |
+| `unblock MIGRATION` | Cho triển khai tiếp sau khi một migration lỗi và chưa đổi gì                      | Sau lỗi `P3009`       |
+
+**Đóng gói một bản:** `docker build -f deploy/Dockerfile --target web -t KHO/elmee-web:BẢN .`, rồi làm lại với `--target ops` và `elmee-ops`. Mẫu cấu hình: `deploy/server.env.example`, `deploy/backup.env.example`.
+
+**Kịch bản kiểm tra:** đăng nhập và gửi đơn qua HTTPS; triển khai bản tốt, bản không chạy, bản trả lỗi, bản lỗi migration, bản hỏng sau khi đổi; tắt, treo web và database; ngắt kho sao lưu; xóa cả máy rồi `rebuild`.
+
+**Chưa có:** cài máy trống (Docker, tường lửa, SSH, bản vá, lịch chạy), GitHub tự đóng gói, thử trên VPS thật, thử gửi mail từ VPS, cảnh báo từ bên ngoài khi cả máy mất.

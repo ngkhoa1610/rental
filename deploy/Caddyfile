@@ -1,0 +1,12 @@
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	request_body {
+		max_size 30MB
+	}
+	# Caddy drops X-Forwarded-For sent by visitors and writes the real address.
+	# The wait covers the seconds in which a new release replaces the old one.
+	reverse_proxy web:3000 {
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
+}
