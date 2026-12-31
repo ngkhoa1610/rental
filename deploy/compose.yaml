@@ -12,6 +12,10 @@ services:
     mem_limit: 128m
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?}
+      # .invalid can never be a real address: a placeholder while there is no second one.
+      WWW_ADDRESS: ${WWW_ADDRESS:-http://www.invalid}
+      SHOP_MODE: ${SHOP_MODE:-trial}
+      CADDYFILE_VERSION: ${CADDYFILE_VERSION:-}
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
@@ -22,7 +26,7 @@ services:
 
   web:
     <<: *common
-    image: ${IMAGE:?}-web:${RELEASE:?}
+    image: ${IMAGE:?}:web-${RELEASE:?}
     mem_limit: 768m
     env_file: [{ path: "${ELMEE_HOME:?}/server.env" }]
     environment: &app
@@ -45,12 +49,22 @@ services:
     networks: [front, data]
 
   ops:
-    image: ${IMAGE}-ops:${RELEASE}
+    image: ${IMAGE}:ops-${RELEASE}
     profiles: [ops]
     mem_limit: 768m
     environment:
       DATABASE_URL: postgresql://elmee:${POSTGRES_PASSWORD}@db:5432/elmee?schema=public
     networks: [data]
+
+  # The two commands that also send email, so they need the Internet.
+  tools:
+    image: ${IMAGE}:ops-${RELEASE}
+    profiles: [ops]
+    mem_limit: 768m
+    env_file: [{ path: "${ELMEE_HOME}/server.env" }]
+    environment:
+      DATABASE_URL: postgresql://elmee:${POSTGRES_PASSWORD}@db:5432/elmee?schema=public
+    networks: [front, data]
 
   db:
     <<: *common

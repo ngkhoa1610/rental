@@ -36,7 +36,7 @@ Trang mặc định là Server Component. Chỉ phần cần tương tác mới 
 | `src/server/db/`, `email/`, `notifications/`, `storage/` | Kết nối và giao dịch; gửi thư; hàng chờ thư; kho ảnh                       |
 | `prisma/`                                                | Schema và migration                                                        |
 | `scripts/`                                               | Lệnh vận hành, dữ liệu mẫu, smoke test, kiểm tra trước commit              |
-| `deploy/`                                                | Bản thử tự vận hành trên một VPS, chưa dùng cho web thật                   |
+| `deploy/`                                                | Bộ tự vận hành trên một VPS, chưa dùng cho web thật                        |
 | `tests/`                                                 | Test giao diện và quy tắc; `server/`; `integration/`                       |
 | `.claude/`, `.github/`, `.githooks/`                     | Vai trò agent, việc cần làm và đã xong; CI; chặn commit có mật khẩu        |
 

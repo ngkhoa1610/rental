@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // This replaces the Next.js list, so it covers every client that names itself.
   htmlLimitedBots: /.*/,
   distDir: process.env.RENTAL_BUILD_DIR || ".next",
+  // Set only by deploy/Dockerfile: the server image holds just the files it uses.
+  output: process.env.RENTAL_STANDALONE === "true" ? "standalone" : undefined,
   images: {
     // Never add /media: access to those photos is checked on each request, and the
     // optimizer would keep handing out its own copy after a photo is taken down.

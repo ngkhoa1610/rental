@@ -1,4 +1,25 @@
+{
+	# HTTP/3 needs UDP 443, which stays closed.
+	servers {
+		protocols h1 h2
+	}
+}
+
+(trial) {
+	# A trial copy never appears on Google, whatever the build says.
+	header >X-Robots-Tag "noindex, nofollow"
+}
+
+(live) {
+}
+
+# One address only: signing in works just where the address equals APP_ORIGIN.
+{$WWW_ADDRESS} {
+	redir https://{$SITE_ADDRESS}{uri} 308
+}
+
 {$SITE_ADDRESS} {
+	import {$SHOP_MODE}
 	encode zstd gzip
 	request_body {
 		max_size 30MB

@@ -14,7 +14,7 @@ Tài liệu này đi từ máy trống tới web chạy thật. Web làm đượ
 - [10. Lỗi thường gặp](#10-lỗi-thường-gặp)
 - [11. Test và cổng chất lượng](#11-test-và-cổng-chất-lượng)
 - [12. Git và Claude Code](#12-git-và-claude-code)
-- [13. Tự vận hành trên một VPS (bản thử)](#13-tự-vận-hành-trên-một-vps-bản-thử)
+- [13. Tự vận hành trên một VPS](#13-tự-vận-hành-trên-một-vps)
 
 Trên Windows, dùng PowerShell và gõ `npm.cmd` thay cho `npm`.
 
@@ -355,7 +355,7 @@ Không dùng `prisma db push`. Không sửa migration đã chạy.
 
 **Kiểm tra dịch:** `node scripts/check-translations.mjs <file.tsx>` tìm chữ trong `<T>` chưa có tiếng Việt.
 
-**CI.** Mỗi pull request và mỗi lần đẩy vào `main`, GitHub chạy hai job. `verify` chạy định dạng, lint, test, migration hai lần, build và smoke. `integration` chạy test nghiệp vụ. Đẩy thêm lên một pull request thì lượt CI cũ của nó tự dừng. CI không chạy `npm audit` và không chạm database của shop.
+**CI.** Mỗi pull request và mỗi lần đẩy vào `main`, GitHub chạy ba job. `verify` chạy định dạng, lint, test, migration hai lần, build và smoke. `integration` chạy test nghiệp vụ. `image` đóng gói web cho [VPS](#13-tự-vận-hành-trên-một-vps) và chạy thử gói đó. Trên `main`, khi cả ba xanh, `publish` đưa gói lên GitHub. Đẩy thêm lên một pull request thì lượt CI cũ của nó tự dừng. CI không chạy `npm audit` và không chạm database của shop.
 
 **Quy tắc khi cổng đỏ:** tìm ra test cũ hay sản phẩm sai rồi sửa đúng bên. Không bỏ qua test, không nới quy tắc. Thiếu môi trường thì ghi BLOCKED, không coi kết quả cũ là kết quả mới. `npm run check` không thay cho việc xem bằng mắt ở 390 và 1440 px, bằng chuột, bàn phím và khi bật giảm chuyển động.
 
@@ -390,31 +390,91 @@ claude plugin list
 - `ECC_HOOK_PROFILE=minimal` tắt các hook chặn lần sửa đầu và hook tự định dạng. Muốn tắt một plugin trên máy mình, đặt nó thành `false` trong `.claude/settings.local.json`.
 - Cách làm tính năng bằng 5 agent nằm ở [structure.md](structure.md#9-vòng-phát-triển-5-agent).
 
-## 13. Tự vận hành trên một VPS (bản thử)
+## 13. Tự vận hành trên một VPS
 
-Bộ này **chưa dùng cho web thật**: chủ shop chưa chọn nơi đặt web. Nó đã được diễn tập bằng Docker trên một máy thử, chưa chạy trên VPS thật. Web thật vẫn theo [mục 7](#7-đưa-lên-render-và-vercel).
+Bộ này **chưa dùng cho web thật**: chưa thuê máy. Web thật vẫn theo [mục 7](#7-đưa-lên-render-và-vercel).
 
-Một máy chạy ba phần: Caddy (HTTPS), web và PostgreSQL 17. Database không mở ra Internet. Mọi việc đi qua `deploy/elmee.sh`.
+VPS là một máy tính thuê, bật cả ngày, ban đầu chỉ có Ubuntu. Ở đó bạn tự làm phần việc Vercel và Render đang làm hộ: chạy web, giữ database, sao lưu, vá lỗi. Bộ trong `deploy/` làm sẵn các việc này.
 
-**Quy tắc phải giữ:**
+Máy chạy ba phần: Caddy (HTTPS), web và PostgreSQL 17. Database không mở ra Internet.
 
-- Không đổi bản khi sao lưu, migration hoặc bản mới lỗi. Bản mới phải trả `/api/health` 200 bên cạnh bản cũ rồi mới được thay.
-- Migration phải để bản web trước vẫn chạy được, vì quay lại bản cũ không quay lại database.
+### Từ máy trống tới web chạy
+
+Làm lần lượt. Các bước gõ trên máy chủ, bằng tài khoản `root`.
+
+1. **Tạo khóa giải mã sao lưu, trên máy tính của bạn, không phải trên máy chủ.** Cài `age` (Windows: `winget install FiloSottile.age`), chạy `age-keygen -o elmee-age.txt`. Lệnh in ra nửa công khai, bắt đầu bằng `age1`. Cất file `elmee-age.txt` ở hai nơi. Mất nó là mất mọi bản sao lưu.
+2. **Cài máy.** Cần Ubuntu 24.04 và khóa SSH của bạn đã có trong máy.
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/ngkhoa1610/rental/main/deploy/setup.sh | bash
+   ```
+
+   Script cài Docker, tường lửa (chỉ mở SSH, 80, 443), bộ nhớ dự phòng 2 GB, tự vá lỗi và lịch chạy. Chạy lại không làm mất cấu hình; đó cũng là cách cập nhật bộ lệnh `elmee`.
+
+3. **Khóa cửa.** Mở cửa sổ thứ hai, vào bằng khóa SSH, chạy `elmee lock-ssh`. Lệnh chỉ tắt mật khẩu khi thấy đã có người vào được bằng khóa.
+4. **Cảnh báo.** Bước 2 in ra tên kênh. Thêm kênh đó vào ứng dụng ntfy, rồi chạy `elmee test-alert`.
+5. **Cấu hình web.** Chạy `nano /opt/elmee/server.env`. Hai mật khẩu ngẫu nhiên đã có sẵn. Điền địa chỉ, giá, kho ảnh và email như [mục 5](#5-biến-môi-trường).
+
+   | Dòng           | Bản thử                | Bản thật           |
+   | -------------- | ---------------------- | ------------------ |
+   | `SHOP_MODE`    | `trial`                | `live`             |
+   | `SITE_ADDRESS` | `thu.TÊN-MIỀN`         | `TÊN-MIỀN`         |
+   | `APP_ORIGIN`   | `https://thu.TÊN-MIỀN` | `https://TÊN-MIỀN` |
+   | `WWW_ADDRESS`  | để trống               | `www.TÊN-MIỀN`     |
+
+   Các địa chỉ này phải trỏ về IP của máy (bản ghi A). Bản thử luôn đóng với Google. Bản thật thì dựng trên máy cài lại từ đầu, không đổi từ bản thử sang.
+
+6. **Kho sao lưu.** Điền nửa công khai vào `AGE_RECIPIENT` trong `/opt/elmee/backup.env`. Chạy `elmee connect-backblaze`, nhập khóa Master của Backblaze. Lệnh tạo kho, quy tắc dọn và một khóa yếu hơn cho máy chủ, rồi bỏ khóa Master. Sau đó chép `backup.env` về hai nơi ngoài máy chủ.
+7. **Đưa web lên.** Mỗi lần `main` có thay đổi và mọi test đạt, GitHub đóng gói một bản, đánh số như `r128`. Số nằm ở trang tóm tắt của lượt chạy trong Actions → Database. Chạy `elmee deploy r128`, rồi `elmee backup`.
+
+   Lần đầu tiên, gói trên GitHub ở chế độ riêng tư nên máy chủ không tải được. Vào trang gói `elmee` → Package settings → Change visibility → Public. Gói chỉ chứa mã nguồn vốn đã công khai, không có mật khẩu.
+
+8. **Tài khoản.** Bản thật: `elmee admin EMAIL "TÊN"`. Bản thử: `elmee sample-data`. Rồi `elmee test-email EMAIL`.
+9. **Theo dõi từ bên ngoài.** Cả máy mất điện thì máy không tự báo được. Tạo một mục trong UptimeRobot, địa chỉ `https://TÊN-MIỀN/api/health`.
+
+### Lệnh hằng ngày
+
+| Lệnh                      | Việc                                                          |
+| ------------------------- | ------------------------------------------------------------- |
+| `elmee status`            | Bản đang chạy, RAM, ổ đĩa, lần sao lưu gần nhất               |
+| `elmee deploy BẢN`        | Sao lưu, migration, thử bản mới cạnh bản cũ, rồi mới đổi      |
+| `elmee rollback`          | Quay lại bản web trước đó. Database và đơn giữ nguyên         |
+| `elmee restart`           | Áp dụng thay đổi trong `server.env`                           |
+| `elmee password EMAIL`    | Đặt lại mật khẩu cho Admin hoặc nhân viên                     |
+| `elmee rebuild FILE_KHÓA` | Dựng lại shop trên máy trống, từ bản sao lưu mới nhất         |
+| `elmee unblock MIGRATION` | Cho deploy tiếp sau lỗi `P3009`, khi migration đó chưa đổi gì |
+
+Gõ `elmee` để xem đủ các lệnh.
+
+**Khi mất máy:** cài máy mới theo bước 2 và 3, chép `backup.env` đã cất vào `/opt/elmee/`, chép file khóa giải mã lên, chạy `elmee rebuild FILE_KHÓA`, xóa file khóa khỏi máy, rồi trỏ tên miền sang IP mới. `server.env` nằm sẵn trong bản sao lưu.
+
+**Lỡ khóa mình ở ngoài:** mở màn hình máy (console) trên trang của nhà cung cấp, đăng nhập, chạy `rm /etc/ssh/sshd_config.d/00-elmee.conf && systemctl restart ssh`.
+
+### Máy tự làm gì
+
+| Khi nào (giờ Việt Nam) | Việc                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Mỗi phút               | Bật lại phần dừng hoặc treo. Báo khi đĩa từ 80%, RAM từ 90% hoặc CPU quá tải trong 5 phút, hoặc quá 7 giờ chưa sao lưu |
+| 3, 9, 15 và 21 giờ     | Sao lưu: xuất, khôi phục thử, mã hóa, gửi đi, tải lại để so                                                            |
+| 3 giờ 20               | Vá lỗi bảo mật của Ubuntu và Docker                                                                                    |
+| 3 giờ 40               | Dọn phiên và liên kết hết hạn                                                                                          |
+| 4 giờ 30, chỉ khi cần  | Khởi động lại máy; web tự lên lại                                                                                      |
+
+Mỗi sự cố báo một lần trong 6 giờ, và báo thêm một tin khi đã ổn.
+
+### Quy tắc phải giữ
+
+- Không đổi bản khi sao lưu, migration hoặc bản mới lỗi. Bản mới phải trả `/api/health` 200 cạnh bản cũ rồi mới được thay.
+- Migration phải để bản web trước vẫn chạy được, vì `rollback` không quay lại database.
 - Bản sao lưu chỉ được tính khi đã khôi phục thử, đủ số đơn, và bản tải lên khớp bản gốc.
-- Máy chủ chỉ giữ nửa công khai của khóa `age`. Nửa bí mật và một bản `backup.env` do chủ shop giữ ngoài máy. Mất khóa là mất mọi bản sao lưu.
-- `rebuild` chỉ chạy trên máy trống.
+- Máy chủ không giữ nửa bí mật của khóa `age` và không giữ khóa Master của Backblaze. Khóa trên máy chỉ thêm, đọc và ẩn được bản sao lưu. Bản quá 30 ngày bị ẩn, Backblaze xóa hẳn sau 7 ngày nữa. Vì vậy, nếu máy chủ bị chiếm và kẻ xấu ẩn hết bản sao lưu, bạn có 7 ngày để vào Backblaze hiện chúng lại.
+- `rebuild` chỉ chạy trên máy trống. `sample-data` chỉ chạy khi `SHOP_MODE=trial`.
+- PostgreSQL và Caddy được vá mỗi lần `deploy`. Nếu lâu không có bản web mới, deploy lại đúng bản đang chạy, ít nhất mỗi tháng một lần. Khi có bản vá, database dừng vài giây.
+- Không đổi `POSTGRES_PASSWORD` sau lần đưa web lên đầu tiên.
+- Hai image của một bản nặng tổng cộng dưới 1,5 GB. CI chặn khi vượt.
 
-| Lệnh                | Việc                                                                              | Khi nào               |
-| ------------------- | --------------------------------------------------------------------------------- | --------------------- |
-| `deploy BẢN`        | Sao lưu, migration, thử bản mới, đổi bản, tự quay lại nếu lỗi                     | Khi có bản được duyệt |
-| `backup`            | Xuất, khôi phục thử, mã hóa, gửi sang kho khác, xóa bản quá `KEEP_DAYS`           | Mỗi 6 giờ             |
-| `watch`             | Bật lại phần dừng hoặc treo; báo khi đĩa đầy trên 80% hoặc quá 7 giờ chưa sao lưu | Mỗi phút              |
-| `maintenance`       | Dọn phiên và liên kết hết hạn                                                     | Mỗi ngày              |
-| `rebuild FILE_KHÓA` | Dựng lại shop từ bản sao lưu mới nhất                                             | Khi mất máy           |
-| `unblock MIGRATION` | Cho triển khai tiếp sau khi một migration lỗi và chưa đổi gì                      | Sau lỗi `P3009`       |
+**Mở cho Google:** đặt biến `APP_ORIGIN` và `ALLOW_SEARCH_INDEXING=true` ở GitHub → Settings → Secrets and variables → Actions → Variables, đóng gói lại, deploy bản mới. Máy phải đang ở `SHOP_MODE=live`.
 
-**Đóng gói một bản:** `docker build -f deploy/Dockerfile --target web -t KHO/elmee-web:BẢN .`, rồi làm lại với `--target ops` và `elmee-ops`. Mẫu cấu hình: `deploy/server.env.example`, `deploy/backup.env.example`.
+**Kiểm tra bộ này:** `bash deploy/test-release.sh KHO BẢN` dựng một shop tạm bằng Docker, mở các trang qua HTTPS rồi xóa. CI chạy lệnh đó trên mỗi pull request. Tự đóng gói: `docker build -f deploy/Dockerfile --target web -t KHO:web-BẢN .`, rồi làm lại với `--target ops` và `KHO:ops-BẢN`.
 
-**Kịch bản kiểm tra:** đăng nhập và gửi đơn qua HTTPS; triển khai bản tốt, bản không chạy, bản trả lỗi, bản lỗi migration, bản hỏng sau khi đổi; tắt, treo web và database; ngắt kho sao lưu; xóa cả máy rồi `rebuild`.
-
-**Chưa có:** cài máy trống (Docker, tường lửa, SSH, bản vá, lịch chạy), GitHub tự đóng gói, thử trên VPS thật, thử gửi mail từ VPS, cảnh báo từ bên ngoài khi cả máy mất.
+@@DRILL@@
