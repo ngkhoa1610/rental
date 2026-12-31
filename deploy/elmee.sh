@@ -200,9 +200,12 @@ switch_to() {
       fail "WEB ĐANG NGỪNG. Bản $next lỗi và bản $old không lên lại được. Việc cần làm: nhờ Claude vào máy chủ ngay."
     fail "Bản $next lỗi ngay sau khi đổi. Web đã quay lại bản ${old:-(chưa có)}. Việc cần làm: báo Claude sửa bản $next."
   fi
+  if [[ -z $old ]]; then touch "$ELMEE_HOME/.first-deploy"; elif [[ $old != "$next" ]]; then
+    printf '%s\n' "$old" >"$ELMEE_HOME/previous"
+  fi
   printf '%s\n' "$next" >"$ELMEE_HOME/release"
-  RELEASE=$next dc up -d caddy
-  [[ -z $old || $old == "$next" ]] || printf '%s\n' "$old" >"$ELMEE_HOME/previous"
+  RELEASE=$next dc up -d caddy ||
+    fail "Bản $next đã chạy nhưng cổng vào web (Caddy) không lên, khách chưa vào được. Việc cần làm: nhờ Claude vào máy chủ ngay."
 }
 
 deploy() {
@@ -226,7 +229,6 @@ deploy() {
     fail "Chưa đưa bản $next lên vì cập nhật database lỗi. Web vẫn chạy bản ${old:-(chưa có)}. Việc cần làm: gửi dòng lỗi phía trên cho Claude."
 
   switch_to "$next" "$old"
-  [[ -n $old ]] || touch "$ELMEE_HOME/.first-deploy"
   prune_images
   say "Bản $next đang chạy"
 }
@@ -251,7 +253,7 @@ prune_images() {
     [[ $keep == *" ${tag#*-} "* ]] || docker rmi "$ref" >/dev/null 2>&1 || true
   done < <(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E "^$IMAGE:(web|ops)-" || true)
   # What the updates of PostgreSQL and Caddy leave behind.
-  docker image prune -f >/dev/null
+  docker image prune -f >/dev/null || true
 }
 
 memory_used() { awk '/^MemTotal/{t=$2} /^MemAvailable/{a=$2} END{print int((t-a)*100/t)}' /proc/meminfo; }
@@ -342,7 +344,7 @@ rebuild() {
   cp "$work/release" "$ELMEE_HOME/release"
   unfinished_rebuild=""
   dc up -d caddy
-  touch "$ELMEE_HOME/.last-backup"
+  touch "$ELMEE_HOME/.first-deploy"
   say "Đã dựng lại từ $name: bản $RELEASE, $(orders) đơn"
   say "Nhớ xóa file khóa khỏi máy này: shred -u '$key'"
 }

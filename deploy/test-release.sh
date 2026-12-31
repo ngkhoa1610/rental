@@ -48,8 +48,10 @@ expect "static files" "$(visit -o /dev/null -w '%{http_code}' "$site/images/elme
 expect "photo resizing" "$(visit -o /dev/null -w '%{http_code} %{content_type}' -H 'Accept: image/webp' "$site/_next/image?url=%2Fimages%2Felmee-share.jpg&w=640&q=75")" "200 image/webp"
 expect "trial is closed to Google" "$(visit -I "$site/")" "noindex, nofollow"
 expect "www forwards" "$(visit -I "https://www.shop.localhost:8443/products?a=1")" "location: https://shop.localhost/products?a=1"
-"${elmee[@]}" maintenance >/dev/null && echo "PASS maintenance"
-printf '%s\n%s\n' sample-data-password sample-data-password | "${elmee[@]}" sample-data >/dev/null && echo "PASS sample data"
+"${elmee[@]}" maintenance >/dev/null
+echo "PASS maintenance"
+printf '%s\n%s\n' sample-data-password sample-data-password | "${elmee[@]}" sample-data >/dev/null
+echo "PASS sample data"
 expect "sample product page" "$(visit "$site/products")" 'href="/products/'
 products=$(visit "$site/products" | grep -o 'href="/products/[^"?]*' | sort -u)
 
@@ -65,11 +67,9 @@ sed -i 's/^SHOP_MODE=trial/SHOP_MODE=live/' "$ELMEE_HOME/server.env"
 "${elmee[@]}" restart
 headers=$(visit -I "$site/")
 [[ $headers != *nofollow* ]] || { echo "FAIL the real shop still has the header of a trial" >&2; exit 1; }
-if "${elmee[@]}" sample-data </dev/null 2>/dev/null; then
-  echo "FAIL sample data on the real shop" >&2
-  exit 1
-fi
-echo "PASS real shop: no trial header, no sample data"
+refusal=$(printf '%s\n%s\n' sample-data-password sample-data-password | "${elmee[@]}" sample-data 2>&1 || true)
+expect "sample data refused" "$refusal" "SHOP_MODE=trial"
+echo "PASS real shop: no trial header"
 
 echo "== Machine lost, rebuilt from the backup"
 "${elmee[@]}" backup
