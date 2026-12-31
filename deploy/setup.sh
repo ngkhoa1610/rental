@@ -4,6 +4,7 @@
 # Password login stays on here. `elmee lock-ssh` turns it off once a key has worked.
 set -euo pipefail
 
+umask 022
 home=/opt/elmee
 source_ref=${ELMEE_REF:-main}
 
@@ -92,7 +93,7 @@ configure_firewall() {
   step "Tường lửa: chỉ mở SSH, 80 và 443"
   local port ports
   # sshd -T needs this directory, which is missing before the first SSH login.
-  mkdir -p /run/sshd
+  install -d -m 755 /run/sshd
   # The port of this very connection stays open too, whatever sshd is set to.
   ports=$(sshd -T | awk '/^port /{print $2}'; awk '{print $4}' <<<"${SSH_CONNECTION:-}") || true
   [[ $ports =~ [0-9] ]] || stop "Không đọc được cổng SSH nên chưa bật tường lửa, để bạn không bị khóa ở ngoài."

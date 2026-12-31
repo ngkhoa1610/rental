@@ -431,7 +431,7 @@ lock_ssh() {
     stop "Chưa thấy ai vào máy này bằng khóa trong 24 giờ qua. Mở cửa sổ thứ hai, vào thử bằng khóa, rồi chạy lại. Chưa đổi gì."
   # The first value sshd reads wins, hence 00-.
   printf '%s\n' "PasswordAuthentication no" "KbdInteractiveAuthentication no" "PermitRootLogin prohibit-password" >"$file"
-  mkdir -p /run/sshd
+  install -d -m 755 /run/sshd
   if ! sshd -t || ! sshd -T | grep -x "passwordauthentication no" >/dev/null; then
     rm -f "$file"
     stop "Cấu hình SSH không hợp lệ nên đã bỏ thay đổi."
