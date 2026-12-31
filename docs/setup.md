@@ -489,6 +489,6 @@ Mỗi sự cố báo một lần trong 6 giờ, và báo thêm một tin khi đ�
 | Tắt web                                 | Tự lên lại sau 37 giây, có cảnh báo                                                        |
 | Mất cả máy                              | Cài lại 30 giây, dựng lại 26 giây, đơn thử còn nguyên                                      |
 
-Thời gian đo trên một container Ubuntu giới hạn 1 CPU và 2 GB RAM, mạng nhanh. VPS thật sẽ lâu hơn, nhất là lúc tải.
+Thời gian đo trên một container Ubuntu giới hạn 1 CPU và 2 GB RAM, mạng nhanh. VPS thật sẽ lâu hơn, nhất là lúc tải. Trên máy ảo, CPU giả lập chậm hơn nhiều lần: web chạy được qua HTTPS, nhưng `deploy` hết giờ chờ và từ chối bản mới, nên phần này được đo ở container.
 
 **Chưa thử được:** Backblaze thật (mới thử với kho giả lập, gồm cả quyền ẩn bản cũ), ntfy tới điện thoại, gửi thư từ VPS, chứng chỉ HTTPS của tên miền thật.
