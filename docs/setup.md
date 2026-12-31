@@ -477,4 +477,18 @@ Mỗi sự cố báo một lần trong 6 giờ, và báo thêm một tin khi đ�
 
 **Kiểm tra bộ này:** `bash deploy/test-release.sh KHO BẢN` dựng một shop tạm bằng Docker, mở các trang qua HTTPS rồi xóa. CI chạy lệnh đó trên mỗi pull request. Tự đóng gói: `docker build -f deploy/Dockerfile --target web -t KHO:web-BẢN .`, rồi làm lại với `--target ops` và `KHO:ops-BẢN`.
 
-@@DRILL@@
+**Đã diễn tập ngày 31/12/2026**, chưa chạy trên VPS thật:
+
+| Phần                                    | Kết quả                                                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Cài máy, trên máy ảo Ubuntu 24.04 trống | Đạt. Chạy lại không đổi cấu hình. Sau `lock-ssh`, mật khẩu bị từ chối và khóa vẫn vào được |
+| Dung lượng                              | Hai image tổng cộng 1,3 GB. Ổ 20 GB dùng 9%, chưa tính Ubuntu                              |
+| Đưa web lên lần đầu, rồi cập nhật       | 26 giây, rồi 12 giây                                                                       |
+| Bản không khởi động được                | Bị chặn, web vẫn chạy bản cũ                                                               |
+| `rollback`                              | 5 giây                                                                                     |
+| Tắt web                                 | Tự lên lại sau 37 giây, có cảnh báo                                                        |
+| Mất cả máy                              | Cài lại 30 giây, dựng lại 26 giây, đơn thử còn nguyên                                      |
+
+Thời gian đo trên một container Ubuntu giới hạn 1 CPU và 2 GB RAM, mạng nhanh. VPS thật sẽ lâu hơn, nhất là lúc tải.
+
+**Chưa thử được:** Backblaze thật (mới thử với kho giả lập, gồm cả quyền ẩn bản cũ), ntfy tới điện thoại, gửi thư từ VPS, chứng chỉ HTTPS của tên miền thật.
