@@ -35,6 +35,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-100 | Quản lý dịp mặc | Chủ shop 29/12/2026: "Có hãy làm cho dịp mặc luôn". Làm như BL-99, cùng PR 43. Tiêu chí: `docs/feature.md`, "Dịp mặc" | `awaiting-approval` |
 | BL-101 | Bộ cài VPS trước khi thuê máy | Chủ shop 31/12/2026: "Triển khai Việc cần xong trước khi thuê vps trong luồng mới". Bộ thử `deploy/` chưa cài được máy trống, chưa tự đóng gói, thiếu lệnh tạo Admin, thư thử, cảnh báo tiếng Việt. Tiêu chí: `docs/setup.md`, mục 13 | `awaiting-approval` |
 | BL-102 | Thanh ngày thuê dạng kính thay dòng phụ dưới menu | Chủ shop 02/01/2027: "fix dòng sub header này", "thêm 1 sidebar tròn trong hơi giống theme glass của iphone", có tooltip; sau đó: "xuống góc dưới ở giữa", "giống thanh điều hướng của đt"; rồi "hơi thừa vì lặp lại profile và cart", "cần nó có ý nghĩa hơn". Tiêu chí: `docs/feature.md`, mục 2, "Thanh ngày thuê" | `awaiting-approval` |
+| BL-103 | Hiệu ứng nền Góc feedback | Chủ shop 02/01/2027: "thêm hiệu ứng background cho page feedback nhé - hiệu ứng background nhẹ nhàng chill chill dễ thương". Tiêu chí: `docs/feature.md`, mục 9, "Hiệu ứng nền" | `awaiting-approval` |
 | BL-41 | Thông báo, bước 2: lịch thử lại và nhắc ngày nhận, ngày trả | Bước 1 chỉ thử lại khi có thao tác ghi kế tiếp. Nhắc lịch cần một bộ hẹn giờ, phụ thuộc nơi chạy | `needs-owner` |
 | BL-66 | Thủ tục và thông tin pháp lý trước khi mở bán | Chủ shop yêu cầu ghi lại 24/12/2026. Chi tiết ở mục BL-66. Không phải tư vấn pháp lý | `needs-owner` |
 
