@@ -68,7 +68,7 @@ Lịch "Tạm ngưng cho thuê" do nhân viên đặt cũng trừ vào số món
 | Đường dẫn                             | Khách làm được gì                                                          |
 | ------------------------------------- | -------------------------------------------------------------------------- |
 | `/`                                   | Xem giới thiệu, chính sách 5 Không, sáu bước thuê, hỏi đáp, ưu đãi         |
-| `/products`                           | Tra lịch cả danh mục; tìm, lọc, sắp xếp sản phẩm                           |
+| `/products`                           | Tìm, lọc (có lọc theo ngày thuê), sắp xếp sản phẩm                         |
 | `/products/<tên>`                     | Xem mọi ảnh, bảng size, mô tả, chất liệu, lịch từng ngày; gửi yêu cầu thuê |
 | `/availability`                       | Tra những món còn trống trong khoảng ngày                                  |
 | `/cart`, `/wishlist`                  | Xem giỏ thuê và gửi yêu cầu cho cả giỏ; xem đồ đã thích                    |
@@ -114,12 +114,19 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 ### Tìm và lọc sản phẩm
 
 - Khách tìm theo tên, mô tả, danh mục, bộ sưu tập, dịp; có dấu hay không dấu đều được. Có thể lọc và xếp theo giá. Mỗi trang có 6 món.
+- **Lọc theo ngày thuê** (chủ shop yêu cầu 02/01/2027: lọc thẳng vào danh sách chính, không tạo khối sản phẩm thứ hai):
+  - Giao diện thanh tra ngày giữ nguyên. Chọn ngày, bấm "Kiểm tra lịch thuê" thì trang đưa khách tới danh sách chính, chỉ còn mẫu trống **mọi ngày** trong khoảng đó. Lọc ngày dùng chung với tìm kiếm, danh mục, dịp, bộ sưu tập, xếp giá, số đếm và phân trang. Ô "Danh mục" trên thanh và ở bộ lọc là một.
+  - Ngày đang lọc hiện thành một thẻ trong "bộ lọc đang áp dụng". Bỏ thẻ hoặc bấm "Xóa bộ lọc" thì hiện lại đủ mẫu; ngày trong thanh và form thuê vẫn còn. Đổi ngày thì phải bấm kiểm tra lại.
+  - Đang tra: danh sách mờ đi, không ghi số lượng. Tra lỗi: hiện **đủ** mẫu, không gắn nhãn trống, có câu báo dưới thanh. Mẫu chưa tra được thì không nằm trong danh sách đã lọc và có câu báo.
+  - Chỉ để tham khảo, không giữ đồ; báo giá và gửi yêu cầu vẫn kiểm tra lại. Cách tính tồn kho không đổi.
 - Tìm, lọc và chuyển trang diễn ra tại chỗ, không đổi địa chỉ trang.
 - Danh sách có ngay khi trang mở, rồi trình duyệt tải lại để lấy giá mới nhất. Tìm theo chữ chờ lần tải này xong.
 - Bấm mở một sản phẩm thì liên kết mờ đi ngay. Chờ quá 0,3 giây thì hiện "Đang mở sản phẩm…".
 - Bộ lọc danh mục và dịp mặc chỉ có những mục đang có sản phẩm hiển thị, theo tên và thứ tự shop đặt ở trang [Danh mục](#danh-mục) và [Dịp mặc](#dịp-mặc). Danh sách này đến cùng sản phẩm.
 - Phụ kiện là sản phẩm bình thường thuộc một danh mục loại "Phụ kiện", cùng cách tính lịch và giá. Chữ dành cho phụ kiện không gọi món đó là trang phục và không hỏi size mặc.
 - Chỉ sản phẩm "Đang hiển thị" có trong danh mục. Danh mục trống khi shop chưa có sản phẩm là đúng.
+
+**UAT lọc theo ngày, ở 390, 768 và 1440 px:** có một mẫu đã kín lịch. Mở `/products`, chọn ngày trùng lịch đó, bấm "Kiểm tra lịch thuê": chỉ có một danh sách, mẫu kín lịch biến mất, số đếm giảm. Lọc thêm danh mục: hai bộ lọc cùng có tác dụng. Bỏ thẻ ngày: mẫu đó hiện lại. Chọn ngày ngay sau lịch kín: mẫu đó có trong danh sách. Ngắt mạng rồi kiểm tra: hiện đủ mẫu kèm câu báo.
 
 ### Trang chi tiết sản phẩm và bảng size
 
