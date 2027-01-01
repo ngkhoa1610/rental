@@ -43,6 +43,20 @@ body:has(.selection-feedback) .store-action-notice {
   @apply min-h-dvh;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 
+  /* Keep page content clear of the floating bar until the side margin is wide enough. */
+  &:has(.store-dock) {
+    @media (901px <= width < 1360px) {
+      --page-gutter: 4.75rem;
+    }
+
+    /* The home picture always reaches the screen edge, so its caption makes room. */
+    & .store-hero-card {
+      @media (min-width: 901px) {
+        padding-right: 5.5rem;
+      }
+    }
+  }
+
   &:has(.store-landing) {
     --store-landing-gutter: clamp(1rem, 3.65vw, 2rem);
   }
@@ -343,6 +357,10 @@ body:has(.selection-feedback) .store-action-notice {
     background: var(--secondary);
     border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
     transition: background-color 0.18s ease;
+  }
+
+  & .store-contact-trigger {
+    @apply col-span-2;
   }
 
   & a:hover,

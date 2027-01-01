@@ -25,7 +25,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { AccountNavigation } from "@/components/store/account-navigation";
+import {
+  AccountNavigation,
+  customerLinks,
+} from "@/components/store/account-navigation";
+import { ContactOptions } from "@/components/store/contact-options";
+import { BagCount } from "@/components/store/selection-actions";
 import { useRentalApi } from "@/components/store/api-provider";
 
 const navigation = [
@@ -90,12 +95,13 @@ export function SiteHeader() {
             </NavLink>
             <NavLink href="/cart" aria-label={t("Rental bag")}>
               <ShoppingBag aria-hidden="true" />
+              {isSignedIn && <BagCount />}
             </NavLink>
           </div>
         </div>
       </header>
       {session.profile && <AccountNavigation />}
-      <MobileNav />
+      <MobileNav signedIn={isSignedIn} />
     </>
   );
 }
@@ -124,7 +130,12 @@ const mobileLinks = [
   { label: "Looks", href: "/products", icon: Shirt },
 ];
 
-function MobileNav() {
+const guestLinks = [
+  { label: "Your account", href: "/account", icon: UserRound },
+  { label: "Rental bag", href: "/cart", icon: ShoppingBag },
+];
+
+function MobileNav({ signedIn }: { signedIn: boolean }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
 
@@ -217,14 +228,15 @@ function MobileNav() {
         </nav>
 
         <div className="home-sheet-shortcuts">
-          <NavLink href="/account" onClick={() => setOpen(false)}>
-            <UserRound className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t("Your account")}</span>
-          </NavLink>
-          <NavLink href="/cart" onClick={() => setOpen(false)}>
-            <ShoppingBag className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t("Rental bag")}</span>
-          </NavLink>
+          {(signedIn ? customerLinks : guestLinks).map(
+            ({ href, label, icon: Icon }) => (
+              <NavLink key={href} href={href} onClick={() => setOpen(false)}>
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <span>{t(label)}</span>
+              </NavLink>
+            ),
+          )}
+          {signedIn && <ContactOptions />}
         </div>
       </SheetContent>
     </Sheet>
