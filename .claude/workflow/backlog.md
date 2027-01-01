@@ -35,7 +35,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-100 | Quản lý dịp mặc | Chủ shop 29/12/2026: "Có hãy làm cho dịp mặc luôn". Làm như BL-99, cùng PR 43. Tiêu chí: `docs/feature.md`, "Dịp mặc" | `awaiting-approval` |
 | BL-101 | Bộ cài VPS trước khi thuê máy | Chủ shop 31/12/2026: "Triển khai Việc cần xong trước khi thuê vps trong luồng mới". Bộ thử `deploy/` chưa cài được máy trống, chưa tự đóng gói, thiếu lệnh tạo Admin, thư thử, cảnh báo tiếng Việt. Tiêu chí: `docs/setup.md`, mục 13 | `awaiting-approval` |
 | BL-103 | Hiệu ứng nền Góc feedback | Chủ shop 02/01/2027: "thêm hiệu ứng background cho page feedback nhé - hiệu ứng background nhẹ nhàng chill chill dễ thương". Tiêu chí: `docs/feature.md`, mục 9, "Hiệu ứng nền" | `awaiting-approval` |
-| BL-104 | Test tự động mọi luồng, tự xóa dữ liệu và báo cáo | Chủ shop 02/01/2027: "tạo 1 bộ automation test, để test tất cả các flow đang có của web app và clear dữ liệu sau khi test xong và báo cáo lại". Tiêu chí ở mục BL-104 | `awaiting-approval` |
+| BL-105 | Test tự động mọi luồng, tự xóa dữ liệu và báo cáo | Chủ shop 02/01/2027: "tạo 1 bộ automation test, để test tất cả các flow đang có của web app và clear dữ liệu sau khi test xong và báo cáo lại". Tiêu chí ở mục BL-105 | `awaiting-approval` |
 | BL-41 | Thông báo, bước 2: lịch thử lại và nhắc ngày nhận, ngày trả | Bước 1 chỉ thử lại khi có thao tác ghi kế tiếp. Nhắc lịch cần một bộ hẹn giờ, phụ thuộc nơi chạy | `needs-owner` |
 | BL-66 | Thủ tục và thông tin pháp lý trước khi mở bán | Chủ shop yêu cầu ghi lại 24/12/2026. Chi tiết ở mục BL-66. Không phải tư vấn pháp lý | `needs-owner` |
 
@@ -45,7 +45,7 @@ Mã mới: lấy số lớn nhất trong hai file này và trong các pull reque
 
 Bảng hạng mục có `prettier-ignore` để sửa một hàng chỉ đổi một dòng. Mỗi hàng viết liền, một dấu cách mỗi bên, không căn cột.
 
-### BL-104: test tự động mọi luồng
+### BL-105: test tự động mọi luồng
 
 1. `npm run test:e2e` mở bản build bằng trình duyệt và đi hết luồng khách, quản trị ở `docs/feature.md`, ở 1440 và 390 px.
 2. Chỉ dùng database, hộp thư và kho ảnh tạm trên máy. Không có cách trỏ vào database hay web thật.
