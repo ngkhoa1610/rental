@@ -194,3 +194,11 @@ test("samples are labelled and disappear once there is real feedback", () => {
   assert.equal(clusters().length, 1);
   assert.equal(screen.queryByText("Mẫu"), null);
 });
+
+test("BL-103: the falling petals are decoration, hidden from screen readers", () => {
+  const { container } = render(<FeedbackWall {...nothing} />);
+  const petals = container.querySelector(".store-petals");
+  assert.equal(petals.getAttribute("aria-hidden"), "true");
+  assert.ok(petals.querySelectorAll("svg").length > 0);
+  assert.equal(petals.textContent, "");
+});

@@ -52,6 +52,78 @@
   }
 }
 
+/*
+ * Cherry blossom and doodles falling over the paper and the margins beside it, under the
+ * photos and the words. The inner layer is as large as the screen and stays put
+ * while the page scrolls; the clip keeps it off the footer.
+ */
+@utility store-petals {
+  @apply pointer-events-none absolute inset-0 -z-1;
+  clip-path: inset(-6rem -100vw 0);
+
+  & > div {
+    @apply fixed inset-0;
+    /* Two soft pools of light. */
+    background:
+      radial-gradient(
+        40rem 30rem at 8% 20%,
+        rgb(245 190 202 / 26%),
+        transparent 70%
+      ),
+      radial-gradient(
+        44rem 34rem at 94% 78%,
+        rgb(255 214 190 / 28%),
+        transparent 70%
+      );
+  }
+
+  & span {
+    @apply absolute top-0;
+    left: var(--left);
+    width: var(--size);
+    /* Where it rests when nothing moves. */
+    transform: translateY(calc(var(--start) * 100vh));
+  }
+
+  & svg {
+    @apply block w-full;
+    fill: #eda9b8;
+    opacity: 0.7;
+    rotate: calc(var(--start) * 360deg);
+  }
+
+  & circle {
+    fill: #f6d58a;
+  }
+
+  & [data-doodle] {
+    fill: none;
+    stroke: #c9798b;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* A phone has less room around the photos. */
+  @media (max-width: 639px) {
+    & span:nth-child(n + 8) {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & span {
+      animation: store-petal-fall var(--fall) linear infinite;
+      animation-delay: calc(var(--start) * var(--fall) * -1);
+    }
+
+    & svg {
+      animation: store-petal-sway calc(var(--fall) / 5) ease-in-out infinite
+        alternate;
+    }
+  }
+}
+
 @utility store-feedback-notice {
   @apply rounded-[0.75rem] px-4 py-3 text-[0.9375rem] leading-[1.55];
   background: var(--store-primary-soft);
@@ -405,5 +477,25 @@
 @keyframes store-story-clock {
   from {
     transform: scaleX(0);
+  }
+}
+
+@keyframes store-petal-fall {
+  from {
+    transform: translate(0, -3rem);
+  }
+
+  to {
+    transform: translate(var(--drift), calc(100vh + 3rem));
+  }
+}
+
+@keyframes store-petal-sway {
+  from {
+    transform: translateX(-0.75rem) rotate(-40deg);
+  }
+
+  to {
+    transform: translateX(0.75rem) rotate(50deg);
   }
 }
