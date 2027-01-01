@@ -1,5 +1,6 @@
 import { feedbackPhotoPath, type FeedbackPhotoKind } from "@/lib/feedback";
 import type { SampleFeedback } from "@/lib/feedback-wall";
+import { FeedbackPetals } from "./feedback-petals";
 import { FeedbackStories, type Story } from "./feedback-stories";
 
 type PublishedReview = {
@@ -90,6 +91,7 @@ export function FeedbackWall({
 
   return (
     <section className="store-feedback">
+      <FeedbackPetals />
       <header>
         <h1>Góc feedback</h1>
         <p>Mặc xong rồi, nàng thấy sao?</p>
