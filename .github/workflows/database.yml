@@ -75,6 +75,69 @@ jobs:
       - run: npm ci
       - run: npm run test:integration
 
+  # Builds the two images for the shop's own server and runs them with the server kit.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/elmee
+      RELEASE: r${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: shellcheck deploy/*.sh
+      - run: sudo apt-get install -y -q age
+      - name: Build
+        env:
+          # Repository variables, both public. Blank: closed to search engines.
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+          ALLOW_SEARCH_INDEXING: ${{ vars.ALLOW_SEARCH_INDEXING }}
+        run: |
+          for kind in web ops; do
+            docker build -f deploy/Dockerfile --target "$kind" -t "$IMAGE:$kind-$RELEASE" \
+              --build-arg APP_ORIGIN --build-arg ALLOW_SEARCH_INDEXING \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+          done
+      - name: Run the release with the server kit
+        run: bash deploy/test-release.sh "$IMAGE" "$RELEASE"
+      - name: Keep the tested images for publishing
+        if: github.event_name == 'push'
+        run: docker save "$IMAGE:web-$RELEASE" "$IMAGE:ops-$RELEASE" | zstd -T0 -o images.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: images
+          path: images.tar.zst
+          retention-days: 1
+          compression-level: 0
+
+  # Only main, and only after every test passed.
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [verify, integration, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/elmee
+      RELEASE: r${{ github.run_number }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: images
+      - name: Publish the tested images
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          zstd -dc images.tar.zst | docker load
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          docker push -q "$IMAGE:ops-$RELEASE"
+          docker push -q "$IMAGE:web-$RELEASE"
+          echo "Bản **$RELEASE** đã sẵn sàng. Trên máy chủ: \`elmee deploy $RELEASE\`" >>"$GITHUB_STEP_SUMMARY"
+
   render:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.migrate_render
     needs: [verify, integration]
