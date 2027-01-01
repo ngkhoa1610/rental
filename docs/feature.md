@@ -466,9 +466,9 @@ Trang là một card to giống tờ giấy note: mép trên răng cưa, có dò
 
 **Hiệu ứng nền** (BL-103): cánh hoa anh đào, bông hoa nhỏ và nét vẽ tay kiểu graffiti (tim, sao, xoắn, mặt cười) rơi chậm khắp bề ngang trang, phía sau tờ giấy. Giấy hơi trong nên hình mờ đi khi bay qua sau giấy và rõ ở hai lề. Vị trí, cỡ, tốc độ và độ đung đưa là ngẫu nhiên, mỗi lần mở trang một khác. Theo góp ý của chủ shop (02/01/2027), hình thuộc về trang nên trôi đi khi cuộn, không bám theo màn hình. Không chặn bấm, không nằm trên footer.
 
-**Hiệu ứng chữ:** câu "Mặc xong rồi, nàng thấy sao?" xếp hai dòng ngắn so le, các từ hơi nghiêng và lệch nhau như dán tay, nảy vào từng chữ cái, có nét gạch chân tự vẽ, rồi cứ 7 giây gợn sóng nhẹ một lần. Trình đọc màn hình đọc nguyên câu. Máy đang bật giảm chuyển động thì hình và chữ đều đứng yên.
+**Hiệu ứng chữ:** câu "Mặc xong rồi, nàng thấy sao?" nằm thẳng một hàng, các chữ dập dềnh nối nhau như trôi trên sóng biển, bên dưới có hai lớp sóng nhỏ chạy. Trình đọc màn hình đọc nguyên câu. Máy đang bật giảm chuyển động thì hình và chữ đều đứng yên.
 
-**UAT hiệu ứng, ở 390 và 1440 px:** mở `/feedback`, hình rơi chậm rải đều cả trang, không dồn về hai lề, mờ khi ở sau giấy, không nằm trên ảnh hay chữ, trang không cuộn ngang. Cuộn trang: hình trôi đi cùng tờ giấy. Cuộn tới cuối: footer không có hình. Câu chữ nảy vào rồi đọc được đầy đủ. Bật giảm chuyển động: hình vẫn có, mọi thứ đứng yên.
+**UAT hiệu ứng, ở 390 và 1440 px:** mở `/feedback`, hình rơi chậm rải đều cả trang, không dồn về hai lề, mờ khi ở sau giấy, không nằm trên ảnh hay chữ, trang không cuộn ngang. Cuộn trang: hình trôi đi cùng tờ giấy. Cuộn tới cuối: footer không có hình. Câu chữ dập dềnh nhưng lúc nào cũng đọc được. Bật giảm chuyển động: hình vẫn có, mọi thứ đứng yên.
 
 Bấm vào một cụm thì mở kiểu story: nền tối, mỗi lần một ảnh, đoạn chat trước rồi tới ảnh mặc đồ, vạch tiến trình ở trên. Sau 6 giây tự sang ảnh sau, đánh giá dài thì chờ lâu hơn; hết ảnh của khách này thì sang khách kế, hết khách cuối thì đóng. Chạm nửa phải hoặc vuốt trái để tới, chạm nửa trái hoặc vuốt phải để lùi, giữ tay hoặc bấm nút tạm dừng để dừng. Bàn phím dùng phím mũi tên. Bấm ra ngoài, nút X hoặc Esc để đóng. Máy đang bật giảm chuyển động thì không tự sang ảnh.
 

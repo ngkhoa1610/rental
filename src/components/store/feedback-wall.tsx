@@ -70,32 +70,34 @@ function reviewStory({ id, story, rating, media }: PublishedReview): Story {
   };
 }
 
-const tagline = ["Mặc xong rồi,", "nàng thấy sao?"];
+const tagline = "Mặc xong rồi, nàng thấy sao?";
 
-/** Each letter hops in, then a small wave runs along the line now and then. */
+/** One wave is 60 wide; the line is longer than the widest text plus one wave. */
+const sea = `M0 7${"q15-8 30 0t30 0".repeat(12)}`;
+
+/** The words drift on the sea: each letter rides the same swell a moment later. */
 function Tagline() {
   let letter = 0;
   return (
     <p className="store-tagline">
-      <span className="sr-only">{tagline.join(" ")}</span>
-      {tagline.map((line) => (
-        <span key={line} aria-hidden="true">
-          {line.split(" ").map((word) => (
-            <b key={word}>
-              {Array.from(word, (character) => (
-                <i
-                  key={letter}
-                  style={{ "--letter": letter++ } as React.CSSProperties}
-                >
-                  {character}
-                </i>
-              ))}
-            </b>
-          ))}
-        </span>
-      ))}
-      <svg viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M3 7c18-7 31-5 48 0s31 5 48-1 31-5 48 0 31 5 48 0 31-6 48-1 34 5 53-1" />
+      <span className="sr-only">{tagline}</span>
+      <span aria-hidden="true">
+        {tagline.split(" ").map((word) => (
+          <b key={word}>
+            {Array.from(word, (character) => (
+              <i
+                key={letter}
+                style={{ "--letter": letter++ } as React.CSSProperties}
+              >
+                {character}
+              </i>
+            ))}
+          </b>
+        ))}
+      </span>
+      <svg aria-hidden="true" focusable="false">
+        <path d={sea} />
+        <path d={sea} />
       </svg>
     </p>
   );
