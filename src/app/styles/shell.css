@@ -31,7 +31,7 @@ summary {
     @apply scroll-auto;
   }
 }
-/* Floating bar of the signed-in customer: notices and keyboard focus stay above it. */
+/* Floating bar: notices and keyboard focus stay above it. */
 @media (min-width: 901px) {
   html:has(.store-dock) {
     scroll-padding-bottom: 6.5rem;
@@ -49,6 +49,10 @@ summary {
   body:has(.store-dock):has(.store-pdp-bar)
     :is(.selection-feedback, .store-action-notice) {
     bottom: 11rem;
+  }
+  body:has(.store-dock):has(.store-pdp-bar):has(.selection-feedback:not(:empty))
+    .store-action-notice {
+    bottom: 16.5rem;
   }
   body:has(.store-pdp-bar) .landing-page:has(.store-dock) .home-footer {
     padding-bottom: 11rem;
@@ -375,7 +379,7 @@ body:has(.selection-feedback) .store-action-notice {
     transition: background-color 0.18s ease;
   }
 
-  & .store-contact-trigger {
+  & .store-contact-trigger:nth-child(odd) {
     @apply col-span-2;
   }
 

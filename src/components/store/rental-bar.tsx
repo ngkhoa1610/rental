@@ -1,13 +1,14 @@
 "use client";
 
+import { useRef, type RefObject } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Popover } from "radix-ui";
 import { CalendarDays, Heart, PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconTooltip, TooltipProvider } from "@/components/ui/tooltip";
+import { rentalDateError } from "@/lib/rental-dates";
 import { useRentalApi } from "./api-provider";
-import { useCatalogData } from "./catalog-data";
 import { ContactOptions } from "./contact-options";
 import { useDatesAvailability } from "./dates-availability";
 import { useLanguage } from "./language-provider";
@@ -26,6 +27,7 @@ export function RentalBar() {
   const path = usePathname();
   const { session } = useRentalApi();
   const { selection } = useSelection();
+  const datesButton = useRef<HTMLButtonElement>(null);
   const saved = selection.wishlist.length;
   const links = [
     { href: "/wishlist", label: "Wishlist", icon: Heart, count: saved },
@@ -43,8 +45,8 @@ export function RentalBar() {
   return (
     <TooltipProvider delayDuration={150}>
       <nav className="store-dock" aria-label={t("Rental shortcuts")}>
-        <DatesButton />
-        <DatesResult />
+        <DatesButton button={datesButton} />
+        <DatesResult button={datesButton} />
         <span className="store-dock-divider" aria-hidden="true" />
         {links.map(({ href, label, icon: Icon, count }) => (
           <IconTooltip key={href} label={label} className="store-dock-tooltip">
@@ -69,15 +71,22 @@ export function RentalBar() {
   );
 }
 
-function DatesButton() {
+function DatesButton({
+  button,
+}: {
+  button: RefObject<HTMLButtonElement | null>;
+}) {
   const { t } = useLanguage();
   const { draft, setDraft } = useRentalApi();
   const { chosen } = useDatesAvailability();
   const { pickupDate, returnDate } = draft;
+  const panel = useRef<HTMLDivElement>(null);
+  const problem =
+    pickupDate && returnDate ? rentalDateError({ pickupDate, returnDate }) : "";
   const days = getRentalDayCount(pickupDate, returnDate);
   return (
     <Popover.Root>
-      <Popover.Trigger className="store-dock-dates">
+      <Popover.Trigger ref={button} className="store-dock-dates">
         <CalendarDays aria-hidden="true" />
         {chosen ? (
           <span>
@@ -93,6 +102,7 @@ function DatesButton() {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
+          ref={panel}
           side="top"
           align="start"
           sideOffset={14}
@@ -109,23 +119,37 @@ function DatesButton() {
               setDraft((previous) => ({ ...previous, ...dates }))
             }
           />
+          {problem && (
+            <p role="alert" className="store-api-error">
+              {t(problem)}
+            </p>
+          )}
           <div className="store-dock-panel-foot">
             {(pickupDate || returnDate) && (
               <Button
                 type="button"
                 variant="ghost"
                 className="min-h-11"
-                onClick={() =>
+                onClick={() => {
                   setDraft((previous) => ({
                     ...previous,
                     pickupDate: "",
                     returnDate: "",
-                  }))
-                }
+                  }));
+                  // This button goes away with the dates.
+                  panel.current
+                    ?.querySelector<HTMLElement>("[name=pickupDate]")
+                    ?.focus();
+                }}
               >
                 {t("Clear dates")}
               </Button>
             )}
+            <Popover.Close asChild>
+              <Button type="button" className="home-cta min-h-11">
+                {t("Done")}
+              </Button>
+            </Popover.Close>
           </div>
         </Popover.Content>
       </Popover.Portal>
@@ -134,50 +158,72 @@ function DatesButton() {
 }
 
 /** What is free on the chosen dates: this product, the saved ones or all. */
-function DatesResult() {
+function DatesResult({
+  button,
+}: {
+  button: RefObject<HTMLButtonElement | null>;
+}) {
   const { t } = useLanguage();
   const path = usePathname() ?? "";
-  const { products } = useCatalogData();
   const { selection } = useSelection();
   const { chosen, units, retry } = useDatesAvailability();
-  if (!chosen) return null;
-  if (units === null)
-    return (
-      <button type="button" className="store-dock-result" onClick={retry}>
-        {t("Could not check. Try again")}
-      </button>
-    );
-  const slug = /^\/products\/([^/]+)$/.exec(path)?.[1];
-  const all = products.map((product) => product.slug);
-  const own =
-    path === "/cart"
-      ? selection.bag
-      : path === "/wishlist"
-        ? selection.wishlist
-        : [];
-  const known = (own.length ? own : all).filter((item) => units?.has(item));
+  const failed = chosen && units === null;
   const free = (item: string) => (units?.get(item) ?? 0) > 0;
-  let text = t("Checking dates…");
-  let none = false;
-  if (units && slug && units.has(slug)) {
-    none = !free(slug);
-    text = t(none ? "This look is booked" : "This look is available");
+  const slug = /^\/products\/([^/]+)$/.exec(path)?.[1];
+  let text = "";
+  let state = "busy";
+  if (failed) {
+    text = t("Could not check these dates.");
+    state = "none";
+  } else if (chosen && !units) text = t("Checking dates…");
+  else if (units && slug && units.has(slug)) {
+    state = free(slug) ? "free" : "none";
+    text = t(free(slug) ? "This look is available" : "This look is booked");
   } else if (units) {
-    const count = known.filter(free).length;
-    none = !count;
-    text = t(
-      own.length
-        ? path === "/cart"
-          ? "{count}/{total} looks in your bag available"
-          : "{count}/{total} saved looks available"
-        : "{count}/{total} looks available",
-      { count, total: known.length },
-    );
+    const own =
+      path === "/cart"
+        ? selection.bag
+        : path === "/wishlist"
+          ? selection.wishlist
+          : [];
+    const known = own.filter((item) => units.has(item));
+    const items = known.length ? known : [...units.keys()];
+    const count = items.filter(free).length;
+    state = count ? "free" : "none";
+    // An empty shop has nothing to count.
+    if (items.length)
+      text = t(
+        known.length
+          ? path === "/cart"
+            ? "{count}/{total} looks in your bag available"
+            : "{count}/{total} saved looks available"
+          : "{count}/{total} looks available",
+        { count, total: items.length },
+      );
   }
-  const state = units ? (none ? "none" : "free") : "busy";
   return (
-    <span className="store-dock-result" data-state={state}>
-      <span role="status">{text}</span>
-    </span>
+    <>
+      {/* Always present, so that screen readers announce every change. */}
+      <span role="status">
+        {text && (
+          <span className="store-dock-result" data-state={state}>
+            {text}
+          </span>
+        )}
+      </span>
+      {failed && (
+        <button
+          type="button"
+          className="store-dock-retry"
+          onClick={() => {
+            retry();
+            // This button goes away while checking.
+            button.current?.focus();
+          }}
+        >
+          {t("Retry")}
+        </button>
+      )}
+    </>
   );
 }

@@ -138,6 +138,7 @@ const customerLinks = [
 const guestLinks = [
   { label: "Your account", href: "/account", icon: UserRound },
   { label: "Rental bag", href: "/cart", icon: ShoppingBag },
+  { label: "Wishlist", href: "/wishlist", icon: Heart },
 ];
 
 function MobileNav({ signedIn }: { signedIn: boolean }) {
@@ -241,7 +242,7 @@ function MobileNav({ signedIn }: { signedIn: boolean }) {
               </NavLink>
             ),
           )}
-          {signedIn && <ContactOptions />}
+          <ContactOptions />
         </div>
       </SheetContent>
     </Sheet>

@@ -49,15 +49,18 @@ export function DatesAvailabilityProvider({
   const chosen = !rentalDateError({ pickupDate, returnDate });
   const key = `${pickupDate}:${returnDate}`;
   const current = chosen && check?.key === key ? check : null;
+  // A failure waits just as long, so a busy server is not asked on every page.
   const isFresh = useEffectEvent(
-    () => current?.units && Date.now() - current.at < freshFor,
+    () => current && Date.now() - current.at < freshFor,
   );
 
   useEffect(() => {
     if (!chosen) return;
     const abort = new AbortController();
+    let loading = false;
     const load = async () => {
-      if (isFresh()) return;
+      if (loading || isFresh()) return;
+      loading = true;
       const store = (units: Check["units"]) => {
         if (!abort.signal.aborted) setCheck({ key, at: Date.now(), units });
       };
@@ -78,6 +81,8 @@ export function DatesAvailabilityProvider({
         );
       } catch {
         store(null);
+      } finally {
+        loading = false;
       }
     };
     const timer = window.setTimeout(() => void load(), typingPause);

@@ -19,6 +19,8 @@ import { CatalogDataProvider } from "../src/components/store/catalog-data.tsx";
 import { DatesAvailabilityProvider } from "../src/components/store/dates-availability.tsx";
 import { ProductCard } from "../src/components/store/product-card.tsx";
 import { SelectionProvider } from "../src/components/store/selection-provider.tsx";
+import { RentalRequest } from "../src/components/store/rental-request.tsx";
+import { ApiError } from "../src/lib/api/contracts.ts";
 import { selectionStorageKey } from "../src/lib/rental-selection.ts";
 
 // The tooltip and the date panel measure themselves; jsdom has no layout.
@@ -35,13 +37,21 @@ afterEach(() => {
 const customer = { id: "c1", name: "Khách", phone: "0900", permissions: [] };
 const dates = { pickupDate: "2099-02-01", returnDate: "2099-02-03" };
 
-async function open({ profile = null, path = "/", check } = {}) {
+async function open({
+  profile = null,
+  path = "/",
+  check,
+  list = async () => [dress, set],
+  quote,
+  page,
+} = {}) {
   const checks = [];
   const api = {
     call: async (operation, input) => {
       if (operation === "session.get")
         return { profile, csrfToken: profile ? "csrf-test" : null };
-      if (operation === "catalog.list") return [dress, set];
+      if (operation === "catalog.list") return list();
+      if (operation === "availability.quote") return quote(input);
       assert.equal(operation, "availability.check");
       checks.push(input);
       if (check) return check(input);
@@ -65,6 +75,7 @@ async function open({ profile = null, path = "/", check } = {}) {
                 <SiteHeader />
                 <ProductCard product={dress} />
                 <ProductCard product={set} />
+                {page}
               </SelectionProvider>
             </DatesAvailabilityProvider>
           </CatalogDataProvider>
@@ -103,6 +114,7 @@ test("BL-102: dates chosen on the bar mark every product, with one check", async
   assert.match(bar().textContent, /1\/2 món còn trống/);
   assert.deepEqual(badges(), ["Còn trống", "Kín lịch"]);
   fireEvent.click(screen.getByRole("button", { name: "Xóa ngày" }));
+  assert.equal(document.activeElement.name, "pickupDate");
   await settle();
   assert.deepEqual(badges(), []);
   assert.doesNotMatch(bar().textContent, /còn trống/);
@@ -136,10 +148,12 @@ test("BL-102: a failed check claims nothing and can be retried", async () => {
   await chooseDates();
   assert.deepEqual(badges(), []);
   assert.doesNotMatch(document.body.textContent, /PRIVATE|còn trống|Kín/);
+  assert.match(bar().textContent, /Chưa tra được lịch\./);
   fail = false;
-  fireEvent.click(
-    within(bar()).getByRole("button", { name: "Chưa tra được, thử lại" }),
-  );
+  const retry = within(bar()).getByRole("button", { name: "Thử lại" });
+  act(() => retry.focus());
+  fireEvent.click(retry);
+  assert.ok(document.activeElement.matches(".store-dock-dates"));
   await settle();
   assert.match(bar().textContent, /1\/1 món còn trống/);
   // Missing from the answer means unchecked, not booked.
@@ -187,5 +201,99 @@ test("BL-102: the phone menu keeps every shortcut; a visitor has no orders link"
   assert.ok(within(menu).getByRole("button", { name: "Tư vấn nhanh" }));
   cleanup();
   await open();
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Mở menu" }));
+  const visitor = screen.getByRole("dialog");
+  assert.ok(within(visitor).getByRole("link", { name: "Yêu thích" }));
+  assert.ok(within(visitor).getByRole("button", { name: "Tư vấn nhanh" }));
+  cleanup();
+  await open();
   assert.ok(!within(bar()).queryByRole("link", { name: "Đơn hẹn của bạn" }));
+});
+
+test("BL-102: an answer is asked again after a minute, not before", async (t) => {
+  const checks = await open();
+  await chooseDates();
+  const refocus = async () => {
+    fireEvent.focus(window);
+    await settle();
+  };
+  await refocus();
+  assert.equal(checks.length, 1);
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now + 61_000);
+  await refocus();
+  assert.equal(checks.length, 2);
+});
+
+test("BL-102: a slow answer for old dates does not replace the new one", async () => {
+  const waiting = [];
+  await open({
+    check: (input) => {
+      const request = Promise.withResolvers();
+      waiting.push({ input, ...request });
+      return request.promise;
+    },
+  });
+  await chooseDates();
+  fireEvent.change(
+    within(screen.getByRole("dialog")).getByLabelText("Ngày trả"),
+    { target: { value: "2099-02-05" } },
+  );
+  await settle();
+  const answer = ({ input, resolve }, available) =>
+    act(async () =>
+      resolve({ ...input, items: [{ productSlug: dress.slug, available }] }),
+    );
+  await answer(waiting[1], 1);
+  await answer(waiting[0], 0);
+  assert.match(bar().textContent, /1\/1 món còn trống/);
+});
+
+test("BL-102: without the product list the bar still counts what was checked", async () => {
+  await open({
+    list: async () => {
+      throw new ApiError("UNAVAILABLE", "PRIVATE", {}, 503);
+    },
+  });
+  await chooseDates();
+  assert.match(bar().textContent, /1\/2 món còn trống/);
+});
+
+test("BL-102: the panel says why dates cannot be used", async () => {
+  await open();
+  await chooseDates();
+  const panel = within(screen.getByRole("dialog"));
+  fireEvent.change(panel.getByLabelText("Ngày trả"), {
+    target: { value: "2099-01-20" },
+  });
+  assert.match(
+    panel.getByRole("alert").textContent,
+    /Ngày trả không được trước ngày nhận/,
+  );
+});
+
+test("BL-102: new dates from the bar drop the form's old problem", async () => {
+  await open({
+    path: "/cart",
+    page: <RentalRequest slugs={[dress.slug]} />,
+    quote: async () => {
+      throw new ApiError("UNAVAILABLE", "PRIVATE", {}, 503);
+    },
+  });
+  await chooseDates();
+  fireEvent.click(screen.getByRole("button", { name: "Xong" }));
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "Kiểm tra lịch thuê" })),
+  );
+  await settle();
+  const problem = () => document.querySelector(".store-api-error");
+  assert.ok(problem());
+  fireEvent.click(within(bar()).getByRole("button", { name: /01\/02/ }));
+  fireEvent.change(
+    within(screen.getByRole("dialog")).getByLabelText("Ngày trả"),
+    { target: { value: "2099-02-04" } },
+  );
+  assert.equal(problem(), null);
 });
