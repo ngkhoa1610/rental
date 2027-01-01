@@ -130,63 +130,30 @@
   }
 }
 
-/* The line beside the title floats on a small sea. At rest it is plain text. */
+/* A swell lifts the letters of this line one after another. At rest it is plain text. */
 @utility store-tagline {
-  --swell: 4.8s;
-  @apply grid w-fit text-[clamp(1.125rem,2vw,1.375rem)] leading-[1.5] text-primary;
+  @apply text-[clamp(1.125rem,2vw,1.375rem)] leading-[1.9] text-primary;
   font-family: "Sofia Sans VN", "Sofia Sans VN Fallback", system-ui, sans-serif;
   font-weight: 700;
 
   & > span[aria-hidden] {
-    @apply flex flex-wrap gap-x-[0.28em];
+    @apply flex flex-wrap gap-x-[0.34em];
   }
 
+  /* Room for a letter at its largest. */
   & b {
-    @apply inline-flex font-[inherit];
+    @apply inline-flex gap-x-[0.06em] font-[inherit];
   }
 
   & i {
     @apply inline-block not-italic;
-  }
-
-  /* No width of its own, so the words alone decide how wide the line is. */
-  & svg {
-    @apply h-4 w-0 min-w-full overflow-hidden;
-    fill: none;
-    stroke-width: 2.5;
-    mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
-  }
-
-  & path:first-child {
-    stroke: #b5d3e3;
-    transform: translate(-22px, 3px);
-  }
-
-  & path:last-child {
-    stroke: #eda9b8;
+    transform-origin: 50% 75%;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    & > span[aria-hidden] {
-      animation: store-tagline-drift 7s ease-in-out infinite alternate;
-    }
-
-    /* The lean runs a quarter wave behind the height, as on real water. */
     & i {
-      --phase: calc(var(--letter) * 0.19s - 12s);
-      animation:
-        store-tagline-rise calc(var(--swell) / 2) ease-in-out var(--phase)
-          infinite alternate,
-        store-tagline-lean calc(var(--swell) / 2) ease-in-out
-          calc(var(--phase) + var(--swell) / 4) infinite alternate;
-    }
-
-    & path {
-      animation: store-tagline-sea 4.8s linear infinite;
-    }
-
-    & path:first-child {
-      animation-duration: 7.5s;
+      animation: store-tagline-swell 2.2s ease-in-out
+        calc(var(--letter) * 0.24s - 12s) infinite alternate;
     }
   }
 }
@@ -567,43 +534,12 @@
   }
 }
 
-@keyframes store-tagline-drift {
+@keyframes store-tagline-swell {
   from {
-    transform: translateX(-0.3rem);
+    transform: translateY(0.2em) scale(0.86);
   }
 
   to {
-    transform: translateX(0.3rem);
-  }
-}
-
-@keyframes store-tagline-rise {
-  from {
-    translate: 0 -0.15em;
-  }
-
-  to {
-    translate: 0 0.15em;
-  }
-}
-
-@keyframes store-tagline-lean {
-  from {
-    rotate: -4deg;
-  }
-
-  to {
-    rotate: 4deg;
-  }
-}
-
-/* One wave to the right, so the loop has no seam. */
-@keyframes store-tagline-sea {
-  from {
-    translate: -60px;
-  }
-
-  to {
-    translate: 0;
+    transform: translateY(-0.24em) scale(1.2);
   }
 }

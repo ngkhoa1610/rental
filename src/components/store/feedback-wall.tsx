@@ -72,10 +72,7 @@ function reviewStory({ id, story, rating, media }: PublishedReview): Story {
 
 const tagline = "Mặc xong rồi, nàng thấy sao?";
 
-/** One wave is 60 wide; the line is longer than the widest text plus one wave. */
-const sea = `M0 7${"q15-8 30 0t30 0".repeat(12)}`;
-
-/** The words drift on the sea: each letter rides the same swell a moment later. */
+/** A swell runs along the words: each letter rises and grows a moment after the last. */
 function Tagline() {
   let letter = 0;
   return (
@@ -95,10 +92,6 @@ function Tagline() {
           </b>
         ))}
       </span>
-      <svg aria-hidden="true" focusable="false">
-        <path d={sea} />
-        <path d={sea} />
-      </svg>
     </p>
   );
 }
