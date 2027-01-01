@@ -91,7 +91,7 @@ export function FeedbackWall({
 
   return (
     <section className="store-feedback">
-      <FeedbackPetals />
+      <FeedbackPetals clusters={stories.length} />
       <header>
         <h1>Góc feedback</h1>
         <p>Mặc xong rồi, nàng thấy sao?</p>

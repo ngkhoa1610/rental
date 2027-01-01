@@ -3,6 +3,11 @@
   display: grid;
 }
 
+/* 100vw counts the scrollbar, so the right margin would scroll sideways. */
+.landing-page:has(.store-petals) {
+  overflow-x: clip;
+}
+
 /* One large sheet of note paper: serrated top edge, ruled lines. */
 @utility store-feedback {
   --tooth: 0.625rem;
@@ -53,43 +58,42 @@
 }
 
 /*
- * Cherry blossom and doodles falling over the paper and the margins beside it, under the
- * photos and the words. The inner layer is as large as the screen and stays put
- * while the page scrolls; the clip keeps it off the footer.
+ * Cherry blossom and doodles in one margin, behind the paper. They belong to
+ * the page, so they scroll away with it. Cut at the top and at the footer.
  */
 @utility store-petals {
-  @apply pointer-events-none absolute inset-0 -z-1;
-  clip-path: inset(-6rem -100vw 0);
+  --band: 40rem;
+  @apply pointer-events-none absolute -top-24 bottom-0 -z-3;
+  /* From the edge of the paper to the edge of the screen. */
+  width: calc(50vw - 50%);
+  overflow-y: clip;
 
-  & > div {
-    @apply fixed inset-0;
-    /* Two soft pools of light. */
-    background:
-      radial-gradient(
-        40rem 30rem at 8% 20%,
-        rgb(245 190 202 / 26%),
-        transparent 70%
-      ),
-      radial-gradient(
-        44rem 34rem at 94% 78%,
-        rgb(255 214 190 / 28%),
-        transparent 70%
-      );
+  &[data-side="left"] {
+    @apply right-full;
+  }
+
+  &[data-side="right"] {
+    @apply left-full;
   }
 
   & span {
-    @apply absolute top-0;
-    left: var(--left);
+    @apply absolute;
+    top: calc(var(--from) * var(--band));
+    left: calc(var(--at) * 100% - var(--size) / 2);
     width: var(--size);
-    /* Where it rests when nothing moves. */
-    transform: translateY(calc(var(--start) * 100vh));
   }
 
   & svg {
     @apply block w-full;
     fill: #eda9b8;
-    opacity: 0.7;
-    rotate: calc(var(--start) * 360deg);
+    opacity: 0.8;
+    /* A whole band is a whole turn, so every band looks the same. */
+    rotate: calc(var(--from) * 360deg);
+  }
+
+  /* A smile upside down is not one. */
+  & svg:has([data-doodle]) {
+    rotate: none;
   }
 
   & circle {
@@ -104,21 +108,13 @@
     stroke-linejoin: round;
   }
 
-  /* A phone has less room around the photos. */
-  @media (max-width: 639px) {
-    & span:nth-child(n + 8) {
-      display: none;
-    }
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     & span {
       animation: store-petal-fall var(--fall) linear infinite;
-      animation-delay: calc(var(--start) * var(--fall) * -1);
     }
 
     & svg {
-      animation: store-petal-sway calc(var(--fall) / 5) ease-in-out infinite
+      animation: store-petal-sway calc(var(--fall) / 6) ease-in-out infinite
         alternate;
     }
   }
@@ -481,21 +477,17 @@
 }
 
 @keyframes store-petal-fall {
-  from {
-    transform: translate(0, -3rem);
-  }
-
   to {
-    transform: translate(var(--drift), calc(100vh + 3rem));
+    transform: translateY(var(--band));
   }
 }
 
 @keyframes store-petal-sway {
   from {
-    transform: translateX(-0.75rem) rotate(-40deg);
+    transform: translateX(-0.5rem) rotate(-30deg);
   }
 
   to {
-    transform: translateX(0.75rem) rotate(50deg);
+    transform: translateX(0.5rem) rotate(30deg);
   }
 }

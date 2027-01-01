@@ -464,9 +464,9 @@ Email là tùy chọn. Tắt email thì đơn vẫn chạy bình thường.
 
 Trang là một card to giống tờ giấy note: mép trên răng cưa, có dòng kẻ ngang, đáy chạm footer. Bên trong mỗi khách là một cụm ảnh: ảnh mặc đồ đè lên nhau, đoạn chat ở trên cùng. Đánh giá gửi từ đơn thuê hiện bằng chữ, kèm ảnh nếu có. Rê chuột hoặc dùng phím Tab tới một cụm thì các ảnh xòe ra như tay cầm bài; màn hình cảm ứng thì ảnh xòe sẵn một chút. Máy tính có 3 cụm mỗi hàng, máy tính bảng và điện thoại 2. Các cụm nằm lệch cao thấp, nghiêng và to nhỏ khác nhau như thả ngẫu nhiên, nhưng mỗi lần mở trang vẫn giống nhau.
 
-**Hiệu ứng nền** (BL-103): cánh hoa anh đào, bông hoa nhỏ và nét vẽ tay kiểu graffiti (tim, sao, xoắn, mặt cười) rơi chậm trên tờ giấy và hai bên lề, kèm hai quầng sáng hồng nhạt. Tất cả luôn nằm dưới ảnh và chữ, không chặn bấm, không rơi xuống footer. Máy tính có 14, điện thoại 7. Máy đang bật giảm chuyển động thì tất cả đứng yên.
+**Hiệu ứng nền** (BL-103): cánh hoa anh đào, bông hoa nhỏ và nét vẽ tay kiểu graffiti (tim, sao, xoắn, mặt cười) rơi chậm ở hai bên lề, phía sau tờ giấy. Theo góp ý của chủ shop (02/01/2027), hình thuộc về trang nên trôi đi khi cuộn, không bám theo màn hình, và không bao giờ nằm trên giấy. Điện thoại có lề hẹp nên chỉ thấy hình ló ra ở mép giấy. Không chặn bấm, không nằm trên footer. Máy đang bật giảm chuyển động thì hình đứng yên.
 
-**UAT hiệu ứng nền, ở 390 và 1440 px:** mở `/feedback`, hoa rơi chậm, không che chữ hay ảnh, trang không cuộn ngang. Cuộn tới cuối: hoa không nằm trên footer. Bấm một cụm có hoa bay qua: story vẫn mở. Bật giảm chuyển động: hoa vẫn có nhưng đứng yên.
+**UAT hiệu ứng nền, ở 390 và 1440 px:** mở `/feedback`, hình rơi chậm ở hai lề, tờ giấy không có hình nào đè lên, trang không cuộn ngang. Cuộn trang: hình trôi đi cùng tờ giấy. Cuộn tới cuối: lề vẫn có hình, footer không có. Bật giảm chuyển động: hình vẫn có nhưng đứng yên.
 
 Bấm vào một cụm thì mở kiểu story: nền tối, mỗi lần một ảnh, đoạn chat trước rồi tới ảnh mặc đồ, vạch tiến trình ở trên. Sau 6 giây tự sang ảnh sau, đánh giá dài thì chờ lâu hơn; hết ảnh của khách này thì sang khách kế, hết khách cuối thì đóng. Chạm nửa phải hoặc vuốt trái để tới, chạm nửa trái hoặc vuốt phải để lùi, giữ tay hoặc bấm nút tạm dừng để dừng. Bàn phím dùng phím mũi tên. Bấm ra ngoài, nút X hoặc Esc để đóng. Máy đang bật giảm chuyển động thì không tự sang ảnh.
 
