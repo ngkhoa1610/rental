@@ -130,31 +130,10 @@
   }
 }
 
-/* A swell lifts the letters of this line one after another. At rest it is plain text. */
+/* A small detail: the line is typed once when the page opens, then stays. */
 @utility store-tagline {
-  @apply text-[clamp(1.125rem,2vw,1.375rem)] leading-[1.9] text-primary;
-  font-family: "Sofia Sans VN", "Sofia Sans VN Fallback", system-ui, sans-serif;
-  font-weight: 700;
-
-  & > span[aria-hidden] {
-    @apply flex flex-wrap gap-x-[0.34em];
-  }
-
-  /* Room for a letter at its largest. */
-  & b {
-    @apply inline-flex gap-x-[0.06em] font-[inherit];
-  }
-
-  & i {
-    @apply inline-block not-italic;
-    transform-origin: 50% 75%;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
-    & i {
-      animation: store-tagline-swell 2.2s ease-in-out
-        calc(var(--letter) * 0.24s - 12s) infinite alternate;
-    }
+    animation: store-tagline-type 1.8s steps(28) 400ms backwards;
   }
 }
 
@@ -534,12 +513,13 @@
   }
 }
 
-@keyframes store-tagline-swell {
+/* Room above and below, so no accent is cut. */
+@keyframes store-tagline-type {
   from {
-    transform: translateY(0.2em) scale(0.86);
+    clip-path: inset(-0.5em 100% -0.5em 0);
   }
 
   to {
-    transform: translateY(-0.24em) scale(1.2);
+    clip-path: inset(-0.5em 0 -0.5em 0);
   }
 }

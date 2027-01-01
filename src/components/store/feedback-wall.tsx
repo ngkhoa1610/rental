@@ -70,32 +70,6 @@ function reviewStory({ id, story, rating, media }: PublishedReview): Story {
   };
 }
 
-const tagline = "Mặc xong rồi, nàng thấy sao?";
-
-/** A swell runs along the words: each letter rises and grows a moment after the last. */
-function Tagline() {
-  let letter = 0;
-  return (
-    <p className="store-tagline">
-      <span className="sr-only">{tagline}</span>
-      <span aria-hidden="true">
-        {tagline.split(" ").map((word) => (
-          <b key={word}>
-            {Array.from(word, (character) => (
-              <i
-                key={letter}
-                style={{ "--letter": letter++ } as React.CSSProperties}
-              >
-                {character}
-              </i>
-            ))}
-          </b>
-        ))}
-      </span>
-    </p>
-  );
-}
-
 export function FeedbackWall({
   feedback,
   reviews,
@@ -120,7 +94,7 @@ export function FeedbackWall({
       <FeedbackPetals clusters={stories.length} />
       <header>
         <h1>Góc feedback</h1>
-        <Tagline />
+        <p className="store-tagline">Mặc xong rồi, nàng thấy sao?</p>
       </header>
 
       {isSample && (

@@ -202,10 +202,3 @@ test("BL-103: the falling shapes are decoration, hidden from screen readers", ()
   assert.ok(petals.querySelectorAll("svg").length > 0);
   assert.equal(petals.textContent, "");
 });
-
-test("BL-103: the animated line is read once, as a whole", () => {
-  const { container } = render(<FeedbackWall {...nothing} />);
-  const line = container.querySelector(".store-tagline").cloneNode(true);
-  for (const hidden of line.querySelectorAll("[aria-hidden]")) hidden.remove();
-  assert.equal(line.textContent, "Mặc xong rồi, nàng thấy sao?");
-});
