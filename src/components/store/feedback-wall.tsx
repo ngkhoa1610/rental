@@ -70,6 +70,35 @@ function reviewStory({ id, story, rating, media }: PublishedReview): Story {
   };
 }
 
+const tagline = "Mặc xong rồi, nàng thấy sao?";
+
+/** Each letter hops in, then a small wave runs along the line now and then. */
+function Tagline() {
+  let letter = 0;
+  return (
+    <p className="store-tagline">
+      <span className="sr-only">{tagline}</span>
+      <span aria-hidden="true">
+        {tagline.split(" ").map((word) => (
+          <b key={word}>
+            {Array.from(word, (character) => (
+              <i
+                key={letter}
+                style={{ "--letter": letter++ } as React.CSSProperties}
+              >
+                {character}
+              </i>
+            ))}
+          </b>
+        ))}
+      </span>
+      <svg viewBox="0 0 300 12" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M3 7c18-7 31-5 48 0s31 5 48-1 31-5 48 0 31 5 48 0 31-6 48-1 34 5 53-1" />
+      </svg>
+    </p>
+  );
+}
+
 export function FeedbackWall({
   feedback,
   reviews,
@@ -94,7 +123,7 @@ export function FeedbackWall({
       <FeedbackPetals clusters={stories.length} />
       <header>
         <h1>Góc feedback</h1>
-        <p>Mặc xong rồi, nàng thấy sao?</p>
+        <Tagline />
       </header>
 
       {isSample && (

@@ -3,7 +3,7 @@
   display: grid;
 }
 
-/* 100vw counts the scrollbar, so the right margin would scroll sideways. */
+/* 100vw counts the scrollbar, so the falling shapes would scroll it sideways. */
 .landing-page:has(.store-petals) {
   overflow-x: clip;
 }
@@ -14,9 +14,13 @@
   --line: 2.25rem;
   @apply relative isolate mt-6 grid content-start gap-8 px-5 pt-10 pb-12 sm:px-8 sm:pt-12 lg:gap-10 lg:px-12 lg:pt-16 lg:pb-16;
 
-  /* The paper, and a darker copy behind it that draws its edge. */
+  /*
+   * The paper, and a darker copy behind it that draws its edge. The shapes fall
+   * between the paper and a thin sheet of the same, so they seem to be behind.
+   */
   &::before,
-  &::after {
+  &::after,
+  & > .store-sheet {
     content: "";
     @apply pointer-events-none absolute;
     mask:
@@ -27,13 +31,18 @@
 
   &::before {
     @apply inset-0 -z-1;
+    background: var(--card);
+  }
+
+  & > .store-sheet {
+    @apply inset-0 -z-1;
     background:
       repeating-linear-gradient(
           transparent 0 calc(var(--line) - 1px),
           #ecd9d3 0 var(--line)
         )
         0 calc(var(--tooth) + 0.75rem) no-repeat,
-      var(--card);
+      color-mix(in srgb, var(--card) 48%, transparent);
   }
 
   &::after {
@@ -58,37 +67,31 @@
 }
 
 /*
- * Cherry blossom and doodles in one margin, behind the paper. They belong to
- * the page, so they scroll away with it. Cut at the top and at the footer.
+ * Cherry blossom and doodles across the whole screen, under the thin sheet.
+ * They belong to the page, so they scroll away with it.
  */
 @utility store-petals {
-  --band: 40rem;
-  @apply pointer-events-none absolute -top-24 bottom-0 -z-3;
-  /* From the edge of the paper to the edge of the screen. */
-  width: calc(50vw - 50%);
+  @apply pointer-events-none absolute -top-24 bottom-0 left-1/2 -z-1 w-screen -translate-x-1/2;
   overflow-y: clip;
 
-  &[data-side="left"] {
-    @apply right-full;
+  & > div {
+    @apply relative;
+    height: calc(var(--bands) * 40rem);
   }
 
-  &[data-side="right"] {
-    @apply left-full;
-  }
-
+  /* As tall as the layer, so 100% is a whole fall. */
   & span {
-    @apply absolute;
-    top: calc(var(--from) * var(--band));
+    @apply absolute -top-12 h-full;
     left: calc(var(--at) * 100% - var(--size) / 2);
     width: var(--size);
+    transform: translateY(calc(var(--start) * 100%));
   }
 
   & svg {
     @apply block w-full;
     fill: #eda9b8;
-    opacity: 0.8;
-    /* A whole band is a whole turn, so every band looks the same. */
-    rotate: calc(var(--from) * 360deg);
+    opacity: 0.85;
+    rotate: var(--turn);
   }
 
   /* A smile upside down is not one. */
@@ -108,14 +111,76 @@
     stroke-linejoin: round;
   }
 
+  @media (max-width: 639px) {
+    & span:nth-child(even) {
+      display: none;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     & span {
-      animation: store-petal-fall var(--fall) linear infinite;
+      animation: store-petal-fall var(--fall) linear
+        calc(var(--start) * var(--fall) * -1) infinite;
     }
 
     & svg {
-      animation: store-petal-sway calc(var(--fall) / 6) ease-in-out infinite
-        alternate;
+      animation: store-petal-sway var(--sway) ease-in-out
+        calc(var(--start) * -60s) infinite alternate;
+    }
+  }
+}
+
+/* The line beside the title: letters like stickers, a pen stroke under them. */
+@utility store-tagline {
+  @apply grid text-[clamp(1.375rem,3vw,2rem)] leading-[1.35] text-primary;
+  font-family: "Sofia Sans VN", "Sofia Sans VN Fallback", system-ui, sans-serif;
+  font-weight: 700;
+
+  & > span[aria-hidden] {
+    @apply flex flex-wrap gap-x-[0.28em];
+  }
+
+  & b {
+    @apply inline-flex font-[inherit];
+  }
+
+  & b:nth-child(odd) {
+    rotate: -2deg;
+  }
+
+  & b:nth-child(even) {
+    color: #a8505f;
+    rotate: 2deg;
+  }
+
+  & i {
+    @apply inline-block not-italic;
+    transform-origin: 50% 90%;
+  }
+
+  & svg {
+    @apply h-2.5 w-full;
+    fill: none;
+    stroke: #eda9b8;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  & path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & i {
+      animation:
+        store-tagline-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1)
+          calc(200ms + var(--letter) * 45ms) backwards,
+        store-tagline-wave 7s ease-in-out calc(3s + var(--letter) * 60ms)
+          infinite;
+    }
+
+    & svg {
+      animation: store-tagline-draw 900ms ease-out 1.5s backwards;
     }
   }
 }
@@ -477,17 +542,51 @@
 }
 
 @keyframes store-petal-fall {
+  from {
+    transform: translateY(0);
+  }
+
   to {
-    transform: translateY(var(--band));
+    transform: translateY(100%);
   }
 }
 
 @keyframes store-petal-sway {
   from {
-    transform: translateX(-0.5rem) rotate(-30deg);
+    transform: translateX(calc(var(--reach) * -1)) rotate(-30deg);
   }
 
   to {
-    transform: translateX(0.5rem) rotate(30deg);
+    transform: translateX(var(--reach)) rotate(30deg);
+  }
+}
+
+@keyframes store-tagline-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.9em) scale(0.5) rotate(-14deg);
+  }
+}
+
+/* One hop, then rest for most of the time. */
+@keyframes store-tagline-wave {
+  0%,
+  9%,
+  100% {
+    translate: 0;
+  }
+
+  4% {
+    translate: 0 -0.22em;
+  }
+}
+
+@keyframes store-tagline-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
   }
 }

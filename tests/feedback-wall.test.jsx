@@ -195,13 +195,17 @@ test("samples are labelled and disappear once there is real feedback", () => {
   assert.equal(screen.queryByText("Mẫu"), null);
 });
 
-test("BL-103: the falling petals are decoration, hidden from screen readers", () => {
+test("BL-103: the falling shapes are decoration, hidden from screen readers", () => {
   const { container } = render(<FeedbackWall {...nothing} />);
-  const petals = [...container.querySelectorAll(".store-petals")];
-  assert.equal(petals.length, 2);
-  for (const side of petals) {
-    assert.equal(side.getAttribute("aria-hidden"), "true");
-    assert.ok(side.querySelectorAll("svg").length > 0);
-    assert.equal(side.textContent, "");
-  }
+  const petals = container.querySelector(".store-petals");
+  assert.equal(petals.getAttribute("aria-hidden"), "true");
+  assert.ok(petals.querySelectorAll("svg").length > 0);
+  assert.equal(petals.textContent, "");
+});
+
+test("BL-103: the animated line is read once, as a whole", () => {
+  const { container } = render(<FeedbackWall {...nothing} />);
+  const line = container.querySelector(".store-tagline").cloneNode(true);
+  for (const hidden of line.querySelectorAll("[aria-hidden]")) hidden.remove();
+  assert.equal(line.textContent, "Mặc xong rồi, nàng thấy sao?");
 });
