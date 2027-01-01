@@ -505,20 +505,17 @@
 
 /* Floating glass bar with the signed-in customer's shortcuts. */
 @utility store-dock {
-  --dock-width: 3.75rem;
   @apply hidden;
 
   @media (min-width: 901px) {
-    @apply fixed z-30 right-3 flex flex-col items-center gap-1 rounded-full;
-    top: calc(50% + 2rem);
-    translate: 0 -50%;
-    width: var(--dock-width);
-    padding-block: 0.4375rem;
+    @apply fixed z-30 bottom-5 left-1/2 flex items-center gap-2 rounded-full;
+    translate: -50% 0;
+    padding: 0.4375rem;
     border: 1px solid color-mix(in srgb, white 70%, transparent);
     background: linear-gradient(
       160deg,
       color-mix(in srgb, white 72%, transparent),
-      color-mix(in srgb, var(--card) 46%, transparent)
+      color-mix(in srgb, var(--card) 58%, transparent)
     );
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
@@ -527,6 +524,13 @@
       inset 0 -1px 1px color-mix(in srgb, white 50%, transparent),
       0 0 0 1px color-mix(in srgb, var(--foreground) 7%, transparent),
       0 16px 36px -14px color-mix(in srgb, var(--primary) 34%, transparent);
+  }
+
+  /* The product page has its own booking bar at the bottom up to 959px. */
+  @media (901px <= width < 960px) {
+    body:has(.store-pdp-bar) & {
+      bottom: 6rem;
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -571,7 +575,7 @@
 }
 
 @utility store-dock-divider {
-  @apply w-6 h-px;
+  @apply w-px h-6;
   background: color-mix(in srgb, var(--foreground) 16%, transparent);
 }
 

@@ -11,7 +11,7 @@ import { Tooltip as TooltipPrimitive } from "radix-ui";
  */
 function IconTooltip({
   label,
-  side = "left",
+  side = "top",
   className,
   children,
 }: {

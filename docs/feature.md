@@ -83,7 +83,7 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 
 **UAT:** mở trang chủ trên máy tính và điện thoại, không thấy hai mục đó trong menu. Bấm "Xem lịch trống" ở chân trang: trang tra lịch mở bình thường.
 
-**Thanh lối tắt của khách đã đăng nhập.** Trên màn hình từ 901 px, một thanh kính bo tròn nổi ở giữa cạnh phải, thay cho dòng phụ dưới menu (chủ shop yêu cầu 02/01/2027). Thanh có năm biểu tượng: Hồ sơ, Đơn hẹn của bạn, Yêu thích, Giỏ thuê kèm số món, Tư vấn nhanh. Di chuột hoặc đi tới bằng phím Tab thì hiện tên; Esc ẩn tên. Thanh không che chữ hay nút của trang. Trên màn hình nhỏ hơn, năm mục này nằm trong bảng Menu và số món hiện ở nút giỏ trên đầu trang. Khách chưa đăng nhập không thấy thanh.
+**Thanh lối tắt của khách đã đăng nhập.** Trên màn hình từ 901 px, một thanh kính bo tròn nằm ngang nổi ở giữa cạnh dưới, giống thanh điều hướng của điện thoại, thay cho dòng phụ dưới menu (chủ shop yêu cầu 02/01/2027). Thanh có năm biểu tượng: Hồ sơ, Đơn hẹn của bạn, Yêu thích, Giỏ thuê kèm số món, Tư vấn nhanh. Di chuột hoặc đi tới bằng phím Tab thì hiện tên; Esc ẩn tên. Nội dung cuộn phía sau thanh; thông báo hiện phía trên thanh và cuộn hết trang thì đọc được trọn chân trang. Trên màn hình nhỏ hơn, năm mục này nằm trong bảng Menu và số món hiện ở nút giỏ trên đầu trang. Khách chưa đăng nhập không thấy thanh.
 
 **UAT, ở 390, 1024 và 1440 px:** đăng nhập, mở trang chủ, `/products`, `/feedback`: không còn dòng phụ dưới menu. Ở 1024 và 1440 px, di chuột qua từng biểu tượng thấy đúng tên, mục đang mở có nền đỏ. Ở 390 px, mở Menu thấy đủ năm mục. Đăng xuất: thanh biến mất.
 

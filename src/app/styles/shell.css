@@ -31,6 +31,29 @@ summary {
     @apply scroll-auto;
   }
 }
+/* Floating bar of the signed-in customer: notices and keyboard focus stay above it. */
+@media (min-width: 901px) {
+  html:has(.store-dock) {
+    scroll-padding-bottom: 6.5rem;
+  }
+  body:has(.store-dock) :is(.selection-feedback, .store-action-notice) {
+    bottom: 6.5rem;
+  }
+  body:has(.store-dock):has(.selection-feedback:not(:empty))
+    .store-action-notice {
+    bottom: 12rem;
+  }
+}
+/* The product page's booking bar lifts the floating bar, so the rest moves up too. */
+@media (901px <= width < 960px) {
+  body:has(.store-dock):has(.store-pdp-bar)
+    :is(.selection-feedback, .store-action-notice) {
+    bottom: 11rem;
+  }
+  body:has(.store-pdp-bar) .landing-page:has(.store-dock) .home-footer {
+    padding-bottom: 11rem;
+  }
+}
 body:has(.selection-feedback) .store-action-notice {
   @apply bottom-[136px];
 }
@@ -43,17 +66,10 @@ body:has(.selection-feedback) .store-action-notice {
   @apply min-h-dvh;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 
-  /* Keep page content clear of the floating bar until the side margin is wide enough. */
-  &:has(.store-dock) {
-    @media (901px <= width < 1360px) {
-      --page-gutter: 4.75rem;
-    }
-
-    /* The home picture always reaches the screen edge, so its caption makes room. */
-    & .store-hero-card {
-      @media (min-width: 901px) {
-        padding-right: 5.5rem;
-      }
+  /* The last lines of the page stay readable above the floating bar. */
+  &:has(.store-dock) .home-footer {
+    @media (min-width: 901px) {
+      padding-bottom: 6.5rem;
     }
   }
 
