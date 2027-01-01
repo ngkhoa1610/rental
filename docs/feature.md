@@ -83,9 +83,15 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 
 **UAT:** mở trang chủ trên máy tính và điện thoại, không thấy hai mục đó trong menu. Bấm "Xem lịch trống" ở chân trang: trang tra lịch mở bình thường.
 
-**Thanh lối tắt của khách đã đăng nhập.** Trên màn hình từ 901 px, một thanh kính bo tròn nằm ngang nổi ở giữa cạnh dưới, giống thanh điều hướng của điện thoại, thay cho dòng phụ dưới menu (chủ shop yêu cầu 02/01/2027). Thanh có năm biểu tượng: Hồ sơ, Đơn hẹn của bạn, Yêu thích, Giỏ thuê kèm số món, Tư vấn nhanh. Di chuột hoặc đi tới bằng phím Tab thì hiện tên; Esc ẩn tên. Nội dung cuộn phía sau thanh; thông báo hiện phía trên thanh và cuộn hết trang thì đọc được trọn chân trang. Trên màn hình nhỏ hơn, năm mục này nằm trong bảng Menu và số món hiện ở nút giỏ trên đầu trang. Khách chưa đăng nhập không thấy thanh.
+**Thanh ngày thuê.** Trên màn hình từ 901 px, mọi khách thấy một thanh kính bo tròn nổi ở giữa cạnh dưới, thay cho dòng phụ dưới menu (chủ shop yêu cầu 02/01/2027, không lặp lại hồ sơ và giỏ thuê đã có ở đầu trang).
 
-**UAT, ở 390, 1024 và 1440 px:** đăng nhập, mở trang chủ, `/products`, `/feedback`: không còn dòng phụ dưới menu. Ở 1024 và 1440 px, di chuột qua từng biểu tượng thấy đúng tên, mục đang mở có nền đỏ. Ở 390 px, mở Menu thấy đủ năm mục. Đăng xuất: thanh biến mất.
+- **Chọn ngày một lần.** Nút "Chọn ngày thuê" mở hai ô ngày nhận và ngày trả. Đây cũng là ngày trong form thuê và trang sản phẩm: đổi ở một chỗ thì chỗ kia đổi theo. Tải lại trang thì phải chọn lại.
+- **Món nào còn trống.** Thanh cho biết số món còn trống; ở trang sản phẩm là món đang xem, ở giỏ và yêu thích là các món trong đó. Thẻ sản phẩm ở mọi trang ghi "Còn trống" hoặc "Kín lịch", kể cả trên điện thoại.
+- Kết quả chỉ để tham khảo, không giữ đồ. Form thuê vẫn kiểm tra lại. Kết quả quá 1 phút được hỏi lại khi khách chuyển trang hoặc quay lại tab.
+- Lối tắt còn lại: Yêu thích, Đơn hẹn của bạn (khi đã đăng nhập), Tư vấn nhanh. Di chuột hoặc đi tới bằng phím Tab thì hiện tên.
+- Dưới 901 px không có thanh; các lối tắt nằm trong bảng Menu. Số món trong giỏ luôn hiện ở nút giỏ trên đầu trang.
+
+**UAT, ở 390, 1024 và 1440 px:** ở trang chủ, chọn ngày trên thanh: thanh ghi ngày và số món còn trống. Mở `/products`: thẻ sản phẩm có nhãn đúng. Mở một món kín lịch: thanh ghi "Món này đã kín lịch", form thuê có sẵn ngày đó. Bấm "Xóa ngày": nhãn biến mất. Ở 390 px không có thanh, chọn ngày ở `/products` thì thẻ vẫn có nhãn.
 
 ### Trang chủ và nội dung chính sách
 

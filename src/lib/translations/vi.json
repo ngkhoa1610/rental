@@ -931,5 +931,16 @@
   "Dịp mặc thay thế không còn. Làm mới danh sách rồi chọn lại.": "Dịp mặc thay thế không còn. Làm mới danh sách rồi chọn lại.",
   "Có dịp mặc không còn nữa. Tải lại trang rồi chọn lại.": "Có dịp mặc không còn nữa. Tải lại trang rồi chọn lại.",
   "Đã lưu dịp mặc.": "Đã lưu dịp mặc.",
-  "Đã xóa dịp mặc.": "Đã xóa dịp mặc."
+  "Đã xóa dịp mặc.": "Đã xóa dịp mặc.",
+  "Rental shortcuts": "Lối tắt thuê đồ",
+  "When would you like to rent?": "Bạn thuê từ ngày nào đến ngày nào?",
+  "Clear dates": "Xóa ngày",
+  "Could not check. Try again": "Chưa tra được, thử lại",
+  "This look is booked": "Món này đã kín lịch",
+  "This look is available": "Món này còn trống",
+  "{count}/{total} looks in your bag available": "{count}/{total} món trong giỏ còn trống",
+  "{count}/{total} saved looks available": "{count}/{total} món yêu thích còn trống",
+  "{count}/{total} looks available": "{count}/{total} món còn trống",
+  "Free on your dates": "Còn trống",
+  "Booked on your dates": "Kín lịch"
 }

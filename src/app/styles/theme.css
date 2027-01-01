@@ -23,6 +23,7 @@
     .store-confirm-sheet
   ),
   .store-story,
+  .store-dock-panel,
   .admin-workspace
 ) {
   --background: var(--store-paper-background);
@@ -71,7 +72,8 @@
 :where(
     .store-theme,
     .store-theme-preview .store-main > :not(.admin-panel),
-    .store-booking-drawer
+    .store-booking-drawer,
+    .store-dock-panel
   )
   :is(
     .store-search-field input,
@@ -476,9 +478,7 @@
     @apply w-[20px] h-[20px];
   }
 
-  /* On wide screens the floating bar shows the count. */
   & .store-bag-count {
-    @apply min-[901px]:hidden;
     background: #ffe9ae;
     color: var(--primary);
   }
@@ -503,7 +503,7 @@
   }
 }
 
-/* Floating glass bar with the signed-in customer's shortcuts. */
+/* Floating glass bar: rental dates, what is free on them, and shortcuts. */
 @utility store-dock {
   @apply hidden;
 
@@ -562,8 +562,9 @@
     @apply outline-offset-1;
   }
 
-  & .store-bag-count {
-    @apply top-0 right-0;
+  & .store-dock-count {
+    @apply absolute top-0 right-0 grid place-items-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] text-primary-foreground;
+    background: var(--primary);
     box-shadow: 0 0 0 2px var(--card);
   }
 
@@ -572,6 +573,70 @@
       background-color 0.2s ease,
       color 0.2s ease;
   }
+}
+
+@utility store-dock-dates {
+  @apply inline-flex items-center gap-2 min-h-11 px-4 rounded-full text-[0.875rem] font-semibold whitespace-nowrap text-primary-foreground tabular-nums;
+  background: var(--primary);
+
+  & svg {
+    @apply w-[18px] h-[18px];
+  }
+  & small {
+    @apply text-[0.8125rem] font-normal;
+  }
+  &:is(:hover, [data-state="open"]) {
+    background: var(--home-accent-hover);
+  }
+  &:focus-visible {
+    @apply outline-offset-2;
+  }
+}
+
+@utility store-dock-result {
+  @apply inline-flex items-center min-h-11 px-2 text-[0.875rem] font-medium whitespace-nowrap text-foreground;
+
+  &[data-state]::before {
+    content: "";
+    @apply w-2 h-2 mr-2 rounded-full;
+    background: var(--muted-foreground);
+  }
+  &[data-state="free"]::before {
+    background: var(--success);
+  }
+  &[data-state="none"]::before {
+    background: var(--destructive);
+  }
+  &:is(button) {
+    @apply underline underline-offset-4;
+  }
+}
+
+@utility store-dock-panel {
+  @apply z-50 grid gap-3 w-[min(26rem,calc(100vw_-_2rem))] p-5 rounded-[24px];
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: 0 24px 50px -20px
+    color-mix(in srgb, var(--primary) 45%, transparent);
+
+  & label {
+    @apply grid gap-1.5 text-[0.8125rem] font-medium;
+  }
+  & input {
+    @apply w-full min-h-11 px-3 rounded-[10px] border text-[0.875rem];
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @apply animate-in fade-in-0 slide-in-from-bottom-2 duration-200;
+  }
+}
+
+@utility store-dock-panel-title {
+  @apply text-[1rem] font-semibold;
+}
+
+@utility store-dock-panel-foot {
+  @apply flex justify-end empty:hidden;
 }
 
 @utility store-dock-divider {

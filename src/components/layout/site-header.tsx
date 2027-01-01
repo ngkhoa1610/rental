@@ -5,7 +5,9 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
+  CalendarDays,
   ChevronRight,
+  Heart,
   House,
   Menu,
   MessageSquare,
@@ -25,10 +27,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import {
-  AccountNavigation,
-  customerLinks,
-} from "@/components/store/account-navigation";
+import { RentalBar } from "@/components/store/rental-bar";
 import { ContactOptions } from "@/components/store/contact-options";
 import { BagCount } from "@/components/store/selection-actions";
 import { useRentalApi } from "@/components/store/api-provider";
@@ -95,12 +94,12 @@ export function SiteHeader() {
             </NavLink>
             <NavLink href="/cart" aria-label={t("Rental bag")}>
               <ShoppingBag aria-hidden="true" />
-              {isSignedIn && <BagCount />}
+              <BagCount />
             </NavLink>
           </div>
         </div>
       </header>
-      {session.profile && <AccountNavigation />}
+      <RentalBar />
       <MobileNav signedIn={isSignedIn} />
     </>
   );
@@ -130,6 +129,12 @@ const mobileLinks = [
   { label: "Looks", href: "/products", icon: Shirt },
 ];
 
+const customerLinks = [
+  { href: "/account", label: "Profile", icon: UserRound },
+  { href: "/account/orders", label: "Your bookings", icon: CalendarDays },
+  { href: "/wishlist", label: "Wishlist", icon: Heart },
+  { href: "/cart", label: "Rental bag", icon: ShoppingBag },
+];
 const guestLinks = [
   { label: "Your account", href: "/account", icon: UserRound },
   { label: "Rental bag", href: "/cart", icon: ShoppingBag },
