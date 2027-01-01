@@ -37,7 +37,7 @@ Trang mặc định là Server Component. Chỉ phần cần tương tác mới 
 | `prisma/`                                                | Schema và migration                                                        |
 | `scripts/`                                               | Lệnh vận hành, dữ liệu mẫu, smoke test, kiểm tra trước commit              |
 | `deploy/`                                                | Bộ tự vận hành trên một VPS, chưa dùng cho web thật                        |
-| `tests/`                                                 | Test giao diện và quy tắc; `server/`; `integration/`                       |
+| `tests/`                                                 | Test giao diện và quy tắc; `server/`; `integration/`; `e2e/`               |
 | `.claude/`, `.github/`, `.githooks/`                     | Vai trò agent, việc cần làm và đã xong; CI; chặn commit có mật khẩu        |
 
 `src/generated/prisma`, `node_modules` và `.next` do máy tạo ra, không sửa tay.
@@ -233,19 +233,21 @@ Trình duyệt gửi ảnh bằng `upload-image.ts`, luôn gọi bên trong `upl
 
 Lệnh nằm ở [setup.md](setup.md#11-test-và-cổng-chất-lượng).
 
-| Nơi                                        | Kiểm gì                                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `tests/*.test.mjs`                         | Quy tắc thuần: ngày, danh mục, bản dịch, chặn mật khẩu                                                       |
-| `tests/*.test.jsx`                         | Giao diện trong jsdom: form, tiêu điểm, đổi tài khoản, quản trị                                              |
-| `tests/server/`                            | Giá, câu ghi nhật ký, hạn mức, thư, kho ảnh, giao dịch, đóng mở Google, danh mục trong HTML                  |
-| `tests/integration/rental-service.test.ts` | Kho, đơn, quyền, gửi cùng lúc, email trên PostgreSQL thật                                                    |
-| `tests/integration/access.test.ts`         | Quyền của từng vai trò trên mọi API, CSRF, đơn của người khác, dữ liệu sai. Thao tác API mới phải khai ở đây |
-| `tests/integration/destructive.test.ts`    | Thử chèn SQL, nội dung độc, làm hỏng kho/tiền, lặp idempotency; database phải không đổi                      |
-| `tests/integration/categories.test.ts`     | Danh mục: thêm, sửa, xóa, trùng tên, chạy đua, database chưa cập nhật                                        |
-| `tests/integration/passwords.test.ts`      | Đổi, đặt lại mật khẩu, mời nhân viên, thay Admin và các ca chạy đua                                          |
-| `tests/integration/seed-products.test.mjs` | Lệnh nạp sản phẩm; chạy riêng bằng `node --test`                                                             |
-| `scripts/smoke-test.mjs`                   | Các trang trên bản build                                                                                     |
-| `scripts/http-browser-test.mjs`            | HTTP và trình duyệt với database tạm; cần Playwright                                                         |
+| Nơi                                        | Kiểm gì                                                                                                                     |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `tests/*.test.mjs`                         | Quy tắc thuần: ngày, danh mục, bản dịch, chặn mật khẩu                                                                      |
+| `tests/*.test.jsx`                         | Giao diện trong jsdom: form, tiêu điểm, đổi tài khoản, quản trị                                                             |
+| `tests/server/`                            | Giá, câu ghi nhật ký, hạn mức, thư, kho ảnh, giao dịch, đóng mở Google, danh mục trong HTML                                 |
+| `tests/integration/rental-service.test.ts` | Kho, đơn, quyền, gửi cùng lúc, email trên PostgreSQL thật                                                                   |
+| `tests/integration/access.test.ts`         | Quyền của từng vai trò trên mọi API, CSRF, đơn của người khác, dữ liệu sai. Thao tác API mới phải khai ở đây                |
+| `tests/integration/destructive.test.ts`    | Thử chèn SQL, nội dung độc, làm hỏng kho/tiền, lặp idempotency; database phải không đổi                                     |
+| `tests/integration/categories.test.ts`     | Danh mục: thêm, sửa, xóa, trùng tên, chạy đua, database chưa cập nhật                                                       |
+| `tests/integration/passwords.test.ts`      | Đổi, đặt lại mật khẩu, mời nhân viên, thay Admin và các ca chạy đua                                                         |
+| `tests/integration/seed-products.test.mjs` | Lệnh nạp sản phẩm; chạy riêng bằng `node --test`                                                                            |
+| `scripts/smoke-test.mjs`                   | Các trang trên bản build                                                                                                    |
+| `tests/e2e/`                               | Mọi luồng khách và quản trị bằng trình duyệt trên bản build; tên test và từng bước là tiếng Việt vì chúng lên thẳng báo cáo |
+
+`scripts/e2e-test.mjs` dựng và dọn môi trường của `tests/e2e/`: database từ `temporary-postgres.mjs`, HTTPS từ `local-https.mjs` vì bản build chỉ cho đăng nhập qua HTTPS, kho ảnh giả từ `support/outside-world.mjs`. Trong test, `support/shop.ts` tạo khách, sản phẩm và đơn riêng cho từng test để chúng chạy song song; `support/test.ts` mở trình duyệt đã đăng nhập và tự báo lỗi khi trang hỏng, máy chủ trả 5xx hoặc trang khách dẫn sang quản trị. Thêm hoặc đổi một luồng thì thêm hoặc sửa test của luồng đó.
 
 Sửa kho, quyền, giao dịch hoặc mật khẩu thì phải chạy test integration. Test giả lập không thay được PostgreSQL ở các phần này.
 

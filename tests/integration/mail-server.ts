@@ -1,9 +1,13 @@
 import net from "node:net";
 import type { TestContext } from "node:test";
 
-/** A local SMTP server: keeps what it receives, or refuses every message. */
-export async function mailServer(t: TestContext) {
-  const messages: { to: string[]; text: string }[] = [];
+export interface ReceivedMail {
+  to: string[];
+  text: string;
+}
+
+/** A local SMTP server: hands over what it receives, or refuses every message. */
+export async function startMailServer(received: (mail: ReceivedMail) => void) {
   const state = { refuse: "" };
   const server = net.createServer((socket) => {
     let buffer = "";
@@ -19,7 +23,7 @@ export async function mailServer(t: TestContext) {
         if (body) {
           if (line !== ".") body.push(line);
           else {
-            messages.push({ to, text: decoded(body.join("\n")) });
+            received({ to, text: decoded(body.join("\n")) });
             body = null;
             to = [];
             socket.write("250 ok\r\n");
@@ -44,9 +48,22 @@ export async function mailServer(t: TestContext) {
   await new Promise<void>((resolve) =>
     server.listen(0, "127.0.0.1", () => resolve()),
   );
+  return {
+    port: (server.address() as net.AddressInfo).port,
+    state,
+    stop: () => new Promise((resolve) => server.close(resolve)),
+  };
+}
+
+/** Turns email on for one test and keeps what was sent. */
+export async function mailServer(t: TestContext) {
+  const messages: ReceivedMail[] = [];
+  const { port, state, stop } = await startMailServer((mail) =>
+    messages.push(mail),
+  );
   const settings = {
     EMAIL_SMTP_HOST: "127.0.0.1",
-    EMAIL_SMTP_PORT: String((server.address() as net.AddressInfo).port),
+    EMAIL_SMTP_PORT: String(port),
     EMAIL_FROM: "Elmee <shop@test.invalid>",
     NOTIFICATION_STAFF_EMAILS: "a@test.invalid, b@test.invalid",
   };
@@ -54,7 +71,7 @@ export async function mailServer(t: TestContext) {
   t.after(async () => {
     for (const name of Object.keys(settings)) delete process.env[name];
     process.env.EMAIL_SMTP_HOST = "";
-    await new Promise((resolve) => server.close(resolve));
+    await stop();
   });
   return { messages, state };
 }
