@@ -465,7 +465,7 @@ for (const [name, error] of [
     assert.match(text(), /ORDER-A1/);
     assert.doesNotMatch(text(), /ORDER-A2|PRIVATE/);
     assert.equal(screen.getByLabelText("Họ và tên").value, "Tên đang sửa");
-    assert.ok(screen.getByRole("navigation", { name: "Tài khoản" }));
+    assert.ok(screen.getByRole("link", { name: "Đơn hẹn của bạn" }));
     assert.ok(!signInForm());
     // One in the bag, one next to the orders.
     assert.equal(

@@ -209,6 +209,7 @@ Quy tắc ở [feature.md](feature.md#nút-chưa-dùng-được). Cả hai khu d
 
 - Token chung ở `globals.css`; khu khách ở `theme.css` (đỏ `#660000`, nền giấy `#FDFAF6`); quản trị dùng `--admin-*` trong `admin.css` (menu mận sậm, phần còn lại nền trắng, màu phẳng; `.admin-surface` chỉ là một phần có đường kẻ, không phải card). Lớp khu khách bắt đầu bằng `store-`, quản trị bằng `admin-`.
 - Sheet hiện ngoài khung trang nên phải có lớp riêng được liệt kê trong `theme.css` để nhận màu khu khách.
+- Thanh ngày thuê là `rental-bar.tsx`, kiểu `store-dock*` trong `theme.css`. `dates-availability.tsx` tra cả danh mục một lần cho ngày trong bản nháp thuê, thanh, thẻ sản phẩm và danh sách `/products` cùng đọc kết quả này. Thanh tra ngày của danh sách là `catalog-dates.tsx`, phần lọc nằm trong `catalog.tsx`; `quick-booking.tsx` chỉ còn dùng ở `/availability`. Nút chỉ có biểu tượng dùng `IconTooltip` ở `ui/tooltip.tsx` và vẫn phải có `aria-label`. Tooltip hiện ngoài khung trang nên lấy màu gốc ở `globals.css`.
 - Tailwind chỉ thấy tên lớp viết đầy đủ. Đừng ghép tên lớp lúc chạy.
 - Giữ nhận diện sakura và ELMEE. FAO Camera chỉ để tham khảo cách bố trí.
 - Chữ trên nút và nền tương phản tối thiểu 4,5:1. Hiệu ứng nằm trong `prefers-reduced-motion: no-preference`. Kiểm tra ở 320, 390, 768, 960, 1440 px.

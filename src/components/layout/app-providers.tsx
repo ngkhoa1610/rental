@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { ApiProvider } from "@/components/store/api-provider";
 import { CatalogDataProvider } from "@/components/store/catalog-data";
+import { DatesAvailabilityProvider } from "@/components/store/dates-availability";
 import { SelectionProvider } from "@/components/store/selection-provider";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
@@ -15,7 +16,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <ApiProvider>
       <CatalogDataProvider>
-        <SelectionProvider>{children}</SelectionProvider>
+        <DatesAvailabilityProvider>
+          <SelectionProvider>{children}</SelectionProvider>
+        </DatesAvailabilityProvider>
       </CatalogDataProvider>
     </ApiProvider>
   );

@@ -21,7 +21,6 @@ import { Catalog } from "../src/components/store/catalog.tsx";
 import { CatalogDataProvider } from "../src/components/store/catalog-data.tsx";
 import { ContactOptions } from "../src/components/store/contact-options.tsx";
 import { ProductBooking } from "../src/components/store/product-booking.tsx";
-import { QuickBooking } from "../src/components/store/quick-booking.tsx";
 import { RentalOrders } from "../src/components/store/rental-orders.tsx";
 import { SelectionProvider } from "../src/components/store/selection-provider.tsx";
 import { translate } from "../src/lib/language.ts";
@@ -211,7 +210,7 @@ test("clothing keeps the size choice and the size in the prepared message", asyn
   );
 });
 
-test("BL-69: chosen dates are day first in the prepared message and on the date bar", async () => {
+test("BL-69: chosen dates are day first in the prepared message", async () => {
   const booked = () => {
     fireEvent.change(screen.getByLabelText("Ngày nhận"), {
       target: { value: "2099-12-25" },
@@ -222,21 +221,6 @@ test("BL-69: chosen dates are day first in the prepared message and on the date 
   };
   const { message } = await openBooking(dress, contactSizing, booked);
   assert.match(message, / 25\/12\/2099 – 26\/12\/2099$/);
-  cleanup();
-  render(
-    <ApiProvider runtime={runtime({})}>
-      <QuickBooking variant="bar" />
-    </ApiProvider>,
-  );
-  await waitFor(() =>
-    assert.equal(screen.getByLabelText("Ngày nhận").disabled, false),
-  );
-  const trigger = document.querySelector(".store-quick-bar-mobile-trigger");
-  assert.doesNotMatch(trigger.textContent, /\d/);
-  booked();
-  assert.match(trigger.textContent, /25\/12\/2099 → 26\/12\/2099/);
-  assert.doesNotMatch(trigger.textContent, /2099-/);
-  assert.equal(screen.getByLabelText("Ngày nhận").value, "2099-12-25");
 });
 
 test("an accessory has no size choice and is not called clothing", async () => {

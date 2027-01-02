@@ -272,6 +272,109 @@ test.describe("Khách: xem trang và tìm đồ", () => {
     });
   });
 
+  /** Two looks of one collection: one is booked from day 30 to 31. */
+  async function bookedAndFree() {
+    const words = unique("Lọc ngày");
+    const booked = await createProduct({ name: `${words} đã kín` });
+    const free = await createProduct({ name: `${words} còn trống` });
+    await createOrder({
+      customer: await createCustomer(),
+      product: booked,
+      from: 30,
+      to: 31,
+      status: "confirmed",
+    });
+    return { words, booked, free };
+  }
+
+  test("Lọc ngày trống ngay trong danh sách sản phẩm", async ({ guest }, {
+    project,
+  }) => {
+    const { words, booked, free } = await bookedAndFree();
+    const page = await guest();
+    await page.goto("/products");
+    const phone = project.name === "Điện thoại";
+    const names = page
+      .getByRole("group", { name: "Danh sách sản phẩm" })
+      .getByRole("heading", { level: 2 });
+    const form = page.getByRole("form", { name: "Check lịch trống" });
+    const check = form.getByRole("button", { name: "Kiểm tra lịch thuê" });
+    await test.step("Tìm ra cả hai mẫu khi chưa lọc ngày", async () => {
+      if (phone)
+        await page.getByRole("button", { name: /^Bộ lọc & sắp xếp/ }).click();
+      await page.getByRole("searchbox", { name: "Tìm sản phẩm" }).fill(words);
+      if (phone)
+        await page.getByRole("button", { name: "Đóng bộ lọc" }).click();
+      await expect(names).toHaveCount(2);
+    });
+    await test.step("Lọc ngày thì mẫu kín lịch biến khỏi danh sách", async () => {
+      if (phone)
+        await page.getByRole("button", { name: /^Check lịch trống/ }).click();
+      await expect(check).toBeDisabled();
+      await chooseDates(form, 31, 32);
+      await check.click();
+      await expect(names).toHaveText([free.name]);
+    });
+    await test.step("Bỏ thẻ ngày thì hiện lại đủ mẫu, kèm nhãn", async () => {
+      await page.getByRole("button", { name: /^Bỏ Ngày thuê/ }).click();
+      await expect(names).toHaveCount(2);
+      await expect(
+        page.getByRole("article").filter({ hasText: booked.name }),
+      ).toContainText("Kín lịch");
+    });
+    await test.step("Ngày ngay sau lịch kín thì mẫu đó trống", async () => {
+      await chooseDates(form, 32, 33);
+      await check.click();
+      await expect(
+        page.getByRole("button", { name: /^Bỏ Ngày thuê/ }),
+      ).toBeVisible();
+      await expect(names).toHaveCount(2);
+    });
+  });
+
+  test(
+    "Thanh ngày thuê: chọn một lần, mọi trang biết món nào còn trống",
+    { tag: "@desktop" },
+    async ({ guest }) => {
+      const { booked } = await bookedAndFree();
+      const page = await guest();
+      await page.goto(`/products/${booked.slug}`);
+      const bar = page.getByRole("navigation", { name: "Lối tắt thuê đồ" });
+      const panel = page.getByRole("dialog", { name: "Chọn ngày thuê" });
+      await test.step("Món đang xem đã kín lịch", async () => {
+        await bar.getByRole("button", { name: "Chọn ngày thuê" }).click();
+        await chooseDates(panel, 30, 31);
+        await panel.getByRole("button", { name: "Xong" }).click();
+        await expect(bar.getByRole("status")).toHaveText("Món này đã kín lịch");
+        await expect(
+          page.getByRole("main").getByLabel("Ngày nhận", { exact: true }),
+        ).toHaveValue(day(30));
+      });
+      await test.step("Đổi ngày thì món đó trống lại", async () => {
+        await bar.getByRole("button", { name: /\(2 ngày\)/ }).click();
+        await chooseDates(panel, 32, 33);
+        await panel.getByRole("button", { name: "Xong" }).click();
+        await expect(bar.getByRole("status")).toHaveText("Món này còn trống");
+      });
+      await test.step("Sang trang yêu thích thì đếm các món đã lưu", async () => {
+        await page
+          .getByRole("main")
+          .getByRole("button", { name: /yêu thích/i })
+          .first()
+          .click();
+        await bar.getByRole("link", { name: /^Yêu thích/ }).click();
+        await expect(bar.getByRole("status")).toHaveText(
+          "1/1 món yêu thích còn trống",
+        );
+      });
+      await test.step("Xóa ngày thì hết kết quả", async () => {
+        await bar.getByRole("button", { name: /\(2 ngày\)/ }).click();
+        await panel.getByRole("button", { name: "Xóa ngày" }).click();
+        await expect(bar.getByRole("status")).toBeEmpty();
+      });
+    },
+  );
+
   test("Lịch trên trang sản phẩm khóa ngày đã kín", async ({ guest }) => {
     const product = await createProduct();
     await createOrder({

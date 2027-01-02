@@ -68,7 +68,7 @@ Lịch "Tạm ngưng cho thuê" do nhân viên đặt cũng trừ vào số món
 | Đường dẫn                             | Khách làm được gì                                                          |
 | ------------------------------------- | -------------------------------------------------------------------------- |
 | `/`                                   | Xem giới thiệu, chính sách 5 Không, sáu bước thuê, hỏi đáp, ưu đãi         |
-| `/products`                           | Tra lịch cả danh mục; tìm, lọc, sắp xếp sản phẩm                           |
+| `/products`                           | Tìm, lọc (có lọc theo ngày thuê), sắp xếp sản phẩm                         |
 | `/products/<tên>`                     | Xem mọi ảnh, bảng size, mô tả, chất liệu, lịch từng ngày; gửi yêu cầu thuê |
 | `/availability`                       | Tra những món còn trống trong khoảng ngày                                  |
 | `/cart`, `/wishlist`                  | Xem giỏ thuê và gửi yêu cầu cho cả giỏ; xem đồ đã thích                    |
@@ -82,6 +82,16 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 **Menu.** Menu đầu trang và bảng menu trên điện thoại có bốn mục: Nhà Elmee, Tủ đồ Elmee, Hướng dẫn thuê, Góc feedback. Thanh dưới trên điện thoại có Nhà Elmee, Sản phẩm và Menu. Theo yêu cầu của chủ shop (25/12/2026), menu không có mục thuê phụ kiện và tra lịch trống. Trang `/availability` vẫn hoạt động và mở được từ "Xem lịch trống" ở chân trang.
 
 **UAT:** mở trang chủ trên máy tính và điện thoại, không thấy hai mục đó trong menu. Bấm "Xem lịch trống" ở chân trang: trang tra lịch mở bình thường.
+
+**Thanh ngày thuê.** Trên màn hình từ 901 px, mọi khách thấy một thanh kính bo tròn nổi ở giữa cạnh dưới, thay cho dòng phụ dưới menu (chủ shop yêu cầu 02/01/2027, không lặp lại hồ sơ và giỏ thuê đã có ở đầu trang).
+
+- **Chọn ngày một lần.** Nút "Chọn ngày thuê" mở hai ô ngày nhận và ngày trả. Đây cũng là ngày trong form thuê và trang sản phẩm: đổi ở một chỗ thì chỗ kia đổi theo. Tải lại trang thì phải chọn lại.
+- **Món nào còn trống.** Thanh cho biết số món còn trống; ở trang sản phẩm là món đang xem, ở giỏ và yêu thích là các món trong đó. Thẻ sản phẩm ở mọi trang ghi "Còn trống" hoặc "Kín lịch", kể cả trên điện thoại.
+- Kết quả chỉ để tham khảo, không giữ đồ. Form thuê vẫn kiểm tra lại. Kết quả quá 1 phút được hỏi lại khi khách chuyển trang hoặc quay lại tab. Tra lỗi thì thanh nói rõ và có nút "Thử lại", không tự hỏi lại trong 1 phút.
+- Lối tắt còn lại: Yêu thích, Đơn hẹn của bạn (khi đã đăng nhập), Tư vấn nhanh. Di chuột hoặc đi tới bằng phím Tab thì hiện tên.
+- Dưới 901 px không có thanh; các lối tắt nằm trong bảng Menu. Số món trong giỏ luôn hiện ở nút giỏ trên đầu trang.
+
+**UAT, ở 390, 1024 và 1440 px:** ở trang chủ, chọn ngày trên thanh: thanh ghi ngày và số món còn trống. Mở `/products`: thẻ sản phẩm có nhãn đúng. Mở một món kín lịch: thanh ghi "Món này đã kín lịch", form thuê có sẵn ngày đó. Bấm "Xóa ngày": nhãn biến mất. Ở 390 px không có thanh, chọn ngày ở `/products` thì thẻ vẫn có nhãn.
 
 ### Trang chủ và nội dung chính sách
 
@@ -104,12 +114,19 @@ Trong khu khách không có liên kết hay thông tin nào dẫn sang khu quả
 ### Tìm và lọc sản phẩm
 
 - Khách tìm theo tên, mô tả, danh mục, bộ sưu tập, dịp; có dấu hay không dấu đều được. Có thể lọc và xếp theo giá. Mỗi trang có 6 món.
+- **Lọc theo ngày thuê** (chủ shop yêu cầu 02/01/2027: lọc thẳng vào danh sách chính, không tạo khối sản phẩm thứ hai):
+  - Giao diện thanh tra ngày giữ nguyên. Chọn ngày, bấm "Kiểm tra lịch thuê" thì trang đưa khách tới danh sách chính, chỉ còn mẫu trống **mọi ngày** trong khoảng đó. Lọc ngày dùng chung với tìm kiếm, danh mục, dịp, bộ sưu tập, xếp giá, số đếm và phân trang. Ô "Danh mục" trên thanh và ở bộ lọc là một.
+  - Ngày đang lọc hiện thành một thẻ trong "bộ lọc đang áp dụng". Bỏ thẻ hoặc bấm "Xóa bộ lọc" thì hiện lại đủ mẫu; ngày trong thanh và form thuê vẫn còn. Đổi ngày thì phải bấm kiểm tra lại.
+  - Đang tra: danh sách mờ đi, không ghi số lượng. Tra lỗi: hiện **đủ** mẫu, không gắn nhãn trống, có câu báo dưới thanh. Mẫu chưa tra được thì không nằm trong danh sách đã lọc và có câu báo.
+  - Chỉ để tham khảo, không giữ đồ; báo giá và gửi yêu cầu vẫn kiểm tra lại. Cách tính tồn kho không đổi.
 - Tìm, lọc và chuyển trang diễn ra tại chỗ, không đổi địa chỉ trang.
 - Danh sách có ngay khi trang mở, rồi trình duyệt tải lại để lấy giá mới nhất. Tìm theo chữ chờ lần tải này xong.
 - Bấm mở một sản phẩm thì liên kết mờ đi ngay. Chờ quá 0,3 giây thì hiện "Đang mở sản phẩm…".
 - Bộ lọc danh mục và dịp mặc chỉ có những mục đang có sản phẩm hiển thị, theo tên và thứ tự shop đặt ở trang [Danh mục](#danh-mục) và [Dịp mặc](#dịp-mặc). Danh sách này đến cùng sản phẩm.
 - Phụ kiện là sản phẩm bình thường thuộc một danh mục loại "Phụ kiện", cùng cách tính lịch và giá. Chữ dành cho phụ kiện không gọi món đó là trang phục và không hỏi size mặc.
 - Chỉ sản phẩm "Đang hiển thị" có trong danh mục. Danh mục trống khi shop chưa có sản phẩm là đúng.
+
+**UAT lọc theo ngày, ở 390, 768 và 1440 px:** có một mẫu đã kín lịch. Mở `/products`, chọn ngày trùng lịch đó, bấm "Kiểm tra lịch thuê": chỉ có một danh sách, mẫu kín lịch biến mất, số đếm giảm. Lọc thêm danh mục: hai bộ lọc cùng có tác dụng. Bỏ thẻ ngày: mẫu đó hiện lại. Chọn ngày ngay sau lịch kín: mẫu đó có trong danh sách. Ngắt mạng rồi kiểm tra: hiện đủ mẫu kèm câu báo.
 
 ### Trang chi tiết sản phẩm và bảng size
 
