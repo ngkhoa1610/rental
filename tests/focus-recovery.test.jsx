@@ -18,7 +18,7 @@ import ErrorPage from "../src/app/error.tsx";
 import NotFound from "../src/app/not-found.tsx";
 import StoreError from "../src/app/(store)/error.tsx";
 import { AvailabilityCalendar } from "../src/components/store/availability-calendar.tsx";
-import { AccountNavigation } from "../src/components/store/account-navigation.tsx";
+import { RentalBar } from "../src/components/store/rental-bar.tsx";
 import { ApiProvider } from "../src/components/store/api-provider.tsx";
 import { BookingDrawer } from "../src/components/store/booking-drawer.tsx";
 import { Catalog } from "../src/components/store/catalog.tsx";
@@ -195,7 +195,7 @@ for (const { name, id, page, items } of pages)
       render(
         app(
           <>
-            <AccountNavigation />
+            <RentalBar />
             {main(
               <>
                 <SelectionNotice />
@@ -1026,7 +1026,7 @@ test("BL-27 AC7: a slow check does not take focus from a catalogue retry", async
   render(
     shop.app(
       <>
-        <AccountNavigation />
+        <RentalBar />
         {main(<RentalRequest slugs={[dress.slug]} />)}
       </>,
     ),

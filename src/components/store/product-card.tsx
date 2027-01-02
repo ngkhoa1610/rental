@@ -7,6 +7,7 @@ import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { FashionImage } from "@/components/ui/fashion-image";
 import { OpeningHint } from "@/components/store/opening-hint";
 import { WishlistButton } from "@/components/store/selection-actions";
+import { useDatesAvailability } from "@/components/store/dates-availability";
 import { formatPrice, rentalUnit, type Product } from "@/lib/catalog";
 
 export function ProductCard({
@@ -18,11 +19,19 @@ export function ProductCard({
   onUnsave?: () => void;
   availability?: string;
 }) {
+  const units = useDatesAvailability().units?.get(product.slug);
+  const onDates =
+    units === undefined
+      ? undefined
+      : units > 0
+        ? "Free on your dates"
+        : "Booked on your dates";
   return (
     <ProductCardLayout
       product={product}
       href={`/products/${product.slug}`}
-      availability={availability}
+      availability={availability ?? onDates}
+      free={Boolean(availability) || units !== 0}
       saveControl={
         <WishlistButton
           slug={product.slug}
@@ -38,6 +47,7 @@ export function ProductCardLayout({
   product,
   href,
   availability,
+  free = true,
   saveControl,
 }: {
   product: Pick<
@@ -46,6 +56,7 @@ export function ProductCardLayout({
   >;
   href?: string;
   availability?: string;
+  free?: boolean;
   saveControl?: ReactNode;
 }) {
   const { t } = useLanguage();
@@ -81,7 +92,7 @@ export function ProductCardLayout({
           )}
 
           {availability && (
-            <span className="store-card-badge">
+            <span className="store-card-badge" data-free={free}>
               <T>{availability}</T>
             </span>
           )}

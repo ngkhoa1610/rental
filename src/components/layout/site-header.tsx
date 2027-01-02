@@ -5,7 +5,9 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
+  CalendarDays,
   ChevronRight,
+  Heart,
   House,
   Menu,
   MessageSquare,
@@ -25,7 +27,9 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { AccountNavigation } from "@/components/store/account-navigation";
+import { RentalBar } from "@/components/store/rental-bar";
+import { ContactOptions } from "@/components/store/contact-options";
+import { BagCount } from "@/components/store/selection-actions";
 import { useRentalApi } from "@/components/store/api-provider";
 
 const navigation = [
@@ -90,12 +94,13 @@ export function SiteHeader() {
             </NavLink>
             <NavLink href="/cart" aria-label={t("Rental bag")}>
               <ShoppingBag aria-hidden="true" />
+              <BagCount />
             </NavLink>
           </div>
         </div>
       </header>
-      {session.profile && <AccountNavigation />}
-      <MobileNav />
+      <RentalBar />
+      <MobileNav signedIn={isSignedIn} />
     </>
   );
 }
@@ -124,7 +129,19 @@ const mobileLinks = [
   { label: "Looks", href: "/products", icon: Shirt },
 ];
 
-function MobileNav() {
+const customerLinks = [
+  { href: "/account", label: "Profile", icon: UserRound },
+  { href: "/account/orders", label: "Your bookings", icon: CalendarDays },
+  { href: "/wishlist", label: "Wishlist", icon: Heart },
+  { href: "/cart", label: "Rental bag", icon: ShoppingBag },
+];
+const guestLinks = [
+  { label: "Your account", href: "/account", icon: UserRound },
+  { label: "Rental bag", href: "/cart", icon: ShoppingBag },
+  { label: "Wishlist", href: "/wishlist", icon: Heart },
+];
+
+function MobileNav({ signedIn }: { signedIn: boolean }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
 
@@ -217,14 +234,15 @@ function MobileNav() {
         </nav>
 
         <div className="home-sheet-shortcuts">
-          <NavLink href="/account" onClick={() => setOpen(false)}>
-            <UserRound className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t("Your account")}</span>
-          </NavLink>
-          <NavLink href="/cart" onClick={() => setOpen(false)}>
-            <ShoppingBag className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t("Rental bag")}</span>
-          </NavLink>
+          {(signedIn ? customerLinks : guestLinks).map(
+            ({ href, label, icon: Icon }) => (
+              <NavLink key={href} href={href} onClick={() => setOpen(false)}>
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <span>{t(label)}</span>
+              </NavLink>
+            ),
+          )}
+          <ContactOptions />
         </div>
       </SheetContent>
     </Sheet>
