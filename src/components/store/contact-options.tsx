@@ -9,6 +9,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/ui/tooltip";
 import {
   Sheet,
   SheetContent,
@@ -24,23 +25,37 @@ export function ContactOptions({
   message = "",
   label = "Quick advice",
   className = "",
+  iconOnly = false,
 }: {
   message?: string;
   label?: string;
   className?: string;
+  /** Round icon with a tooltip. Needs a `TooltipProvider` above it. */
+  iconOnly?: boolean;
 }) {
   const { t } = useLanguage();
   return (
     <Sheet>
-      <SheetTrigger asChild>
-        <Button
-          variant="outline"
-          className={`store-contact-trigger ${className}`}
-        >
-          <MessageCircle aria-hidden="true" />
-          {t(label)}
-        </Button>
-      </SheetTrigger>
+      {iconOnly ? (
+        <IconTooltip label={label} className="store-dock-tooltip">
+          <SheetTrigger
+            className={`store-dock-item ${className}`}
+            aria-label={t(label)}
+          >
+            <MessageCircle aria-hidden="true" />
+          </SheetTrigger>
+        </IconTooltip>
+      ) : (
+        <SheetTrigger asChild>
+          <Button
+            variant="outline"
+            className={`store-contact-trigger ${className}`}
+          >
+            <MessageCircle aria-hidden="true" />
+            {t(label)}
+          </Button>
+        </SheetTrigger>
+      )}
       <SheetContent className="store-contact-sheet">
         <SheetHeader>
           <SheetTitle>{t("Let's find your look.")}</SheetTitle>

@@ -51,8 +51,10 @@ export function RentalRequest({
     sendingQuote,
     quotesAnswered,
   } = useRentalApi();
-  const { busy, error, run, clearError, outcomeRef } = useApiAction();
+  const { busy, error: problem, run, clearError, outcomeRef } = useApiAction();
   const requestKey = useRequestKey();
+  /** The dates can also change outside this form; an old problem is not about them. */
+  const [askedDates, setAskedDates] = useState("");
   const [quoted, setQuoted] = useAccountState<{
     quote: Quote;
     fingerprint: string;
@@ -89,6 +91,8 @@ export function RentalRequest({
     returnDate: draft.returnDate,
   };
   const fingerprint = JSON.stringify(input);
+  const datesKey = `${draft.pickupDate}:${draft.returnDate}`;
+  const error = askedDates === datesKey ? problem : "";
   const latestFingerprint = useRef(fingerprint);
   // A response is associated with its exact selection/dates, even if the bag changes.
   const outdated = quoted?.quote.lines.some(
@@ -174,6 +178,7 @@ export function RentalRequest({
         onSubmit={(event) => {
           if (quoteBlocked(event)) return;
           latestFingerprint.current = fingerprint;
+          setAskedDates(datesKey);
           void run(async () => {
             const value = await api.call("availability.quote", input);
             if (latestFingerprint.current === fingerprint) {
@@ -303,7 +308,8 @@ export function RentalRequest({
             disabled={busy}
             reason={t(sendLock)}
             announce={sendLock === expiredLock}
-            onClick={() =>
+            onClick={() => {
+              setAskedDates(datesKey);
               void run(async () => {
                 if (Date.parse(quote.expiresAt) <= Date.now())
                   throw new Error(
@@ -339,8 +345,8 @@ export function RentalRequest({
                 });
                 // Another request needs a new check.
                 setQuoted(null);
-              })
-            }
+              });
+            }}
           >
             <T>{"Send rental request"}</T>
           </LockableButton>

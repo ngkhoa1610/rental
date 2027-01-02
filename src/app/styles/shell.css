@@ -31,6 +31,33 @@ summary {
     @apply scroll-auto;
   }
 }
+/* Floating bar: notices and keyboard focus stay above it. */
+@media (min-width: 901px) {
+  html:has(.store-dock) {
+    scroll-padding-bottom: 6.5rem;
+  }
+  body:has(.store-dock) :is(.selection-feedback, .store-action-notice) {
+    bottom: 6.5rem;
+  }
+  body:has(.store-dock):has(.selection-feedback:not(:empty))
+    .store-action-notice {
+    bottom: 12rem;
+  }
+}
+/* The product page's booking bar lifts the floating bar, so the rest moves up too. */
+@media (901px <= width < 960px) {
+  body:has(.store-dock):has(.store-pdp-bar)
+    :is(.selection-feedback, .store-action-notice) {
+    bottom: 11rem;
+  }
+  body:has(.store-dock):has(.store-pdp-bar):has(.selection-feedback:not(:empty))
+    .store-action-notice {
+    bottom: 16.5rem;
+  }
+  body:has(.store-pdp-bar) .landing-page:has(.store-dock) .home-footer {
+    padding-bottom: 11rem;
+  }
+}
 body:has(.selection-feedback) .store-action-notice {
   @apply bottom-[136px];
 }
@@ -42,6 +69,13 @@ body:has(.selection-feedback) .store-action-notice {
 @utility landing-page {
   @apply min-h-dvh;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+
+  /* The last lines of the page stay readable above the floating bar. */
+  &:has(.store-dock) .home-footer {
+    @media (min-width: 901px) {
+      padding-bottom: 6.5rem;
+    }
+  }
 
   &:has(.store-landing) {
     --store-landing-gutter: clamp(1rem, 3.65vw, 2rem);
@@ -343,6 +377,10 @@ body:has(.selection-feedback) .store-action-notice {
     background: var(--secondary);
     border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
     transition: background-color 0.18s ease;
+  }
+
+  & .store-contact-trigger:nth-child(odd) {
+    @apply col-span-2;
   }
 
   & a:hover,

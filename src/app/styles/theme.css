@@ -23,6 +23,7 @@
     .store-confirm-sheet
   ),
   .store-story,
+  .store-dock-panel,
   .admin-workspace
 ) {
   --background: var(--store-paper-background);
@@ -71,7 +72,8 @@
 :where(
     .store-theme,
     .store-theme-preview .store-main > :not(.admin-panel),
-    .store-booking-drawer
+    .store-booking-drawer,
+    .store-dock-panel
   )
   :is(
     .store-search-field input,
@@ -476,6 +478,11 @@
     @apply w-[20px] h-[20px];
   }
 
+  & .store-bag-count {
+    background: #ffe9ae;
+    color: var(--primary);
+  }
+
   & .store-header-status-dot {
     @apply absolute top-[7px] right-[7px] w-[8px] h-[8px] rounded-full;
     background: var(--success);
@@ -496,32 +503,155 @@
   }
 }
 
-@utility store-customer-tools-inner {
-  @apply flex justify-end items-center gap-[clamp(0.3rem,1.25vw,1.25rem)] py-1;
-  & a {
-    @apply relative inline-flex items-center justify-center gap-[0.4rem] min-w-[44px] min-h-[44px] text-muted-foreground text-[0.8125rem];
+/* Floating glass bar: rental dates, what is free on them, and shortcuts. */
+@utility store-dock {
+  @apply hidden;
+
+  @media (min-width: 901px) {
+    @apply fixed z-30 bottom-5 left-1/2 flex items-center gap-2 rounded-full;
+    translate: -50% 0;
+    padding: 0.4375rem;
+    border: 1px solid color-mix(in srgb, white 70%, transparent);
+    background: linear-gradient(
+      160deg,
+      color-mix(in srgb, white 72%, transparent),
+      color-mix(in srgb, var(--card) 58%, transparent)
+    );
+    /* No -webkit- copy: the build would keep only that one, which Chrome ignores. */
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow:
+      inset 0 1px 1px white,
+      inset 0 -1px 1px color-mix(in srgb, white 50%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--foreground) 7%, transparent),
+      0 16px 36px -14px color-mix(in srgb, var(--primary) 34%, transparent);
   }
-  & a:is(:hover, [aria-current="page"]) {
-    @apply text-primary underline underline-offset-[0.28em];
+
+  /* The product page has its own booking bar at the bottom up to 959px. */
+  @media (901px <= width < 960px) {
+    body:has(.store-pdp-bar) & {
+      bottom: 6rem;
+    }
   }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--card);
+    backdrop-filter: none;
+  }
+}
+
+@utility store-dock-item {
+  @apply relative grid place-items-center w-11 h-11 rounded-full text-foreground;
+
+  & svg {
+    @apply w-5 h-5;
+  }
+
+  &:is(:hover, [aria-expanded="true"]) {
+    @apply text-primary;
+    background: color-mix(in srgb, white 82%, transparent);
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--foreground) 14%, transparent);
+  }
+
+  &[aria-current="page"] {
+    @apply text-primary-foreground;
+    background: var(--primary);
+  }
+
+  &:focus-visible {
+    @apply outline-offset-1;
+  }
+
+  & .store-dock-count {
+    @apply absolute top-0 right-0 grid place-items-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] text-primary-foreground;
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--card);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+}
+
+@utility store-dock-dates {
+  @apply inline-flex items-center gap-2 min-h-11 px-4 rounded-full text-[0.875rem] font-semibold whitespace-nowrap text-primary-foreground tabular-nums;
+  background: var(--primary);
+
   & svg {
     @apply w-[18px] h-[18px];
   }
-  & .store-bag-count {
-    @apply static;
+  & small {
+    @apply text-[0.8125rem] font-normal;
   }
-  & .store-contact-trigger {
-    @apply min-h-[44px];
+  &:is(:hover, [data-state="open"]) {
+    background: var(--home-accent-hover);
   }
-  @media (max-width: 639px) {
-    @apply justify-between gap-0;
-    & .store-bag-count {
-      @apply absolute top-[0.1rem] right-0;
-    }
+  &:focus-visible {
+    @apply outline-offset-2;
   }
-  @media (max-width: 359px) {
-    & .store-contact-trigger {
-      @apply w-[44px] gap-0 px-0 text-[0];
-    }
+}
+
+@utility store-dock-result {
+  @apply inline-flex items-center min-h-11 px-2 text-[0.875rem] font-medium whitespace-nowrap text-foreground;
+
+  &[data-state]::before {
+    content: "";
+    @apply w-2 h-2 mr-2 rounded-full;
+    background: var(--muted-foreground);
+  }
+  &[data-state="free"]::before {
+    background: var(--success);
+  }
+  &[data-state="none"]::before {
+    background: var(--destructive);
+  }
+}
+
+@utility store-dock-retry {
+  @apply min-h-11 px-2 text-[0.875rem] font-semibold underline underline-offset-4 whitespace-nowrap text-primary;
+}
+
+@utility store-dock-panel {
+  @apply z-50 grid gap-3 w-[min(26rem,calc(100vw_-_2rem))] p-5 rounded-[24px];
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: 0 24px 50px -20px
+    color-mix(in srgb, var(--primary) 45%, transparent);
+
+  & label {
+    @apply grid gap-1.5 text-[0.8125rem] font-medium;
+  }
+  & input {
+    @apply w-full min-h-11 px-3 rounded-[10px] border text-[0.875rem];
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @apply animate-in fade-in-0 slide-in-from-bottom-2 duration-200;
+  }
+}
+
+@utility store-dock-panel-title {
+  @apply text-[1rem] font-semibold;
+}
+
+@utility store-dock-panel-foot {
+  @apply flex justify-end gap-2;
+}
+
+@utility store-dock-divider {
+  @apply w-px h-6;
+  background: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+/* Rendered outside `.store-theme`, so it uses the root colours. */
+@utility store-dock-tooltip {
+  @apply rounded-full px-3 py-1.5 text-[0.8125rem] leading-[1.3] font-medium;
+  background: var(--foreground);
+  color: var(--background);
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, black 45%, transparent);
+
+  @media (prefers-reduced-motion: no-preference) {
+    @apply animate-in fade-in-0 zoom-in-95 duration-150;
   }
 }
