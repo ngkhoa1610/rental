@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import {
   ChevronDown,
@@ -14,7 +15,10 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { useRentalApi } from "./api-provider";
 import { RetryButton, useCatalogData } from "./catalog-data";
+import { CatalogDates } from "./catalog-dates";
+import { useDatesAvailability } from "./dates-availability";
 import { LockableButton } from "./focus";
 import { T, useLanguage } from "@/components/store/language-provider";
 import { translate } from "@/lib/language";
@@ -33,6 +37,7 @@ import {
   type Product,
 } from "@/lib/catalog";
 import { listedCategories, listedOccasions } from "@/lib/categories";
+import { dateLabel } from "@/lib/rental-dates";
 import { plainRichText } from "@/lib/rich-text";
 
 const normalizeSearch = (value: string) =>
@@ -70,8 +75,11 @@ function getCollectionSwatch(name: string, index: number) {
 /** `listed` is what the server put in the HTML, shown until the browser has its own. */
 export function Catalog({
   listed = null,
+  hero,
 }: {
   listed?: readonly ListedProduct[] | null;
+  /** The top of the page, with the date bar under it. */
+  hero?: ReactNode;
 }) {
   const { t } = useLanguage();
   const { products: loaded, ready: isLoaded, error } = useCatalogData();
@@ -82,6 +90,24 @@ export function Catalog({
         : listed.map((product) => ({ ...product, description: "" })),
     [isLoaded, listed, loaded],
   );
+  const { draft } = useRentalApi();
+  const { chosen, units: checked, retry } = useDatesAvailability();
+  const dates = `${dateLabel(draft.pickupDate)} → ${dateLabel(draft.returnDate)}`;
+  // The dates the customer asked to filter by. Other dates need another ask.
+  const [asked, setAsked] = useState("");
+  if (asked && asked !== dates) setAsked("");
+  const dated = chosen && asked === dates;
+  const units = dated ? checked : undefined;
+  const checkingDates = dated && checked === undefined;
+  // Only an answered check filters. Without one the list stays whole.
+  const freeProducts = useMemo(
+    () =>
+      units
+        ? products.filter(({ slug }) => (units.get(slug) ?? 0) > 0)
+        : products,
+    [products, units],
+  );
+  const shownDates = units ? dates : "";
   const [inputs, setInputs] =
     useState<Record<keyof CatalogFilters, string>>(emptyCatalogFilters);
   const categories = useMemo(() => listedCategories(products), [products]);
@@ -99,7 +125,11 @@ export function Catalog({
   }, [inputs, categories, occasions]);
   const toggle = useRef<HTMLButtonElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [page, setPage] = useState(1);
+  // Other dates give another list, which starts at its first page.
+  const [turned, setTurned] = useState({ dates: "", page: 1 });
+  const page = turned.dates === shownDates ? turned.page : 1;
+  const setPage = (next: number) =>
+    setTurned({ dates: shownDates, page: next });
 
   const searchInput = useRef<HTMLInputElement>(null);
   const galleryTopRef = useRef<HTMLDivElement>(null);
@@ -124,6 +154,7 @@ export function Catalog({
       : t(value);
 
   const activeFilters = useMemo(() => activeCatalogFilters(filters), [filters]);
+  const activeCount = activeFilters.length + (units ? 1 : 0);
   const activeSortIndex = Math.max(
     0,
     sortOptions.findIndex(({ value }) => value === filters.sort),
@@ -136,10 +167,11 @@ export function Catalog({
 
   // A search also reads descriptions, which the server list leaves out.
   const ready = isLoaded || Boolean(listed && !queryWords.length);
+  const counted = ready && !checkingDates;
 
   const queryMatchedProducts = useMemo(() => {
-    if (!queryWords.length) return products;
-    return products.filter((product) => {
+    if (!queryWords.length) return freeProducts;
+    return freeProducts.filter((product) => {
       const terms = [
         product.name,
         plainRichText(product.description),
@@ -152,7 +184,7 @@ export function Catalog({
       );
       return queryWords.every((word) => searchText.includes(word));
     });
-  }, [products, queryWords]);
+  }, [freeProducts, queryWords]);
 
   const results = useMemo(
     () => filterProducts(queryMatchedProducts, { ...filters, query: "" }),
@@ -211,12 +243,31 @@ export function Catalog({
     { key: "collection", label: "Collection", values: collections },
   ] as const;
 
+  // Every look was checked and is booked. An unchecked one claims nothing.
+  const noneFree =
+    !freeProducts.length && products.every(({ slug }) => units?.has(slug));
   const pageCount = Math.max(1, Math.ceil(results.length / catalogPageSize));
   const currentPage = Math.min(page, pageCount);
   const pageResults = results.slice(
     (currentPage - 1) * catalogPageSize,
     currentPage * catalogPageSize,
   );
+
+  // The answer shows in the list, which can be below the screen.
+  const awaited = useRef<Element>(null);
+  const answered = units !== undefined;
+  useEffect(() => {
+    const control = awaited.current;
+    if (!answered || !control) return;
+    awaited.current = null;
+    // After a failure the customer stays at the button, next to the message.
+    if (!units) return;
+    // Nor is someone interrupted who has moved on. Safari focuses no clicked button.
+    const active = document.activeElement;
+    if (active !== control && active !== document.body) return;
+    scrollToStart(galleryTopRef.current);
+    document.getElementById("catalog-results")?.focus({ preventScroll: true });
+  }, [answered, units]);
 
   // Khóa cuộn nền + hỗ trợ phím Escape khi mở Bottom Sheet trên mobile
   useEffect(() => {
@@ -276,6 +327,7 @@ export function Catalog({
 
   function resetAllFilters() {
     setInputs(emptyCatalogFilters);
+    setAsked("");
     setPage(1);
     focusFilterControl();
   }
@@ -285,7 +337,9 @@ export function Catalog({
     scrollToStart(galleryTopRef.current);
   }
 
-  return (
+  const unchecked = units && products.some(({ slug }) => !units.has(slug));
+
+  const list = (
     <div className="store-catalog-shell" ref={galleryTopRef}>
       <h2 id="store-catalog-heading" className="sr-only">
         <T>{"All looks"}</T>
@@ -305,8 +359,8 @@ export function Catalog({
         >
           <SlidersHorizontal size={16} aria-hidden="true" />
           <span>{t("Filters & sort")}</span>
-          {activeFilters.length > 0 && (
-            <span className="store-filter-badge">{activeFilters.length}</span>
+          {activeCount > 0 && (
+            <span className="store-filter-badge">{activeCount}</span>
           )}
           <ChevronDown
             size={16}
@@ -329,14 +383,12 @@ export function Catalog({
           <div className="store-filter-head">
             <h2 className="store-filter-title">
               <span>{labelText("Filters", "Bộ lọc")}</span>
-              {activeFilters.length > 0 && (
-                <span className="store-filter-badge">
-                  {activeFilters.length}
-                </span>
+              {activeCount > 0 && (
+                <span className="store-filter-badge">{activeCount}</span>
               )}
             </h2>
 
-            {activeFilters.length > 0 && (
+            {activeCount > 0 && (
               <button
                 type="button"
                 className="store-filter-reset"
@@ -455,7 +507,7 @@ export function Catalog({
                           <span className="store-chip-label">
                             <T>{"All looks"}</T>
                           </span>
-                          {ready && (
+                          {counted && (
                             <span className="store-chip-count">
                               {facetCounts.category[""]}
                             </span>
@@ -477,7 +529,7 @@ export function Catalog({
                           <span className="store-chip-label">
                             {t("All collections")}
                           </span>
-                          {ready && (
+                          {counted && (
                             <span className="store-chip-count">
                               {facetCounts.collection[""]}
                             </span>
@@ -488,7 +540,7 @@ export function Catalog({
                       {values.map((value, index) => {
                         const active = filters[key] === value;
                         const count = facetCounts[key][value] ?? 0;
-                        const isEmpty = ready && count === 0 && !active;
+                        const isEmpty = counted && count === 0 && !active;
 
                         return (
                           <button
@@ -518,7 +570,7 @@ export function Catalog({
                             <span className="store-chip-label">
                               {shownValue(key, value)}
                             </span>
-                            {ready && (
+                            {counted && (
                               <span className="store-chip-count">{count}</span>
                             )}
                           </button>
@@ -531,7 +583,7 @@ export function Catalog({
           </div>
 
           <div className="store-tray-footer">
-            {activeFilters.length > 0 && (
+            {activeCount > 0 && (
               <button
                 type="button"
                 className="store-tray-reset"
@@ -545,7 +597,7 @@ export function Catalog({
               className="store-tray-done"
               onClick={closeFilters}
             >
-              {!ready
+              {!counted
                 ? labelText("Close filters", "Đóng bộ lọc")
                 : isVi
                   ? `Xem ${results.length} mẫu`
@@ -561,25 +613,42 @@ export function Catalog({
         className="store-cat-results"
         role="group"
         aria-label={t("Product list")}
-        aria-busy={!ready && !error}
+        aria-busy={(!ready && !error) || checkingDates}
       >
         <div className="store-meta-strip">
           <p role="status" aria-live="polite" className="store-results-count">
-            {ready ? (
+            {counted ? (
               <>
                 <strong>{results.length}</strong>{" "}
                 <T>{results.length === 1 ? "product" : "products"}</T>
               </>
             ) : (
-              !error && t("Loading…")
+              (ready || !error) && t(ready ? "Checking dates…" : "Loading…")
             )}
           </p>
 
-          {activeFilters.length > 0 && (
+          {activeCount > 0 && (
             <div
               className="store-cat-active-chips"
               aria-label={t("Applied filters")}
             >
+              {units && (
+                <button
+                  type="button"
+                  className="store-active-chip"
+                  aria-label={t("Remove {label}: {value}", {
+                    label: t("Rental dates"),
+                    value: shownDates,
+                  })}
+                  onClick={() => {
+                    setAsked("");
+                    focusFilterControl();
+                  }}
+                >
+                  <span>{shownDates}</span>
+                  <X aria-hidden="true" />
+                </button>
+              )}
               {activeFilters.map(({ key, label, value }) => (
                 <button
                   key={key}
@@ -684,23 +753,66 @@ export function Catalog({
           <EmptyState
             title={
               products.length
-                ? t("No looks match just yet.")
+                ? t(
+                    noneFree
+                      ? "No look is free on these dates."
+                      : "No looks match just yet.",
+                  )
                 : t("No products in the catalog yet.")
             }
             showAction={false}
           >
-            {products.length ? (
-              <T>
-                {
-                  "Try another word or remove an applied filter above to explore the collection."
-                }
-              </T>
-            ) : (
-              labelText("Please check back later.", "Bạn có thể quay lại sau.")
-            )}
+            {products.length
+              ? t(
+                  noneFree
+                    ? "Try different dates or another category. No item is reserved yet."
+                    : "Try another word or remove an applied filter above to explore the collection.",
+                )
+              : labelText(
+                  "Please check back later.",
+                  "Bạn có thể quay lại sau.",
+                )}
           </EmptyState>
         )}
       </div>
     </div>
+  );
+  if (!hero) return list;
+  return (
+    <>
+      <header className="store-cat-hero">
+        {hero}
+        <div className="store-cat-booking-dock">
+          <CatalogDates
+            categories={categories}
+            category={filters.category}
+            onCategory={(id) => {
+              setInputs((current) => ({ ...current, category: id }));
+              setPage(1);
+            }}
+            busy={checkingDates}
+            problem={
+              units === null
+                ? "The dates could not be checked, so the list is not filtered by them."
+                : unchecked
+                  ? "Some dates could not be checked. Try again before booking."
+                  : undefined
+            }
+            onCheck={() => {
+              awaited.current = document.activeElement;
+              setAsked(dates);
+              // Stock may have changed since the dates were typed.
+              retry();
+            }}
+          />
+        </div>
+      </header>
+      <section
+        className="store-cat-collection"
+        aria-labelledby="store-catalog-heading"
+      >
+        {list}
+      </section>
+    </>
   );
 }

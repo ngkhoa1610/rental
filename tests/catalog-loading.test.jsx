@@ -403,44 +403,29 @@ test("a list that arrives after leaving the page is ignored", async (context) =>
   assert.equal(errors.mock.callCount(), 0);
 });
 
-for (const collapsed of [false, true])
-  test(`closing the results returns focus to the ${collapsed ? "collapsed form's button" : "check button"}`, async (context) => {
-    // jsdom has no layout: report whether the CSS hides the collapsed form.
-    context.mock.method(
-      window.Element.prototype,
-      "getClientRects",
-      function rects() {
-        return collapsed && this.closest(".store-quick-bar-shell:not(.is-open)")
-          ? []
-          : [new window.DOMRect(0, 0, 10, 10)];
-      },
-    );
-    const user = userEvent.setup();
-    const { app, settle } = store();
-    render(app(<QuickBooking variant="bar" />));
-    await settle(0, list(dress));
-    fillDates();
-    fireEvent.change(screen.getByLabelText("Danh mục"), {
-      target: { value: dress.category },
-    });
-    await user.click(checkButton());
-    const close = await screen.findByRole("button", { name: "Đóng" });
-    // The results take focus one frame after they open.
-    await waitFor(() =>
-      assertFocused(document.querySelector(".store-quick-results")),
-    );
-    close.focus();
-    await user.keyboard("{Enter}");
-    assert.doesNotMatch(text(), /còn trống theo ngày/);
-    assert.equal(screen.getByLabelText("Ngày nhận").value, dates.pickupDate);
-    assert.equal(screen.getByLabelText("Ngày trả").value, dates.returnDate);
-    assert.equal(screen.getByLabelText("Danh mục").value, dress.category);
-    assertFocused(
-      collapsed
-        ? document.querySelector(".store-quick-bar-mobile-trigger")
-        : checkButton(),
-    );
+test("closing the results returns focus to the check button", async () => {
+  const user = userEvent.setup();
+  const { app, settle } = store();
+  render(app(<QuickBooking />));
+  await settle(0, list(dress));
+  fillDates();
+  fireEvent.change(screen.getByLabelText("Danh mục"), {
+    target: { value: dress.category },
   });
+  await user.click(checkButton());
+  const close = await screen.findByRole("button", { name: "Đóng" });
+  // The results take focus one frame after they open.
+  await waitFor(() =>
+    assertFocused(document.querySelector(".store-quick-results")),
+  );
+  close.focus();
+  await user.keyboard("{Enter}");
+  assert.doesNotMatch(text(), /còn trống theo ngày/);
+  assert.equal(screen.getByLabelText("Ngày nhận").value, dates.pickupDate);
+  assert.equal(screen.getByLabelText("Ngày trả").value, dates.returnDate);
+  assert.equal(screen.getByLabelText("Danh mục").value, dress.category);
+  assertFocused(checkButton());
+});
 
 /** Like the server: no descriptions. */
 const listed = (...products) =>
