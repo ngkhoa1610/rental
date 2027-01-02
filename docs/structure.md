@@ -214,7 +214,7 @@ Quy tắc ở [feature.md](feature.md#nút-chưa-dùng-được). Cả hai khu d
 - Giữ nhận diện sakura và ELMEE. FAO Camera chỉ để tham khảo cách bố trí.
 - Chữ trên nút và nền tương phản tối thiểu 4,5:1. Hiệu ứng nằm trong `prefers-reduced-motion: no-preference`. Kiểm tra ở 320, 390, 768, 960, 1440 px.
 - `landing.css` là kiểu riêng của trang chủ, `products.css` của trang sản phẩm. Ba ảnh `standee-*.webp` có đường cắt SVG theo dáng người, đổi ảnh thì chỉnh lại đường cắt. Ba ảnh `sakura-*.png` còn dùng cho banner, dữ liệu mẫu và smoke test.
-- Font: Geist cho nội dung; Funky Bird cho logo, chữ ELMEE và "Nàng"; Sofia Sans VN cho tiêu đề trang chủ và tiêu đề phụ ở `/products`. Giấy phép hai font sau [chưa rõ](feature.md#11-còn-chờ-chủ-shop). File Funky Bird vẽ thông báo giấy phép thay cho chữ số, nên CSS không dùng nó cho số.
+- Font: Geist cho nội dung; Funky Bird cho logo, chữ ELMEE và "Nàng"; Sofia Sans VN cho tiêu đề trang chủ và tiêu đề phụ ở `/products`; Mali (giấy phép mở OFL, `src/assets/mali/`) cho câu nhỏ ở `/feedback`. Giấy phép của Funky Bird và Sofia Sans VN [chưa rõ](feature.md#11-còn-chờ-chủ-shop). File Funky Bird vẽ thông báo giấy phép thay cho chữ số, nên CSS không dùng nó cho số.
 
 ### Email
 

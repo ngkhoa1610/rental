@@ -195,7 +195,7 @@ test("samples are labelled and disappear once there is real feedback", () => {
   assert.equal(screen.queryByText("Mẫu"), null);
 });
 
-test("BL-103: the falling petals are decoration, hidden from screen readers", () => {
+test("BL-103: the falling shapes are decoration, hidden from screen readers", () => {
   const { container } = render(<FeedbackWall {...nothing} />);
   const petals = container.querySelector(".store-petals");
   assert.equal(petals.getAttribute("aria-hidden"), "true");

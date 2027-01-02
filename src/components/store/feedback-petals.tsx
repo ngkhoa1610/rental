@@ -11,78 +11,89 @@ const doodles = {
     "M12 2.5C5 2 2 7 2.5 12.5 3 18 7 21.5 12.5 21.5 18 21.5 21.5 17 21.5 12 21.5 6.5 18 3 11 3M8.5 8v2.5M15.5 8v2.5M7.5 14.5c2 3.5 7 3.5 9 0",
 };
 
-/**
- * Where each petal or doodle falls (% of the width), its size in px, the seconds one fall
- * takes, how far into it the page opens, and its sideways drift. Written out,
- * not random, so the server and the browser draw the same page.
- */
-const petals: {
-  left: number;
-  size: number;
-  fall: number;
-  start: number;
-  drift: number;
-  flower?: boolean;
-  doodle?: keyof typeof doodles;
-}[] = [
-  { left: 4, size: 26, fall: 26, start: 0.12, drift: 4 },
-  { left: 93, size: 22, fall: 30, start: 0.38, drift: -4, doodle: "heart" },
-  { left: 37, size: 20, fall: 34, start: 0.66, drift: 4 },
-  { left: 62, size: 34, fall: 32, start: 0.22, drift: 3, flower: true },
-  { left: 20, size: 20, fall: 33, start: 0.5, drift: 8 },
-  { left: 66, size: 24, fall: 29, start: 0.8, drift: -5, doodle: "star" },
-  { left: 2, size: 32, fall: 36, start: 0.72, drift: 3, flower: true },
-  { left: 85, size: 18, fall: 33, start: 0.05, drift: 6, doodle: "swirl" },
-  { left: 41, size: 26, fall: 27, start: 0.3, drift: -5 },
-  { left: 96, size: 28, fall: 31, start: 0.88, drift: -4 },
-  { left: 34, size: 32, fall: 38, start: 0.9, drift: 5, doodle: "smile" },
-  { left: 7, size: 20, fall: 35, start: 0.42, drift: -4, doodle: "star" },
-  { left: 94, size: 32, fall: 37, start: 0.6, drift: -3, flower: true },
-  { left: 52, size: 20, fall: 28, start: 0.15, drift: 7, doodle: "heart" },
+type Kind = "petal" | "flower" | keyof typeof doodles;
+
+/** Mostly petals, so the doodles stay a small surprise. */
+const kinds: Kind[] = [
+  "petal",
+  "heart",
+  "flower",
+  "petal",
+  "star",
+  "petal",
+  "smile",
+  "flower",
+  "petal",
+  "swirl",
 ];
+
+const between = (low: number, high: number) =>
+  low + Math.random() * (high - low);
+
+/** A new fall on every visit: nothing in it repeats or keeps a column. */
+function scatter(bands: number) {
+  const count = bands * 16;
+  return Array.from({ length: count }, (_, index) => ({
+    kind: kinds[index % kinds.length],
+    style: {
+      // Steps of the golden ratio reach the whole width without clumps; the
+      // random part keeps them from forming a pattern.
+      "--at": (index * 0.618 + between(0, 0.2)) % 1,
+      "--start": (index + Math.random()) / count,
+      "--size": `${Math.round(between(20, 34))}px`,
+      "--fall": `${Math.round(bands * between(24, 40))}s`,
+      "--sway": `${between(5, 9).toFixed(1)}s`,
+      "--reach": `${between(0.75, 2.5).toFixed(2)}rem`,
+      "--turn": `${Math.round(between(0, 360))}deg`,
+    } as CSSProperties,
+  }));
+}
 
 const petalPath = "M12 23C4 17 3 8 9 1l3 3 3-3c6 7 5 16-3 22Z";
 
-/** Cherry blossom and doodles drifting over the note paper, under the photos. Decoration only. */
-export function FeedbackPetals() {
+function Drawing({ kind }: { kind: Kind }) {
   return (
-    <div className="store-petals" aria-hidden="true">
-      <div>
-        {petals.map(({ left, size, fall, start, drift, flower, doodle }) => (
-          <span
-            key={left}
-            style={
-              {
-                "--left": `${left}%`,
-                "--size": `${size}px`,
-                "--fall": `${fall}s`,
-                "--start": start,
-                "--drift": `${drift}vw`,
-              } as CSSProperties
-            }
-          >
-            <svg viewBox="0 0 24 24" focusable="false">
-              {flower ? (
-                <>
-                  {[0, 72, 144, 216, 288].map((turn) => (
-                    <path
-                      key={turn}
-                      d={petalPath}
-                      transform={`rotate(${turn} 12 12) translate(6.6 0) scale(.45 .52)`}
-                    />
-                  ))}
-                  <circle cx="12" cy="12" r="2" />
-                </>
-              ) : (
-                <path
-                  d={doodle ? doodles[doodle] : petalPath}
-                  data-doodle={doodle}
-                />
-              )}
-            </svg>
-          </span>
-        ))}
+    <svg viewBox="0 0 24 24" focusable="false">
+      {kind === "flower" ? (
+        <>
+          {[0, 72, 144, 216, 288].map((turn) => (
+            <path
+              key={turn}
+              d={petalPath}
+              transform={`rotate(${turn} 12 12) translate(6.6 0) scale(.45 .52)`}
+            />
+          ))}
+          <circle cx="12" cy="12" r="2" />
+        </>
+      ) : kind === "petal" ? (
+        <path d={petalPath} />
+      ) : (
+        <path d={doodles[kind]} data-doodle={kind} />
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Cherry blossom and doodles falling behind the note paper, which is thin
+ * enough to let them show through. Decoration only. The layer is cut at the
+ * footer; `bands` makes it at least as long as the page, and the time to fall
+ * grows with it, so the speed stays the same.
+ */
+export function FeedbackPetals({ clusters }: { clusters: number }) {
+  const bands = Math.ceil(clusters / 2) + 2;
+  return (
+    <>
+      <div className="store-petals" aria-hidden="true">
+        <div style={{ "--bands": bands } as CSSProperties}>
+          {scatter(bands).map(({ kind, style }, index) => (
+            <span key={index} style={style}>
+              <Drawing kind={kind} />
+            </span>
+          ))}
+        </div>
       </div>
-    </div>
+      <div className="store-sheet" aria-hidden="true" />
+    </>
   );
 }
