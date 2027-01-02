@@ -166,7 +166,7 @@ Cột "Mở bán" cho biết có cần biến đó khi web chạy thật không.
 
 `NODE_ENV` do lệnh chạy tự đặt. `VERCEL_ENV` do Vercel tự đặt; giữ bật tùy chọn cung cấp biến hệ thống để bản xem trước luôn đóng với Google.
 
-**Chỉ dùng khi test:** `POSTGRES_BIN_DIR`, `RENTAL_TEST_DATABASE_URL`, `PLAYWRIGHT_MODULE_PATH`, `CHROMIUM_EXECUTABLE_PATH`.
+**Chỉ dùng khi test:** `POSTGRES_BIN_DIR`, `RENTAL_TEST_DATABASE_URL`, `CHROMIUM_EXECUTABLE_PATH`.
 
 Các lệnh Prisma chỉ đọc `.env`, không đọc `.env.local`. Đừng commit `.env` hay gửi nó cho ai. Trong `.env.example`, biến chứa mật khẩu phải để trống.
 
@@ -346,16 +346,33 @@ Không dùng `prisma db push`. Không sửa migration đã chạy.
 | `npm run test:security`    | Lỗ hổng thư viện                              | Mạng                                    |
 | `npm run check`            | Tất cả các lệnh trên                          | Mạng                                    |
 | `npm run test:integration` | Nghiệp vụ và mật khẩu trên PostgreSQL tạm     | `POSTGRES_BIN_DIR`                      |
+| `npm run test:e2e`         | Mọi luồng khách và quản trị trên trình duyệt  | Bản build, `POSTGRES_BIN_DIR`, Chromium |
 
 `POSTGRES_BIN_DIR` là thư mục có `initdb` và `postgres`, ví dụ `/usr/lib/postgresql/16/bin`. Lệnh tự tạo một database tạm rồi xóa, không chạm `DATABASE_URL`.
 
-**Test bằng trình duyệt** cần Playwright và Chromium cài riêng. Build với `RENTAL_BUILD_DIR=.next-http`, rồi chạy `npm run test:integration -- scripts/http-browser-test.mjs`. Test tự tạo dữ liệu trong database tạm. Dùng `PLAYWRIGHT_MODULE_PATH` và `CHROMIUM_EXECUTABLE_PATH` để chỉ nơi đã cài.
+### Test tự động mọi luồng
+
+Bộ này mở bản build bằng Chromium rồi bấm như khách và nhân viên thật, trên màn hình máy tính và điện thoại. Mỗi lần chạy khoảng một phút rưỡi:
+
+```sh
+npx playwright install chromium # một lần trên mỗi máy
+npm run build
+npm run test:e2e
+```
+
+- **Không cần `.env` và không chạm dữ liệu thật.** Lệnh tự tạo database, hộp thư và kho ảnh tạm trên máy, và không cho web thử hay trình duyệt gọi ra ngoài. Bộ test từ chối chạy với database hoặc web không nằm trên máy này.
+- **Tự xóa sau khi chạy**, kể cả khi có test lỗi, bấm Ctrl+C hoặc đóng cửa sổ: tắt máy chủ, xóa database và các tệp tạm, rồi kiểm tra là đã mất.
+- **Báo cáo** nằm ở `artifacts/e2e/bao-cao.html`: luồng nào đạt, lỗi ở bước nào, ảnh màn hình lúc lỗi và phần dọn dữ liệu. Lệnh thoát mã khác 0 khi có luồng lỗi hoặc chưa dọn sạch.
+- Chạy một phần: `npm run test:e2e -- tests/e2e/admin` hoặc `npm run test:e2e -- -g "Giỏ thuê"`. Máy đã có Chromium ở nơi khác thì đặt `CHROMIUM_EXECUTABLE_PATH`.
+- Không cài gì trên máy: GitHub → **Actions** → **Database** → **Run workflow**, để trống ô Render. Kết quả hiện ngay trên trang lượt chạy, báo cáo đầy đủ là tệp `bao-cao-test` ở cuối trang. Mỗi pull request cũng tự chạy như vậy.
+
+Bộ này không kiểm được dịch vụ email và kho ảnh thật, Safari, điện thoại thật, cấu hình trên Vercel.
 
 **Prisma:** `npm ci` và `npm run build` tự tạo lại Prisma Client. Vừa sửa `prisma/schema.prisma` mà chưa build thì chạy `npm run db:generate`; `npm run db:format` định dạng file schema. `npm run db:migrate` chỉ áp dụng migration, không kiểm tra sau đó; hằng ngày dùng `db:default`.
 
 **Kiểm tra dịch:** `node scripts/check-translations.mjs <file.tsx>` tìm chữ trong `<T>` chưa có tiếng Việt.
 
-**CI.** Mỗi pull request và mỗi lần đẩy vào `main`, GitHub chạy ba job. `verify` chạy định dạng, lint, test, migration hai lần, build và smoke. `integration` chạy test nghiệp vụ. `image` đóng gói web cho [VPS](#13-tự-vận-hành-trên-một-vps) và chạy thử gói đó. Trên `main`, khi cả ba xanh, `publish` đưa gói lên GitHub. Đẩy thêm lên một pull request thì lượt CI cũ của nó tự dừng. CI không chạy `npm audit` và không chạm database của shop.
+**CI.** Mỗi pull request và mỗi lần đẩy vào `main`, GitHub chạy bốn job. `verify` chạy định dạng, lint, test, migration hai lần, build và smoke. `integration` chạy test nghiệp vụ. `e2e` chạy mọi luồng trên trình duyệt. `image` đóng gói web cho [VPS](#13-tự-vận-hành-trên-một-vps) và chạy thử gói đó. Trên `main`, khi cả bốn xanh, `publish` đưa gói lên GitHub. Đẩy thêm lên một pull request thì lượt CI cũ của nó tự dừng. CI không chạy `npm audit` và không chạm database của shop.
 
 **Quy tắc khi cổng đỏ:** tìm ra test cũ hay sản phẩm sai rồi sửa đúng bên. Không bỏ qua test, không nới quy tắc. Thiếu môi trường thì ghi BLOCKED, không coi kết quả cũ là kết quả mới. `npm run check` không thay cho việc xem bằng mắt ở 390 và 1440 px, bằng chuột, bàn phím và khi bật giảm chuyển động.
 

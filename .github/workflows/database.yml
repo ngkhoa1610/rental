@@ -75,6 +75,33 @@ jobs:
       - run: npm ci
       - run: npm run test:integration
 
+  # Every customer and admin flow in a browser. The run page shows the results; the
+  # full report is the file "bao-cao-test" at the bottom of that page.
+  e2e:
+    # Pinned: the PostgreSQL major version in POSTGRES_BIN_DIR comes with this image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      POSTGRES_BIN_DIR: /usr/lib/postgresql/16/bin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bao-cao-test
+          path: artifacts/e2e/bao-cao.html
+          retention-days: 30
+
   # Builds the two images for the shop's own server and runs them with the server kit.
   image:
     runs-on: ubuntu-latest
@@ -116,7 +143,7 @@ jobs:
   # Only main, and only after every test passed.
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [verify, integration, image]
+    needs: [verify, integration, e2e, image]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

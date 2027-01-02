@@ -7,7 +7,6 @@ const eslintConfig = defineConfig([
   ...nextTs,
   globalIgnores([
     // eslint-config-next already ignores .next, out, build and next-env.d.ts.
-    ".next-http/**",
     "src/generated/prisma/**",
   ]),
 ]);

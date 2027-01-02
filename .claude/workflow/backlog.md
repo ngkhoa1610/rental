@@ -37,6 +37,7 @@ App hoàn thiện khi mọi dòng dưới đây quan sát được trên cùng m
 | BL-102 | Thanh ngày thuê dạng kính thay dòng phụ dưới menu | Chủ shop 02/01/2027: "fix dòng sub header này", "thêm 1 sidebar tròn trong hơi giống theme glass của iphone", có tooltip; sau đó: "xuống góc dưới ở giữa", "giống thanh điều hướng của đt"; rồi "hơi thừa vì lặp lại profile và cart", "cần nó có ý nghĩa hơn". Tiêu chí: `docs/feature.md`, mục 2, "Thanh ngày thuê" | `awaiting-approval` |
 | BL-103 | Hiệu ứng nền Góc feedback | Chủ shop 02/01/2027: "thêm hiệu ứng background cho page feedback nhé - hiệu ứng background nhẹ nhàng chill chill dễ thương". Tiêu chí: `docs/feature.md`, mục 9, "Hiệu ứng nền" | `awaiting-approval` |
 | BL-104 | Lọc ngày trống ngay trong danh sách sản phẩm | Chủ shop 02/01/2027: "filter theo ngày trống bị cấn, nó tạo ra 1 đống card đã filter ở trên page chính thay vì áp filter date vào chung trong page chính luôn"; rồi "gộp logic filter chứ giữ nguyên UI". Tiêu chí: `docs/feature.md`, mục 2, "Tìm và lọc sản phẩm" | `awaiting-approval` |
+| BL-105 | Test tự động mọi luồng, tự xóa dữ liệu và báo cáo | Chủ shop 02/01/2027: "tạo 1 bộ automation test, để test tất cả các flow đang có của web app và clear dữ liệu sau khi test xong và báo cáo lại". Tiêu chí ở mục BL-105 | `awaiting-approval` |
 | BL-41 | Thông báo, bước 2: lịch thử lại và nhắc ngày nhận, ngày trả | Bước 1 chỉ thử lại khi có thao tác ghi kế tiếp. Nhắc lịch cần một bộ hẹn giờ, phụ thuộc nơi chạy | `needs-owner` |
 | BL-66 | Thủ tục và thông tin pháp lý trước khi mở bán | Chủ shop yêu cầu ghi lại 24/12/2026. Chi tiết ở mục BL-66. Không phải tư vấn pháp lý | `needs-owner` |
 
@@ -45,6 +46,15 @@ Hạng mục đã xong, kèm tiêu chí nghiệm thu, nằm ở [done.md](done.m
 Mã mới: lấy số lớn nhất trong hai file này và trong các pull request đang mở, cộng một.
 
 Bảng hạng mục có `prettier-ignore` để sửa một hàng chỉ đổi một dòng. Mỗi hàng viết liền, một dấu cách mỗi bên, không căn cột.
+
+### BL-105: test tự động mọi luồng
+
+1. `npm run test:e2e` mở bản build bằng trình duyệt và đi hết luồng khách, quản trị ở `docs/feature.md`, ở 1440 và 390 px.
+2. Chỉ dùng database, hộp thư và kho ảnh tạm trên máy. Không có cách trỏ vào database hay web thật.
+3. Chạy xong, có lỗi hay bị ngắt giữa chừng đều xóa hết dữ liệu thử và tự kiểm tra đã xóa. Còn sót thì báo lỗi.
+4. Có báo cáo tiếng Việt: luồng nào đạt, lỗi ở bước nào kèm ảnh, phần dọn dữ liệu.
+5. Cố tình làm hỏng giá, kho, quyền, sản phẩm ẩn hoặc phiên đăng nhập thì test đỏ.
+6. Chạy trong CI cho mỗi pull request. Trên `main`, chạy trước khi đưa gói VPS lên GitHub; Vercel triển khai ngay khi merge nên web thật dựa vào lượt chạy của pull request.
 
 ### BL-66: việc của chủ shop
 
