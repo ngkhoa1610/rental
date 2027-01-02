@@ -130,10 +130,36 @@
   }
 }
 
-/* A small detail: the line is typed once when the page opens, then stays. */
+/*
+ * A small detail, not a headline: the line is typed once, then a pink gleam
+ * passes through it every few seconds while the heart beats. Nothing moves the
+ * letters, so it always reads.
+ */
 @utility store-tagline {
+  &::after {
+    content: "";
+    @apply ml-1.5 inline-block size-[0.95em] align-[-0.1em];
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e07f97' d='M12 21C5 15.5 2 12 2 8a5.3 5.3 0 0 1 10-2.5A5.3 5.3 0 0 1 22 8c0 4-3 7.5-10 13Z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    animation: store-tagline-type 1.8s steps(28) 400ms backwards;
+    color: transparent;
+    background: linear-gradient(
+        100deg,
+        var(--foreground) 42%,
+        #e0708c 50%,
+        var(--foreground) 58%
+      )
+      100% 0 / 300% 100%;
+    background-clip: text;
+    animation:
+      store-tagline-type 1.8s steps(28) 400ms backwards,
+      store-tagline-gleam 5s ease-in-out 2.2s infinite;
+
+    &::after {
+      animation: store-tagline-beat 2.5s ease-in-out 2.2s infinite;
+    }
   }
 }
 
@@ -521,5 +547,29 @@
 
   to {
     clip-path: inset(-0.5em 0 -0.5em 0);
+  }
+}
+
+/* The gleam crosses in the first half, then rests. */
+@keyframes store-tagline-gleam {
+  50%,
+  100% {
+    background-position: 0 0;
+  }
+}
+
+@keyframes store-tagline-beat {
+  0%,
+  30%,
+  100% {
+    scale: 1;
+  }
+
+  10% {
+    scale: 1.25;
+  }
+
+  20% {
+    scale: 1.05;
   }
 }
