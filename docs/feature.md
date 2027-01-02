@@ -483,7 +483,7 @@ Trang là một card to giống tờ giấy note: mép trên răng cưa, có dò
 
 **Hiệu ứng nền** (BL-103): cánh hoa anh đào, bông hoa nhỏ và nét vẽ tay kiểu graffiti (tim, sao, xoắn, mặt cười) rơi chậm khắp bề ngang trang, phía sau tờ giấy. Giấy hơi trong nên hình mờ đi khi bay qua sau giấy và rõ ở hai lề. Vị trí, cỡ, tốc độ và độ đung đưa là ngẫu nhiên, mỗi lần mở trang một khác. Theo góp ý của chủ shop (02/01/2027), hình thuộc về trang nên trôi đi khi cuộn, không bám theo màn hình. Không chặn bấm, không nằm trên footer.
 
-**Hiệu ứng chữ:** câu "Mặc xong rồi, nàng thấy sao?" là chi tiết nhỏ, cỡ chữ thường, hiện dần từ trái sang phải như đang gõ một lần khi mở trang. Sau đó cứ 5 giây một vệt sáng hồng lướt qua chữ, trái tim nhỏ ở cuối câu đập nhẹ; chữ không di chuyển nên luôn đọc được. Máy đang bật giảm chuyển động thì hình và chữ đều đứng yên.
+**Hiệu ứng chữ:** câu "Mặc xong rồi, nàng thấy sao?" là chi tiết nhỏ (15 px), chữ viết tay tròn màu hồng đậm, hiện dần từ trái sang phải như đang gõ một lần khi mở trang. Sau đó cứ 5 giây một vệt sáng hồng lướt qua chữ, trái tim nhỏ ở cuối câu đập nhẹ; chữ không di chuyển nên luôn đọc được. Máy đang bật giảm chuyển động thì hình và chữ đều đứng yên.
 
 **UAT hiệu ứng, ở 390 và 1440 px:** mở `/feedback`, hình rơi chậm rải đều cả trang, không dồn về hai lề, mờ khi ở sau giấy, không nằm trên ảnh hay chữ, trang không cuộn ngang. Cuộn trang: hình trôi đi cùng tờ giấy. Cuộn tới cuối: footer không có hình. Câu chữ gõ ra một lần, rồi vệt sáng lướt qua và trái tim đập nhẹ. Bật giảm chuyển động: hình vẫn có, mọi thứ đứng yên.
 
